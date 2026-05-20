@@ -1,0 +1,144 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { Search, Package, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { searchProductsAction } from '../actions';
+import type { Product } from '@/types/api';
+
+type Props = {
+  tenantId: string;
+  value: Product | null;
+  onChange: (product: Product | null) => void;
+  placeholder?: string;
+  excludeServices?: boolean;
+  disabled?: boolean;
+};
+
+/**
+ * ProductPicker — autocomplete جستجو در کالاها
+ *
+ * مشابه AccountPicker در حسابداری.
+ */
+export function ProductPicker({ tenantId, value, onChange, placeholder, excludeServices, disabled }: Props) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Product[]>([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Debounced search
+  useEffect(() => {
+    if (!open) return;
+    if (query.length === 0 && results.length > 0) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      const result = await searchProductsAction(tenantId, query);
+      if (cancelled) return;
+      if (result.status === 'success') {
+        let items = result.data;
+        if (excludeServices) {
+          items = items.filter((p) => p.product_type !== 'service');
+        }
+        setResults(items);
+      }
+      setLoading(false);
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, open, tenantId, excludeServices]);
+
+  // close on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  // Selected product display
+  if (value) {
+    return (
+      <div className="flex items-center gap-2 h-11 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
+        <Package size={14} className="text-[var(--text-tertiary)] shrink-0" />
+        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{value.code}</span>
+        <span className="text-sm text-[var(--text-primary)] truncate flex-1">{value.name}</span>
+        <span className="text-xs text-[var(--text-tertiary)] shrink-0">{value.base_unit}</span>
+        {!disabled && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            aria-label="حذف انتخاب"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div className="relative">
+        <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          placeholder={placeholder ?? 'جستجو کالا...'}
+          disabled={disabled}
+          className={cn(
+            'h-11 w-full rounded-md border bg-[var(--bg-primary)] ps-10 pe-3 text-sm',
+            'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
+          )}
+        />
+      </div>
+
+      {open && (
+        <div className="absolute z-50 top-full mt-1 w-full max-h-72 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg">
+          {loading ? (
+            <div className="px-3 py-4 text-center text-xs text-[var(--text-tertiary)]">در حال جستجو...</div>
+          ) : results.length === 0 ? (
+            <div className="px-3 py-4 text-center text-xs text-[var(--text-tertiary)]">
+              {query.length === 0 ? 'برای دیدن کالاها تایپ کنید' : 'کالایی پیدا نشد'}
+            </div>
+          ) : (
+            <ul>
+              {results.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(p);
+                      setQuery('');
+                      setResults([]);
+                      setOpen(false);
+                    }}
+                    className="w-full text-start px-3 py-2 hover:bg-[var(--interactive-hover)] flex items-center gap-2"
+                  >
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{p.code}</span>
+                    <span className="text-sm text-[var(--text-primary)] truncate flex-1">{p.name}</span>
+                    <span className="text-xs text-[var(--text-tertiary)] shrink-0">{p.base_unit}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,153 @@
+'use server';
+
+import { getErrorMessage } from '@/lib/api';
+import { apiAuthed } from '@/lib/auth/session';
+import type {
+  TrialBalanceReport, GLReport, SLReport, JLRow,
+  BalanceSheetReport, PnLReport, AccountBrowseNode,
+} from '@/types/api';
+import type { ActionResult } from '@/features/auth/types';
+
+type Filter = {
+  fiscal_year_id: string;
+  from_date?: string;
+  to_date?: string;
+  include_non_final?: boolean;
+};
+
+function filterQuery(filter: Filter): Record<string, string | undefined> {
+  return {
+    fiscal_year_id: filter.fiscal_year_id,
+    from_date: filter.from_date,
+    to_date: filter.to_date,
+    include_non_final: filter.include_non_final ? 'true' : undefined,
+  };
+}
+
+export async function trialBalanceAction(
+  tenantId: string,
+  filter: Filter
+): Promise<ActionResult<TrialBalanceReport>> {
+  try {
+    const data = await apiAuthed<TrialBalanceReport>(
+      '/accounting/reports/trial-balance',
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function generalLedgerAction(
+  tenantId: string,
+  accountId: string,
+  filter: Filter
+): Promise<ActionResult<GLReport>> {
+  try {
+    const data = await apiAuthed<GLReport>(
+      `/accounting/reports/general-ledger/${accountId}`,
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function subsidiaryLedgerAction(
+  tenantId: string,
+  accountId: string,
+  dimensionTypeId: string,
+  filter: Filter
+): Promise<ActionResult<SLReport>> {
+  try {
+    const data = await apiAuthed<SLReport>(
+      `/accounting/reports/subsidiary-ledger/${accountId}/${dimensionTypeId}`,
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function journalLedgerAction(
+  tenantId: string,
+  filter: Filter
+): Promise<ActionResult<JLRow[]>> {
+  try {
+    const data = await apiAuthed<JLRow[]>(
+      '/accounting/reports/journal-ledger',
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function balanceSheetAction(
+  tenantId: string,
+  fiscalYearId: string,
+  asOfDate: string,
+  includeNonFinal = false
+): Promise<ActionResult<BalanceSheetReport>> {
+  try {
+    const data = await apiAuthed<BalanceSheetReport>(
+      '/accounting/reports/balance-sheet',
+      {
+        tenantId,
+        query: {
+          fiscal_year_id: fiscalYearId,
+          as_of_date: asOfDate,
+          include_non_final: includeNonFinal ? 'true' : undefined,
+        },
+      }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function profitLossAction(
+  tenantId: string,
+  fiscalYearId: string,
+  fromDate: string,
+  toDate: string,
+  includeNonFinal = false
+): Promise<ActionResult<PnLReport>> {
+  try {
+    const data = await apiAuthed<PnLReport>(
+      '/accounting/reports/profit-loss',
+      {
+        tenantId,
+        query: {
+          fiscal_year_id: fiscalYearId,
+          from_date: fromDate,
+          to_date: toDate,
+          include_non_final: includeNonFinal ? 'true' : undefined,
+        },
+      }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function accountBrowseAction(
+  tenantId: string,
+  filter: Filter
+): Promise<ActionResult<AccountBrowseNode[]>> {
+  try {
+    const data = await apiAuthed<AccountBrowseNode[]>(
+      '/accounting/reports/account-browse',
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

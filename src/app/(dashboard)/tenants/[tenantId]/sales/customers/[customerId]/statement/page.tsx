@@ -1,0 +1,48 @@
+import { RouteBreadcrumbs } from "@/components/layout";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { customerStatementAction } from "@/features/sales/actions";
+import { Alert } from "@/components/ui";
+import { StatementClient } from "./StatementClient";
+type Props = {
+  params: Promise<{
+    tenantId: string;
+    customerId: string;
+  }>;
+  searchParams: Promise<{
+    from?: string;
+    to?: string;
+  }>;
+};
+export const metadata = { title: "صورتحساب مشتری" };
+export default async function CustomerStatementPage({
+  params,
+  searchParams,
+}: Props) {
+  const { tenantId, customerId } = await params;
+  const sp = await searchParams;
+  const result = await customerStatementAction(
+    tenantId,
+    customerId,
+    sp.from,
+    sp.to,
+  );
+  if (result.status === "error") {
+    if (result.message?.includes("not found")) notFound();
+    return <Alert variant="danger">{result.message}</Alert>;
+  }
+  return (
+    <div className="max-w-6xl mx-auto py-6 px-4">
+      {" "}
+      <RouteBreadcrumbs
+        tenantId={tenantId}
+        labels={{ [customerId]: result.data.customer_name }}
+      />{" "}
+      <StatementClient
+        tenantId={tenantId}
+        customerId={customerId}
+        statement={result.data}
+      />{" "}
+    </div>
+  );
+}

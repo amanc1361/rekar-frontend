@@ -1,0 +1,376 @@
+'use client';
+
+import { useState, useTransition, useActionState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X,
+} from 'lucide-react';
+import {
+  Alert, Badge, Button, Card, CardContent, FormField, Input,
+} from '@/components/ui';
+import {
+  createFiscalYearAction, updateFiscalYearAction, deleteFiscalYearAction,
+  closeFiscalYearAction, reopenFiscalYearAction, initialFormState,
+} from '@/features/accounting/actions';
+import type { FiscalYearAccounting } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+
+type Props = {
+  tenantId: string;
+  initialList: FiscalYearAccounting[];
+};
+
+const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' }> = {
+  open: { label: 'باز', variant: 'success' },
+  closing: { label: 'در حال بستن', variant: 'warning' },
+  closed: { label: 'بسته', variant: 'default' },
+  archived: { label: 'بایگانی', variant: 'default' },
+};
+
+function formatJalaliDate(isoDate: string): string {
+  const jalaliDate = isoToJalali(isoDate);
+  return jalaliDate ? formatJalali(jalaliDate) : isoDate;
+}
+
+export function FiscalYearsClient({ tenantId, initialList }: Props) {
+  const router = useRouter();
+  const [showForm, setShowForm] = useState(initialList.length === 0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  const action = createFiscalYearAction.bind(null, tenantId);
+  const [state, formAction, pending] = useActionState(action, initialFormState);
+
+  useEffect(() => {
+    if (state.ok) {
+      setShowForm(false);
+      setStartDate('');
+      setEndDate('');
+      router.refresh();
+    }
+  }, [state.ok, router]);
+
+  return (
+    <div className="space-y-4">
+      {!showForm && (
+        <div className="flex justify-end">
+          <Button
+            variant="primary"
+            size="sm"
+            iconStart={<Plus size={14} />}
+            onClick={() => setShowForm(true)}
+          >
+            سال مالی جدید
+          </Button>
+        </div>
+      )}
+
+      {showForm && (
+        <Card>
+          <CardContent className="p-5">
+            <form action={formAction} className="space-y-4">
+              {state.message && !state.ok && (
+                <Alert variant="danger">{state.message}</Alert>
+              )}
+
+              <FormField label="نام" required htmlFor="fy_name" error={state.fieldErrors?.name}>
+                <Input id="fy_name" name="name" placeholder="۱۴۰۳" required />
+              </FormField>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <FormField
+                  label="تاریخ شروع"
+                  required
+                  htmlFor="start_date"
+                  error={state.fieldErrors?.start_date}
+                >
+                  <JalaliDateInput
+                    id="start_date"
+                    name="start_date"
+                    value={startDate}
+                    onChange={setStartDate}
+                    required
+                    error={!!state.fieldErrors?.start_date}
+                  />
+                </FormField>
+                <FormField
+                  label="تاریخ پایان"
+                  required
+                  htmlFor="end_date"
+                  error={state.fieldErrors?.end_date}
+                >
+                  <JalaliDateInput
+                    id="end_date"
+                    name="end_date"
+                    value={endDate}
+                    onChange={setEndDate}
+                    min={startDate || undefined}
+                    required
+                    error={!!state.fieldErrors?.end_date}
+                  />
+                </FormField>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                {initialList.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setShowForm(false)}
+                    disabled={pending}
+                  >
+                    انصراف
+                  </Button>
+                )}
+                <Button type="submit" variant="primary" loading={pending}>
+                  ساخت سال مالی
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {actionError && <Alert variant="danger">{actionError}</Alert>}
+
+      {initialList.length === 0 && !showForm ? (
+        <div className="text-center py-12 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
+          <Calendar size={28} className="mx-auto text-[var(--text-tertiary)]" />
+          <p className="mt-3 text-sm text-[var(--text-secondary)]">
+            هنوز سال مالی تعریف نشده است
+          </p>
+        </div>
+      ) : initialList.length > 0 && (
+        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+              <tr className="border-b border-[var(--border-primary)]">
+                <th className="px-3 py-2 text-start">نام</th>
+                <th className="px-3 py-2 text-start">دوره</th>
+                <th className="px-3 py-2 text-start w-24">وضعیت</th>
+                <th className="px-3 py-2 w-44"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {initialList.map((fy) =>
+                editingId === fy.id ? (
+                  <EditRow
+                    key={fy.id}
+                    fy={fy}
+                    tenantId={tenantId}
+                    onCancel={() => setEditingId(null)}
+                    onSaved={() => { setEditingId(null); router.refresh(); }}
+                  />
+                ) : (
+                  <ReadRow
+                    key={fy.id}
+                    fy={fy}
+                    tenantId={tenantId}
+                    onEdit={() => { setEditingId(fy.id); setActionError(null); }}
+                    onActionError={setActionError}
+                  />
+                )
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── ReadRow ────────────────────────────────────────────────────
+
+function ReadRow({
+  fy, tenantId, onEdit, onActionError,
+}: {
+  fy: FiscalYearAccounting;
+  tenantId: string;
+  onEdit: () => void;
+  onActionError: (msg: string | null) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const s = statusLabels[fy.status] ?? statusLabels.open;
+
+  const handleDelete = () => {
+    if (!confirm(`سال مالی "${fy.name}" حذف خواهد شد. این عمل غیرقابل بازگشت است.`)) return;
+    onActionError(null);
+    startTransition(async () => {
+      const result = await deleteFiscalYearAction(tenantId, fy.id);
+      if (result.status === 'success') router.refresh();
+      else onActionError(result.message ?? 'خطا در حذف');
+    });
+  };
+
+  const handleClose = () => {
+    if (!confirm(`سال مالی "${fy.name}" بسته شود؟ پس از بستن، نمی‌توان سند جدید ثبت کرد.`)) return;
+    onActionError(null);
+    startTransition(async () => {
+      const result = await closeFiscalYearAction(tenantId, fy.id);
+      if (result.status === 'success') router.refresh();
+      else onActionError(result.message ?? 'خطا');
+    });
+  };
+
+  const handleReopen = () => {
+    if (!confirm(`سال مالی "${fy.name}" دوباره باز شود؟`)) return;
+    onActionError(null);
+    startTransition(async () => {
+      const result = await reopenFiscalYearAction(tenantId, fy.id);
+      if (result.status === 'success') router.refresh();
+      else onActionError(result.message ?? 'خطا');
+    });
+  };
+
+  return (
+    <tr className="border-b border-[var(--border-primary)] last:border-0">
+      <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{fy.name}</td>
+      <td className="px-3 py-2 text-[var(--text-secondary)]" dir="ltr">
+        {formatJalaliDate(fy.start_date)} → {formatJalaliDate(fy.end_date)}
+      </td>
+      <td className="px-3 py-2">
+        <Badge variant={s.variant}>{s.label}</Badge>
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex items-center justify-end gap-1">
+          {fy.status === 'open' && (
+            <>
+              <button
+                type="button"
+                onClick={onEdit}
+                disabled={pending}
+                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
+                aria-label="ویرایش"
+                title="ویرایش"
+              >
+                <Edit size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={pending}
+                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--warning)] hover:bg-[var(--interactive-hover)]"
+                aria-label="بستن"
+                title="بستن سال مالی"
+              >
+                <Lock size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={pending}
+                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)]"
+                aria-label="حذف"
+                title="حذف"
+              >
+                <Trash2 size={13} />
+              </button>
+            </>
+          )}
+          {fy.status === 'closed' && (
+            <button
+              type="button"
+              onClick={handleReopen}
+              disabled={pending}
+              className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)]"
+              aria-label="بازکردن"
+              title="بازکردن سال مالی"
+            >
+              <Unlock size={13} />
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ── EditRow ────────────────────────────────────────────────────
+
+function EditRow({
+  fy, tenantId, onCancel, onSaved,
+}: {
+  fy: FiscalYearAccounting;
+  tenantId: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(fy.name);
+  const [startDate, setStartDate] = useState(fy.start_date);
+  const [endDate, setEndDate] = useState(fy.end_date);
+
+  const handleSave = () => {
+    setError(null);
+    if (!name.trim()) {
+      setError('نام الزامی است');
+      return;
+    }
+    startTransition(async () => {
+      const result = await updateFiscalYearAction(tenantId, fy.id, {
+        name: name.trim(),
+        start_date: startDate,
+        end_date: endDate,
+      });
+      if (result.status === 'success') onSaved();
+      else setError(result.message ?? 'خطا');
+    });
+  };
+
+  return (
+    <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
+      <td className="px-3 py-2">
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-9" />
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex items-center gap-1" dir="ltr">
+          <JalaliDateInput
+            value={startDate}
+            onChange={setStartDate}
+            className="min-w-36"
+            required
+          />
+          <span className="text-[var(--text-tertiary)]">→</span>
+          <JalaliDateInput
+            value={endDate}
+            onChange={setEndDate}
+            min={startDate || undefined}
+            className="min-w-36"
+            required
+          />
+        </div>
+        {error && <p className="mt-1 text-xs text-[var(--danger)]">{error}</p>}
+      </td>
+      <td className="px-3 py-2">
+        <Badge variant="success">باز</Badge>
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={pending}
+            className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)]"
+            aria-label="ذخیره"
+          >
+            <Save size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={pending}
+            className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
+            aria-label="انصراف"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}

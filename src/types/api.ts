@@ -1,0 +1,826 @@
+/**
+ * تایپ‌های API — مطابق با backend Go
+ * این فایل single source of truth برای ساختار پاسخ‌ها است.
+ */
+
+export type User = {
+  id: string;
+  phone: string;
+  email: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  is_verified: boolean;
+  created_at: string; // ISO 8601
+};
+
+export type AuthTokens = {
+  access_token: string;
+  refresh_token: string;
+  access_expires_in: number;
+  refresh_expires_in: number;
+  token_type: string;
+};
+
+export type AuthResponse = {
+  user: User;
+  tokens: AuthTokens;
+};
+
+export type RegisterResponse = {
+  user_id: string;
+  phone: string;
+  message: string;
+  expires_in: number;
+};
+
+export type OTPResponse = {
+  message: string;
+  expires_in: number;
+};
+
+export type VerifyResetOTPResponse = {
+  reset_token: string;
+  expires_in: number;
+  message: string;
+};
+
+// ── Tenant types ─────────────────────────────────────────────────
+
+export type Tenant = {
+  id: string;
+  owner_id: string;
+  name: string;
+  legal_name: string | null;
+  logo_url?: string | null;
+  national_id: string | null;
+  tax_id: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TenantSettings = {
+  base_currency_code: string;
+  fiscal_year_start: number;
+  date_format: string;
+  language: string;
+  timezone: string;
+  decimal_places: number;
+};
+
+export type TenantWithDetails = {
+  tenant: Tenant;
+  settings: TenantSettings;
+  is_owner: boolean;
+  active_modules: string[];
+  active_fiscal_year: FiscalYear | null;
+};
+
+export type FiscalYear = {
+  id: string;
+  tenant_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  status: 'open' | 'closed' | 'archived';
+  closed_at: string | null;
+  created_at: string;
+};
+
+export type TenantMember = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  email: string | null;
+  phone: string;
+  avatar_url: string | null;
+  is_owner: boolean;
+  is_active: boolean;
+  joined_at: string;
+};
+
+// ── RBAC types ───────────────────────────────────────────────────
+
+export type Role = {
+  id: string;
+  tenant_id: string | null;       // null = system role
+  name: string;
+  description: string;
+  is_system: boolean;
+  created_at: string;
+};
+
+export type Permission = {
+  id: string;
+  code: string;                    // 'acc:journal:create'
+  module_code: string;             // 'ACC'
+  resource: string;                // 'journal'
+  action: string;                  // 'create'
+  description: string;
+};
+
+export type RoleDetail = Role & {
+  permissions: Permission[];
+};
+
+export type MemberRoles = {
+  roles: Role[];
+  permissions: Permission[];
+};
+
+
+// ════════════════════════════════════════════════════════════
+// Accounting Module Types
+// ════════════════════════════════════════════════════════════
+
+export type AccountType =
+  | 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
+  | 'contra_asset' | 'contra_revenue';
+
+export type AccountNature = 'debit' | 'credit';
+
+export type LedgerAccount = {
+  id: string;
+  parent_id: string | null;
+  code: string;
+  name: string;
+  description: string;
+  account_type: AccountType;
+  nature: AccountNature;
+  level: number;
+  path: string;
+  is_postable: boolean;
+  is_system: boolean;
+  is_active: boolean;
+  required_dimensions: string[];
+  allowed_dimensions: string[];
+  currency_code: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AccountTreeNode = LedgerAccount & {
+  children: AccountTreeNode[];
+};
+
+export type DimensionType = {
+  id: string;
+  code: string;
+  name: string;
+  is_system: boolean;
+  sort_order: number;
+};
+
+export type FloatingSub = {
+  id: string;
+  dimension_type_id: string;
+  code: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
+export type JournalStatus = 'draft' | 'temp' | 'final' | 'voided';
+
+export type JournalSource =
+  | 'manual' | 'auto' | 'aggregated' | 'copy'
+  | 'reversal' | 'closing' | 'opening' | 'event';
+
+export type LineDimension = {
+  dimension_type_id: string;
+  dimension_type_code: string;
+  floating_sub_id: string;
+  floating_sub_code: string;
+  floating_sub_name: string;
+};
+
+export type JournalLine = {
+  id: string;
+  line_no: number;
+  account_id: string;
+  description: string;
+  debit: string;        // decimal as string
+  credit: string;
+  currency_code: string;
+  fc_amount: string;
+  exchange_rate: string;
+  dimensions: LineDimension[];
+};
+
+export type JournalEntry = {
+  id: string;
+  fiscal_year_id: string;
+  document_number: number;
+  journal_number: number | null;
+  reference_number: string;
+  entry_date: string;     // YYYY-MM-DD
+  description: string;
+  status: JournalStatus;
+  source: JournalSource;
+  source_ref: string | null;
+  total_debit: string;
+  total_credit: string;
+  is_balanced: boolean;
+  locked: boolean;
+  lines: JournalLine[];
+  created_at: string;
+  created_by: string;
+  posted_at: string | null;
+  posted_by: string | null;
+  voided_at: string | null;
+  void_reason: string;
+};
+
+export type FiscalYearAccounting = {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  status: 'open' | 'closing' | 'closed' | 'archived';
+};
+
+
+// ════════════════════════════════════════════════════════════
+// Accounting Module — Phase 2 Types
+// ════════════════════════════════════════════════════════════
+
+export type TemplateLine = {
+  account_code: string;
+  side: 'debit' | 'credit';
+  amount_expr: string;
+  description_expr: string;
+  dimension_defaults: TemplateDimension[];
+};
+
+export type TemplateDimension = {
+  dimension_type_code: string;
+  floating_sub_code: string;
+};
+
+export type TemplateVariable = {
+  key: string;
+  label: string;
+  type: 'number' | 'text' | 'date';
+  required: boolean;
+  default: string;
+};
+
+export type EntryTemplate = {
+  id: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  template_data: TemplateLine[];
+  variables: TemplateVariable[];
+  created_at: string;
+};
+
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export type RecurringEntry = {
+  id: string;
+  template_id: string;
+  name: string;
+  frequency: RecurringFrequency;
+  day_of_month: number | null;
+  day_of_week: number | null;
+  start_date: string;
+  end_date: string | null;
+  last_run_date: string | null;
+  next_run_date: string | null;
+  is_active: boolean;
+  variable_values: Record<string, string>;
+};
+
+export type AggregationPeriod = 'daily' | 'weekly' | 'monthly';
+
+export type AggregateResult = {
+  aggregate_entry: JournalEntry;
+  source_count: number;
+  total_amount: string;
+};
+
+export type RunDueResult = {
+  recurring_id: string;
+  name: string;
+  journal_id: string | null;
+  success: boolean;
+  error: string;
+};
+
+export type RunDueResponse = {
+  results: RunDueResult[];
+  total_run: number;
+  successful: number;
+  failed: number;
+};
+
+
+// ════════════════════════════════════════════════════════════
+// Accounting Module — Phase 3 Reports Types
+// ════════════════════════════════════════════════════════════
+
+export type TrialBalanceRow = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: AccountType;
+  opening_debit: string;
+  opening_credit: string;
+  period_debit: string;
+  period_credit: string;
+  closing_debit: string;
+  closing_credit: string;
+};
+
+export type TrialBalanceReport = {
+  rows: TrialBalanceRow[];
+  total_opening_debit: string;
+  total_opening_credit: string;
+  total_period_debit: string;
+  total_period_credit: string;
+  total_closing_debit: string;
+  total_closing_credit: string;
+  is_balanced: boolean;
+};
+
+export type GLRow = {
+  entry_id: string;
+  document_number: number;
+  journal_number: number | null;
+  entry_date: string;
+  entry_description: string;
+  line_description: string;
+  debit: string;
+  credit: string;
+  running_balance: string;
+};
+
+export type GLReport = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  opening_balance: string;
+  rows: GLRow[];
+  total_debit: string;
+  total_credit: string;
+  closing_balance: string;
+};
+
+export type JLLine = {
+  line_no: number;
+  account_code: string;
+  account_name: string;
+  description: string;
+  debit: string;
+  credit: string;
+  dimensions_label: string;
+};
+
+export type JLRow = {
+  entry_id: string;
+  document_number: number;
+  journal_number: number | null;
+  entry_date: string;
+  description: string;
+  status: JournalStatus;
+  total_debit: string;
+  total_credit: string;
+  lines: JLLine[];
+};
+
+export type SLRow = {
+  entry_id: string;
+  document_number: number;
+  journal_number: number | null;
+  entry_date: string;
+  entry_description: string;
+  line_description: string;
+  debit: string;
+  credit: string;
+  running_balance: string;
+};
+
+export type SLGroup = {
+  group_key: string;
+  group_label: string;
+  opening_balance: string;
+  rows: SLRow[];
+  total_debit: string;
+  total_credit: string;
+  closing_balance: string;
+};
+
+export type SLReport = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  group_by: string;
+  groups: SLGroup[];
+};
+
+export type BSItem = {
+  account_code: string;
+  account_name: string;
+  level: number;
+  balance: string;
+  children: BSItem[];
+};
+
+export type BalanceSheetReport = {
+  as_of_date: string;
+  assets: BSItem[];
+  liabilities: BSItem[];
+  equity: BSItem[];
+  total_assets: string;
+  total_liabilities: string;
+  total_equity: string;
+  net_income_of_period: string;
+  is_balanced: boolean;
+};
+
+export type PnLItem = {
+  account_code: string;
+  account_name: string;
+  level: number;
+  amount: string;
+  children: PnLItem[];
+};
+
+export type PnLReport = {
+  from_date: string;
+  to_date: string;
+  revenues: PnLItem[];
+  expenses: PnLItem[];
+  total_revenue: string;
+  total_expense: string;
+  net_income: string;
+};
+
+export type AccountBrowseNode = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: AccountType;
+  level: number;
+  parent_id: string | null;
+  opening_debit: string;
+  opening_credit: string;
+  period_debit: string;
+  period_credit: string;
+  closing_debit: string;
+  closing_credit: string;
+  net_balance: string;
+  children: AccountBrowseNode[];
+};
+
+
+// ════════════════════════════════════════════════════════════
+// Inventory Module Types
+// ════════════════════════════════════════════════════════════
+
+export type ProductType = 'goods' | 'service' | 'raw_material' | 'semi_finished' | 'finished_goods';
+export type ValuationMethod = 'fifo' | 'weighted_average' | 'moving_average';
+
+export type ProductCategory = {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  description: string;
+  path: string;
+  level: number;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type Product = {
+  id: string;
+  category_id: string | null;
+  code: string;
+  name: string;
+  description: string;
+  product_type: ProductType;
+  base_unit: string;
+  valuation_method: ValuationMethod;
+  track_stock: boolean;
+  min_stock_level: string;
+  max_stock_level: string | null;
+  reorder_point: string | null;
+  barcode: string;
+  sku: string;
+  image_url: string;
+  tax_rate: string;
+  inventory_account_id: string | null;
+  cogs_account_id: string | null;
+  revenue_account_id: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type Warehouse = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  address: string;
+  is_default: boolean;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type StockBalance = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  base_unit: string;
+  warehouse_id: string;
+  warehouse_name: string;
+  quantity: string;
+  avg_cost: string;
+  total_value: string;
+  min_stock_level: string;
+  reorder_point: string | null;
+};
+
+export type InvDocType =
+  | 'receipt'
+  | 'issue'
+  | 'transfer'
+  | 'adjustment_in'
+  | 'adjustment_out'
+  | 'return_in'
+  | 'return_out'
+  | 'opening';
+
+export type InvDocStatus = 'draft' | 'confirmed' | 'voided';
+
+export type DocumentLine = {
+  id: string;
+  line_no: number;
+  product_id: string;
+  quantity: string;
+  unit_cost: string;
+  total_cost: string;
+  description: string;
+};
+
+export type InventoryDocument = {
+  id: string;
+  fiscal_year_id: string;
+  document_type: InvDocType;
+  document_number: number;
+  status: InvDocStatus;
+  document_date: string;
+  source_warehouse_id: string | null;
+  destination_warehouse_id: string | null;
+  reference: string;
+  counterparty_id: string | null;
+  counterparty_account_id: string | null;
+  description: string;
+  journal_entry_id: string | null;
+  reversal_journal_entry_id: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+  created_by: string;
+  lines: DocumentLine[];
+};
+
+export type StockMovement = {
+  id: string;
+  document_id: string;
+  movement_type: string;
+  movement_date: string;
+  product_id: string;
+  warehouse_id: string;
+  quantity: string;
+  unit_cost: string;
+  total_cost: string;
+  balance_after_qty: string;
+  balance_after_value: string;
+  avg_cost_after: string;
+  created_at: string;
+};
+
+// ── Inventory Settings ─────────────────────────────────────────
+
+export type InventorySettings = {
+  tenant_id: string;
+  default_inventory_account_id: string | null;
+  default_cogs_account_id: string | null;
+  default_revenue_account_id: string | null;
+  default_purchase_payable_account_id: string | null;
+  default_sales_receivable_account_id: string | null;
+  default_cash_account_id: string | null;
+  default_inventory_gain_account_id: string | null;
+  default_inventory_loss_account_id: string | null;
+  auto_post_journal: boolean;
+  require_counterparty: boolean;
+  updated_at: string;
+};
+
+// ════════════════════════════════════════════════════════════
+// Sales Module Types
+// ════════════════════════════════════════════════════════════
+
+export type CustomerType = 'person' | 'company';
+
+export type Customer = {
+  id: string;
+  code: string;
+  name: string;
+  customer_type: CustomerType;
+  phone: string;
+  email: string;
+  address: string;
+  postal_code: string;
+  city: string;
+  national_id: string;
+  tax_id: string;
+  economic_code: string;
+  credit_limit: string;
+  payment_terms_days: number;
+  receivable_account_id: string | null;
+  floating_sub_id: string | null;
+  is_active: boolean;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SalesDocType = 'quote' | 'order' | 'invoice' | 'return';
+export type SalesDocStatus = 'draft' | 'confirmed' | 'invoiced' | 'voided';
+
+export type SalesDocLine = {
+  id: string;
+  line_no: number;
+  product_id: string;
+  quantity: string;
+  unit_price: string;
+  discount_pct: string;
+  discount_amount: string;
+  tax_rate: string;
+  tax_amount: string;
+  line_subtotal: string;
+  line_total: string;
+  description: string;
+};
+
+export type SalesDocument = {
+  id: string;
+  fiscal_year_id: string;
+  document_type: SalesDocType;
+  document_number: number;
+  status: SalesDocStatus;
+  document_date: string;
+  due_date: string | null;
+  customer_id: string;
+  warehouse_id: string | null;
+  reference: string;
+  description: string;
+  parent_document_id: string | null;
+  subtotal: string;
+  discount_amount: string;
+  overall_discount: string;
+  overall_discount_pct: string;
+  tax_amount: string;
+  total_amount: string;
+  paid_amount: string;
+  journal_entry_id: string | null;
+  inventory_doc_id: string | null;
+  reversal_journal_entry_id: string | null;
+  lines: SalesDocLine[];
+  created_at: string;
+};
+
+export type PaymentMethod = 'cash' | 'card' | 'cheque' | 'bank_transfer' | 'online';
+
+export type SalesPayment = {
+  id: string;
+  fiscal_year_id: string;
+  payment_number: number;
+  payment_date: string;
+  customer_id: string;
+  sales_document_id: string | null;
+  method: PaymentMethod;
+  amount: string;
+  reference: string;
+  description: string;
+  cash_account_id: string | null;
+  journal_entry_id: string | null;
+  reversal_journal_entry_id: string | null;
+  status: SalesDocStatus;
+  created_at: string;
+};
+
+export type SalesSettings = {
+  tenant_id: string;
+  default_warehouse_id: string | null;
+  default_receivable_account_id: string | null;
+  default_revenue_account_id: string | null;
+  default_tax_payable_account_id: string | null;
+  default_discount_account_id: string | null;
+  default_cash_account_id: string | null;
+  default_tax_rate: string;
+  auto_post_journal: boolean;
+  auto_create_inventory_doc: boolean;
+  updated_at: string;
+};
+
+export type CustomerBalance = {
+  total_invoices: string;
+  total_paid: string;
+  balance: string;
+};
+
+// ── Sales Reports ────────────────────────────────────────────
+
+export type SalesSummary = {
+  total_invoice_count: number;
+  total_sales: string;
+  total_receivable: string;
+  total_received: string;
+  overdue_amount: string;
+  overdue_count: number;
+  top_customer_name: string;
+  top_customer_amount: string;
+  customer_count: number;
+  active_customer_count: number;
+};
+
+export type SalesByPeriodRow = {
+  period: string;
+  invoice_count: number;
+  subtotal: string;
+  discount: string;
+  tax: string;
+  total: string;
+  paid_amount: string;
+  balance: string;
+};
+
+export type TopCustomerRow = {
+  customer_id: string;
+  customer_code: string;
+  customer_name: string;
+  invoice_count: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
+};
+
+export type TopProductRow = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  quantity: string;
+  revenue: string;
+};
+
+export type ReceivablesAgingRow = {
+  customer_id: string;
+  customer_code: string;
+  customer_name: string;
+  current: string;
+  overdue_1_30: string;
+  overdue_31_60: string;
+  overdue_61_90: string;
+  overdue_90_plus: string;
+  total: string;
+};
+
+// ── Payment Allocations ──────────────────────────────────────
+
+export type PaymentAllocation = {
+  id: string;
+  sales_document_id: string;
+  amount: string;
+  created_at: string;
+};
+
+// ── Customer Statement ───────────────────────────────────────
+
+export type StatementEntry = {
+  date: string;
+  entry_type: 'invoice' | 'payment' | 'return';
+  document_id: string;
+  document_num: number;
+  description: string;
+  debit: string;
+  credit: string;
+  balance: string;
+};
+
+export type CustomerStatement = {
+  customer_id: string;
+  customer_code: string;
+  customer_name: string;
+  from_date: string;
+  to_date: string;
+  opening_balance: string;
+  total_debit: string;
+  total_credit: string;
+  closing_balance: string;
+  entries: StatementEntry[];
+};

@@ -1,0 +1,104 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { ApiError, getErrorMessage } from '@/lib/api';
+import { getAccessToken } from '@/lib/auth/cookies';
+import { apiAuthed } from '@/lib/auth/session';
+import {
+  createTenantApi, normalizeTenantListItem, type TenantListApiItem, type TenantListItem,
+} from '../api';
+import { createTenantSchema } from '../validation';
+import type { TenantMember, TenantWithDetails } from '@/types/api';
+import type { ActionResult } from '@/features/auth/types';
+import type { FormState } from './types';
+
+
+function zodErrorToFormState(error: import('zod').ZodError): FormState {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const path = issue.path.join('.');
+    if (path && !fieldErrors[path]) fieldErrors[path] = issue.message;
+  }
+  return { ok: false, message: 'لطفاً موارد قرمز را اصلاح کنید', fieldErrors };
+}
+
+function errorToFormState(e: unknown): FormState {
+  if (e instanceof ApiError && e.isValidation) {
+    return { ok: false, message: getErrorMessage(e), fieldErrors: e.details };
+  }
+  return { ok: false, message: getErrorMessage(e) };
+}
+
+// ── Create tenant ─────────────────────────────────────────────────
+
+export async function createTenantAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const parsed = createTenantSchema.safeParse({
+    name: formData.get('name'),
+    legal_name: formData.get('legal_name'),
+    national_id: formData.get('national_id'),
+    tax_id: formData.get('tax_id'),
+  });
+
+  if (!parsed.success) return zodErrorToFormState(parsed.error);
+
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { ok: false, message: 'لطفاً مجدداً وارد شوید' };
+  }
+
+  let tenantId: string;
+  try {
+    const result = await createTenantApi(accessToken, {
+      name: parsed.data.name,
+      legal_name: parsed.data.legal_name,
+      national_id: parsed.data.national_id,
+      tax_id: parsed.data.tax_id,
+      base_currency_code: 'IRR',
+      fiscal_year_start: 1,
+      date_format: 'jalali',
+      language: 'fa',
+      timezone: 'Asia/Tehran',
+    });
+    tenantId = result.tenant.id;
+  } catch (e) {
+    return errorToFormState(e);
+  }
+
+  redirect(`/tenants/${tenantId}`);
+}
+
+// ── List my tenants — Server Component با apiAuthed ───────────────
+
+export async function listMyTenantsAction(): Promise<ActionResult<TenantListItem[]>> {
+  try {
+    const data = await apiAuthed<TenantListApiItem[]>('/tenants');
+    return { status: 'success', data: data.map(normalizeTenantListItem) };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Get tenant detail ─────────────────────────────────────────────
+
+export async function getTenantAction(tenantId: string): Promise<ActionResult<TenantWithDetails>> {
+  try {
+    const data = await apiAuthed<TenantWithDetails>(`/tenants/${tenantId}`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── List members ──────────────────────────────────────────────────
+
+export async function listMembersAction(tenantId: string): Promise<ActionResult<TenantMember[]>> {
+  try {
+    const data = await apiAuthed<TenantMember[]>(`/tenants/${tenantId}/members`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

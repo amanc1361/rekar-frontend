@@ -1,0 +1,768 @@
+/**
+ * Accounting API — توابع fetch خام برای ماژول حسابداری
+ * این توابع از Server Actions صدا زده می‌شوند
+ */
+import { apiFetch } from '@/lib/api';
+import type {
+  LedgerAccount, AccountTreeNode, DimensionType, FloatingSub,
+  JournalEntry, FiscalYearAccounting, AccountType,
+} from '@/types/api';
+
+// ── Common ───────────────────────────────────────────────────────
+
+type AuthArgs = { accessToken: string; tenantId: string };
+
+// ── Chart of Accounts ────────────────────────────────────────────
+
+export async function listAccountsApi(
+  args: AuthArgs,
+  filter: {
+    q?: string;
+    account_type?: AccountType;
+    postable?: boolean;
+    active?: boolean;
+    parent_id?: string;
+  } = {}
+): Promise<LedgerAccount[]> {
+  return apiFetch<LedgerAccount[]>('/accounting/accounts', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      q: filter.q,
+      account_type: filter.account_type,
+      postable: filter.postable !== undefined ? String(filter.postable) : undefined,
+      active: filter.active !== undefined ? String(filter.active) : undefined,
+      parent_id: filter.parent_id,
+    },
+  });
+}
+
+export async function getAccountTreeApi(args: AuthArgs): Promise<AccountTreeNode[]> {
+  return apiFetch<AccountTreeNode[]>('/accounting/accounts/tree', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function getAccountApi(
+  args: AuthArgs,
+  id: string
+): Promise<LedgerAccount> {
+  return apiFetch<LedgerAccount>(`/accounting/accounts/${id}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function searchAccountsApi(
+  args: AuthArgs,
+  query: string,
+  postableOnly = false,
+  limit = 20
+): Promise<LedgerAccount[]> {
+  return apiFetch<LedgerAccount[]>('/accounting/accounts/search', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      q: query,
+      postable_only: String(postableOnly),
+      limit,
+    },
+  });
+}
+
+export async function createAccountApi(
+  args: AuthArgs,
+  input: {
+    parent_id?: string | null;
+    code: string;
+    name: string;
+    description?: string;
+    account_type: AccountType;
+    nature?: 'debit' | 'credit';
+    is_postable: boolean;
+    required_dimensions?: string[];
+    allowed_dimensions?: string[];
+    currency_code?: string;
+  }
+): Promise<LedgerAccount> {
+  return apiFetch<LedgerAccount>('/accounting/accounts', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function updateAccountApi(
+  args: AuthArgs,
+  id: string,
+  input: {
+    name?: string;
+    description?: string;
+    is_active: boolean;
+    required_dimensions?: string[];
+    allowed_dimensions?: string[];
+  }
+): Promise<LedgerAccount> {
+  return apiFetch<LedgerAccount>(`/accounting/accounts/${id}`, {
+    method: 'PUT',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteAccountApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/accounts/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function seedDefaultAccountsApi(args: AuthArgs): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>('/accounting/accounts/seed-default', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+// ── Floating Subs ────────────────────────────────────────────────
+
+export async function listDimensionTypesApi(args: AuthArgs): Promise<DimensionType[]> {
+  return apiFetch<DimensionType[]>('/accounting/dimension-types', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function listFloatingSubsApi(
+  args: AuthArgs,
+  options: { dimension_type_id?: string; q?: string; page?: number; per_page?: number } = {}
+): Promise<FloatingSub[]> {
+  return apiFetch<FloatingSub[]>('/accounting/floating-subs', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      dimension_type_id: options.dimension_type_id,
+      q: options.q,
+      page: options.page,
+      per_page: options.per_page,
+    },
+  });
+}
+
+export async function createFloatingSubApi(
+  args: AuthArgs,
+  input: {
+    dimension_type_id: string;
+    code: string;
+    name: string;
+    description?: string;
+    metadata?: Record<string, unknown>;
+  }
+): Promise<FloatingSub> {
+  return apiFetch<FloatingSub>('/accounting/floating-subs', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function updateFloatingSubApi(
+  args: AuthArgs,
+  id: string,
+  input: {
+    name?: string;
+    description?: string;
+    is_active: boolean;
+    metadata?: Record<string, unknown>;
+  }
+): Promise<FloatingSub> {
+  return apiFetch<FloatingSub>(`/accounting/floating-subs/${id}`, {
+    method: 'PUT',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteFloatingSubApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/floating-subs/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+// ── Journal Entries ─────────────────────────────────────────────
+
+export type JournalLineInput = {
+  account_id: string;
+  description?: string;
+  debit: string;
+  credit: string;
+  currency_code?: string;
+  fc_amount?: string;
+  exchange_rate?: string;
+  dimensions?: { dimension_type_id: string; floating_sub_id: string }[];
+};
+
+export type JournalCreateInput = {
+  fiscal_year_id: string;
+  entry_date: string;
+  description: string;
+  reference_number?: string;
+  source?: 'manual' | 'auto' | 'copy' | 'reversal';
+  source_ref?: string;
+  lines: JournalLineInput[];
+};
+
+export async function listJournalsApi(
+  args: AuthArgs,
+  filter: {
+    fiscal_year_id?: string;
+    status?: string;
+    source?: string;
+    from?: string;
+    to?: string;
+    account_id?: string;
+    q?: string;
+    page?: number;
+    per_page?: number;
+  } = {}
+): Promise<JournalEntry[]> {
+  return apiFetch<JournalEntry[]>('/accounting/journal', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: filter.fiscal_year_id,
+      status: filter.status,
+      source: filter.source,
+      from: filter.from,
+      to: filter.to,
+      account_id: filter.account_id,
+      q: filter.q,
+      page: filter.page,
+      per_page: filter.per_page,
+    },
+  });
+}
+
+export async function getJournalApi(args: AuthArgs, id: string): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/journal/${id}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function createJournalApi(
+  args: AuthArgs,
+  input: JournalCreateInput
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>('/accounting/journal', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function updateJournalApi(
+  args: AuthArgs,
+  id: string,
+  input: JournalCreateInput
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/journal/${id}`, {
+    method: 'PUT',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteJournalApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/journal/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function promoteToTempApi(args: AuthArgs, id: string): Promise<void> {
+  await apiFetch(`/accounting/journal/${id}/promote-temp`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function postFinalApi(args: AuthArgs, id: string): Promise<void> {
+  await apiFetch(`/accounting/journal/${id}/post-final`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function downgradeToDraftApi(args: AuthArgs, id: string): Promise<void> {
+  await apiFetch(`/accounting/journal/${id}/downgrade-draft`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function voidJournalApi(args: AuthArgs, id: string, reason: string): Promise<void> {
+  await apiFetch(`/accounting/journal/${id}/void`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: { reason },
+  });
+}
+
+// ── Fiscal Year ──────────────────────────────────────────────────
+
+export async function listFiscalYearsAccApi(args: AuthArgs): Promise<FiscalYearAccounting[]> {
+  return apiFetch<FiscalYearAccounting[]>('/accounting/fiscal-years', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function getActiveFiscalYearApi(args: AuthArgs): Promise<FiscalYearAccounting | null> {
+  return apiFetch<FiscalYearAccounting | null>('/accounting/fiscal-years/active', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function createFiscalYearAccApi(
+  args: AuthArgs,
+  input: { name: string; start_date: string; end_date: string }
+): Promise<FiscalYearAccounting> {
+  return apiFetch<FiscalYearAccounting>('/accounting/fiscal-years', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function updateFiscalYearAccApi(
+  args: AuthArgs,
+  id: string,
+  input: { name: string; start_date: string; end_date: string }
+): Promise<FiscalYearAccounting> {
+  return apiFetch<FiscalYearAccounting>(`/accounting/fiscal-years/${id}`, {
+    method: 'PUT',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteFiscalYearAccApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/fiscal-years/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function closeFiscalYearApi(args: AuthArgs, id: string): Promise<void> {
+  await apiFetch(`/accounting/fiscal-years/${id}/close`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function reopenFiscalYearApi(args: AuthArgs, id: string): Promise<void> {
+  await apiFetch(`/accounting/fiscal-years/${id}/reopen`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+
+// ════════════════════════════════════════════════════════════
+// Phase 2 API
+// ════════════════════════════════════════════════════════════
+
+import type {
+  EntryTemplate, RecurringEntry, AggregateResult, RunDueResponse,
+} from '@/types/api';
+
+// ── Copy / Reverse ────────────────────────────────────────────────
+
+export async function copyJournalApi(
+  args: AuthArgs,
+  id: string,
+  input: {
+    target_fiscal_year_id: string;
+    new_entry_date: string;
+    new_description?: string;
+    copy_reference?: boolean;
+  }
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/journal/${id}/copy`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function reverseJournalApi(
+  args: AuthArgs,
+  id: string,
+  input: {
+    reversal_date: string;
+    reason: string;
+  }
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/journal/${id}/reverse`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+// ── Templates ─────────────────────────────────────────────────────
+
+export async function listTemplatesApi(
+  args: AuthArgs,
+  activeOnly = false
+): Promise<EntryTemplate[]> {
+  return apiFetch<EntryTemplate[]>('/accounting/templates', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: { active_only: activeOnly ? 'true' : undefined },
+  });
+}
+
+export async function getTemplateApi(args: AuthArgs, id: string): Promise<EntryTemplate> {
+  return apiFetch<EntryTemplate>(`/accounting/templates/${id}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export type CreateTemplateInput = {
+  name: string;
+  description?: string;
+  template_data: Array<{
+    account_code: string;
+    side: 'debit' | 'credit';
+    amount_expr: string;
+    description_expr?: string;
+    dimension_defaults?: Array<{
+      dimension_type_code: string;
+      floating_sub_code?: string;
+    }>;
+  }>;
+  variables?: Array<{
+    key: string;
+    label: string;
+    type: 'number' | 'text' | 'date';
+    required: boolean;
+    default?: string;
+  }>;
+};
+
+export async function createTemplateApi(
+  args: AuthArgs,
+  input: CreateTemplateInput
+): Promise<EntryTemplate> {
+  return apiFetch<EntryTemplate>('/accounting/templates', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteTemplateApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/templates/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function expandTemplateApi(
+  args: AuthArgs,
+  id: string,
+  input: {
+    fiscal_year_id: string;
+    entry_date: string;
+    description?: string;
+    variable_values?: Record<string, string>;
+  }
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/templates/${id}/expand`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+// ── Recurring ─────────────────────────────────────────────────────
+
+export async function listRecurringApi(
+  args: AuthArgs,
+  activeOnly = false
+): Promise<RecurringEntry[]> {
+  return apiFetch<RecurringEntry[]>('/accounting/recurring', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: { active_only: activeOnly ? 'true' : undefined },
+  });
+}
+
+export async function createRecurringApi(
+  args: AuthArgs,
+  input: {
+    template_id: string;
+    name: string;
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    day_of_month?: number;
+    day_of_week?: number;
+    start_date: string;
+    end_date?: string;
+    variable_values?: Record<string, string>;
+  }
+): Promise<RecurringEntry> {
+  return apiFetch<RecurringEntry>('/accounting/recurring', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export async function deleteRecurringApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/accounting/recurring/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function runDueRecurringApi(args: AuthArgs): Promise<RunDueResponse> {
+  return apiFetch<RunDueResponse>('/accounting/recurring/run-due', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+// ── Aggregation ───────────────────────────────────────────────────
+
+export async function aggregateEntriesApi(
+  args: AuthArgs,
+  input: {
+    fiscal_year_id: string;
+    from_date: string;
+    to_date: string;
+    period: 'daily' | 'weekly' | 'monthly';
+    description: string;
+    only_account_id?: string;
+  }
+): Promise<AggregateResult> {
+  return apiFetch<AggregateResult>('/accounting/aggregations', {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+
+// ════════════════════════════════════════════════════════════
+// Phase 3 — Reports API
+// ════════════════════════════════════════════════════════════
+
+import type {
+  TrialBalanceReport, GLReport, SLReport, JLRow,
+  BalanceSheetReport, PnLReport, AccountBrowseNode,
+} from '@/types/api';
+
+type ReportFilter = {
+  fiscal_year_id: string;
+  from_date?: string;
+  to_date?: string;
+  include_non_final?: boolean;
+};
+
+export async function trialBalanceApi(
+  args: AuthArgs,
+  filter: ReportFilter
+): Promise<TrialBalanceReport> {
+  return apiFetch<TrialBalanceReport>('/accounting/reports/trial-balance', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: filter.fiscal_year_id,
+      from_date: filter.from_date,
+      to_date: filter.to_date,
+      include_non_final: filter.include_non_final ? 'true' : undefined,
+    },
+  });
+}
+
+export async function generalLedgerApi(
+  args: AuthArgs,
+  accountId: string,
+  filter: ReportFilter
+): Promise<GLReport> {
+  return apiFetch<GLReport>(`/accounting/reports/general-ledger/${accountId}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: filter.fiscal_year_id,
+      from_date: filter.from_date,
+      to_date: filter.to_date,
+      include_non_final: filter.include_non_final ? 'true' : undefined,
+    },
+  });
+}
+
+export async function subsidiaryLedgerApi(
+  args: AuthArgs,
+  accountId: string,
+  dimensionTypeId: string,
+  filter: ReportFilter
+): Promise<SLReport> {
+  return apiFetch<SLReport>(
+    `/accounting/reports/subsidiary-ledger/${accountId}/${dimensionTypeId}`,
+    {
+      accessToken: args.accessToken,
+      tenantId: args.tenantId,
+      query: {
+        fiscal_year_id: filter.fiscal_year_id,
+        from_date: filter.from_date,
+        to_date: filter.to_date,
+        include_non_final: filter.include_non_final ? 'true' : undefined,
+      },
+    }
+  );
+}
+
+export async function journalLedgerApi(
+  args: AuthArgs,
+  filter: ReportFilter
+): Promise<JLRow[]> {
+  return apiFetch<JLRow[]>('/accounting/reports/journal-ledger', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: filter.fiscal_year_id,
+      from_date: filter.from_date,
+      to_date: filter.to_date,
+      include_non_final: filter.include_non_final ? 'true' : undefined,
+    },
+  });
+}
+
+export async function balanceSheetApi(
+  args: AuthArgs,
+  fiscalYearId: string,
+  asOfDate: string,
+  includeNonFinal = false
+): Promise<BalanceSheetReport> {
+  return apiFetch<BalanceSheetReport>('/accounting/reports/balance-sheet', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: fiscalYearId,
+      as_of_date: asOfDate,
+      include_non_final: includeNonFinal ? 'true' : undefined,
+    },
+  });
+}
+
+export async function profitLossApi(
+  args: AuthArgs,
+  fiscalYearId: string,
+  fromDate: string,
+  toDate: string,
+  includeNonFinal = false
+): Promise<PnLReport> {
+  return apiFetch<PnLReport>('/accounting/reports/profit-loss', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: fiscalYearId,
+      from_date: fromDate,
+      to_date: toDate,
+      include_non_final: includeNonFinal ? 'true' : undefined,
+    },
+  });
+}
+
+export async function accountBrowseApi(
+  args: AuthArgs,
+  filter: ReportFilter
+): Promise<AccountBrowseNode[]> {
+  return apiFetch<AccountBrowseNode[]>('/accounting/reports/account-browse', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: filter.fiscal_year_id,
+      from_date: filter.from_date,
+      to_date: filter.to_date,
+      include_non_final: filter.include_non_final ? 'true' : undefined,
+    },
+  });
+}
+
+// ── Excel URL builders — برای دانلود مستقیم ─────────────────────
+
+export function trialBalanceXlsxUrl(filter: ReportFilter): string {
+  const qs = new URLSearchParams({
+    fiscal_year_id: filter.fiscal_year_id,
+    format: 'xlsx',
+  });
+  if (filter.from_date) qs.set('from_date', filter.from_date);
+  if (filter.to_date) qs.set('to_date', filter.to_date);
+  if (filter.include_non_final) qs.set('include_non_final', 'true');
+  return `/api/v1/accounting/reports/trial-balance?${qs.toString()}`;
+}
+
+export function generalLedgerXlsxUrl(accountId: string, filter: ReportFilter): string {
+  const qs = new URLSearchParams({
+    fiscal_year_id: filter.fiscal_year_id,
+    format: 'xlsx',
+  });
+  if (filter.from_date) qs.set('from_date', filter.from_date);
+  if (filter.to_date) qs.set('to_date', filter.to_date);
+  return `/api/v1/accounting/reports/general-ledger/${accountId}?${qs.toString()}`;
+}
+
+export function balanceSheetXlsxUrl(fiscalYearId: string, asOfDate: string): string {
+  const qs = new URLSearchParams({
+    fiscal_year_id: fiscalYearId,
+    as_of_date: asOfDate,
+    format: 'xlsx',
+  });
+  return `/api/v1/accounting/reports/balance-sheet?${qs.toString()}`;
+}
+
+export function profitLossXlsxUrl(fiscalYearId: string, fromDate: string, toDate: string): string {
+  const qs = new URLSearchParams({
+    fiscal_year_id: fiscalYearId,
+    from_date: fromDate,
+    to_date: toDate,
+    format: 'xlsx',
+  });
+  return `/api/v1/accounting/reports/profit-loss?${qs.toString()}`;
+}

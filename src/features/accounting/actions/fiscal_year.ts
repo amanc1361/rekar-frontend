@@ -1,0 +1,157 @@
+'use server';
+
+import { ApiError, getErrorMessage } from '@/lib/api';
+import { getAccessToken } from '@/lib/auth/cookies';
+import { apiAuthed } from '@/lib/auth/session';
+import {
+  createFiscalYearAccApi, updateFiscalYearAccApi, deleteFiscalYearAccApi,
+  closeFiscalYearApi, reopenFiscalYearApi,
+} from '../api';
+import { createFiscalYearSchema } from '../validation';
+import type { FiscalYearAccounting } from '@/types/api';
+import type { ActionResult } from '@/features/auth/types';
+import type { FormState } from './types';
+
+function zodErrorToFormState(error: import('zod').ZodError): FormState {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const path = issue.path.join('.');
+    if (path && !fieldErrors[path]) fieldErrors[path] = issue.message;
+  }
+  return { ok: false, message: 'لطفاً موارد قرمز را اصلاح کنید', fieldErrors };
+}
+
+function errorToFormState(e: unknown): FormState {
+  if (e instanceof ApiError && e.isValidation) {
+    return { ok: false, message: getErrorMessage(e), fieldErrors: e.details };
+  }
+  return { ok: false, message: getErrorMessage(e) };
+}
+
+export async function listFiscalYearsAction(
+  tenantId: string
+): Promise<ActionResult<FiscalYearAccounting[]>> {
+  try {
+    const data = await apiAuthed<FiscalYearAccounting[]>(
+      '/accounting/fiscal-years',
+      { tenantId }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function getActiveFiscalYearAction(
+  tenantId: string
+): Promise<ActionResult<FiscalYearAccounting | null>> {
+  try {
+    const data = await apiAuthed<FiscalYearAccounting | null>(
+      '/accounting/fiscal-years/active',
+      { tenantId }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function createFiscalYearAction(
+  tenantId: string,
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const parsed = createFiscalYearSchema.safeParse({
+    name: formData.get('name'),
+    start_date: formData.get('start_date'),
+    end_date: formData.get('end_date'),
+  });
+
+  if (!parsed.success) return zodErrorToFormState(parsed.error);
+
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { ok: false, message: 'لطفاً مجدداً وارد شوید' };
+
+  try {
+    const created = await createFiscalYearAccApi(
+      { accessToken, tenantId },
+      {
+        name: parsed.data.name,
+        start_date: parsed.data.start_date,
+        end_date: parsed.data.end_date,
+      }
+    );
+    return {
+      ok: true,
+      message: 'سال مالی با موفقیت ساخته شد',
+      data: { id: created.id, name: created.name },
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function updateFiscalYearAction(
+  tenantId: string,
+  id: string,
+  input: { name: string; start_date: string; end_date: string }
+): Promise<ActionResult<FiscalYearAccounting>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  try {
+    const data = await updateFiscalYearAccApi({ accessToken, tenantId }, id, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function deleteFiscalYearAction(
+  tenantId: string,
+  id: string
+): Promise<ActionResult<void>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  try {
+    await deleteFiscalYearAccApi({ accessToken, tenantId }, id);
+    return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function closeFiscalYearAction(
+  tenantId: string,
+  id: string
+): Promise<ActionResult<void>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  try {
+    await closeFiscalYearApi({ accessToken, tenantId }, id);
+    return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function reopenFiscalYearAction(
+  tenantId: string,
+  id: string
+): Promise<ActionResult<void>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  try {
+    await reopenFiscalYearApi({ accessToken, tenantId }, id);
+    return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

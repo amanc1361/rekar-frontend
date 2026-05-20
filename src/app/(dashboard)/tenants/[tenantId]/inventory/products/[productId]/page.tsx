@@ -1,0 +1,48 @@
+import { RouteBreadcrumbs } from "@/components/layout";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  getProductAction,
+  listCategoriesAction,
+} from "@/features/inventory/actions";
+import { Alert } from "@/components/ui";
+import { ProductForm } from "../ProductForm";
+type Props = {
+  params: Promise<{
+    tenantId: string;
+    productId: string;
+  }>;
+};
+export const metadata = { title: "ویرایش کالا" };
+export default async function EditProductPage({ params }: Props) {
+  const { tenantId, productId } = await params;
+  const [productResult, categoriesResult] = await Promise.all([
+    getProductAction(tenantId, productId),
+    listCategoriesAction(tenantId),
+  ]);
+  if (productResult.status === "error") {
+    if (productResult.message?.includes("not found")) notFound();
+    return <Alert variant="danger">{productResult.message}</Alert>;
+  }
+  return (
+    <div className="max-w-3xl mx-auto py-6 px-4">
+      {" "}
+      <RouteBreadcrumbs
+        tenantId={tenantId}
+        labels={{ [productId]: productResult.data.name }}
+      />{" "}
+      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
+        {" "}
+        ویرایش کالا{" "}
+      </h1>{" "}
+      <ProductForm
+        tenantId={tenantId}
+        mode="edit"
+        product={productResult.data}
+        categories={
+          categoriesResult.status === "success" ? categoriesResult.data : []
+        }
+      />{" "}
+    </div>
+  );
+}
