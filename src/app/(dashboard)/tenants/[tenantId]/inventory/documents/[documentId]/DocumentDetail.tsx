@@ -10,6 +10,7 @@ import {
   Alert, Badge, Button, Card, CardContent,
 } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import {
   confirmDocumentAction, deleteDocumentAction, voidDocumentAction,
 } from '@/features/inventory/actions';
@@ -150,7 +151,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">تاریخ</p>
-              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{document.document_date}</p>
+              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(document.document_date)}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">سال مالی</p>
@@ -207,7 +208,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
                   <td className="px-3 py-2">
                     {product ? (
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{product.code}</span>
+                        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(product.code)}</span>
                         <span className="text-[var(--text-primary)]">{product.name}</span>
                         <span className="text-xs text-[var(--text-tertiary)]">({product.base_unit})</span>
                       </div>

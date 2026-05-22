@@ -6,7 +6,8 @@ import { Save, Plus, X } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
-import { cn, formatNumber } from '@/lib/utils';
+import { cn, formatNumber, toFa } from '@/lib/utils';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { createPaymentAction, listSalesDocsAction } from '@/features/sales/actions';
 import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
 import { PAYMENT_METHOD_LABELS } from '@/features/sales/helpers';
@@ -177,7 +178,7 @@ export function PaymentForm({
               </select>
             </FormField>
             <FormField label="مبلغ کل (ریال)" required>
-              <Input type="number" min="0" step="1" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+              <MoneyInput value={amount} onChange={setAmount} />
             </FormField>
           </div>
         </CardContent>
@@ -213,7 +214,7 @@ export function PaymentForm({
                   <option value="">— عمومی (بدون لینک به فاکتور خاص) —</option>
                   {invoices.map((d) => (
                     <option key={d.id} value={d.id}>
-                      فاکتور #{d.document_number} — مانده: {formatNumber(Number(d.total_amount) - Number(d.paid_amount))}
+                      فاکتور #{toFa(d.document_number)} — مانده: {formatNumber(Number(d.total_amount) - Number(d.paid_amount))}
                     </option>
                   ))}
                 </select>
@@ -248,13 +249,13 @@ export function PaymentForm({
                         {invoices.map((d) => (
                           <option key={d.id} value={d.id}
                             disabled={allocations.some((al) => al.uid !== a.uid && al.docId === d.id)}>
-                            #{d.document_number} — مانده: {formatNumber(Number(d.total_amount) - Number(d.paid_amount))}
+                            #{toFa(d.document_number)} — مانده: {formatNumber(Number(d.total_amount) - Number(d.paid_amount))}
                           </option>
                         ))}
                       </select>
-                      <Input type="number" min="0" step="1" dir="ltr"
+                      <MoneyInput
                         value={a.amount}
-                        onChange={(e) => handleUpdateAlloc(a.uid, { amount: e.target.value })}
+                        onChange={(value) => handleUpdateAlloc(a.uid, { amount: value })}
                         className="h-9 w-36"
                         placeholder="مبلغ"
                       />

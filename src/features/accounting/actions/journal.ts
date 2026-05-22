@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { ApiError, getErrorMessage } from '@/lib/api';
+import { toFa } from '@/lib/utils';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
@@ -79,7 +80,7 @@ export async function createJournalAction(
     const created = await createJournalApi({ accessToken, tenantId }, input);
     return {
       ok: true,
-      message: `سند #${created.document_number} ساخته شد`,
+      message: `سند #${toFa(created.document_number)} ساخته شد`,
       data: { id: created.id, document_number: created.document_number },
     };
   } catch (e) {

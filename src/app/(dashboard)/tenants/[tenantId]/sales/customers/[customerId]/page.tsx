@@ -10,6 +10,7 @@ import {
 import { listAccountsAction } from "@/features/accounting/actions";
 import { Alert, Badge, Button, Card, CardContent } from "@/components/ui";
 import { formatNumber, toFa } from "@/lib/utils";
+import { formatIsoJalali } from "@/lib/utils/jalali";
 import { CustomerForm } from "../CustomerForm";
 type Props = {
   params: Promise<{
@@ -146,7 +147,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                       </Link>{" "}
                     </td>{" "}
                     <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">
-                      {d.document_date}
+                      {formatIsoJalali(d.document_date)}
                     </td>{" "}
                     <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">
                       {d.document_type === "invoice"

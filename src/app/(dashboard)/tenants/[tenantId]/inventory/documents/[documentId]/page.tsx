@@ -9,6 +9,7 @@ import {
 import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { Alert } from "@/components/ui";
 import { DocumentDetail } from "./DocumentDetail";
+import { toFa } from "@/lib/utils";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -33,7 +34,7 @@ export default async function DocumentDetailPage({ params }: Props) {
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
-        labels={{ [documentId]: `سند #${docResult.data.document_number}` }}
+        labels={{ [documentId]: `سند #${toFa(docResult.data.document_number)}` }}
       />{" "}
       <DocumentDetail
         tenantId={tenantId}

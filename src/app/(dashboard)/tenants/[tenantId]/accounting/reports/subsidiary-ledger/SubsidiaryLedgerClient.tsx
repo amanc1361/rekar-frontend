@@ -6,6 +6,7 @@ import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/c
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
 import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
   FiscalYearAccounting, SLReport, LedgerAccount, DimensionType,
 } from '@/types/api';
@@ -146,7 +147,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
                     <tbody>
                       {group.rows.map((r, idx) => (
                         <tr key={idx} className="border-b border-[var(--border-primary)] last:border-0">
-                          <td className="px-4 py-1 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{r.entry_date}</td>
+                          <td className="px-4 py-1 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{formatIsoJalali(r.entry_date)}</td>
                           <td className="px-4 py-1 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                             #{toFa(r.document_number)}
                           </td>

@@ -1,11 +1,10 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus, Sparkles } from "lucide-react";
 import {
   listTemplatesAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { TemplatesListClient } from "./TemplatesListClient";
 type Props = {
   params: Promise<{
@@ -35,13 +34,9 @@ export default async function TemplatesPage({ params }: Props) {
             قالب آماده برای ثبت سریع اسناد تکراری{" "}
           </p>{" "}
         </div>{" "}
-        <Link href={`/tenants/${tenantId}/accounting/templates/new`}>
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            {" "}
-            قالب جدید{" "}
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/accounting/templates/new`}>
+          قالب جدید
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {tmplResult.status === "error" ? (
         <Alert variant="danger">{tmplResult.message}</Alert>

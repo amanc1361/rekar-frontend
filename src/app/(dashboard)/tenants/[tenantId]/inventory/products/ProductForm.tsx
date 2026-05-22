@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import {
   createProductAction, updateProductAction, deleteProductAction,
 } from '@/features/inventory/actions';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { PRODUCT_TYPE_LABELS, VALUATION_LABELS } from '@/features/inventory/helpers';
 import type { Product, ProductCategory } from '@/types/api';
 
@@ -196,10 +197,10 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="حداقل موجودی" htmlFor="p_min">
-              <Input id="p_min" type="number" dir="ltr" value={minStock} onChange={(e) => setMinStock(e.target.value)} />
+              <MoneyInput value={minStock} onChange={setMinStock} />
             </FormField>
             <FormField label="نقطه سفارش" htmlFor="p_reorder">
-              <Input id="p_reorder" type="number" dir="ltr" value={reorderPoint} onChange={(e) => setReorderPoint(e.target.value)} />
+              <MoneyInput value={reorderPoint} onChange={setReorderPoint} />
             </FormField>
           </div>
         </CardContent>
@@ -219,7 +220,7 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           </div>
 
           <FormField label="نرخ مالیات (٪)" htmlFor="p_tax">
-            <Input id="p_tax" type="number" step="0.01" dir="ltr" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
+            <MoneyInput value={taxRate} onChange={setTaxRate} />
           </FormField>
         </CardContent>
       </Card>

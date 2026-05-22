@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Plus,
   ChevronLeft,
   Sparkles,
   ArrowUpRight,
@@ -13,7 +12,8 @@ import {
   getDashboardQuickActions,
 } from "@/constants/app";
 import { requireUser } from "@/lib/auth/session";
-import { Button, Card, CardContent, Badge } from "@/components/ui";
+import { Card, CardContent, Badge } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { listMyTenantsAction } from "@/features/tenant/actions";
 import { formatRelative } from "@/lib/utils";
 
@@ -85,11 +85,9 @@ export default async function DashboardPage() {
               <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
                 {DASHBOARD_COPY.emptyDescription}
               </p>
-              <Link href="/tenants/new">
-                <Button variant="primary" iconStart={<Plus size={16} />}>
-                  {DASHBOARD_COPY.emptyAction}
-                </Button>
-              </Link>
+              <F2ShortcutLinkButton href="/tenants/new">
+                {DASHBOARD_COPY.emptyAction}
+              </F2ShortcutLinkButton>
             </CardContent>
           </Card>
         ) : (

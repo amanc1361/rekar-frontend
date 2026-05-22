@@ -73,13 +73,13 @@ function getAccountLabel(
 
 function renderLineDimensionSubtitle(line: JournalLineWithAccount): string {
   if (line.dimensions.length === 0) return "";
-  return `تفصیلی: ${line.dimensions
-    .map((dimension) => `${dimension.dimension_type_code}: ${dimension.floating_sub_name}`)
+  return `${line.dimensions
+    .map((dimension) => dimension.floating_sub_name)
     .join("، ")}`;
 }
 
 export function JournalDetailClient({
-  tenantId, entry, tenant = null, initialFiscalYears, accountsById,
+  tenantId, entry, tenant = null, accountsById,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -92,12 +92,12 @@ export function JournalDetailClient({
   const [fiscalYears, setFiscalYears] = useState<FiscalYearAccounting[]>([]);
   const status = statusLabels[entry.status] ?? statusLabels.draft;
   const tenantName = tenant?.name?.trim() || "ریکار";
+  const tenantInitial = tenantName.charAt(0);
   const tenantOfficialName = tenant?.legal_name?.trim() || "نام رسمی ثبت نشده";
   const tenantIdentifiers = [
     tenant?.national_id ? `شناسه ملی: ${toFa(tenant.national_id)}` : null,
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(" · ");
-  const fiscalYearName = initialFiscalYears.find((year) => year.id === entry.fiscal_year_id)?.name ?? "—";
   // load fiscal years lazily (for copy dialog)
   const loadFiscalYears = async () => {
     if (fiscalYears.length === 0) {
@@ -174,7 +174,7 @@ export function JournalDetailClient({
         .voucher-corner { text-align: left; direction: ltr; font-feature-settings: "tnum"; }
         .voucher-corner .lbl { font-size: 10px; color: var(--ink3); font-weight: 600; }
         .voucher-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
-        .voucher-meta { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); }
+        .voucher-meta { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); }
         .voucher-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
         .voucher-meta-cell:last-child { border-left: none; padding-left: 0; }
         .voucher-meta-cell:first-child { padding-right: 0; }
@@ -205,7 +205,7 @@ export function JournalDetailClient({
         .voucher-words .k { font-size: 11px; font-weight: 700; color: var(--ink3); flex-shrink: 0; }
         .voucher-words .v { font-size: 13.5px; font-weight: 700; color: var(--ink); padding: 4px 14px; border: 1px dashed var(--ink2); border-radius: 6px; flex: 1; }
         .voucher-spacer { flex: 1; min-height: 24px; }
-        .voucher-signatures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding-top: 14px; break-inside: avoid; page-break-inside: avoid; }
+        .voucher-signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 14px; break-inside: avoid; page-break-inside: avoid; }
         .voucher-sig { text-align: center; position: relative; }
         .voucher-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
         .voucher-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
@@ -471,7 +471,7 @@ export function JournalDetailClient({
                   <p className="text-[var(--text-primary)]">
                     {accountLabel.code && (
                       <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] me-2">
-                        {accountLabel.code}
+                        {toFa(accountLabel.code)}
                       </span>
                     )}
                     <span className={accountLabel.fallback ? "font-mono text-xs tabular-nums" : undefined}>
@@ -486,7 +486,7 @@ export function JournalDetailClient({
                           key={`${d.dimension_type_id}-${d.floating_sub_id}`}
                           className="text-xs px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
                         >
-                          {d.dimension_type_code}: {d.floating_sub_name}
+                          {d.floating_sub_name}
                         </span>
                       ))}
                     </div>
@@ -557,7 +557,7 @@ export function JournalDetailClient({
       <div className="voucher-sheet">
         <div className="voucher-head">
           <div className="voucher-brand">
-            <div className="voucher-logo">ر</div>
+            <div className="voucher-logo">{tenantInitial}</div>
             <div>
               <div className="voucher-brand-name">{tenantName}</div>
               <div className="voucher-brand-sub">
@@ -583,11 +583,7 @@ export function JournalDetailClient({
             <div className="v">{formatJalaliDate(entry.entry_date)}</div>
           </div>
           <div className="voucher-meta-cell">
-            <div className="k">دوره مالی</div>
-            <div className="v">{fiscalYearName}</div>
-          </div>
-          <div className="voucher-meta-cell">
-            <div className="k">شماره مرجع</div>
+            <div className="k">شماره عطف</div>
             <div className="v">{entry.reference_number || "—"}</div>
           </div>
           <div className="voucher-meta-cell">
@@ -664,11 +660,6 @@ export function JournalDetailClient({
         <div className="voucher-signatures">
           <div className="voucher-sig">
             <div className="role">تنظیم کننده</div>
-            <div className="name">&nbsp;</div>
-            <div className="line">امضاء و تاریخ</div>
-          </div>
-          <div className="voucher-sig">
-            <div className="role">حسابرس</div>
             <div className="name">&nbsp;</div>
             <div className="line">امضاء و تاریخ</div>
           </div>

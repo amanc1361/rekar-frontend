@@ -1,13 +1,12 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus } from "lucide-react";
 import { listSalesDocsAction } from "@/features/sales/actions";
 import {
   listFiscalYearsAction,
   getActiveFiscalYearAction,
 } from "@/features/accounting/actions";
 import { listCustomersAction } from "@/features/sales/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { DocumentsClient } from "./DocumentsClient";
 type Props = {
   params: Promise<{
@@ -52,14 +51,9 @@ export default async function SalesDocumentsPage({
             اسناد فروش
           </h1>{" "}
         </div>{" "}
-        <Link
-          href={`/tenants/${tenantId}/sales/documents/new${sp.type ? `?type=${sp.type}` : ""}`}
-        >
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            سند جدید
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/documents/new${sp.type ? `?type=${sp.type}` : ""}`}>
+          سند جدید
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {!activeFY ? (
         <Alert variant="warning">ابتدا یک سال مالی فعال داشته باشید.</Alert>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Search, Package, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import { searchProductsAction } from '../actions';
 import type { Product } from '@/types/api';
 
@@ -69,7 +69,7 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
     return (
       <div className="flex items-center gap-2 h-11 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
         <Package size={14} className="text-[var(--text-tertiary)] shrink-0" />
-        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{value.code}</span>
+        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(value.code)}</span>
         <span className="text-sm text-[var(--text-primary)] truncate flex-1">{value.name}</span>
         <span className="text-xs text-[var(--text-tertiary)] shrink-0">{value.base_unit}</span>
         {!disabled && (
@@ -129,7 +129,7 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
                     }}
                     className="w-full text-start px-3 py-2 hover:bg-[var(--interactive-hover)] flex items-center gap-2"
                   >
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{p.code}</span>
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(p.code)}</span>
                     <span className="text-sm text-[var(--text-primary)] truncate flex-1">{p.name}</span>
                     <span className="text-xs text-[var(--text-tertiary)] shrink-0">{p.base_unit}</span>
                   </button>

@@ -88,6 +88,7 @@ export function JournalEntryForm({
   );
   const [printDate, setPrintDate] = useState('');
   const tenantName = tenant?.name?.trim() || 'ریکار';
+  const tenantInitial = tenantName.charAt(0);
   const tenantOfficialName = tenant?.legal_name?.trim() || 'نام رسمی ثبت نشده';
   const tenantIdentifiers = [
     tenant?.national_id ? `شناسه ملی: ${toFa(tenant.national_id)}` : null,
@@ -117,7 +118,6 @@ export function JournalEntryForm({
   const totalCredit = rows.reduce((sum, r) => sum + (Number(r.credit) || 0), 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.0001 && totalDebit > 0;
   const diff = totalDebit - totalCredit;
-  const selectedFiscalYear = fiscalYears.find((year) => year.id === fiscalYearId);
   const printDocumentNumber = initialEntry
     ? `SV-${toFa(initialEntry.document_number)}`
     : 'ثبت نشده';
@@ -132,9 +132,9 @@ export function JournalEntryForm({
 
   const renderPrintDimensionSubtitle = (row: LineRow) => {
     if (row.dimensions.length > 0) {
-      return `تفصیلی: ${row.dimensions
+      return `${row.dimensions
         .map((dimension) =>
-          `${dimension.dimension_type_name || dimension.dimension_type_code}: ${dimension.floating_sub_name}`
+          dimension.floating_sub_name
         )
         .join('، ')}`;
     }
@@ -365,7 +365,7 @@ export function JournalEntryForm({
         .print-meta {
           margin-top: 16px;
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(3, 1fr);
         }
         .print-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
         .print-meta-cell:last-child { border-left: none; padding-left: 0; }
@@ -460,7 +460,7 @@ export function JournalEntryForm({
         .print-spacer { flex: 1; min-height: 24px; }
         .print-signatures {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(3, 1fr);
           gap: 24px;
           padding-top: 14px;
           break-inside: avoid;
@@ -657,9 +657,6 @@ export function JournalEntryForm({
             title="F2"
           >
             افزودن ردیف
-            <kbd className="ms-1 rounded border border-[var(--border-primary)] px-1 py-0.5 text-[10px] leading-none text-[var(--text-tertiary)]">
-              F2
-            </kbd>
           </Button>
           <Button
             type="button"
@@ -703,7 +700,7 @@ export function JournalEntryForm({
       <div className="print-sheet">
         <div className="print-head">
           <div className="print-brand">
-            <div className="print-logo">ر</div>
+            <div className="print-logo">{tenantInitial}</div>
             <div>
               <div className="print-brand-name">{tenantName}</div>
               <div className="print-brand-sub">
@@ -729,11 +726,7 @@ export function JournalEntryForm({
             <div className="v">{printEntryDate}</div>
           </div>
           <div className="print-meta-cell">
-            <div className="k">دوره مالی</div>
-            <div className="v">{selectedFiscalYear?.name ?? '—'}</div>
-          </div>
-          <div className="print-meta-cell">
-            <div className="k">شماره مرجع</div>
+            <div className="k">شماره عطف</div>
             <div className="v">{referenceNumber.trim() || '—'}</div>
           </div>
           <div className="print-meta-cell">
@@ -806,11 +799,6 @@ export function JournalEntryForm({
         <div className="print-signatures">
           <div className="print-sig">
             <div className="role">تنظیم کننده</div>
-            <div className="name">&nbsp;</div>
-            <div className="line">امضاء و تاریخ</div>
-          </div>
-          <div className="print-sig">
-            <div className="role">حسابرس</div>
             <div className="name">&nbsp;</div>
             <div className="line">امضاء و تاریخ</div>
           </div>

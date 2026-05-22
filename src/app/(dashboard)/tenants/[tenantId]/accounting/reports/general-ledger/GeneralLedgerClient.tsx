@@ -7,6 +7,7 @@ import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, searchAccountsAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
 import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, GLReport, LedgerAccount } from '@/types/api';
 
 type Props = {
@@ -166,7 +167,7 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
                 ) : report.rows.map((row, idx) => (
                   <tr key={idx} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
                     <td className="px-3 py-1.5 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">
-                      {row.entry_date}
+                      {formatIsoJalali(row.entry_date)}
                     </td>
                     <td className="px-3 py-1.5 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                       #{toFa(row.document_number)}

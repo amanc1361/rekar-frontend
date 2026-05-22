@@ -6,7 +6,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import {
   Alert, Button, FormField, Input,
 } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import { createTemplateAction } from '../actions';
 import type { CreateTemplateInput } from '../api';
 
@@ -68,11 +68,11 @@ export function TemplateBuilder({ tenantId }: Props) {
 
     for (const [idx, line] of lines.entries()) {
       if (!line.account_code.trim()) {
-        setError('ردیف ' + (idx + 1) + ': کد سرفصل را وارد کنید');
+        setError('ردیف ' + toFa(idx + 1) + ': کد سرفصل را وارد کنید');
         return;
       }
       if (!line.amount_expr.trim()) {
-        setError('ردیف ' + (idx + 1) + ': عبارت مبلغ را وارد کنید');
+        setError('ردیف ' + toFa(idx + 1) + ': عبارت مبلغ را وارد کنید');
         return;
       }
     }

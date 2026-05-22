@@ -138,6 +138,12 @@ export function isoToJalali(isoDate: string): JalaliDate | null {
   return gregorianToJalali(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
+export function formatIsoJalali(isoDate: string, fallback = '—'): string {
+  if (!isoDate) return fallback;
+  const jalaliDate = isoToJalali(isoDate);
+  return jalaliDate ? formatJalali(jalaliDate) : isoDate;
+}
+
 export function jalaliToIso(date: JalaliDate): string {
   const gregorian = jalaliToGregorian(date.year, date.month, date.day);
   return [

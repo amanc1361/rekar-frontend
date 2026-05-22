@@ -7,6 +7,7 @@ import {
   Alert, Card, CardContent, FormField,
 } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { listDocumentsAction } from '@/features/inventory/actions';
 import { DocStatusBadge } from '@/features/inventory/components/DocStatusBadge';
 import {
@@ -116,7 +117,7 @@ export function DocumentsClient({
                       #{toFa(d.document_number)}
                     </Link>
                   </td>
-                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{d.document_date}</td>
+                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{formatIsoJalali(d.document_date)}</td>
                   <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{DOC_TYPE_SHORT[d.document_type]}</td>
                   <td className="px-3 py-2 text-[var(--text-primary)] truncate max-w-xs">
                     {d.description || <span className="text-[var(--text-tertiary)]">—</span>}

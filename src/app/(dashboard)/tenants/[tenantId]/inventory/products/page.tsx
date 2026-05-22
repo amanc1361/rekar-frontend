@@ -1,11 +1,10 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus } from "lucide-react";
 import {
   listProductsAction,
   listCategoriesAction,
 } from "@/features/inventory/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { ProductsClient } from "./ProductsClient";
 type Props = {
   params: Promise<{
@@ -31,12 +30,9 @@ export default async function ProductsPage({ params }: Props) {
             کالاها
           </h1>{" "}
         </div>{" "}
-        <Link href={`/tenants/${tenantId}/inventory/products/new`}>
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            کالای جدید
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/inventory/products/new`}>
+          کالای جدید
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {productsResult.status === "error" ? (
         <Alert variant="danger">{productsResult.message}</Alert>

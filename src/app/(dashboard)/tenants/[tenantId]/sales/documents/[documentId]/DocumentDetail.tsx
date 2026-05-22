@@ -10,6 +10,7 @@ import {
   Alert, Badge, Button, Card, CardContent,
 } from '@/components/ui';
 import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import {
   confirmSalesDocAction, voidSalesDocAction, deleteSalesDocAction, convertToInvoiceAction, duplicateSalesDocAction,
 } from '@/features/sales/actions';
@@ -217,11 +218,11 @@ export function DocumentDetail({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">تاریخ</p>
-              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{document.document_date}</p>
+              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(document.document_date)}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">مهلت پرداخت</p>
-              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{document.due_date || '—'}</p>
+              <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(document.due_date ?? '')}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">سال مالی</p>
@@ -252,7 +253,7 @@ export function DocumentDetail({
                   className="text-base font-medium text-[var(--text-primary)] hover:underline">
                   {customer.name}
                 </Link>
-                <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {customer.code}</p>
+                <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {toFa(customer.code)}</p>
                 {customer.phone && <p className="text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">{customer.phone}</p>}
                 {customer.national_id && <p className="text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">شناسه: {customer.national_id}</p>}
               </>
@@ -265,7 +266,7 @@ export function DocumentDetail({
             <CardContent className="p-5">
               <p className="text-xs text-[var(--text-tertiary)] mb-2">انبار مبدأ</p>
               <p className="text-base font-medium text-[var(--text-primary)]">{warehouse.name}</p>
-              <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {warehouse.code}</p>
+              <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {toFa(warehouse.code)}</p>
             </CardContent>
           </Card>
         )}
@@ -299,7 +300,7 @@ export function DocumentDetail({
                       <td className="px-3 py-2">
                         {product ? (
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{product.code}</span>
+                            <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(product.code)}</span>
                             <span className="text-[var(--text-primary)]">{product.name}</span>
                             <span className="text-xs text-[var(--text-tertiary)]">({product.base_unit})</span>
                           </div>

@@ -6,6 +6,7 @@ import { Undo2, X } from 'lucide-react';
 import {
   Alert, Button, FormField, Input,
 } from '@/components/ui';
+import { toFa } from '@/lib/utils';
 import { reverseJournalAction } from '../actions';
 import type { JournalEntry } from '@/types/api';
 
@@ -57,7 +58,7 @@ export function ReverseJournalDialog({ tenantId, source, onClose }: Props) {
         <div className="flex items-center justify-between p-4 border-b border-[var(--border-primary)]">
           <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
             <Undo2 size={18} />
-            معکوس سند #{source.document_number}
+            معکوس سند #{toFa(source.document_number)}
           </h2>
           <button type="button" onClick={onClose} className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
             <X size={18} />

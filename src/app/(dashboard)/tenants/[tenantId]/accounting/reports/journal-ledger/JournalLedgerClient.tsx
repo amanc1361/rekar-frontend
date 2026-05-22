@@ -5,6 +5,7 @@ import { Alert, Badge } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { journalLedgerAction } from '@/features/accounting/actions';
 import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, JLRow } from '@/types/api';
 
 type Props = {
@@ -91,7 +92,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)]">
-                      <span dir="ltr" className="tabular-nums">{e.entry_date}</span>
+                      <span dir="ltr" className="tabular-nums">{formatIsoJalali(e.entry_date)}</span>
                       <span className="tabular-nums">{formatNumber(e.total_debit)}</span>
                     </div>
                   </div>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight, Plus, Shield } from 'lucide-react';
-import { Alert, Button } from '@/components/ui';
+import { ChevronRight } from 'lucide-react';
+import { Alert } from '@/components/ui';
+import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { listRolesAction } from '@/features/rbac/actions';
 import { getTenantAction } from '@/features/tenant/actions';
 import { RolesListClient } from './RolesListClient';
@@ -46,9 +47,9 @@ export default async function RolesPage({ params }: Props) {
           </p>
         </div>
         {isOwner && (
-          <Link href={`/tenants/${tenantId}/roles/new`}>
-            <Button variant="primary" iconStart={<Plus size={14} />}>نقش جدید</Button>
-          </Link>
+          <F2ShortcutLinkButton href={`/tenants/${tenantId}/roles/new`}>
+            نقش جدید
+          </F2ShortcutLinkButton>
         )}
       </div>
 

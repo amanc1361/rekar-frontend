@@ -13,6 +13,7 @@ import {
 import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { Alert } from "@/components/ui";
 import { DocumentForm } from "../../DocumentForm";
+import { toFa } from "@/lib/utils";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -43,7 +44,7 @@ export default async function EditSalesDocPage({ params }: Props) {
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
-        labels={{ [documentId]: `سند #${docResult.data.document_number}` }}
+        labels={{ [documentId]: `سند #${toFa(docResult.data.document_number)}` }}
       />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
         ویرایش سند

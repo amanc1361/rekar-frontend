@@ -1,5 +1,13 @@
+'use client';
+
 import { cn } from '@/lib/utils';
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import {
+  forwardRef,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: boolean;
@@ -12,6 +20,34 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { error, iconStart, iconEnd, className, wrapperClassName, ...rest },
   ref
 ) {
+  if (rest.type === 'date') {
+    const value = typeof rest.value === 'string' ? rest.value : '';
+    const min = typeof rest.min === 'string' ? rest.min : undefined;
+    const max = typeof rest.max === 'string' ? rest.max : undefined;
+
+    return (
+      <JalaliDateInput
+        id={rest.id}
+        name={rest.name}
+        value={value}
+        onChange={(nextValue) => {
+          const event = {
+            target: { value: nextValue, name: rest.name, id: rest.id },
+            currentTarget: { value: nextValue, name: rest.name, id: rest.id },
+          } as ChangeEvent<HTMLInputElement>;
+          rest.onChange?.(event);
+        }}
+        min={min}
+        max={max}
+        required={rest.required}
+        disabled={rest.disabled}
+        error={error}
+        placeholder={rest.placeholder}
+        className={wrapperClassName ?? className}
+      />
+    );
+  }
+
   const baseClasses = cn(
     'h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
     'text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]',

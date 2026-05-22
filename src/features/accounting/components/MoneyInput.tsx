@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
-import { cn, toEn } from '@/lib/utils';
+import { cn, toEn, toFa } from '@/lib/utils';
 
 type Props = {
   value: string;          // raw decimal string
@@ -30,7 +30,8 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
     const [integerPart, decimalPart] = rawValue.split('.');
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-    return decimalPart === undefined ? formattedInteger : `${formattedInteger}.${decimalPart}`;
+    const formatted = decimalPart === undefined ? formattedInteger : `${formattedInteger}.${decimalPart}`;
+    return toFa(formatted);
   };
 
   return (

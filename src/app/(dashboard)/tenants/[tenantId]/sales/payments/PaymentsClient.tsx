@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Filter, Wallet } from 'lucide-react';
 import { Badge, FormField } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { listPaymentsAction } from '@/features/sales/actions';
 import { PAYMENT_METHOD_LABELS } from '@/features/sales/helpers';
 import type {
@@ -115,7 +116,7 @@ export function PaymentsClient({ tenantId, initialList, customers, fiscalYears, 
                         #{toFa(p.payment_number)}
                       </Link>
                     </td>
-                    <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{p.payment_date}</td>
+                    <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{formatIsoJalali(p.payment_date)}</td>
                     <td className="px-3 py-2 text-[var(--text-primary)]">
                       <Link href={`/tenants/${tenantId}/sales/customers/${p.customer_id}`} className="hover:underline">
                         {customer?.name ?? p.customer_id.slice(0, 8)}
