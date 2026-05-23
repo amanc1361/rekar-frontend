@@ -12,6 +12,7 @@ import {
   getDashboardQuickActions,
 } from "@/constants/app";
 import { requireUser } from "@/lib/auth/session";
+import { DashboardPageContainer } from "@/components/layout";
 import { Card, CardContent, Badge } from "@/components/ui";
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { listMyTenantsAction } from "@/features/tenant/actions";
@@ -35,7 +36,7 @@ export default async function DashboardPage() {
   const quickActions = getDashboardQuickActions(tenants.length);
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6">
+    <DashboardPageContainer>
       {/* Hero greeting */}
       <div className="mb-8">
         <p className="text-sm text-[var(--text-tertiary)]">{greeting}،</p>
@@ -100,13 +101,15 @@ export default async function DashboardPage() {
               >
                 <Card className="hover:border-[var(--border-secondary)] hover:shadow-md transition-all cursor-pointer h-full">
                   <CardContent className="p-5">
-                    <div className="flex items-start justify-between mb-4">
-                      <h3 className="font-semibold text-[var(--text-primary)] tracking-tight truncate">
-                        {item.tenant.name}
-                      </h3>
-                      <p className="text-xs text-[var(--text-tertiary)] mt-2">
-                        {formatRelative(item.tenant.created_at)}
-                      </p>
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div className="min-w-0 text-start">
+                        <h3 className="font-semibold text-[var(--text-primary)] tracking-tight truncate">
+                          {item.tenant.name}
+                        </h3>
+                        <p className="text-xs text-[var(--text-tertiary)] mt-1">
+                          {formatRelative(item.tenant.created_at)}
+                        </p>
+                      </div>
                       <div>
                         {item.is_owner && (
                           <Badge variant="brand" dot size="sm">
@@ -122,7 +125,7 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
-    </div>
+    </DashboardPageContainer>
   );
 }
 

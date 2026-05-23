@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
+import { TenantManagementPageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { getTenantAction } from '@/features/tenant/actions';
 import { CreateRoleForm } from './CreateRoleForm';
@@ -17,14 +18,19 @@ export default async function NewRolePage({ params }: Props) {
   const tenantResult = await getTenantAction(tenantId);
 
   if (tenantResult.status === 'error') {
-    return <Alert variant="danger">{tenantResult.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{tenantResult.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
   if (!tenantResult.data.is_owner) {
     redirect(`/tenants/${tenantId}/roles`);
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <TenantManagementPageContainer>
+      <div className="max-w-2xl space-y-6">
       <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
         <Link href="/tenants" className="hover:text-[var(--text-primary)]">شرکت‌ها</Link>
         <ChevronRight size={14} className="rotate-180" />
@@ -47,6 +53,7 @@ export default async function NewRolePage({ params }: Props) {
       </div>
 
       <CreateRoleForm tenantId={tenantId} />
-    </div>
+      </div>
+    </TenantManagementPageContainer>
   );
 }

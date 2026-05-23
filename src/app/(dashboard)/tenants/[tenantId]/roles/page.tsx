@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { TenantManagementPageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { listRolesAction } from '@/features/rbac/actions';
@@ -22,13 +23,18 @@ export default async function RolesPage({ params }: Props) {
   ]);
 
   if (tenantResult.status === 'error') {
-    return <Alert variant="danger">{tenantResult.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{tenantResult.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
 
   const isOwner = tenantResult.data.is_owner;
 
   return (
-    <div className="space-y-6">
+    <TenantManagementPageContainer>
+      <div className="space-y-6">
       <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
         <Link href="/tenants" className="hover:text-[var(--text-primary)]">شرکت‌ها</Link>
         <ChevronRight size={14} className="rotate-180" />
@@ -62,6 +68,7 @@ export default async function RolesPage({ params }: Props) {
           isOwner={isOwner}
         />
       )}
-    </div>
+      </div>
+    </TenantManagementPageContainer>
   );
 }

@@ -36,6 +36,14 @@ export {
   deleteFiscalYearAction,
   closeFiscalYearAction,
   reopenFiscalYearAction,
+  getFiscalYearAction,
+  closeRevenueExpenseAction,
+  transferProfitLossAction,
+  closeBalanceSheetAction,
+  createOpeningEntryAction,
+  previewCloseRevenueExpenseAction,
+  previewTransferProfitLossAction,
+  previewCloseBalanceSheetAction,
 } from './fiscal_year';
 
 // ── Phase 2 ─────────────────────────────────────────────────
@@ -76,3 +84,9 @@ export {
 
 export { initialFormState } from './types';
 export type { FormState } from './types';
+
+export {
+  getCurrentFiscalYearAction,
+  setCurrentFiscalYearAction,
+  clearCurrentFiscalYearAction,
+} from './current_fiscal_year';

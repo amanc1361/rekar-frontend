@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
+import { TenantManagementPageContainer } from "@/components/layout";
 import { Alert } from "@/components/ui";
 import { getRoleAction, listPermissionsAction } from "@/features/rbac/actions";
 import { getTenantAction } from "@/features/tenant/actions";
@@ -24,14 +25,26 @@ export default async function RoleDetailPage({ params }: Props) {
   ]);
 
   if (tenantResult.status === "error") {
-    return <Alert variant="danger">{tenantResult.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{tenantResult.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
   if (roleResult.status === "error") {
     if (roleResult.message?.includes("not found")) notFound();
-    return <Alert variant="danger">{roleResult.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{roleResult.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
   if (permsResult.status === "error") {
-    return <Alert variant="danger">{permsResult.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{permsResult.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
 
   const role = roleResult.data;
@@ -40,7 +53,8 @@ export default async function RoleDetailPage({ params }: Props) {
   const selectedCodes = role.permissions.map((p) => p.code);
 
   return (
-    <div className="space-y-6">
+    <TenantManagementPageContainer>
+      <div className="space-y-6">
       <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
         <Link href="/tenants" className="hover:text-[var(--text-primary)]">
           شرکت‌ها
@@ -80,6 +94,7 @@ export default async function RoleDetailPage({ params }: Props) {
           </p>
         </Alert>
       )}
-    </div>
+      </div>
+    </TenantManagementPageContainer>
   );
 }

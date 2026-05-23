@@ -6,9 +6,16 @@ import { apiAuthed } from '@/lib/auth/session';
 import {
   createFiscalYearAccApi, updateFiscalYearAccApi, deleteFiscalYearAccApi,
   closeFiscalYearApi, reopenFiscalYearApi,
+  getFiscalYearApi,
+  closeRevenueExpenseApi,
+  transferProfitLossApi,
+  closeBalanceSheetApi,
+  createOpeningEntryApi,
+  previewCloseRevenueExpenseApi, previewTransferProfitLossApi,
+  previewCloseBalanceSheetApi, type ClosingPreview,
 } from '../api';
 import { createFiscalYearSchema } from '../validation';
-import type { FiscalYearAccounting } from '@/types/api';
+import type { JournalEntry, FiscalYearAccounting } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 import type { FormState } from './types';
 
@@ -46,6 +53,24 @@ export async function getActiveFiscalYearAction(
   tenantId: string
 ): Promise<ActionResult<FiscalYearAccounting | null>> {
   try {
+    // Honor the user's explicit selection (cookie) before falling back to
+    // the backend's "active" fiscal year. This keeps every form/page using
+    // the same FY as the one chosen in the top-bar switcher.
+    const { readSelectedFiscalYearId } = await import('@/features/accounting/context/cookie');
+    const cookieId = await readSelectedFiscalYearId(tenantId);
+
+    if (cookieId) {
+      try {
+        const fy = await apiAuthed<FiscalYearAccounting>(
+          `/accounting/fiscal-years/${cookieId}`,
+          { tenantId }
+        );
+        if (fy) return { status: 'success', data: fy };
+      } catch {
+        // Cookie pointed to a stale/invalid FY — fall through to active
+      }
+    }
+
     const data = await apiAuthed<FiscalYearAccounting | null>(
       '/accounting/fiscal-years/active',
       { tenantId }
@@ -151,6 +176,123 @@ export async function reopenFiscalYearAction(
   try {
     await reopenFiscalYearApi({ accessToken, tenantId }, id);
     return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Closing Workflow Actions ─────────────────────────────────────
+
+export async function closeRevenueExpenseAction(
+  tenantId: string,
+  fyId: string,
+): Promise<ActionResult<JournalEntry>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await closeRevenueExpenseApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function transferProfitLossAction(
+  tenantId: string,
+  fyId: string,
+): Promise<ActionResult<JournalEntry>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await transferProfitLossApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function closeBalanceSheetAction(
+  tenantId: string,
+  fyId: string,
+): Promise<ActionResult<JournalEntry>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await closeBalanceSheetApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function createOpeningEntryAction(
+  tenantId: string,
+  closedFyId: string,
+  nextFyId: string,
+): Promise<ActionResult<JournalEntry>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await createOpeningEntryApi({ accessToken, tenantId }, closedFyId, nextFyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function getFiscalYearAction(
+  tenantId: string,
+  id: string,
+): Promise<ActionResult<FiscalYearAccounting>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await getFiscalYearApi({ accessToken, tenantId }, id);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Preview actions ──────────────────────────────────────────────
+
+export async function previewCloseRevenueExpenseAction(
+  tenantId: string,
+  fyId: string
+): Promise<ActionResult<ClosingPreview>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await previewCloseRevenueExpenseApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function previewTransferProfitLossAction(
+  tenantId: string,
+  fyId: string
+): Promise<ActionResult<ClosingPreview>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await previewTransferProfitLossApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function previewCloseBalanceSheetAction(
+  tenantId: string,
+  fyId: string
+): Promise<ActionResult<ClosingPreview>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await previewCloseBalanceSheetApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

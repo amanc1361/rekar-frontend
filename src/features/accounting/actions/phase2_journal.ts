@@ -1,7 +1,6 @@
 'use server';
 
 import { ApiError, getErrorMessage } from '@/lib/api';
-import { toFa } from '@/lib/utils';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { copyJournalApi, reverseJournalApi } from '../api';
 import type { JournalEntry } from '@/types/api';
@@ -32,7 +31,7 @@ export async function copyJournalAction(
     const created = await copyJournalApi({ accessToken, tenantId }, sourceId, input);
     return {
       ok: true,
-      message: `سند کپی شد — شماره: #${toFa(created.document_number)}`,
+      message: `سند کپی شد — شماره: #${created.document_number}`,
       data: { id: created.id, document_number: created.document_number },
     };
   } catch (e) {
@@ -52,7 +51,7 @@ export async function reverseJournalAction(
     const created = await reverseJournalApi({ accessToken, tenantId }, sourceId, input);
     return {
       ok: true,
-      message: `سند معکوس ساخته شد — شماره: #${toFa(created.document_number)}`,
+      message: `سند معکوس ساخته شد — شماره: #${created.document_number}`,
       data: { id: created.id, document_number: created.document_number },
     };
   } catch (e) {

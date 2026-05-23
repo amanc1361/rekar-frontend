@@ -374,6 +374,14 @@ export async function deleteFiscalYearAccApi(args: AuthArgs, id: string): Promis
   });
 }
 
+
+export async function getFiscalYearApi(args: AuthArgs, id: string): Promise<FiscalYearAccounting> {
+  return apiFetch<FiscalYearAccounting>(`/accounting/fiscal-years/${id}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
 export async function closeFiscalYearApi(args: AuthArgs, id: string): Promise<void> {
   await apiFetch(`/accounting/fiscal-years/${id}/close`, {
     method: 'POST',
@@ -765,4 +773,90 @@ export function profitLossXlsxUrl(fiscalYearId: string, fromDate: string, toDate
     format: 'xlsx',
   });
   return `/api/v1/accounting/reports/profit-loss?${qs.toString()}`;
+}
+
+// ── Closing Workflow ─────────────────────────────────────────────
+
+export async function closeRevenueExpenseApi(args: AuthArgs, fyId: string): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/fiscal-years/${fyId}/close-revenue-expense`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function transferProfitLossApi(args: AuthArgs, fyId: string): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/fiscal-years/${fyId}/transfer-profit-loss`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function closeBalanceSheetApi(args: AuthArgs, fyId: string): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/fiscal-years/${fyId}/close-balance-sheet`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function createOpeningEntryApi(
+  args: AuthArgs,
+  closedFyId: string,
+  nextFyId: string,
+): Promise<JournalEntry> {
+  return apiFetch<JournalEntry>(`/accounting/fiscal-years/${closedFyId}/opening-entry`, {
+    method: 'POST',
+    body: { next_fiscal_year_id: nextFyId },
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+// ── Closing Preview ────────────────────────────────────────────
+
+export type ClosingPreviewLine = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  description: string;
+  debit: string;
+  credit: string;
+};
+
+export type ClosingPreview = {
+  step: 're' | 'pl' | 'bs' | 'opening';
+  description: string;
+  lines: ClosingPreviewLine[];
+  total_debit: string;
+  total_credit: string;
+  net_effect: string;
+};
+
+export async function previewCloseRevenueExpenseApi(
+  args: AuthArgs,
+  fyId: string
+): Promise<ClosingPreview> {
+  return apiFetch<ClosingPreview>(`/accounting/fiscal-years/${fyId}/preview-close-re`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function previewTransferProfitLossApi(
+  args: AuthArgs,
+  fyId: string
+): Promise<ClosingPreview> {
+  return apiFetch<ClosingPreview>(`/accounting/fiscal-years/${fyId}/preview-transfer-pl`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function previewCloseBalanceSheetApi(
+  args: AuthArgs,
+  fyId: string
+): Promise<ClosingPreview> {
+  return apiFetch<ClosingPreview>(`/accounting/fiscal-years/${fyId}/preview-close-bs`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
 }

@@ -1,11 +1,14 @@
 import {
+  ArrowDownUp,
+  ArrowLeftRight,
   BarChart3,
   BookOpen,
   Building2,
   Calendar,
-  CheckCircle2,
+  FileCheck,
   FileText,
   FolderTree,
+  Landmark,
   LayoutDashboard,
   ListChecks,
   Package,
@@ -14,10 +17,12 @@ import {
   Repeat,
   Settings,
   Shield,
+  ShoppingBag,
   ShoppingCart,
   Sparkles,
   TrendingDown,
   TrendingUp,
+  Truck,
   User,
   Users,
   Warehouse,
@@ -108,6 +113,26 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'فروش',
           icon: Receipt,
           children: getSalesHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/purchases`,
+          label: 'خرید',
+          icon: ShoppingBag,
+          children: getPurchasesHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/treasury`,
+          label: 'خزانه‌داری',
+          icon: Wallet,
+          children: getTreasuryHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
             icon,
             label: title,
@@ -244,6 +269,18 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       icon: Receipt,
       title: 'فروش',
       description: 'مشتریان، فاکتورها، دریافت‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases`,
+      icon: ShoppingBag,
+      title: 'خرید',
+      description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury`,
+      icon: Wallet,
+      title: 'خزانه‌داری',
+      description: 'صندوق، بانک، چک و تراکنش‌ها',
     },
   ];
 }
@@ -423,6 +460,88 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
   ];
 }
 
+export function getPurchasesHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/purchases/suppliers`,
+      icon: Truck,
+      title: 'تأمین‌کنندگان',
+      description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس و مانده پرداختنی',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/documents`,
+      icon: FileText,
+      title: 'اسناد خرید',
+      description: 'سفارش، فاکتور و برگشت از خرید',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/payments`,
+      icon: Wallet,
+      title: 'پرداخت‌ها',
+      description: 'پرداخت به تأمین‌کنندگان',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌ها',
+      description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/settings`,
+      icon: Settings,
+      title: 'تنظیمات',
+      description: 'تنظیمات حسابداری و مالیات خرید',
+    },
+  ];
+}
+
+export function getTreasuryHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/treasury/cash-boxes`,
+      icon: Wallet,
+      title: 'صندوق‌ها',
+      description: 'مدیریت صندوق‌های نقدی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/bank-accounts`,
+      icon: Landmark,
+      title: 'حساب‌های بانکی',
+      description: 'مدیریت بانک‌ها و حساب‌های بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/cheques`,
+      icon: FileCheck,
+      title: 'چک‌ها',
+      description: 'چک‌های دریافتی و پرداختی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/transactions`,
+      icon: ArrowDownUp,
+      title: 'تراکنش‌ها',
+      description: 'دریافت‌ها و پرداخت‌های خزانه',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/transfers`,
+      icon: ArrowLeftRight,
+      title: 'انتقال داخلی',
+      description: 'انتقال بین صندوق و بانک',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/reconciliation`,
+      icon: FileText,
+      title: 'تطبیق بانکی',
+      description: 'تطبیق صورت‌حساب بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/settings`,
+      icon: Settings,
+      title: 'تنظیمات',
+      description: 'حساب‌های پیش‌فرض خزانه‌داری',
+    },
+  ];
+}
+
 export const LANDING_PAGE_COPY = {
   badge: 'نسخه ۱.۰ منتشر شد',
   headingTop: 'حسابداری ابری',
@@ -467,11 +586,6 @@ export const LANDING_FEATURES = [
     title: 'مدیریت تیم',
     description: 'دعوت همکاران، تعریف نقش‌های سفارشی و کنترل دقیق دسترسی‌ها.',
   },
-  {
-    icon: CheckCircle2,
-    title: 'استاندارد ایرانی',
-    description: 'تقویم شمسی، تومان، سال مالی شمسی — با عادت‌های شما هماهنگ.',
-  },
 ] as const;
 
 export const LANDING_PRICING_PLANS = [
@@ -492,3 +606,64 @@ export const LANDING_PRICING_PLANS = [
     highlighted: true,
   },
 ] as const;
+
+export const MARKETING_NAV_ITEMS = [
+  { href: '/about-us', label: 'درباره ما' },
+  { href: '/contact-us', label: 'تماس با ما' },
+] as const;
+
+export const ABOUT_PAGE_COPY = {
+  metadataTitle: 'درباره ما',
+  eyebrow: 'درباره ریکار',
+  title: 'ساختن نرم‌افزار مالی آرام‌تر برای تیم‌های ایرانی',
+  description: 'ریکار برای کسب‌وکارهایی ساخته شده که می‌خواهند حسابداری، فروش، خرید، انبار و خزانه‌داری را در یک جریان روشن و قابل پیگیری مدیریت کنند.',
+  principlesTitle: 'چیزی که روی آن حساسیم',
+  principles: [
+    {
+      title: 'سادگی در کار روزانه',
+      description: 'هر صفحه باید مسیر تصمیم بعدی را روشن کند؛ بدون شلوغی، بدون اصطلاحات اضافه.',
+    },
+    {
+      title: 'یکپارچگی مالی',
+      description: 'ماژول‌ها جدا از هم نیستند؛ فروش، خرید، انبار و خزانه‌داری باید اثر مالی خود را قابل ردیابی نگه دارند.',
+    },
+    {
+      title: 'اعتماد و کنترل',
+      description: 'نقش‌ها، دسترسی‌ها و گزارش‌ها طوری طراحی می‌شوند که مدیر مالی بداند چه کسی چه کاری انجام داده است.',
+    },
+  ],
+  workflowTitle: 'تمرکز محصول',
+  workflow: ['ثبت دقیق عملیات', 'اتصال خودکار ماژول‌ها', 'گزارش‌گیری قابل اتکا', 'مدیریت دسترسی‌ها'],
+  closingTitle: 'ریکار برای رشد منظم ساخته شده است',
+  closingDescription: 'هدف ما این است که تیم مالی به جای دنبال کردن پراکندگی‌ها، روی تحلیل و تصمیم‌گیری تمرکز کند.',
+} as const;
+
+export const CONTACT_PAGE_COPY = {
+  metadataTitle: 'تماس با ما',
+  eyebrow: 'همراه شما هستیم',
+  title: 'برای شروع، بررسی نیازها یا پیگیری همکاری پیام بفرستید',
+  description: 'اگر درباره راه‌اندازی ریکار، امکانات مالی، دسترسی کاربران یا مسیر مهاجرت سؤال دارید، پیام شما می‌تواند شروع یک گفت‌وگوی دقیق باشد.',
+  contactMethods: [
+    {
+      title: 'درخواست راهنمایی',
+      description: 'برای انتخاب مسیر مناسب راه‌اندازی و شناخت ماژول‌های موردنیاز.',
+    },
+    {
+      title: 'پشتیبانی کاربران',
+      description: 'برای پیگیری خطا، ابهام در جریان کاری یا سؤال درباره تنظیمات.',
+    },
+    {
+      title: 'همکاری سازمانی',
+      description: 'برای بررسی نیازهای چندشرکتی، نقش‌های سفارشی و گزارش‌های مدیریتی.',
+    },
+  ],
+  formTitle: 'پیام خود را بنویسید',
+  fields: {
+    name: 'نام و نام خانوادگی',
+    company: 'نام شرکت',
+    phone: 'شماره تماس',
+    message: 'متن پیام',
+  },
+  submit: 'ارسال پیام',
+  note: 'این فرم برای هماهنگی اولیه است و اطلاعات شما برای پاسخ‌گویی به همان درخواست استفاده می‌شود.',
+} as const;

@@ -1,7 +1,6 @@
 'use server';
 
 import { ApiError, getErrorMessage } from '@/lib/api';
-import { toFa } from '@/lib/utils';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { aggregateEntriesApi } from '../api';
 import type { AggregateResult } from '@/types/api';
@@ -33,7 +32,7 @@ export async function aggregateEntriesAction(
     const result = await aggregateEntriesApi({ accessToken, tenantId }, input);
     return {
       ok: true,
-      message: `سند ادغامی #${toFa(result.aggregate_entry.document_number)} از ${toFa(result.source_count)} سند ساخته شد`,
+      message: `سند ادغامی #${result.aggregate_entry.document_number} از ${result.source_count} سند ساخته شد`,
       data: {
         id: result.aggregate_entry.id,
         document_number: result.aggregate_entry.document_number,
