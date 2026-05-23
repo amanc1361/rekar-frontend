@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listSalesDocsAction } from "@/features/sales/actions";
 import {
   listFiscalYearsAction,
@@ -40,7 +40,7 @@ export default async function SalesDocumentsPage({
       })
     : { status: "success" as const, data: [] };
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -72,6 +72,6 @@ export default async function SalesDocumentsPage({
           initialStatus={sp.status ?? ""}
         />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

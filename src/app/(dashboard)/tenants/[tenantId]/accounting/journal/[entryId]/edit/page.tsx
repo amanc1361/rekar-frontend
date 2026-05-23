@@ -1,11 +1,11 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getJournalAction,
   listFiscalYearsAction,
   listAccountsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { getTenantAction } from "@/features/tenant/actions";
 import { Alert } from "@/components/ui";
 import { JournalEntryForm } from "@/features/accounting/components/JournalEntryForm";
@@ -29,21 +29,21 @@ export default async function EditJournalPage({ params }: Props) {
   if (entryResult.status === "error") {
     if (entryResult.message?.includes("not found")) notFound();
     return (
-      <div className="max-w-3xl mx-auto py-6 px-4">
+      <AccountingPageContainer>
         {" "}
         <Alert variant="danger">{entryResult.message}</Alert>{" "}
-      </div>
+      </AccountingPageContainer>
     );
   }
   if (entryResult.data.locked || entryResult.data.status === "voided") {
     return (
-      <div className="max-w-3xl mx-auto py-6 px-4">
+      <AccountingPageContainer>
         {" "}
         <Alert variant="warning">
           {" "}
           این سند قفل شده یا باطل شده — برای اصلاح، یک سند معکوس بزنید{" "}
         </Alert>{" "}
-      </div>
+      </AccountingPageContainer>
     );
   } // map accounts by id برای بازسازی فرم
   const byID: Record<string, LedgerAccount> = {};
@@ -53,7 +53,7 @@ export default async function EditJournalPage({ params }: Props) {
     }
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -72,6 +72,6 @@ export default async function EditJournalPage({ params }: Props) {
         initialEntry={entryResult.data}
         initialAccountsByID={byID}
       />{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

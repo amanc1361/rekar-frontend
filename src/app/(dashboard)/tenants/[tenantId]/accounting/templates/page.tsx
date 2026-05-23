@@ -3,6 +3,7 @@ import {
   listTemplatesAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { TemplatesListClient } from "./TemplatesListClient";
@@ -19,7 +20,7 @@ export default async function TemplatesPage({ params }: Props) {
     listFiscalYearsAction(tenantId),
   ]);
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -47,6 +48,6 @@ export default async function TemplatesPage({ params }: Props) {
           fiscalYears={fyResult.status === "success" ? fyResult.data : []}
         />
       )}{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

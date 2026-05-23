@@ -1,6 +1,7 @@
-import Link from 'next/link';
+import { RouteBreadcrumbs } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { getAccountTreeAction } from '@/features/accounting/actions';
+import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
 import { CoaPageClient } from './CoaPageClient';
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 
@@ -17,15 +18,10 @@ export default async function CoaPage({ params }: Props) {
   const result = await getAccountTreeAction(tenantId);
 
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <Link
-            href={`/tenants/${tenantId}/accounting`}
-            className="text-xs font-bold font-black text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-          >
-            حسابداری
-          </Link>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1"> سرفصل های حسابداری</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             ساختار درختی سرفصل‌های حسابداری
@@ -43,6 +39,6 @@ export default async function CoaPage({ params }: Props) {
       ) : (
         <CoaPageClient tenantId={tenantId} initialTree={result.data} />
       )}
-    </div>
+    </AccountingPageContainer>
   );
 }

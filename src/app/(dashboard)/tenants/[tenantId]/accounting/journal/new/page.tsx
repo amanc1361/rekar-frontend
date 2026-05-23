@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import {
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { getTenantAction } from "@/features/tenant/actions";
 import { Alert } from "@/components/ui";
 import { JournalEntryForm } from "@/features/accounting/components/JournalEntryForm";
@@ -21,10 +22,10 @@ export default async function NewJournalPage({ params }: Props) {
   ]);
   if (fyResult.status === "error") {
     return (
-      <div className="max-w-3xl mx-auto py-6 px-4">
+      <AccountingPageContainer>
         {" "}
         <Alert variant="danger">{fyResult.message}</Alert>{" "}
-      </div>
+      </AccountingPageContainer>
     );
   } // اگر هیچ سال مالی وجود ندارد، redirect کن
   if (fyResult.data.length === 0) {
@@ -33,7 +34,7 @@ export default async function NewJournalPage({ params }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto py-6 px-4">
+      <AccountingPageContainer>
         {" "}
         <RouteBreadcrumbs tenantId={tenantId} />{" "}
         <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -61,11 +62,11 @@ export default async function NewJournalPage({ params }: Props) {
             </Link>{" "}
           </div>{" "}
         </Alert>{" "}
-      </div>
+      </AccountingPageContainer>
     );
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -83,6 +84,6 @@ export default async function NewJournalPage({ params }: Props) {
         tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
         initialAccountsByID={{}}
       />{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

@@ -26,6 +26,7 @@ import {
   deleteJournalAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { CopyJournalDialog } from "@/features/accounting/components/CopyJournalDialog";
 import { ReverseJournalDialog } from "@/features/accounting/components/ReverseJournalDialog";
 import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
@@ -215,7 +216,7 @@ export function JournalDetailClient({
         .voucher-foot b { color: var(--ink2); font-weight: 700; }
       }
     `}</style>
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       <RouteBreadcrumbs
         tenantId={tenantId}
         labels={{ [entry.id]: `سند #${toFa(entry.document_number)}` }}
@@ -552,7 +553,7 @@ export function JournalDetailClient({
           <strong>علت ابطال:</strong> {entry.void_reason}
         </Alert>
       )}
-    </div>
+    </AccountingPageContainer>
     <section className="journal-detail-print" aria-hidden="true">
       <div className="voucher-sheet">
         <div className="voucher-head">

@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
   listPaymentsAction,
   listCustomersAction,
@@ -30,7 +30,7 @@ export default async function PaymentsPage({ params }: Props) {
     ? await listPaymentsAction(tenantId, { fiscal_year_id: activeFY.id })
     : { status: "success" as const, data: [] };
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -60,6 +60,6 @@ export default async function PaymentsPage({ params }: Props) {
           initialFyId={activeFY.id}
         />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

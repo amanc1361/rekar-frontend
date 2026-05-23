@@ -1,9 +1,9 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
 import {
   listFiscalYearsAction,
   listDimensionTypesAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { SubsidiaryLedgerClient } from "./SubsidiaryLedgerClient";
 type Props = {
@@ -19,7 +19,7 @@ export default async function SubsidiaryLedgerPage({ params }: Props) {
     listDimensionTypesAction(tenantId),
   ]);
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -35,6 +35,6 @@ export default async function SubsidiaryLedgerPage({ params }: Props) {
           dimensionTypes={dtResult.status === "success" ? dtResult.data : []}
         />
       )}{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

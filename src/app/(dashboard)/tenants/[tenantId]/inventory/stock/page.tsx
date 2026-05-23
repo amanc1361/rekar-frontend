@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import {
   listStockAction,
@@ -23,7 +23,7 @@ export default async function StockPage({ params, searchParams }: Props) {
     listWarehousesAction(tenantId),
   ]);
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -39,6 +39,6 @@ export default async function StockPage({ params, searchParams }: Props) {
           initialWarehouseId={sp.warehouse_id ?? ""}
         />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

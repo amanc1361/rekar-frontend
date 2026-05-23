@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
   listDocumentsAction,
   listWarehousesAction,
@@ -39,7 +39,7 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
       })
     : { status: "success" as const, data: [] };
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -76,6 +76,6 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
           initialStatus={sp.status ?? ""}
         />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

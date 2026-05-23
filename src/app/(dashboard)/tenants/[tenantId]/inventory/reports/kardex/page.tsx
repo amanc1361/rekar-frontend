@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import {
   listWarehousesAction,
@@ -28,7 +28,7 @@ export default async function KardexPage({ params, searchParams }: Props) {
     if (result.status === "success") initialProduct = result.data;
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-2">
@@ -50,6 +50,6 @@ export default async function KardexPage({ params, searchParams }: Props) {
           initialToDate={sp.to ?? ""}
         />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

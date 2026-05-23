@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { listWarehousesAction } from "@/features/inventory/actions";
@@ -29,16 +29,16 @@ export default async function NewSalesDocPage({ params, searchParams }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
           برای ثبت سند، ابتدا یک سال مالی باز کنید.
         </Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -54,6 +54,6 @@ export default async function NewSalesDocPage({ params, searchParams }: Props) {
           settingsResult.status === "success" ? settingsResult.data : null
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

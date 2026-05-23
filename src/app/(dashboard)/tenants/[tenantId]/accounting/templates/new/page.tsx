@@ -1,5 +1,5 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { TemplateBuilder } from "@/features/accounting/components/TemplateBuilder";
 type Props = {
   params: Promise<{
@@ -10,7 +10,7 @@ export const metadata = { title: "قالب جدید" };
 export default async function NewTemplatePage({ params }: Props) {
   const { tenantId } = await params;
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -22,6 +22,6 @@ export default async function NewTemplatePage({ params }: Props) {
         ساخت قالب با متغیرها — هنگام استفاده، مقادیر را پر می‌کنید{" "}
       </p>{" "}
       <TemplateBuilder tenantId={tenantId} />{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

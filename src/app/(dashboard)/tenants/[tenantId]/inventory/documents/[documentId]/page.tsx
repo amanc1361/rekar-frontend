@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -30,7 +30,7 @@ export default async function DocumentDetailPage({ params }: Props) {
     return <Alert variant="danger">{docResult.message}</Alert>;
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -45,6 +45,6 @@ export default async function DocumentDetailPage({ params }: Props) {
           productsResult.status === "success" ? productsResult.data : []
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

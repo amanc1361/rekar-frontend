@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import {
   getCustomerAction,
@@ -38,12 +38,12 @@ export default async function NewPaymentPage({ params, searchParams }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
           برای ثبت دریافت، ابتدا یک سال مالی باز کنید.
         </Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   const activeFY = (
@@ -74,7 +74,7 @@ export default async function NewPaymentPage({ params, searchParams }: Props) {
     if (r.status === "success") preselectedDoc = r.data;
   }
   return (
-    <div className="max-w-3xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -94,6 +94,6 @@ export default async function NewPaymentPage({ params, searchParams }: Props) {
           settingsResult.status === "success" ? settingsResult.data : null
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

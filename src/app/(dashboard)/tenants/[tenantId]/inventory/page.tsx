@@ -1,3 +1,4 @@
+import { TenantModulePageContainer } from '@/components/layout';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { INVENTORY_HUB_COPY, getInventoryHubSections } from '@/constants/app';
@@ -15,7 +16,7 @@ export default async function InventoryHubPage({ params }: Props) {
   const sections = getInventoryHubSections(tenantId);
 
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{INVENTORY_HUB_COPY.title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -41,6 +42,6 @@ export default async function InventoryHubPage({ params }: Props) {
           </Link>
         ))}
       </div>
-    </div>
+    </TenantModulePageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { getSalesSettingsAction } from "@/features/sales/actions";
 import { listAccountsAction } from "@/features/accounting/actions";
@@ -20,14 +20,14 @@ export default async function SalesSettingsPage({ params }: Props) {
   ]);
   if (settingsResult.status === "error") {
     return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="danger">{settingsResult.message}</Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   return (
-    <div className="max-w-3xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -45,6 +45,6 @@ export default async function SalesSettingsPage({ params }: Props) {
         }
         warehouses={whResult.status === "success" ? whResult.data : []}
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

@@ -1,10 +1,10 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getAccountAction,
   listAccountsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { EditAccountForm } from "./EditAccountForm";
 type Props = {
@@ -25,7 +25,7 @@ export default async function EditAccountPage({ params }: Props) {
     return <Alert variant="danger">{accountResult.message}</Alert>;
   }
   return (
-    <div className="max-w-2xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -42,6 +42,6 @@ export default async function EditAccountPage({ params }: Props) {
           parentsResult.status === "success" ? parentsResult.data : []
         }
       />{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

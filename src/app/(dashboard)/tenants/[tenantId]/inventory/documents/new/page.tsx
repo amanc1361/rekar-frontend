@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listWarehousesAction } from "@/features/inventory/actions";
@@ -33,7 +33,7 @@ export default async function NewDocumentPage({ params, searchParams }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
           {" "}
@@ -41,12 +41,12 @@ export default async function NewDocumentPage({ params, searchParams }: Props) {
             برای ثبت سند، ابتدا یک سال مالی باز کنید.
           </p>{" "}
         </Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   if (whResult.data.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
           {" "}
@@ -61,11 +61,11 @@ export default async function NewDocumentPage({ params, searchParams }: Props) {
             تعریف انبار →{" "}
           </Link>{" "}
         </Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -84,6 +84,6 @@ export default async function NewDocumentPage({ params, searchParams }: Props) {
           settingsResult.status === "success" ? settingsResult.data : null
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { receivablesAgingAction } from "@/features/sales/actions";
@@ -28,7 +28,7 @@ export default async function AgingPage({ params }: Props) {
     { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, total: 0 },
   );
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -151,6 +151,6 @@ export default async function AgingPage({ params }: Props) {
           </table>{" "}
         </div>
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { listAccountsAction } from "@/features/accounting/actions";
 import { CustomerForm } from "../CustomerForm";
@@ -15,7 +15,7 @@ export default async function NewCustomerPage({ params }: Props) {
     active: true,
   });
   return (
-    <div className="max-w-3xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -28,6 +28,6 @@ export default async function NewCustomerPage({ params }: Props) {
           accountsResult.status === "success" ? accountsResult.data : []
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

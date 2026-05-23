@@ -3,6 +3,7 @@ import {
   listJournalsAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { getTenantAction } from "@/features/tenant/actions";
 import { Alert } from "@/components/ui";
 import { JournalListClient } from "./JournalListClient";
@@ -31,7 +32,7 @@ export default async function JournalListPage({ params, searchParams }: Props) {
     getTenantAction(tenantId),
   ]);
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <AccountingPageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -60,6 +61,6 @@ export default async function JournalListPage({ params, searchParams }: Props) {
           }}
         />
       )}{" "}
-    </div>
+    </AccountingPageContainer>
   );
 }

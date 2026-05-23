@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { Warehouse, TrendingUp } from "lucide-react";
 import { valuationAction } from "@/features/inventory/actions";
@@ -15,10 +15,10 @@ export default async function ValuationReportPage({ params }: Props) {
   const result = await valuationAction(tenantId);
   if (result.status === "error") {
     return (
-      <div className="max-w-5xl mx-auto py-6 px-4">
+      <TenantModulePageContainer>
         {" "}
         <Alert variant="danger">{result.message}</Alert>{" "}
-      </div>
+      </TenantModulePageContainer>
     );
   }
   const totalValue = result.data.reduce(
@@ -27,7 +27,7 @@ export default async function ValuationReportPage({ params }: Props) {
   );
   const totalItems = result.data.reduce((sum, r) => sum + r.item_count, 0);
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -183,6 +183,6 @@ export default async function ValuationReportPage({ params }: Props) {
           </table>{" "}
         </div>
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

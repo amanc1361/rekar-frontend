@@ -1,3 +1,4 @@
+import { TenantModulePageContainer } from '@/components/layout';
 import Link from 'next/link';
 import {
   Wallet, ChevronLeft, TrendingUp, AlertCircle, DollarSign,
@@ -31,7 +32,7 @@ export default async function SalesHubPage({ params }: Props) {
   const summary = summaryResult.status === 'success' ? summaryResult.data : null;
 
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{SALES_HUB_COPY.title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -154,6 +155,6 @@ export default async function SalesHubPage({ params }: Props) {
           </Link>
         ))}
       </div>
-    </div>
+    </TenantModulePageContainer>
   );
 }

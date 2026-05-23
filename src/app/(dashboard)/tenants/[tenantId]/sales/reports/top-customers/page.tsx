@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { topCustomersAction } from "@/features/sales/actions";
@@ -27,7 +27,7 @@ export default async function TopCustomersPage({ params }: Props) {
   const rows = result.data;
   const grandTotal = rows.reduce((sum, r) => sum + Number(r.total_amount), 0);
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
@@ -117,6 +117,6 @@ export default async function TopCustomersPage({ params }: Props) {
           </table>{" "}
         </div>
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

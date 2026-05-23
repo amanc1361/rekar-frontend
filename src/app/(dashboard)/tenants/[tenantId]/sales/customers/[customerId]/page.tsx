@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Wallet, FileText, Edit, ScrollText } from "lucide-react";
@@ -36,7 +36,7 @@ export default async function CustomerDetailPage({ params }: Props) {
     balanceResult.status === "success" ? balanceResult.data : null;
   const docs = docsResult.status === "success" ? docsResult.data : [];
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -182,6 +182,6 @@ export default async function CustomerDetailPage({ params }: Props) {
           </div>{" "}
         </div>
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

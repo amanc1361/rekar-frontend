@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -46,7 +46,7 @@ export default async function EditDocumentPage({ params }: Props) {
     redirect(`/tenants/${tenantId}/inventory/documents/${documentId}`);
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -72,6 +72,6 @@ export default async function EditDocumentPage({ params }: Props) {
           productsResult.status === "success" ? productsResult.data : []
         }
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

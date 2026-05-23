@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { customerStatementAction } from "@/features/sales/actions";
@@ -32,7 +32,7 @@ export default async function CustomerStatementPage({
     return <Alert variant="danger">{result.message}</Alert>;
   }
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -43,6 +43,6 @@ export default async function CustomerStatementPage({
         customerId={customerId}
         statement={result.data}
       />{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }

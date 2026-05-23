@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/ui';
 import { getJournalAction, listAccountsAction, listFiscalYearsAction } from '@/features/accounting/actions';
+import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
 import { getTenantAction } from '@/features/tenant/actions';
 import { JournalDetailClient } from './JournalDetailClient';
 import type { LedgerAccount } from '@/types/api';
@@ -23,9 +24,9 @@ export default async function JournalDetailPage({ params }: Props) {
       notFound();
     }
     return (
-      <div className="max-w-5xl mx-auto py-6 px-4">
+      <AccountingPageContainer>
         <Alert variant="danger">{result.message}</Alert>
-      </div>
+      </AccountingPageContainer>
     );
   }
 

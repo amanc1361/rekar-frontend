@@ -1,4 +1,4 @@
-import { RouteBreadcrumbs } from "@/components/layout";
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listCustomersAction } from "@/features/sales/actions";
 import { Alert } from "@/components/ui";
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
@@ -13,7 +13,7 @@ export default async function CustomersPage({ params }: Props) {
   const { tenantId } = await params;
   const result = await listCustomersAction(tenantId);
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}
@@ -33,6 +33,6 @@ export default async function CustomersPage({ params }: Props) {
       ) : (
         <CustomersClient tenantId={tenantId} initialList={result.data} />
       )}{" "}
-    </div>
+    </TenantModulePageContainer>
   );
 }
