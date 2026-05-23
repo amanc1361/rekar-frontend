@@ -298,7 +298,7 @@ export function PurchaseDocumentDetail({
                 </tr>
               </thead>
               <tbody>
-                {document.lines.map((l) => {
+                {document.lines.map((l:any) => {
                   const product = productMap.get(l.product_id);
                   return (
                     <tr key={l.id} className="border-b border-[var(--border-primary)] last:border-0">

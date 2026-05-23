@@ -51,9 +51,9 @@ export type Tenant = {
   owner_id: string;
   name: string;
   legal_name: string | null;
-  logo_url?: string | null;
   national_id: string | null;
   tax_id: string | null;
+  logo_url:string|null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -239,6 +239,15 @@ export type FiscalYearAccounting = {
   start_date: string;
   end_date: string;
   status: 'open' | 'closing' | 'closed' | 'archived';
+  // Closing workflow links
+  closing_revenue_expense_entry_id?: string | null;
+  closing_profit_loss_entry_id?: string | null;
+  closing_balance_sheet_entry_id?: string | null;
+  opening_entry_id?: string | null;
+  revenue_expense_closed_at?: string | null;
+  profit_loss_transferred_at?: string | null;
+  balance_sheet_closed_at?: string | null;
+  opening_entry_created_at?: string | null;
 };
 
 
@@ -823,4 +832,471 @@ export type CustomerStatement = {
   total_credit: string;
   closing_balance: string;
   entries: StatementEntry[];
+};
+
+// ── Purchases ─────────────────────────────────────────────────────
+
+export type SupplierType = 'person' | 'company';
+
+export type Supplier = {
+  id: string;
+  code: string;
+  name: string;
+  supplier_type: SupplierType;
+  phone: string;
+  email: string;
+  address: string;
+  postal_code: string;
+  city: string;
+  national_id: string;
+  tax_id: string;
+  economic_code: string;
+  payment_terms_days: number;
+  payable_account_id?: string | null;
+  floating_sub_id?: string | null;
+  is_active: boolean;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateSupplierInput = {
+  code?: string;
+  name: string;
+  supplier_type?: SupplierType;
+  phone?: string;
+  email?: string;
+  address?: string;
+  postal_code?: string;
+  city?: string;
+  national_id?: string;
+  tax_id?: string;
+  economic_code?: string;
+  payment_terms_days?: number;
+  payable_account_id?: string | null;
+  notes?: string;
+};
+
+export type UpdateSupplierInput = CreateSupplierInput & { is_active: boolean };
+
+export type PurchaseDocType = 'order' | 'invoice' | 'return';
+export type PurchaseDocStatus = 'draft' | 'confirmed' | 'invoiced' | 'voided';
+
+export type PurchaseDocLine = {
+  id: string;
+  line_no: number;
+  product_id: string;
+  description: string;
+  quantity: string;
+  unit_price: string;
+  discount_pct: string;
+  discount_amount: string;
+  tax_rate: string;
+  tax_amount: string;
+  line_total: string;
+};
+
+export type PurchaseDocLineInput = {
+  product_id: string;
+  description?: string;
+  quantity: string;
+  unit_price: string;
+  discount_pct?: string;
+  tax_rate?: string;
+};
+
+export type PurchaseDocument = {
+  id: string;
+  tenant_id: string;
+  fiscal_year_id: string;
+  document_type: PurchaseDocType;
+  document_number: number;
+  status: PurchaseDocStatus;
+  document_date: string;
+  due_date?: string | null;
+  supplier_id: string;
+  warehouse_id?: string | null;
+  reference: string;
+  description: string;
+  parent_document_id?: string | null;
+  subtotal: string;
+  discount_amount: string;
+  overall_discount: string;
+  overall_discount_pct: string;
+  tax_amount: string;
+  total_amount: string;
+  paid_amount: string;
+  journal_entry_id?: string | null;
+  inventory_doc_id?: string | null;
+  reversal_journal_entry_id?: string | null;
+  confirmed_at?: string | null;
+  confirmed_by?: string | null;
+  voided_at?: string | null;
+  voided_by?: string | null;
+  void_reason: string;
+  created_at: string;
+  created_by: string;
+  lines: PurchaseDocLine[];
+};
+
+export type CreatePurchaseDocInput = {
+  fiscal_year_id: string;
+  document_type: PurchaseDocType;
+  document_date: string;
+  due_date?: string;
+  supplier_id: string;
+  warehouse_id?: string;
+  reference?: string;
+  description?: string;
+  parent_document_id?: string;
+  overall_discount?: string;
+  overall_discount_pct?: string;
+  lines: PurchaseDocLineInput[];
+};
+
+export type PurchasePaymentMethod = 'cash' | 'bank_transfer' | 'card' | 'cheque' | 'other';
+
+export type PurchasePayment = {
+  id: string;
+  payment_number: number;
+  payment_date: string;
+  supplier_id: string;
+  purchase_document_id?: string | null;
+  method: PurchasePaymentMethod;
+  amount: string;
+  reference: string;
+  description: string;
+  cash_account_id?: string | null;
+  journal_entry_id?: string | null;
+  reversal_journal_entry_id?: string | null;
+  is_voided: boolean;
+  voided_at?: string | null;
+  void_reason: string;
+  created_at: string;
+};
+
+export type PurchasePaymentAllocInput = {
+  purchase_document_id: string;
+  amount: string;
+};
+
+export type CreatePurchasePaymentInput = {
+  fiscal_year_id: string;
+  payment_date: string;
+  supplier_id: string;
+  purchase_document_id?: string;
+  method: PurchasePaymentMethod;
+  amount: string;
+  reference?: string;
+  description?: string;
+  cash_account_id?: string;
+  allocations?: PurchasePaymentAllocInput[];
+};
+
+export type PurchasesSettings = {
+  default_payable_account_id?: string | null;
+  default_cash_account_id?: string | null;
+  default_purchase_account_id?: string | null;
+  default_tax_account_id?: string | null;
+  default_warehouse_id?: string | null;
+  default_supplier_floating_sub_id?: string | null;
+  default_tax_rate: string;
+  require_supplier_code: boolean;
+};
+
+
+// ── Purchases Reports ────────────────────────────────────────
+
+export type PurchasesSummary = {
+  invoice_count: number;
+  total_purchases: string;
+  total_payable: string;
+  total_paid: string;
+  return_count: number;
+  total_returns: string;
+  order_count: number;
+  top_supplier_name: string;
+  top_supplier_amount: string;
+  as_of_date: string;
+};
+
+export type PurchasesByPeriodRow = {
+  period: string;
+  invoice_count: number;
+  subtotal: string;
+  discount: string;
+  tax: string;
+  total: string;
+  paid_amount: string;
+  balance: string;
+};
+
+export type TopSupplierRow = {
+  supplier_id: string;
+  supplier_code: string;
+  supplier_name: string;
+  invoice_count: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
+};
+
+export type TopPurchasedProductRow = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  quantity: string;
+  total_amount: string;
+};
+
+export type PayablesAgingRow = {
+  supplier_id: string;
+  supplier_code: string;
+  supplier_name: string;
+  current: string;
+  d_30: string;
+  d_60: string;
+  d_90: string;
+  over_90: string;
+  total: string;
+};
+
+export type SupplierStatementEntry = {
+  date: string;
+  entry_type: string; // 'invoice' | 'return' | 'payment'
+  document_id: string;
+  document_num: number;
+  description: string;
+  debit: string;
+  credit: string;
+  balance: string;
+};
+
+export type SupplierStatement = {
+  supplier_id: string;
+  supplier_name: string;
+  supplier_code: string;
+  from_date: string;
+  to_date: string;
+  opening_balance: string;
+  total_debit: string;
+  total_credit: string;
+  closing_balance: string;
+  entries: SupplierStatementEntry[];
+};
+
+// ── Treasury ──────────────────────────────────────────────────
+
+export type CashBox = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  currency_code: string;
+  ledger_account_id?: string | null;
+  custodian_name: string;
+  location: string;
+  is_active: boolean;
+  is_default: boolean;
+  balance?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BankAccountType = 'current' | 'savings' | 'loan' | 'other';
+
+export type BankAccount = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  bank_name: string;
+  branch_name: string;
+  branch_code: string;
+  account_number: string;
+  iban: string;
+  card_number: string;
+  swift_code: string;
+  account_type: BankAccountType;
+  currency_code: string;
+  ledger_account_id?: string | null;
+  holder_name: string;
+  opening_balance: string;
+  is_active: boolean;
+  is_default: boolean;
+  notes: string;
+  balance?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ChequeDirection = 'received' | 'issued';
+
+export type ChequeStatus =
+  | 'in_hand' | 'deposited' | 'cleared' | 'bounced' | 'returned_to_payer'
+  | 'drafted' | 'issued' | 'paid' | 'cancelled';
+
+export type Cheque = {
+  id: string;
+  direction: ChequeDirection;
+  status: ChequeStatus;
+  cheque_number: string;
+  serial_number: string;
+  bank_account_id?: string | null;
+  cheque_book_id?: string | null;
+  bank_name: string;
+  branch_name: string;
+  issue_date: string;
+  due_date: string;
+  cleared_date?: string | null;
+  amount: string;
+  currency_code: string;
+  payer_name: string;
+  payer_id_no: string;
+  payee_name: string;
+  customer_id?: string | null;
+  supplier_id?: string | null;
+  journal_entry_id?: string | null;
+  bounce_journal_entry_id?: string | null;
+  deposited_to_account_id?: string | null;
+  bounce_reason: string;
+  description: string;
+  notes: string;
+  created_at: string;
+};
+
+export type ChequeBook = {
+  id: string;
+  bank_account_id: string;
+  series_number: string;
+  start_number: number;
+  end_number: number;
+  received_date: string;
+  notes: string;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type TreasuryAccountType = 'cash_box' | 'bank_account';
+export type TreasuryDirection = 'in' | 'out';
+export type TreasuryMethod = 'cash' | 'transfer' | 'card' | 'pos' | 'online' | 'cheque' | 'other';
+
+export type TreasuryTransaction = {
+  id: string;
+  fiscal_year_id: string;
+  transaction_number: number;
+  transaction_date: string;
+  direction: TreasuryDirection;
+  method: TreasuryMethod;
+  account_type: TreasuryAccountType;
+  cash_box_id?: string | null;
+  bank_account_id?: string | null;
+  amount: string;
+  currency_code: string;
+  counterparty_account_id?: string | null;
+  reference: string;
+  description: string;
+  cheque_id?: string | null;
+  journal_entry_id?: string | null;
+  is_reconciled: boolean;
+  is_voided: boolean;
+  void_reason: string;
+  created_at: string;
+};
+
+export type InternalTransfer = {
+  id: string;
+  fiscal_year_id: string;
+  transfer_number: number;
+  transfer_date: string;
+  from_type: TreasuryAccountType;
+  from_cash_box_id?: string | null;
+  from_bank_id?: string | null;
+  to_type: TreasuryAccountType;
+  to_cash_box_id?: string | null;
+  to_bank_id?: string | null;
+  amount: string;
+  fee: string;
+  fee_account_id?: string | null;
+  method: TreasuryMethod;
+  reference: string;
+  description: string;
+  out_transaction_id?: string | null;
+  in_transaction_id?: string | null;
+  journal_entry_id?: string | null;
+  is_voided: boolean;
+  void_reason: string;
+  created_at: string;
+};
+
+export type BankStatement = {
+  id: string;
+  bank_account_id: string;
+  statement_date: string;
+  period_start: string;
+  period_end: string;
+  opening_balance: string;
+  closing_balance: string;
+  notes: string;
+  lines: BankStatementLine[];
+  created_at: string;
+};
+
+export type BankStatementLine = {
+  id: string;
+  line_date: string;
+  description: string;
+  reference: string;
+  debit: string;
+  credit: string;
+  matched_transaction_id?: string | null;
+  is_matched: boolean;
+};
+
+export type TreasurySettings = {
+  default_cash_box_id?: string | null;
+  default_bank_account_id?: string | null;
+  default_cheque_receivable_account_id?: string | null;
+  default_cheque_payable_account_id?: string | null;
+  default_bank_fee_account_id?: string | null;
+};
+
+export type MatchSuggestion = {
+  line_id: string;
+  transactions: TreasuryTransaction[];
+};
+
+// ── Moadian (سامانه مؤدیان) ─────────────────────────────────
+
+export type MoadianEnvironment = 'sandbox' | 'production';
+
+export type MoadianConfig = {
+  economic_code: string;
+  taxpayer_id: string;
+  memory_id: string;
+  client_id: string;
+  has_private_key: boolean;
+  environment: MoadianEnvironment;
+  base_url: string;
+  is_active: boolean;
+  cached_token_valid: boolean;
+};
+
+export type MoadianSubmissionStatus =
+  | 'pending' | 'submitted' | 'accepted' | 'rejected' | 'error' | 'cancelled';
+
+export type MoadianSubmission = {
+  id: string;
+  sales_document_id: string;
+  ino: string;
+  irtaxid?: string;
+  reference_number?: string;
+  status: MoadianSubmissionStatus;
+  invoice_type: number;
+  invoice_subtype: number;
+  error_code?: string;
+  error_message?: string;
+  submitted_at?: string;
+  confirmed_at?: string;
+  created_at: string;
 };
