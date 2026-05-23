@@ -108,7 +108,7 @@ export default async function TenantDetailPage({ params }: Props) {
               </p>
             </div>
             <Link
-              href={`/tenants/${tenantId}/accounting/fiscal-years/new`}
+              href={`/tenants/${tenantId}/accounting/fiscal-years`}
               className="text-xs font-medium text-[var(--text-primary)] hover:underline"
             >
               {TENANT_DETAIL_COPY.create}

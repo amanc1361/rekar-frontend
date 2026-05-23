@@ -117,3 +117,58 @@ export async function assignRolesToMemberApi(
     }
   );
 }
+
+// ── Member-Level Permissions ──────────────────────────────────
+
+export async function getMemberPermissionsApi(args: AuthArgs, memberId: string): Promise<Array<{ permission_code: string; granted: boolean }>> {
+  return apiFetch(`/tenants/${args.tenantId}/members/${memberId}/permissions`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function setMemberPermissionsApi(
+  args: AuthArgs,
+  memberId: string,
+  grants: string[],
+  denies: string[]
+): Promise<{ ok: boolean }> {
+  return apiFetch(`/tenants/${args.tenantId}/members/${memberId}/permissions`, {
+    method: 'PUT',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    body: { grants, denies },
+  });
+}
+
+export async function getMemberEffectivePermissionsApi(
+  args: AuthArgs,
+  memberId: string
+): Promise<{ permissions: string[] }> {
+  return apiFetch(`/tenants/${args.tenantId}/members/${memberId}/effective-permissions`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function getMyPermissionsApi(args: AuthArgs): Promise<{ permissions: string[] }> {
+  return apiFetch(`/tenants/${args.tenantId}/my-permissions`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export type PermissionMatrixRow = {
+  tenant_member_id: string;
+  user_id: string;
+  user_name: string;
+  user_phone: string;
+  email: string;
+  is_owner: boolean;
+  roles: Array<{ id: string; name: string; is_system: boolean }>;
+  effective_permissions: string[];
+  direct_grants: string[];
+  direct_denies: string[];
+};
+
+export async function getPermissionMatrixApi(args: AuthArgs): Promise<PermissionMatrixRow[]> {
+  return apiFetch(`/tenants/${args.tenantId}/permission-matrix`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}

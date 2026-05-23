@@ -17,6 +17,8 @@ const rootLabels: Record<string, string> = {
   accounting: "حسابداری",
   inventory: "انبار",
   sales: "فروش",
+  purchases: "خرید",
+  treasury: "خزانه‌داری",
   members: "اعضا",
   roles: "نقش‌ها",
   settings: "تنظیمات",
@@ -48,13 +50,25 @@ const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌های فروش",
     settings: "تنظیمات فروش",
   },
+  purchases: {
+    suppliers: "تأمین‌کنندگان",
+    documents: "اسناد خرید",
+    payments: "پرداخت‌ها",
+    reports: "گزارش‌های خرید",
+    settings: "تنظیمات خرید",
+  },
+  treasury: {
+    "cash-boxes": "صندوق‌ها",
+    "bank-accounts": "حساب‌های بانکی",
+    cheques: "چک‌ها",
+    transactions: "تراکنش‌ها",
+    transfers: "انتقال داخلی",
+    reconciliation: "تطبیق بانکی",
+    settings: "تنظیمات خزانه‌داری",
+  },
 };
 
 const reportLabels: Record<string, string> = {
-  aging: "تحلیل سنی دریافتنی‌ها",
-  "by-period": "فروش ماهیانه",
-  "top-customers": "مشتریان برتر",
-  "top-products": "کالاهای پرفروش",
   "account-browse": "مرور حساب‌ها",
   "balance-sheet": "ترازنامه",
   "general-ledger": "دفتر کل",
@@ -67,15 +81,32 @@ const reportLabels: Record<string, string> = {
   valuation: "ارزش موجودی",
 };
 
+const reportLabelsBySection: Record<string, Record<string, string>> = {
+  sales: {
+    aging: "تحلیل سنی دریافتنی‌ها",
+    "by-period": "فروش ماهیانه",
+    "top-customers": "مشتریان برتر",
+    "top-products": "کالاهای پرفروش",
+  },
+  purchases: {
+    aging: "تحلیل سنی پرداختنی‌ها",
+    "by-period": "خرید دوره‌ای",
+    "top-products": "کالاهای پرخرید",
+    "top-suppliers": "تأمین‌کنندگان برتر",
+  },
+};
+
 const segmentLabels: Record<string, string> = {
-  statement: "صورتحساب",
+  statement: "صورت‌حساب",
 };
 
 function isLikelyDynamicSegment(segment: string) {
   return /^\d+$/.test(segment) || /^[0-9a-f-]{12,}$/i.test(segment);
 }
 
-function getNewLabel(previous: string) {
+function getNewLabel(previous: string, section: string) {
+  if (section === "purchases" && previous === "payments") return "ثبت پرداخت";
+
   switch (previous) {
     case "coa":
       return "افزودن سرفصل";
@@ -91,6 +122,20 @@ function getNewLabel(previous: string) {
       return "ثبت دریافت";
     case "customers":
       return "مشتری جدید";
+    case "suppliers":
+      return "تأمین‌کننده جدید";
+    case "cash-boxes":
+      return "صندوق جدید";
+    case "bank-accounts":
+      return "حساب بانکی جدید";
+    case "cheques":
+      return "چک جدید";
+    case "transactions":
+      return "تراکنش جدید";
+    case "transfers":
+      return "انتقال جدید";
+    case "reconciliation":
+      return "تطبیق جدید";
     case "roles":
       return "نقش جدید";
     default:
@@ -108,7 +153,9 @@ function getEditLabel(previous: string, beforePrevious: string) {
   return "ویرایش";
 }
 
-function getDetailLabel(previous: string) {
+function getDetailLabel(previous: string, section: string) {
+  if (section === "purchases" && previous === "payments") return "جزئیات پرداخت";
+
   switch (previous) {
     case "coa":
       return "جزئیات سرفصل";
@@ -122,6 +169,16 @@ function getDetailLabel(previous: string) {
       return "جزئیات دریافت";
     case "customers":
       return "جزئیات مشتری";
+    case "suppliers":
+      return "جزئیات تأمین‌کننده";
+    case "cash-boxes":
+      return "جزئیات صندوق";
+    case "bank-accounts":
+      return "جزئیات حساب بانکی";
+    case "cheques":
+      return "جزئیات چک";
+    case "reconciliation":
+      return "جزئیات تطبیق";
     case "roles":
       return "جزئیات نقش";
     default:
@@ -138,10 +195,11 @@ function getContextLabel(segments: string[], index: number) {
   if (index === 0) return rootLabels[segment] ?? segment;
   if (segment === "reports")
     return labelsBySection[section]?.reports ?? "گزارش‌ها";
-  if (previous === "reports") return reportLabels[segment] ?? segment;
-  if (segment === "new") return getNewLabel(previous);
+  if (previous === "reports")
+    return reportLabelsBySection[section]?.[segment] ?? reportLabels[segment] ?? segment;
+  if (segment === "new") return getNewLabel(previous, section);
   if (segment === "edit") return getEditLabel(previous, beforePrevious);
-  if (isLikelyDynamicSegment(segment)) return getDetailLabel(previous);
+  if (isLikelyDynamicSegment(segment)) return getDetailLabel(previous, section);
 
   return (
     labelsBySection[section]?.[segment] ??

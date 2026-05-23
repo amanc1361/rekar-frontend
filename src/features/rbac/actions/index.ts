@@ -15,3 +15,11 @@ export {
 
 export { initialFormState } from './types';
 export type { FormState } from './types';
+
+export {
+  getMemberPermissionsAction,
+  setMemberPermissionsAction,
+  getMemberEffectivePermissionsAction,
+  getMyPermissionsAction,
+  getPermissionMatrixAction,
+} from './permissions';

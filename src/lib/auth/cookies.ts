@@ -15,9 +15,7 @@ import { cookies } from 'next/headers';
 const ACCESS_COOKIE = 'rekar_access';
 const REFRESH_COOKIE = 'rekar_refresh';
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
-const isHttpsApp = appUrl.startsWith('https://');
-const useSecureCookies = process.env.NODE_ENV === 'production' ? isHttpsApp || !appUrl : false;
+const isProd = process.env.NODE_ENV === 'production';
 
 export type Tokens = {
   accessToken: string;
@@ -34,7 +32,7 @@ export async function setAuthCookies(tokens: Tokens): Promise<void> {
 
   cookieStore.set(ACCESS_COOKIE, tokens.accessToken, {
     httpOnly: true,
-    secure: useSecureCookies,
+    secure: isProd,
     sameSite: 'lax',
     path: '/',
     maxAge: tokens.accessExpiresIn,
@@ -42,7 +40,7 @@ export async function setAuthCookies(tokens: Tokens): Promise<void> {
 
   cookieStore.set(REFRESH_COOKIE, tokens.refreshToken, {
     httpOnly: true,
-    secure: useSecureCookies,
+    secure: isProd,
     sameSite: 'lax',
     path: '/',
     maxAge: tokens.refreshExpiresIn,
@@ -81,3 +79,28 @@ export const COOKIE_NAMES = {
   access: ACCESS_COOKIE,
   refresh: REFRESH_COOKIE,
 } as const;
+
+// ── Selected Fiscal Year (per tenant, sticky) ──────────────────────────────
+
+const FY_COOKIE_PREFIX = 'rekar_fy_';
+
+export async function setSelectedFiscalYearId(tenantId: string, fiscalYearId: string | null): Promise<void> {
+  const cookieStore = await cookies();
+  const name = `${FY_COOKIE_PREFIX}${tenantId}`;
+  if (fiscalYearId) {
+    cookieStore.set(name, fiscalYearId, {
+      httpOnly: false,
+      secure: isProd,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 90,
+    });
+  } else {
+    cookieStore.delete(name);
+  }
+}
+
+export async function getSelectedFiscalYearId(tenantId: string): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get(`${FY_COOKIE_PREFIX}${tenantId}`)?.value ?? null;
+}

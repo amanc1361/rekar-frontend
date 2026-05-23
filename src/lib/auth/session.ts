@@ -31,16 +31,7 @@ type AuthResponseData = {
  */
 export async function getCurrentUser(): Promise<User | null> {
   const accessToken = await getAccessToken();
-  if (!accessToken) {
-    const refreshed = await tryRefresh();
-    if (!refreshed) return null;
-
-    try {
-      return await apiFetch<User>('/auth/me', { accessToken: refreshed.accessToken });
-    } catch {
-      return null;
-    }
-  }
+  if (!accessToken) return null;
 
   try {
     return await apiFetch<User>('/auth/me', { accessToken });
@@ -105,32 +96,12 @@ async function tryRefresh(): Promise<Tokens | null> {
       refreshExpiresIn: data.tokens.refresh_expires_in,
     };
 
-    await trySetAuthCookies(tokens);
+    await setAuthCookies(tokens);
     return tokens;
   } catch {
-    await tryClearAuthCookies();
+    await clearAuthCookies();
     return null;
   }
-}
-
-async function trySetAuthCookies(tokens: Tokens): Promise<void> {
-  try {
-    await setAuthCookies(tokens);
-  } catch (e) {
-    if (!isReadonlyCookieStoreError(e)) throw e;
-  }
-}
-
-async function tryClearAuthCookies(): Promise<void> {
-  try {
-    await clearAuthCookies();
-  } catch (e) {
-    if (!isReadonlyCookieStoreError(e)) throw e;
-  }
-}
-
-function isReadonlyCookieStoreError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes('Cookies can only be modified');
 }
 
 /**

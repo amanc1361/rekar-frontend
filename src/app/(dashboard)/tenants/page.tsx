@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { TENANTS_COPY } from '@/constants/app';
+import { DashboardPageContainer } from '@/components/layout';
 import {
   Card, CardContent, Badge, Alert,
 } from '@/components/ui';
@@ -15,7 +16,7 @@ export default async function TenantsPage() {
   const result = await listMyTenantsAction();
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6">
+    <DashboardPageContainer>
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">{TENANTS_COPY.title}</h1>
@@ -83,6 +84,6 @@ export default async function TenantsPage() {
           ))}
         </div>
       )}
-    </div>
+    </DashboardPageContainer>
   );
 }

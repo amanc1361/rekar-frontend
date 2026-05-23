@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { getTenantAction } from '@/features/tenant/actions';
+import { TenantManagementPageContainer } from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle, Alert } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'تنظیمات شرکت' };
@@ -15,13 +16,18 @@ export default async function SettingsPage({ params }: Props) {
   const result = await getTenantAction(tenantId);
 
   if (result.status === 'error') {
-    return <Alert variant="danger">{result.message}</Alert>;
+    return (
+      <TenantManagementPageContainer>
+        <Alert variant="danger">{result.message}</Alert>
+      </TenantManagementPageContainer>
+    );
   }
 
   const { tenant, settings } = result.data;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <TenantManagementPageContainer>
+      <div className="max-w-2xl space-y-6">
       <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
         <Link href="/tenants" className="hover:text-[var(--text-primary)]">شرکت‌ها</Link>
         <ChevronRight size={14} className="rotate-180" />
@@ -48,7 +54,8 @@ export default async function SettingsPage({ params }: Props) {
       <Alert variant="info">
         ویرایش تنظیمات در نسخه‌ی بعدی اضافه می‌شود.
       </Alert>
-    </div>
+      </div>
+    </TenantManagementPageContainer>
   );
 }
 

@@ -1,8 +1,11 @@
 export { AuthShell } from './AuthShell';
 export { DashboardShell } from './DashboardShell';
+export { DashboardPageContainer } from './DashboardPageContainer';
 export { Logo } from './Logo';
+export { PageBackLink } from './PageBackLink';
 export { RouteBreadcrumbs } from './RouteBreadcrumbs';
 export { Sidebar } from './Sidebar';
+export { TenantManagementPageContainer } from './TenantManagementPageContainer';
 export { TenantModulePageContainer } from './TenantModulePageContainer';
 export { Topbar } from './Topbar';
 export { ThemeProvider, useTheme } from './ThemeProvider';

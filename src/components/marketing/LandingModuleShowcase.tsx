@@ -7,15 +7,19 @@ import {
   Boxes,
   CheckCircle2,
   FileText,
+  Landmark,
   Package,
   Receipt,
+  ShoppingBag,
   ShoppingCart,
+  Truck,
+  WalletCards,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type ModuleShowcaseItem = {
-  id: 'accounting' | 'inventory' | 'sales';
+  id: 'accounting' | 'inventory' | 'sales' | 'purchases' | 'treasury';
   title: string;
   description: string;
   icon: LucideIcon;
@@ -61,6 +65,30 @@ const MODULES = [
       { label: 'دریافت پیگیری', value: '۹' },
     ],
   },
+  {
+    id: 'purchases',
+    title: 'خرید',
+    description: 'تأمین‌کنندگان، سفارش‌ها، فاکتورهای خرید و پرداخت‌ها را یکپارچه پیگیری کنید.',
+    icon: ShoppingBag,
+    accentIcon: Truck,
+    capabilities: ['تأمین‌کنندگان', 'سفارش خرید', 'فاکتور خرید', 'پرداخت‌ها'],
+    stats: [
+      { label: 'فاکتور آماده', value: '۱۴' },
+      { label: 'پرداخت پیگیری', value: '۶' },
+    ],
+  },
+  {
+    id: 'treasury',
+    title: 'خزانه‌داری',
+    description: 'صندوق، حساب‌های بانکی، چک‌ها و انتقال‌های داخلی را کنار جریان مالی ببینید.',
+    icon: WalletCards,
+    accentIcon: Landmark,
+    capabilities: ['صندوق‌ها', 'حساب بانکی', 'چک‌ها', 'تراکنش‌ها'],
+    stats: [
+      { label: 'صندوق فعال', value: '۲' },
+      { label: 'چک در جریان', value: '۱۱' },
+    ],
+  },
 ] as const satisfies readonly ModuleShowcaseItem[];
 
 export function LandingModuleShowcase() {
@@ -75,10 +103,10 @@ export function LandingModuleShowcase() {
           <div className="space-y-4 text-center lg:text-start">
             <p className="text-xs font-semibold text-[var(--color-brand-600)]">ماژول‌ها</p>
             <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)]">
-              سه بخش اصلی کسب‌وکار، در یک محیط یکپارچه
+              پنج بخش اصلی کسب‌وکار، در یک محیط یکپارچه
             </h2>
             <p className="text-sm md:text-base leading-8 text-[var(--text-secondary)]">
-              ریکار برای تیم‌های مالی طراحی شده تا حسابداری، انبار و فروش با هم هماهنگ بمانند.
+              ریکار برای تیم‌های مالی طراحی شده تا حسابداری، انبار، فروش، خرید و خزانه‌داری با هم هماهنگ بمانند.
             </p>
 
             <div className="grid gap-3 pt-4">
