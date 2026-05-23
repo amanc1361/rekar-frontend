@@ -16,14 +16,13 @@
 import { ApiError, NetworkError } from './errors';
 import type { ApiResponse, RequestOptions } from './types';
 
-<<<<<<< HEAD
-// const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://192.168.91.1:8080/api/v1';
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://backend-rekar.runflare.run/api/v1';
-=======
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://192.168.91.1:8080/api/v1';
 // const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://rekar.runflare.run:8080/api/v1';
 
->>>>>>> dc503a2 (coa)
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run:8080/api/v1';
+
 
 /**
  * apiFetch — تنها نقطه ارتباط با backend
