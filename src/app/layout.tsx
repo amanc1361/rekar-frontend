@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { APP_METADATA } from '@/constants/app';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
+import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -38,7 +39,10 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <FormKeyboardNavigation />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

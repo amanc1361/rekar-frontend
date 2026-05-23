@@ -8,6 +8,7 @@ import {
 } from "@/features/sales/actions";
 import { Alert } from "@/components/ui";
 import { PaymentDetail } from "./PaymentDetail";
+import { toFa } from "@/lib/utils";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -34,7 +35,7 @@ export default async function PaymentDetailPage({ params }: Props) {
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
-        labels={{ [paymentId]: `دریافت #${p.payment_number}` }}
+        labels={{ [paymentId]: `دریافت #${toFa(p.payment_number)}` }}
       />{" "}
       <PaymentDetail
         tenantId={tenantId}

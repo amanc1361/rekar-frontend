@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Filter, Printer } from 'lucide-react';
 import { Button, FormField, Input, Badge } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { CustomerStatement } from '@/types/api';
 
 type Props = {
@@ -97,7 +98,7 @@ export function StatementView({ tenantId, customerId, statement, initialFrom, in
           <tbody>
             {/* Opening balance row */}
             <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-              <td className="px-3 py-2 text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">{statement.from_date}</td>
+              <td className="px-3 py-2 text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">{formatIsoJalali(statement.from_date)}</td>
               <td colSpan={3} className="px-3 py-2 text-xs text-[var(--text-tertiary)]">مانده ابتدای دوره</td>
               <td colSpan={2}></td>
               <td className={`px-3 py-2 text-end tabular-nums font-medium ${Number(statement.opening_balance) > 0 ? 'text-[var(--warning)]' : ''}`}>
@@ -112,7 +113,7 @@ export function StatementView({ tenantId, customerId, statement, initialFrom, in
               </tr>
             ) : statement.entries.map((e) => (
               <tr key={`${e.entry_type}-${e.document_id}`} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
-                <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{e.date}</td>
+                <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{formatIsoJalali(e.date)}</td>
                 <td className="px-3 py-2 text-xs">
                   {e.entry_type === 'invoice' && <Badge variant="info">فاکتور</Badge>}
                   {e.entry_type === 'payment' && <Badge variant="success">دریافت</Badge>}

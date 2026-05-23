@@ -6,7 +6,8 @@ import { Save, AlertCircle } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   createSalesDocAction, updateSalesDocAction, getCustomerBalanceAction,
 } from '@/features/sales/actions';
@@ -258,24 +259,22 @@ export function DocumentForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="درصد تخفیف کلی">
-              <Input
-                type="number" min="0" max="100" step="0.01"
-                value={overallDiscountPct} dir="ltr"
-                onChange={(e) => {
-                  setOverallDiscountPct(e.target.value);
-                  if (e.target.value && Number(e.target.value) > 0) setOverallDiscount('0');
+              <MoneyInput
+                value={overallDiscountPct}
+                onChange={(value) => {
+                  setOverallDiscountPct(value);
+                  if (value && Number(value) > 0) setOverallDiscount('0');
                 }}
                 placeholder="0"
               />
               <p className="mt-1 text-xs text-[var(--text-tertiary)]">درصدی از جمع پس از تخفیف ردیفی</p>
             </FormField>
             <FormField label="مبلغ تخفیف کلی">
-              <Input
-                type="number" min="0" step="1"
-                value={overallDiscount} dir="ltr"
-                onChange={(e) => {
-                  setOverallDiscount(e.target.value);
-                  if (e.target.value && Number(e.target.value) > 0) setOverallDiscountPct('0');
+              <MoneyInput
+                value={overallDiscount}
+                onChange={(value) => {
+                  setOverallDiscount(value);
+                  if (value && Number(value) > 0) setOverallDiscountPct('0');
                 }}
                 placeholder="0"
                 disabled={Number(overallDiscountPct) > 0}
@@ -297,21 +296,21 @@ export function DocumentForm({
               <div className="mt-1 grid grid-cols-3 gap-3 text-xs text-[var(--text-secondary)]">
                 <div>
                   <span className="text-[var(--text-tertiary)]">مانده فعلی: </span>
-                  <span className="tabular-nums font-medium">{Number(customerBalance.balance).toLocaleString('en-US')}</span>
+                  <span className="tabular-nums font-medium">{formatNumber(customerBalance.balance)}</span>
                 </div>
                 <div>
                   <span className="text-[var(--text-tertiary)]">این فاکتور: </span>
-                  <span className="tabular-nums font-medium">{currentTotal.toLocaleString('en-US')}</span>
+                  <span className="tabular-nums font-medium">{formatNumber(currentTotal)}</span>
                 </div>
                 <div>
                   <span className="text-[var(--text-tertiary)]">سقف اعتبار: </span>
-                  <span className="tabular-nums font-medium">{creditLimit > 0 ? creditLimit.toLocaleString('en-US') : 'بدون سقف'}</span>
+                  <span className="tabular-nums font-medium">{creditLimit > 0 ? formatNumber(creditLimit) : 'بدون سقف'}</span>
                 </div>
               </div>
               {exceedsLimit && (
                 <p className="mt-2 text-xs text-[var(--danger)]">
-                  ⚠️ این فاکتور، مانده‌ی مشتری را از سقف اعتبار رد می‌کند. به مقدار {' '}
-                  <strong className="tabular-nums">{(projectedBalance - creditLimit).toLocaleString('en-US')}</strong>
+                  این فاکتور، مانده‌ی مشتری را از سقف اعتبار رد می‌کند. به مقدار{' '}
+                  <strong className="tabular-nums">{formatNumber(projectedBalance - creditLimit)}</strong>
                   {' '}بیش‌تر است.
                 </p>
               )}

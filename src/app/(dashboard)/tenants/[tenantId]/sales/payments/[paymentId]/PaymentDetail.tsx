@@ -10,6 +10,7 @@ import {
   Alert, Badge, Button, Card, CardContent,
 } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { voidPaymentAction } from '@/features/sales/actions';
 import { PAYMENT_METHOD_LABELS } from '@/features/sales/helpers';
 import type {
@@ -94,7 +95,7 @@ export function PaymentDetail({ tenantId, payment, customer, salesDoc }: Props) 
               <Calendar size={14} className="text-[var(--text-tertiary)]" />
               <div>
                 <p className="text-xs text-[var(--text-tertiary)]">تاریخ دریافت</p>
-                <p className="text-sm text-[var(--text-primary)] tabular-nums" dir="ltr">{payment.payment_date}</p>
+                <p className="text-sm text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(payment.payment_date)}</p>
               </div>
             </div>
 
@@ -148,7 +149,7 @@ export function PaymentDetail({ tenantId, payment, customer, salesDoc }: Props) 
                   className="text-base font-medium text-[var(--text-primary)] hover:underline">
                   {customer.name}
                 </Link>
-                <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {customer.code}</p>
+                <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد: {toFa(customer.code)}</p>
                 {customer.phone && <p className="text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">{customer.phone}</p>}
               </>
             ) : <p className="text-sm text-[var(--text-tertiary)]">—</p>}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, useMemo } from 'react';
+import { useEffect, useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus, Edit, Trash2, Save, X, ChevronLeft, ChevronDown, FolderTree,
@@ -46,16 +46,35 @@ export function CategoriesClient({ tenantId, initialList }: Props) {
 
   const tree = useMemo(() => buildTree(initialList), [initialList]);
 
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.key === 'F2') {
+        event.preventDefault();
+        setNewParentId(null);
+        setShowForm(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
+
   return (
     <div className="space-y-4">
       {!showForm && (
         <div className="flex justify-end">
-          <Button
-            variant="primary" size="sm" iconStart={<Plus size={14} />}
-            onClick={() => { setNewParentId(null); setShowForm(true); }}
-          >
-            دسته جدید (ریشه)
-          </Button>
+          <div className="group relative inline-flex">
+            <Button
+              variant="primary" size="sm" iconStart={<Plus size={14} />}
+              onClick={() => { setNewParentId(null); setShowForm(true); }}
+              aria-keyshortcuts="F2"
+            >
+              دسته جدید (ریشه)
+            </Button>
+            <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
+            </span>
+          </div>
         </div>
       )}
 

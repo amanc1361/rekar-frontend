@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, CircleDot, Layers3, Search, Sparkles } from 'lucide-react';
 import { AccountTree } from '@/features/accounting/components/AccountTree';
@@ -39,18 +39,6 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
   const [accountType, setAccountType] = useState<AccountType | 'all'>('all');
   const [collapseSignal, setCollapseSignal] = useState(0);
   const newAccountHref = `/tenants/${tenantId}/accounting/coa/new`;
-
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key === 'F2') {
-        event.preventDefault();
-        router.push(newAccountHref);
-      }
-    };
-
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, [newAccountHref, router]);
 
   const handleSeed = () => {
     setError(null);
@@ -171,13 +159,6 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
                 {search || accountType !== 'all'
                   ? `${toFa(filteredAccounts)} نتیجه`
                   : `${toFa(totalAccounts)} سرفصل کل`}
-              </span>
-              <span className="hidden h-3 w-px bg-[var(--border-secondary)] sm:inline-block" />
-              <span>
-                افزودن سریع:
-                <kbd className="ms-1 rounded-sm border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--text-secondary)]">
-                  F2
-                </kbd>
               </span>
             </div>
           </div>

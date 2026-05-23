@@ -105,7 +105,7 @@ function AccountTreeNodeView({
             )}
           />
           <span className="shrink-0 rounded-sm bg-[var(--bg-secondary)] px-2 py-1 font-mono text-xs tabular-nums text-[var(--text-secondary)] ring-1 ring-[var(--border-primary)]">
-            {node.code}
+            {toFa(node.code)}
           </span>
           <span
             className={cn(

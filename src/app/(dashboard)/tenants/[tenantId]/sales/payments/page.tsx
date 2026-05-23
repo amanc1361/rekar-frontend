@@ -1,6 +1,4 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus } from "lucide-react";
 import {
   listPaymentsAction,
   listCustomersAction,
@@ -9,7 +7,8 @@ import {
   listFiscalYearsAction,
   getActiveFiscalYearAction,
 } from "@/features/accounting/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { PaymentsClient } from "./PaymentsClient";
 type Props = {
   params: Promise<{
@@ -42,12 +41,9 @@ export default async function PaymentsPage({ params }: Props) {
             دریافت‌ها
           </h1>{" "}
         </div>{" "}
-        <Link href={`/tenants/${tenantId}/sales/payments/new`}>
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            ثبت دریافت
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/payments/new`}>
+          ثبت دریافت
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {!activeFY ? (
         <Alert variant="warning">ابتدا یک سال مالی فعال داشته باشید.</Alert>

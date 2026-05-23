@@ -6,7 +6,7 @@ import { Copy, X } from 'lucide-react';
 import {
   Alert, Button, FormField, Input,
 } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import { copyJournalAction } from '../actions';
 import type { JournalEntry, FiscalYearAccounting } from '@/types/api';
 
@@ -61,7 +61,7 @@ export function CopyJournalDialog({ tenantId, source, fiscalYears, onClose }: Pr
         <div className="flex items-center justify-between p-4 border-b border-[var(--border-primary)]">
           <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
             <Copy size={18} />
-            کپی سند #{source.document_number}
+            کپی سند #{toFa(source.document_number)}
           </h2>
           <button
             type="button"

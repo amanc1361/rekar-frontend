@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Plus, Trash2, RotateCw, Calendar, Repeat } from 'lucide-react';
@@ -8,9 +8,11 @@ import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import {
   createRecurringAction, deleteRecurringAction, runDueRecurringAction,
 } from '@/features/accounting/actions';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import type { EntryTemplate, RecurringEntry, RecurringFrequency } from '@/types/api';
 
 type Props = {
@@ -45,6 +47,18 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
   const [varValues, setVarValues] = useState<Record<string, string>>({});
 
   const selectedTemplate = templates.find((t) => t.id === templateId);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.key === 'F2' && templates.length > 0) {
+        event.preventDefault();
+        setShowForm(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [templates.length]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,15 +137,21 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
         >
           اجرای اسناد موعدرسیده
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          iconStart={<Plus size={14} />}
-          onClick={() => setShowForm(!showForm)}
-          disabled={templates.length === 0}
-        >
-          افزودن جدید
-        </Button>
+        <div className="group relative inline-flex">
+          <Button
+            variant="primary"
+            size="sm"
+            iconStart={<Plus size={14} />}
+            onClick={() => setShowForm(!showForm)}
+            disabled={templates.length === 0}
+            aria-keyshortcuts="F2"
+          >
+            افزودن جدید
+          </Button>
+          <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
+          </span>
+        </div>
       </div>
 
       {templates.length === 0 && (
@@ -185,7 +205,7 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
 
                 {frequency === 'monthly' && (
                   <FormField label="روز ماه (۱-۳۱)" required htmlFor="rec_dom">
-                    <Input id="rec_dom" type="number" dir="ltr" min={1} max={31} value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)} />
+                    <MoneyInput value={dayOfMonth} onChange={setDayOfMonth} />
                   </FormField>
                 )}
 
@@ -275,10 +295,10 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
                   <td className="px-3 py-2 text-[var(--text-primary)]">{r.name}</td>
                   <td className="px-3 py-2 text-[var(--text-secondary)]">{freqLabels[r.frequency]}</td>
                   <td className="px-3 py-2 text-[var(--text-secondary)] tabular-nums" dir="ltr">
-                    {r.next_run_date ?? '—'}
+                    {formatIsoJalali(r.next_run_date ?? '')}
                   </td>
                   <td className="px-3 py-2 text-[var(--text-secondary)] tabular-nums" dir="ltr">
-                    {r.last_run_date ?? '—'}
+                    {formatIsoJalali(r.last_run_date ?? '')}
                   </td>
                   <td className="px-3 py-2">
                     {r.is_active ? (

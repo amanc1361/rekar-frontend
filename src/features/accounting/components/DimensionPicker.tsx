@@ -114,7 +114,7 @@ export function DimensionPicker({
           {value.map((dim, idx) => (
             <DimChip
               key={`${dim.dimension_type_id}-${dim.floating_sub_id}`}
-              label={`${dim.dimension_type_name}: ${dim.floating_sub_name}`}
+              label={dim.floating_sub_name}
               onRemove={() => handleRemove(idx)}
             />
           ))}

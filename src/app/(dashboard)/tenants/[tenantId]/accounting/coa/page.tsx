@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { Plus, Sparkles, AlertCircle } from 'lucide-react';
-import { Button, Alert } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { getAccountTreeAction } from '@/features/accounting/actions';
 import { CoaPageClient } from './CoaPageClient';
+import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -22,20 +22,18 @@ export default async function CoaPage({ params }: Props) {
         <div>
           <Link
             href={`/tenants/${tenantId}/accounting`}
-            className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            className="text-xs font-bold font-black text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
           >
-            ← حسابداری
+            حسابداری
           </Link>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1"> سرفصل های حسابداری</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             ساختار درختی سرفصل‌های حسابداری
           </p>
         </div>
-        <Link href={`/tenants/${tenantId}/accounting/coa/new`}>
-          <Button variant="primary" size="sm" iconStart={<Plus size={14} />}>
-            افزودن سرفصل
-          </Button>
-        </Link>
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/accounting/coa/new`} size="sm">
+          افزودن سرفصل
+        </F2ShortcutLinkButton>
       </div>
 
       {result.status === 'error' ? (

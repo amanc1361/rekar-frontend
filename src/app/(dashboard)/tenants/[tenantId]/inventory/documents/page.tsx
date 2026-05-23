@@ -1,6 +1,4 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus } from "lucide-react";
 import {
   listDocumentsAction,
   listWarehousesAction,
@@ -9,7 +7,8 @@ import {
   listFiscalYearsAction,
   getActiveFiscalYearAction,
 } from "@/features/accounting/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { DocumentsClient } from "./DocumentsClient";
 type Props = {
   params: Promise<{
@@ -51,12 +50,9 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
             اسناد انبار
           </h1>{" "}
         </div>{" "}
-        <Link href={`/tenants/${tenantId}/inventory/documents/new`}>
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            سند جدید
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/inventory/documents/new`}>
+          سند جدید
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {!activeFY ? (
         <Alert variant="warning">

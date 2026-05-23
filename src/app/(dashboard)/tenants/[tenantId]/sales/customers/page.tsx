@@ -1,8 +1,7 @@
 import { RouteBreadcrumbs } from "@/components/layout";
-import Link from "next/link";
-import { Plus } from "lucide-react";
 import { listCustomersAction } from "@/features/sales/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { CustomersClient } from "./CustomersClient";
 type Props = {
   params: Promise<{
@@ -25,12 +24,9 @@ export default async function CustomersPage({ params }: Props) {
             مشتریان
           </h1>{" "}
         </div>{" "}
-        <Link href={`/tenants/${tenantId}/sales/customers/new`}>
-          {" "}
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            مشتری جدید
-          </Button>{" "}
-        </Link>{" "}
+        <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/customers/new`}>
+          مشتری جدید
+        </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {result.status === "error" ? (
         <Alert variant="danger">{result.message}</Alert>

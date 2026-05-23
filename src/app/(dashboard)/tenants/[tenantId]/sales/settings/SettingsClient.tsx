@@ -7,6 +7,7 @@ import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { updateSalesSettingsAction } from '@/features/sales/actions';
 import type { SalesSettings, LedgerAccount, Warehouse } from '@/types/api';
 
@@ -112,7 +113,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
           </FormField>
 
           <FormField label="نرخ مالیات پیش‌فرض (٪)" htmlFor="s_tax">
-            <Input id="s_tax" type="number" min="0" max="100" step="0.01" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} dir="ltr" />
+            <MoneyInput value={taxRate} onChange={setTaxRate} />
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">معمولاً ۹٪ — این مقدار در ردیف‌های فاکتور به‌صورت پیش‌فرض قرار می‌گیرد</p>
           </FormField>
         </CardContent>

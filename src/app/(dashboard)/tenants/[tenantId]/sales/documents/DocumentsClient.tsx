@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Filter } from 'lucide-react';
 import { Alert, FormField } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { listSalesDocsAction } from '@/features/sales/actions';
 import { SalesStatusBadge } from '@/features/sales/components/SalesStatusBadge';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
@@ -175,7 +176,7 @@ export function DocumentsClient({
                         #{toFa(d.document_number)}
                       </Link>
                     </td>
-                    <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{d.document_date}</td>
+                    <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{formatIsoJalali(d.document_date)}</td>
                     <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{SALES_DOC_TYPE_LABELS[d.document_type]}</td>
                     <td className="px-3 py-2 text-[var(--text-primary)] truncate">{customer?.name ?? d.customer_id.slice(0, 8)}</td>
                     <td className="px-3 py-2 text-end tabular-nums font-medium">{formatNumber(d.total_amount)}</td>

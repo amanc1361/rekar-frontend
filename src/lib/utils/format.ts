@@ -50,7 +50,7 @@ export function toFa(input: number | string): string {
 export function formatPhone(phone: string): string {
   const clean = phone.replace(/\D/g, '');
   if (clean.length !== 11) return phone;
-  return `${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`;
+  return toFa(`${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`);
 }
 
 /** عدد با جداکننده هزارگان فارسی */
@@ -60,5 +60,7 @@ export function formatNumber(n: number | string): string {
 
 /** تبدیل اعداد فارسی به لاتین — برای ارسال به backend */
 export function toEn(input: string): string {
-  return input.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  return input
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }

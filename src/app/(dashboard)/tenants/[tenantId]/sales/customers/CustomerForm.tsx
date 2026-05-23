@@ -6,10 +6,11 @@ import { Save, Trash2, Lock } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { cn, toEn, toFa } from '@/lib/utils';
 import {
   createCustomerAction, updateCustomerAction, deleteCustomerAction,
 } from '@/features/sales/actions';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import type { Customer, LedgerAccount } from '@/types/api';
 
 type Props = {
@@ -177,10 +178,10 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">اعتبار و حسابداری</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="سقف اعتبار (ریال)" htmlFor="c_credit">
-              <Input id="c_credit" type="number" min="0" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} dir="ltr" />
+              <MoneyInput value={creditLimit} onChange={setCreditLimit} />
             </FormField>
             <FormField label="مهلت پرداخت (روز)" htmlFor="c_terms">
-              <Input id="c_terms" type="number" min="0" value={paymentTermsDays} onChange={(e) => setPaymentTermsDays(e.target.value)} dir="ltr" />
+              <Input id="c_terms" value={toFa(paymentTermsDays)} onChange={(e) => setPaymentTermsDays(toEn(e.target.value))} dir="ltr" />
             </FormField>
           </div>
           <FormField label="حساب دریافتنی اختصاصی" htmlFor="c_acc">

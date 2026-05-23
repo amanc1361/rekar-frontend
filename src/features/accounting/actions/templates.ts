@@ -1,6 +1,7 @@
 'use server';
 
 import { ApiError, getErrorMessage } from '@/lib/api';
+import { toFa } from '@/lib/utils';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
@@ -101,7 +102,7 @@ export async function expandTemplateAction(
     );
     return {
       ok: true,
-      message: `سند #${created.document_number} از قالب ساخته شد`,
+      message: `سند #${toFa(created.document_number)} از قالب ساخته شد`,
       data: { id: created.id, document_number: created.document_number },
     };
   } catch (e) {

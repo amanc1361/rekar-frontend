@@ -123,7 +123,7 @@ export function JalaliDateInput({
     setIsOpen(false);
   }
 
-  function commitText({ closeOnSuccess = false }: { closeOnSuccess?: boolean } = {}) {
+  function commitText({ closeOnSuccess = false }: { closeOnSuccess?: boolean } = {}): boolean {
     if (singleDayCommitTimeoutRef.current) {
       window.clearTimeout(singleDayCommitTimeoutRef.current);
       singleDayCommitTimeoutRef.current = null;
@@ -132,19 +132,19 @@ export function JalaliDateInput({
     if (!textValue.trim()) {
       setLocalError(required ? 'تاریخ را وارد کنید' : null);
       if (!required) onChange('');
-      return;
+      return !required;
     }
 
     const parsed = parseJalaliInput(textValue);
     if (!parsed) {
       setLocalError('تاریخ شمسی معتبر نیست');
-      return;
+      return false;
     }
 
-const iso = jalaliToIso(parsed);
+    const iso = jalaliToIso(parsed);
     if (!isIsoAllowed(iso, min, max)) {
       setLocalError('تاریخ خارج از بازه مجاز است');
-      return;
+      return false;
     }
 
     setLocalError(null);
@@ -152,6 +152,7 @@ const iso = jalaliToIso(parsed);
     setViewDate(parsed);
     onChange(iso);
     if (closeOnSuccess) setIsOpen(false);
+    return true;
   }
 
   function handleTextChange(nextValue: string) {
@@ -200,8 +201,8 @@ const iso = jalaliToIso(parsed);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter') {
-      event.preventDefault();
-      commitText({ closeOnSuccess: true });
+      const committed = commitText({ closeOnSuccess: true });
+      if (!committed) event.preventDefault();
     }
     if (event.key === 'Escape') setIsOpen(false);
     if (event.key === 'ArrowDown') setIsOpen(true);

@@ -6,6 +6,7 @@ import {
   Alert, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { kardexAction } from '@/features/inventory/actions';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { WarehousePicker } from '@/features/inventory/components/WarehousePicker';
@@ -139,7 +140,7 @@ export function KardexClient({
                   const info = MOVE_TYPE_LABELS[m.movement_type] ?? { label: m.movement_type, isIn: false };
                   return (
                     <tr key={m.id} className="border-b border-[var(--border-primary)] last:border-0">
-                      <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{m.movement_date}</td>
+                      <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{formatIsoJalali(m.movement_date)}</td>
                       <td className="px-3 py-2 text-xs text-[var(--text-primary)]">{info.label}</td>
                       <td className="px-3 py-2 text-end tabular-nums text-[var(--success)]">
                         {info.isIn ? formatNumber(m.quantity) : '—'}

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Printer, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
 import type { SalesDocument, Customer, Product } from '@/types/api';
 
@@ -75,11 +76,11 @@ export function PrintInvoice({ document, customer, products, tenantName }: Props
               شماره: <span className="font-mono tabular-nums">{toFa(document.document_number)}</span>
             </div>
             <div className="text-sm tabular-nums" dir="ltr">
-              تاریخ: {document.document_date}
+              تاریخ: {formatIsoJalali(document.document_date)}
             </div>
             {document.due_date && (
               <div className="text-sm tabular-nums" dir="ltr">
-                مهلت پرداخت: {document.due_date}
+                مهلت پرداخت: {formatIsoJalali(document.due_date)}
               </div>
             )}
           </div>

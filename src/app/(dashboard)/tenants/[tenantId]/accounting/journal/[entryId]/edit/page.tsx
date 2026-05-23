@@ -63,7 +63,7 @@ export default async function EditJournalPage({ params }: Props) {
       />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
         {" "}
-        ویرایش سند #{entryResult.data.document_number}{" "}
+        ویرایش سند #{toFa(entryResult.data.document_number)}{" "}
       </h1>{" "}
       <JournalEntryForm
         tenantId={tenantId}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus, Edit, Trash2, Star, Save, X, Warehouse as WarehouseIcon,
@@ -26,13 +26,30 @@ export function WarehousesClient({ tenantId, initialList }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.key === 'F2') {
+        event.preventDefault();
+        setShowForm(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
+
   return (
     <div className="space-y-4">
       {!showForm && (
         <div className="flex justify-end">
-          <Button variant="primary" size="sm" iconStart={<Plus size={14} />} onClick={() => setShowForm(true)}>
-            انبار جدید
-          </Button>
+          <div className="group relative inline-flex">
+            <Button variant="primary" size="sm" iconStart={<Plus size={14} />} onClick={() => setShowForm(true)} aria-keyshortcuts="F2">
+              انبار جدید
+            </Button>
+            <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
+            </span>
+          </div>
         </div>
       )}
 

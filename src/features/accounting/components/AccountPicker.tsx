@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import { Input } from '@/components/ui';
 import { searchAccountsAction } from '../actions';
 import type { LedgerAccount } from '@/types/api';
@@ -29,8 +30,10 @@ export function AccountPicker({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LedgerAccount[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [pending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const debounceRef = useRef<number | null>(null);
 
   // close on outside click
@@ -55,6 +58,7 @@ export function AccountPicker({
         const result = await searchAccountsAction(tenantId, query, postableOnly);
         if (result.status === 'success') {
           setResults(result.data);
+          setHighlightedIndex(0);
         }
       });
     }, 200);
@@ -63,6 +67,17 @@ export function AccountPicker({
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
   }, [query, isOpen, tenantId, postableOnly]);
+
+  useEffect(() => {
+    if (!isOpen) setHighlightedIndex(0);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    optionRefs.current[highlightedIndex]?.scrollIntoView({
+      block: 'nearest',
+    });
+  }, [highlightedIndex, isOpen]);
 
   const handleSelect = (acc: LedgerAccount) => {
     onChange(acc);
@@ -73,6 +88,32 @@ export function AccountPicker({
   const handleClear = () => {
     onChange(null);
     setQuery('');
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setIsOpen(true);
+      setHighlightedIndex((index) => Math.min(index + 1, Math.max(results.length - 1, 0)));
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setHighlightedIndex((index) => Math.max(index - 1, 0));
+      return;
+    }
+
+    if (event.key === 'Enter' && isOpen && results[highlightedIndex]) {
+      event.preventDefault();
+      handleSelect(results[highlightedIndex]);
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setIsOpen(false);
+    }
   };
 
   return (
@@ -90,7 +131,7 @@ export function AccountPicker({
           onClick={() => !disabled && setIsOpen(!isOpen)}
         >
           <span className="font-mono text-xs text-[var(--text-tertiary)] tabular-nums">
-            {value.code}
+            {toFa(value.code)}
           </span>
           <span className="text-[var(--text-primary)] truncate flex-1">
             {value.name}
@@ -120,6 +161,7 @@ export function AccountPicker({
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
+          onKeyDown={handleKeyDown}
           error={error}
           disabled={disabled}
           autoComplete="off"
@@ -138,15 +180,24 @@ export function AccountPicker({
             </div>
           ) : (
             <ul className="py-1">
-              {results.map((acc) => (
+              {results.map((acc, index) => (
                 <li key={acc.id}>
                   <button
+                    ref={(element) => {
+                      optionRefs.current[index] = element;
+                    }}
                     type="button"
                     onClick={() => handleSelect(acc)}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-start hover:bg-[var(--interactive-hover)] transition-colors"
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    className={cn(
+                      'w-full flex items-center gap-2 px-3 py-2 text-sm text-start transition-colors',
+                      highlightedIndex === index
+                        ? 'bg-[var(--interactive-hover)]'
+                        : 'hover:bg-[var(--interactive-hover)]'
+                    )}
                   >
                     <span className="font-mono text-xs text-[var(--text-tertiary)] tabular-nums shrink-0">
-                      {acc.code}
+                      {toFa(acc.code)}
                     </span>
                     <span className="text-[var(--text-primary)] truncate">{acc.name}</span>
                   </button>

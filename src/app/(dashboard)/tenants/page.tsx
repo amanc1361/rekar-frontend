@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Plus, ChevronLeft, Sparkles } from 'lucide-react';
+import { ChevronLeft, Sparkles } from 'lucide-react';
 import { TENANTS_COPY } from '@/constants/app';
 import {
-  Button, Card, CardContent, Badge, Alert,
+  Card, CardContent, Badge, Alert,
 } from '@/components/ui';
+import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { listMyTenantsAction } from '@/features/tenant/actions';
 import { formatRelative } from '@/lib/utils';
 
@@ -22,11 +23,9 @@ export default async function TenantsPage() {
             {TENANTS_COPY.description}
           </p>
         </div>
-        <Link href="/tenants/new">
-          <Button variant="primary" iconStart={<Plus size={14} />}>
-            {TENANTS_COPY.newTenant}
-          </Button>
-        </Link>
+        <F2ShortcutLinkButton href="/tenants/new">
+          {TENANTS_COPY.newTenant}
+        </F2ShortcutLinkButton>
       </div>
 
       {result.status === 'error' && (
@@ -43,11 +42,9 @@ export default async function TenantsPage() {
             <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
               {TENANTS_COPY.emptyDescription}
             </p>
-            <Link href="/tenants/new">
-              <Button variant="primary" iconStart={<Plus size={16} />}>
-                {TENANTS_COPY.emptyAction}
-              </Button>
-            </Link>
+            <F2ShortcutLinkButton href="/tenants/new">
+              {TENANTS_COPY.emptyAction}
+            </F2ShortcutLinkButton>
           </CardContent>
         </Card>
       )}

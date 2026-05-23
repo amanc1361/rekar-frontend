@@ -1,15 +1,33 @@
 @import "tailwindcss";
 
-/* Vazirmatn variable font */
+/* Vazir with Persian digits and no Latin glyphs. Latin letters fall back, digits stay Persian. */
 @font-face {
   font-family: "Vazirmatn";
-  src: url("/fonts/Vazir-Regular.woff2") format("woff2");
+  src: url("/fonts/Farsi-Digits-Without-Latin/Vazir-FD-WOL.woff2") format("woff2");
   font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 @font-face {
   font-family: "Vazirmatn";
-  src: url("/fonts/Vazir-Bold.woff2") format("woff2");
+  src: url("/fonts/Farsi-Digits-Without-Latin/Vazir-Light-FD-WOL.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Farsi-Digits-Without-Latin/Vazir-Medium-FD-WOL.woff2") format("woff2");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Farsi-Digits-Without-Latin/Vazir-Bold-FD-WOL.woff2") format("woff2");
   font-weight: 700;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* ════════════════════════════════════════════════════════
@@ -19,7 +37,7 @@
 
 @theme {
   --font-sans: "Vazirmatn", "IRANSans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "Vazirmatn", "JetBrains Mono", ui-monospace, monospace;
 
   /* Brand: refined indigo */
   --color-brand-50: oklch(0.971 0.013 268);
@@ -211,6 +229,17 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select,
+code,
+kbd,
+samp,
+pre {
+  font-family: inherit;
 }
 
 ::selection {

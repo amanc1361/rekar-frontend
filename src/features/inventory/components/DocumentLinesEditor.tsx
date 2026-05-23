@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { cn, formatNumber } from '@/lib/utils';
+import { formatNumber, toFa } from '@/lib/utils';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { ProductPicker } from './ProductPicker';
 import type { Product } from '@/types/api';
 
@@ -103,7 +104,7 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
               const total = !isNaN(qty) && !isNaN(cost) ? qty * cost : 0;
               return (
                 <tr key={line.uid} className="border-b border-[var(--border-primary)] last:border-0">
-                  <td className="px-3 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{idx + 1}</td>
+                  <td className="px-3 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(idx + 1)}</td>
                   <td className="px-3 py-2">
                     <ProductPicker
                       tenantId={tenantId}
@@ -113,26 +114,18 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <input
-                      type="number"
-                      step="0.0001"
-                      min="0"
+                    <MoneyInput
                       value={line.quantity}
-                      onChange={(e) => updateLine(idx, { quantity: e.target.value })}
-                      dir="ltr"
-                      className="h-11 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
+                      onChange={(value) => updateLine(idx, { quantity: value })}
+                      className="h-11 px-3"
                     />
                   </td>
                   {showUnitCost && (
                     <td className="px-3 py-2">
-                      <input
-                        type="number"
-                        step="0.0001"
-                        min="0"
+                      <MoneyInput
                         value={line.unit_cost}
-                        onChange={(e) => updateLine(idx, { unit_cost: e.target.value })}
-                        dir="ltr"
-                        className="h-11 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
+                        onChange={(value) => updateLine(idx, { unit_cost: value })}
+                        className="h-11 px-3"
                       />
                     </td>
                   )}

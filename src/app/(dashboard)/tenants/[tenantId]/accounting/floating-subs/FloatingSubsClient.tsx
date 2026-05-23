@@ -9,7 +9,7 @@ import {
 import {
   createFloatingSubAction, deleteFloatingSubAction, initialFormState,
 } from '@/features/accounting/actions';
-import { cn } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import type { DimensionType, FloatingSub } from '@/types/api';
 
 type Props = {
@@ -35,6 +35,18 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
       router.refresh();
     }
   }, [formState.ok, router]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.key === 'F2' && activeType) {
+        event.preventDefault();
+        setShowForm(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [activeType]);
 
   // فیلتر sub ها بر اساس نوع فعال + جستجو
   const filteredSubs = initialSubs.filter((s) => {
@@ -79,7 +91,7 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
               )}
             >
               <span>{dt.name}</span>
-              <span className="text-[var(--text-tertiary)] tabular-nums">{count}</span>
+              <span className="text-[var(--text-tertiary)] tabular-nums">{toFa(count)}</span>
             </button>
           );
         })}
@@ -95,14 +107,20 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
           onChange={(e) => setSearch(e.target.value)}
           className="max-w-sm"
         />
-        <Button
-          variant="primary"
-          size="sm"
-          iconStart={<Plus size={14} />}
-          onClick={() => setShowForm(!showForm)}
-        >
-          افزودن جدید
-        </Button>
+        <div className="group relative inline-flex">
+          <Button
+            variant="primary"
+            size="sm"
+            iconStart={<Plus size={14} />}
+            onClick={() => setShowForm(!showForm)}
+            aria-keyshortcuts="F2"
+          >
+            افزودن جدید
+          </Button>
+          <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
+          </span>
+        </div>
       </div>
 
       {showForm && activeType && (
@@ -161,7 +179,7 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
               {filteredSubs.map((s) => (
                 <tr key={s.id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
                   <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
-                    {s.code}
+                    {toFa(s.code)}
                   </td>
                   <td className="px-3 py-2 text-[var(--text-primary)]">{s.name}</td>
                   <td className="px-3 py-2 text-[var(--text-secondary)] truncate max-w-xs">

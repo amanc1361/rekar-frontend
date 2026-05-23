@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Search, User, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatPhone, toFa } from '@/lib/utils';
 import { searchCustomersAction } from '../actions';
 import type { Customer } from '@/types/api';
 
@@ -48,9 +48,9 @@ export function CustomerPicker({ tenantId, value, onChange, placeholder, disable
     return (
       <div className="flex items-center gap-2 h-11 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
         <User size={14} className="text-[var(--text-tertiary)] shrink-0" />
-        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{value.code}</span>
+        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(value.code)}</span>
         <span className="text-sm text-[var(--text-primary)] truncate flex-1">{value.name}</span>
-        {value.phone && <span className="text-xs text-[var(--text-tertiary)] shrink-0" dir="ltr">{value.phone}</span>}
+        {value.phone && <span className="text-xs text-[var(--text-tertiary)] shrink-0" dir="ltr">{formatPhone(value.phone)}</span>}
         {!disabled && (
           <button type="button" onClick={() => onChange(null)}
             className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" aria-label="حذف">
@@ -94,9 +94,9 @@ export function CustomerPicker({ tenantId, value, onChange, placeholder, disable
                     onClick={() => { onChange(c); setQuery(''); setResults([]); setOpen(false); }}
                     className="w-full text-start px-3 py-2 hover:bg-[var(--interactive-hover)] flex items-center gap-2"
                   >
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{c.code}</span>
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(c.code)}</span>
                     <span className="text-sm text-[var(--text-primary)] truncate flex-1">{c.name}</span>
-                    {c.phone && <span className="text-xs text-[var(--text-tertiary)] shrink-0" dir="ltr">{c.phone}</span>}
+                    {c.phone && <span className="text-xs text-[var(--text-tertiary)] shrink-0" dir="ltr">{formatPhone(c.phone)}</span>}
                   </button>
                 </li>
               ))}
