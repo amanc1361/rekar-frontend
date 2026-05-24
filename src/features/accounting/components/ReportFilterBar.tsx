@@ -33,7 +33,7 @@ type Props = {
  *  - بازه تاریخی (اختیاری بسته به گزارش)
  *  - چک‌باکس «شامل اسناد موقت» (اختیاری)
  *  - دکمه اعمال
- *  - دکمه دانلود Excel (اختیاری)
+ *  - دکمه خروجی اکسل (اختیاری)
  */
 export function ReportFilterBar({
   fiscalYears, value, onChange, onApply, onDownload,
@@ -99,7 +99,7 @@ export function ReportFilterBar({
               onClick={onDownload}
               disabled={!value.fiscalYearId}
             >
-              Excel
+              خروجی اکسل
             </Button>
           )}
         </div>
@@ -113,7 +113,7 @@ export function ReportFilterBar({
             onChange={(e) => onChange({ ...value, includeNonFinal: e.target.checked })}
             className="w-4 h-4"
           />
-          شامل اسناد موقت (temp) — پیش‌فرض فقط قطعی (final) ها هستند
+          شامل اسناد موقت — پیش‌فرض فقط اسناد قطعی هستند
         </label>
       )}
     </div>

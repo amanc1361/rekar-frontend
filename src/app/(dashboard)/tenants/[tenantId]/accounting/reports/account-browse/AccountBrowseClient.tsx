@@ -3,18 +3,25 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronLeft, FolderOpen, FileText } from 'lucide-react';
-import { Alert, Badge } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { PrintableReportShell, ReportSheet } from '@/features/accounting/components/PrintableReportShell';
+import { ReportToolbar } from '@/features/accounting/components/ReportToolbar';
+import { exportPersianExcel } from '@/features/accounting/components/reportExport';
+import { paginateReportRows } from '@/features/accounting/components/reportPagination';
 import { accountBrowseAction } from '@/features/accounting/actions';
-import { formatNumber, cn } from '@/lib/utils';
+import { formatNumber, cn, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, AccountBrowseNode } from '@/types/api';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenantName?: string | null;
+  tenantSubtitle?: string | null;
 };
 
-export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
+export function AccountBrowseClient({ tenantId, fiscalYears, tenantName, tenantSubtitle }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -44,6 +51,42 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
     });
   };
 
+  const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId);
+  const periodText = [
+    selectedFiscalYear?.name,
+    filter.fromDate ? `از ${formatIsoJalali(filter.fromDate)}` : null,
+    filter.toDate ? `تا ${formatIsoJalali(filter.toDate)}` : null,
+  ].filter(Boolean).join(' - ');
+  const flatNodes = nodes ? flattenBrowseNodes(nodes) : [];
+  const pages = paginateReportRows(flatNodes, 32, (row) => ({
+    debit: Number(row.node.closing_debit),
+    credit: Number(row.node.closing_credit),
+    balance: Math.abs(Number(row.node.net_balance)),
+  }));
+
+  const download = () => {
+    exportPersianExcel({
+      fileName: `مرور حساب‌ها ${selectedFiscalYear?.name ?? ''}`,
+      sheetName: 'مرور حساب‌ها',
+      metadata: [
+        ['نام شرکت', tenantName ?? ''],
+        ['عنوان گزارش', 'مرور حساب‌ها'],
+        ['دوره مالی', periodText],
+        ['تاریخ چاپ', formatIsoJalali(new Date().toISOString().slice(0, 10))],
+      ],
+      tables: [{
+        headers: ['کد حساب', 'نام حساب', 'بدهکار', 'بستانکار', 'مانده'],
+        rows: flatNodes.map(({ node }) => [
+          node.account_code,
+          node.account_name,
+          Number(node.closing_debit),
+          Number(node.closing_credit),
+          Math.abs(Number(node.net_balance)),
+        ]),
+      }],
+    });
+  };
+
   return (
     <div className="space-y-4">
       <ReportFilterBar
@@ -57,8 +100,20 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
 
       {nodes && (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
-          <table className="w-full text-sm">
+        <>
+        <ReportToolbar onExport={download} exportDisabled={!nodes} />
+        <PrintableReportShell tenantName={tenantName} tenantSubtitle={tenantSubtitle} reportTitle="مرور حساب‌ها" periodText={periodText}>
+        {(pages.length > 0 ? pages : [{ rows: flatNodes, pageNumber: 1, previousTotal: {}, pageTotal: {}, cumulativeTotal: {} }]).map((page) => (
+        <ReportSheet
+          key={page.pageNumber}
+          tenantName={tenantName}
+          tenantSubtitle={tenantSubtitle}
+          reportTitle="مرور حساب‌ها"
+          periodText={periodText}
+          pageLabel={`صفحه ${toFa(page.pageNumber)} از ${toFa(Math.max(pages.length, 1))}`}
+        >
+        <div className="overflow-hidden">
+          <table className="report-table w-full border-collapse text-sm print:text-[11px]">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
                 <th className="px-3 py-2 text-start">حساب</th>
@@ -74,14 +129,40 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
                     داده‌ای برای نمایش نیست
                   </td>
                 </tr>
-              ) : nodes.map((node) => (
-                <BrowseRow key={node.account_id} node={node} depth={0} tenantId={tenantId} fyId={filter.fiscalYearId} />
-              ))}
+              ) : (
+                <>
+                {page.pageNumber > 1 && <BrowseSummaryRow label="جمع منتقل از صفحه قبل" totals={page.previousTotal} />}
+                {page.rows.map(({ node, depth }) => (
+                  <BrowseRow key={node.account_id} node={node} depth={depth} tenantId={tenantId} fyId={filter.fiscalYearId} />
+                ))}
+                <BrowseSummaryRow label="جمع این صفحه" totals={page.pageTotal} />
+                <BrowseSummaryRow label="جمع تا پایان این صفحه" totals={page.cumulativeTotal} />
+                </>
+              )}
             </tbody>
           </table>
         </div>
+        </ReportSheet>
+        ))}
+        </PrintableReportShell>
+        </>
       )}
     </div>
+  );
+}
+
+function flattenBrowseNodes(nodes: AccountBrowseNode[], depth = 0): Array<{ node: AccountBrowseNode; depth: number }> {
+  return nodes.flatMap((node) => [{ node, depth }, ...flattenBrowseNodes(node.children, depth + 1)]);
+}
+
+function BrowseSummaryRow({ label, totals }: { label: string; totals: Record<string, number> }) {
+  return (
+    <tr className="border-y border-slate-300 bg-slate-50 font-bold">
+      <td className="px-3 py-2 text-end text-xs">{label}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(totals.debit ?? 0)}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(totals.credit ?? 0)}</td>
+      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(totals.balance ?? 0)}</td>
+    </tr>
   );
 }
 
@@ -145,9 +226,6 @@ function BrowseRow({
           {netBalance === 0 ? '—' : formatNumber(Math.abs(netBalance))}
         </td>
       </tr>
-      {open && hasChildren && node.children.map((c) => (
-        <BrowseRow key={c.account_id} node={c} depth={depth + 1} tenantId={tenantId} fyId={fyId} />
-      ))}
     </>
   );
 }

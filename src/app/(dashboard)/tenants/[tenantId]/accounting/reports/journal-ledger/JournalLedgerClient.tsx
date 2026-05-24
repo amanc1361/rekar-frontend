@@ -1,8 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Alert, Badge } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { PrintableReportShell, ReportSheet } from '@/features/accounting/components/PrintableReportShell';
+import { ReportToolbar } from '@/features/accounting/components/ReportToolbar';
+import { exportPersianExcel } from '@/features/accounting/components/reportExport';
+import { paginateReportRows } from '@/features/accounting/components/reportPagination';
 import { journalLedgerAction } from '@/features/accounting/actions';
 import { formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -11,6 +15,8 @@ import type { FiscalYearAccounting, JLRow } from '@/types/api';
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenantName?: string | null;
+  tenantSubtitle?: string | null;
 };
 
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' | 'danger' }> = {
@@ -20,7 +26,7 @@ const statusLabels: Record<string, { label: string; variant: 'success' | 'warnin
   voided: { label: 'باطل', variant: 'danger' },
 };
 
-export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
+export function JournalLedgerClient({ tenantId, fiscalYears, tenantName, tenantSubtitle }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -50,6 +56,45 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
     });
   };
 
+  const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId);
+  const periodText = [
+    selectedFiscalYear?.name,
+    filter.fromDate ? `از ${formatIsoJalali(filter.fromDate)}` : null,
+    filter.toDate ? `تا ${formatIsoJalali(filter.toDate)}` : null,
+  ].filter(Boolean).join(' - ');
+  const lines = entries?.flatMap((entry) => entry.lines.map((line) => ({ entry, line }))) ?? [];
+  const pages = paginateReportRows(lines, 24, ({ line }) => ({
+    debit: Number(line.debit),
+    credit: Number(line.credit),
+  }));
+
+  const download = () => {
+    exportPersianExcel({
+      fileName: `دفتر روزنامه ${selectedFiscalYear?.name ?? ''}`,
+      sheetName: 'دفتر روزنامه',
+      metadata: [
+        ['نام شرکت', tenantName ?? ''],
+        ['عنوان گزارش', 'دفتر روزنامه'],
+        ['دوره مالی', periodText],
+        ['تاریخ چاپ', formatIsoJalali(new Date().toISOString().slice(0, 10))],
+      ],
+      tables: [{
+        headers: ['تاریخ', 'سند', 'شماره روزنامه', 'وضعیت', 'کد حساب', 'نام حساب', 'شرح', 'بدهکار', 'بستانکار'],
+        rows: lines.map(({ entry, line }) => [
+          formatIsoJalali(entry.entry_date),
+          toFa(entry.document_number),
+          entry.journal_number ? toFa(entry.journal_number) : '',
+          statusLabels[entry.status]?.label ?? '',
+          line.account_code,
+          line.account_name,
+          line.description || entry.description,
+          Number(line.debit),
+          Number(line.credit),
+        ]),
+      }],
+    });
+  };
+
   return (
     <div className="space-y-4">
       <ReportFilterBar
@@ -67,43 +112,28 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
           <p className="text-xs text-[var(--text-tertiary)]">
             {toFa(entries.length)} سند
           </p>
+          <ReportToolbar onExport={download} exportDisabled={!entries} />
 
           {entries.length === 0 ? (
             <div className="rounded-md border border-dashed border-[var(--border-primary)] p-12 text-center text-sm text-[var(--text-tertiary)]">
               هیچ سندی در این بازه پیدا نشد
             </div>
           ) : (
-            <div className="space-y-3">
-              {entries.map((e) => (
-                <div key={e.entry_id} className="rounded-md border border-[var(--border-primary)] overflow-hidden">
-                  {/* header */}
-                  <div className="bg-[var(--bg-secondary)] px-4 py-2 flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs tabular-nums text-[var(--text-primary)]">
-                        #{toFa(e.document_number)}
-                      </span>
-                      {e.journal_number && (
-                        <span className="text-xs text-[var(--text-tertiary)]">
-                          روزنامه: {toFa(e.journal_number)}
-                        </span>
-                      )}
-                      <Badge variant={statusLabels[e.status]?.variant ?? 'default'}>
-                        {statusLabels[e.status]?.label ?? e.status}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)]">
-                      <span dir="ltr" className="tabular-nums">{formatIsoJalali(e.entry_date)}</span>
-                      <span className="tabular-nums">{formatNumber(e.total_debit)}</span>
-                    </div>
-                  </div>
-                  <p className="px-4 py-2 text-sm text-[var(--text-primary)] border-b border-[var(--border-primary)]">
-                    {e.description}
-                  </p>
-                  {/* lines */}
-                  <table className="w-full text-sm">
+            <PrintableReportShell tenantName={tenantName} tenantSubtitle={tenantSubtitle} reportTitle="دفتر روزنامه" periodText={periodText}>
+              {pages.map((page) => (
+                <ReportSheet
+                  key={page.pageNumber}
+                  tenantName={tenantName}
+                  tenantSubtitle={tenantSubtitle}
+                  reportTitle="دفتر روزنامه"
+                  periodText={periodText}
+                  pageLabel={`صفحه ${toFa(page.pageNumber)} از ${toFa(pages.length)}`}
+                >
+                  <table className="report-table w-full border-collapse text-sm print:text-[11px]">
                     <thead className="text-xs text-[var(--text-tertiary)]">
                       <tr className="border-b border-[var(--border-primary)]">
-                        <th className="px-4 py-1 text-start w-10">#</th>
+                        <th className="px-4 py-1 text-start w-24">تاریخ</th>
+                        <th className="px-4 py-1 text-start w-16">سند</th>
                         <th className="px-4 py-1 text-start">سرفصل</th>
                         <th className="px-4 py-1 text-start">شرح</th>
                         <th className="px-4 py-1 text-end w-28">بدهکار</th>
@@ -111,10 +141,14 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
                       </tr>
                     </thead>
                     <tbody>
-                      {e.lines.map((l, idx) => (
-                        <tr key={idx} className="border-b border-[var(--border-primary)] last:border-0">
-                          <td className="px-4 py-1.5 text-xs tabular-nums text-[var(--text-tertiary)]">
-                            {toFa(l.line_no)}
+                      {page.pageNumber > 1 && <JournalSummaryRow label="جمع منتقل از صفحه قبل" totals={page.previousTotal} />}
+                      {page.rows.map(({ entry: e, line: l }, idx) => (
+                        <tr key={`${e.entry_id}-${l.line_no}-${idx}`} className="border-b border-[var(--border-primary)] last:border-0">
+                          <td className="px-4 py-1.5 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">
+                            {formatIsoJalali(e.entry_date)}
+                          </td>
+                          <td className="px-4 py-1.5 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
+                            #{toFa(e.document_number)}
                           </td>
                           <td className="px-4 py-1.5">
                             <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] me-2">{l.account_code}</span>
@@ -126,7 +160,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
                             )}
                           </td>
                           <td className="px-4 py-1.5 text-[var(--text-secondary)] truncate max-w-xs">
-                            {l.description || '—'}
+                            {l.description || e.description || '—'}
                           </td>
                           <td className="px-4 py-1.5 text-end tabular-nums">
                             {Number(l.debit) > 0 ? formatNumber(l.debit) : '—'}
@@ -136,14 +170,26 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
                           </td>
                         </tr>
                       ))}
+                      <JournalSummaryRow label="جمع این صفحه" totals={page.pageTotal} />
+                      <JournalSummaryRow label="جمع تا پایان این صفحه" totals={page.cumulativeTotal} />
                     </tbody>
                   </table>
-                </div>
+                </ReportSheet>
               ))}
-            </div>
+            </PrintableReportShell>
           )}
         </>
       )}
     </div>
+  );
+}
+
+function JournalSummaryRow({ label, totals }: { label: string; totals: Record<string, number> }) {
+  return (
+    <tr className="border-y border-slate-300 bg-slate-50 font-bold">
+      <td colSpan={4} className="px-4 py-2 text-end text-xs">{label}</td>
+      <td className="px-4 py-2 text-end tabular-nums">{formatNumber(totals.debit ?? 0)}</td>
+      <td className="px-4 py-2 text-end tabular-nums">{formatNumber(totals.credit ?? 0)}</td>
+    </tr>
   );
 }

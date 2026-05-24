@@ -1,21 +1,26 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { FileSpreadsheet, TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import {
   Alert, Button, FormField, Input, Card, CardContent,
 } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { profitLossAction } from '@/features/accounting/actions';
-import { profitLossXlsxUrl } from '@/features/accounting/api';
+import { PrintableReportShell, ReportSheet } from '@/features/accounting/components/PrintableReportShell';
+import { ReportToolbar } from '@/features/accounting/components/ReportToolbar';
+import { exportPersianExcel } from '@/features/accounting/components/reportExport';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, PnLReport, PnLItem } from '@/types/api';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenantName?: string | null;
+  tenantSubtitle?: string | null;
 };
 
-export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
+export function ProfitLossClient({ tenantId, fiscalYears, tenantName, tenantSubtitle }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   // پیش‌فرض: یک ماه گذشته
@@ -42,8 +47,28 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
     });
   };
 
+  const selectedFiscalYear = fiscalYears.find((fy) => fy.id === fyId);
+  const periodText = `${selectedFiscalYear?.name ?? ''} - از ${formatIsoJalali(fromDate)} تا ${formatIsoJalali(toDate)}`;
   const download = () => {
-    window.open(profitLossXlsxUrl(fyId, fromDate, toDate), '_blank');
+    exportPersianExcel({
+      fileName: `صورت سود و زیان ${selectedFiscalYear?.name ?? ''}`,
+      sheetName: 'سود و زیان',
+      metadata: [
+        ['نام شرکت', tenantName ?? ''],
+        ['عنوان گزارش', 'صورت سود و زیان'],
+        ['دوره مالی', periodText],
+        ['تاریخ چاپ', formatIsoJalali(new Date().toISOString().slice(0, 10))],
+      ],
+      tables: [
+        { title: 'درآمدها', headers: ['کد حساب', 'نام حساب', 'مبلغ'], rows: flattenPnlItems(report?.revenues ?? []).map((item) => [item.account_code, item.account_name, Number(item.amount)]) },
+        { title: 'هزینه‌ها', headers: ['کد حساب', 'نام حساب', 'مبلغ'], rows: flattenPnlItems(report?.expenses ?? []).map((item) => [item.account_code, item.account_name, Number(item.amount)]) },
+        { title: 'جمع‌ها', headers: ['عنوان', 'مبلغ'], rows: report ? [
+          ['جمع درآمدها', Number(report.total_revenue)],
+          ['جمع هزینه‌ها', Number(report.total_expense)],
+          ['سود یا زیان خالص دوره', Number(report.net_income)],
+        ] : [] },
+      ],
+    });
   };
 
   const netIncome = report ? Number(report.net_income) : 0;
@@ -73,7 +98,6 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
           </FormField>
           <div className="md:col-span-2 flex items-center gap-2 justify-end">
             <Button variant="primary" onClick={apply} loading={pending} disabled={!fyId}>اعمال</Button>
-            <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>Excel</Button>
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
@@ -85,6 +109,16 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
 
       {report && (
+        <>
+        <ReportToolbar onExport={download} exportDisabled={!report} />
+        <PrintableReportShell tenantName={tenantName} tenantSubtitle={tenantSubtitle} reportTitle="صورت سود و زیان" periodText={periodText}>
+        <ReportSheet
+          tenantName={tenantName}
+          tenantSubtitle={tenantSubtitle}
+          reportTitle="صورت سود و زیان"
+          periodText={periodText}
+          metadata={[{ label: 'وضعیت اسناد', value: includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی' }]}
+        >
         <Card>
           <CardContent className="p-6 space-y-6">
             {/* Revenues */}
@@ -146,9 +180,16 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
             </div>
           </CardContent>
         </Card>
+        </ReportSheet>
+        </PrintableReportShell>
+        </>
       )}
     </div>
   );
+}
+
+function flattenPnlItems(items: PnLItem[]): PnLItem[] {
+  return items.flatMap((item) => [item, ...flattenPnlItems(item.children)]);
 }
 
 function PnLItemRow({ item, depth }: { item: PnLItem; depth: number }) {

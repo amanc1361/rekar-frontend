@@ -3,6 +3,7 @@ import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { GeneralLedgerClient } from "./GeneralLedgerClient";
+import { getTenantAction } from "@/features/tenant/actions";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -19,7 +20,11 @@ export default async function GeneralLedgerPage({
 }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
-  const fyResult = await listFiscalYearsAction(tenantId);
+  const [fyResult, tenantResult] = await Promise.all([
+    listFiscalYearsAction(tenantId),
+    getTenantAction(tenantId),
+  ]);
+  const tenant = tenantResult.status === "success" ? tenantResult.data.tenant : null;
   return (
     <AccountingPageContainer>
       {" "}
@@ -36,6 +41,8 @@ export default async function GeneralLedgerPage({
           fiscalYears={fyResult.data}
           initialAccountId={sp.account ?? null}
           initialFyId={sp.fy ?? null}
+          tenantName={tenant?.name}
+          tenantSubtitle={tenant?.legal_name}
         />
       )}{" "}
     </AccountingPageContainer>
