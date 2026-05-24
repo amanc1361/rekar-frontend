@@ -6,6 +6,7 @@ import {
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { SubsidiaryLedgerClient } from "./SubsidiaryLedgerClient";
+import { getTenantAction } from "@/features/tenant/actions";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -14,10 +15,12 @@ type Props = {
 export const metadata = { title: "دفتر معین" };
 export default async function SubsidiaryLedgerPage({ params }: Props) {
   const { tenantId } = await params;
-  const [fyResult, dtResult] = await Promise.all([
+  const [fyResult, dtResult, tenantResult] = await Promise.all([
     listFiscalYearsAction(tenantId),
     listDimensionTypesAction(tenantId),
+    getTenantAction(tenantId),
   ]);
+  const tenant = tenantResult.status === "success" ? tenantResult.data.tenant : null;
   return (
     <AccountingPageContainer>
       {" "}
@@ -33,6 +36,8 @@ export default async function SubsidiaryLedgerPage({ params }: Props) {
           tenantId={tenantId}
           fiscalYears={fyResult.data}
           dimensionTypes={dtResult.status === "success" ? dtResult.data : []}
+          tenantName={tenant?.name}
+          tenantSubtitle={tenant?.legal_name}
         />
       )}{" "}
     </AccountingPageContainer>

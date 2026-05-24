@@ -4,6 +4,10 @@ import { useState, useTransition } from 'react';
 import { Alert, FormField } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
+import { PrintableReportShell, ReportSheet } from '@/features/accounting/components/PrintableReportShell';
+import { ReportToolbar } from '@/features/accounting/components/ReportToolbar';
+import { exportPersianExcel } from '@/features/accounting/components/reportExport';
+import { paginateReportRows } from '@/features/accounting/components/reportPagination';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
 import { formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -15,9 +19,11 @@ type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
   dimensionTypes: DimensionType[];
+  tenantName?: string | null;
+  tenantSubtitle?: string | null;
 };
 
-export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
+export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, tenantName, tenantSubtitle }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -48,6 +54,39 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
       } else {
         setError(result.message ?? 'خطا');
       }
+    });
+  };
+
+  const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId);
+  const periodText = [
+    selectedFiscalYear?.name,
+    filter.fromDate ? `از ${formatIsoJalali(filter.fromDate)}` : null,
+    filter.toDate ? `تا ${formatIsoJalali(filter.toDate)}` : null,
+  ].filter(Boolean).join(' - ');
+
+  const download = () => {
+    exportPersianExcel({
+      fileName: `دفتر معین ${report?.account_name ?? ''}`,
+      sheetName: 'دفتر معین',
+      metadata: [
+        ['نام شرکت', tenantName ?? ''],
+        ['عنوان گزارش', 'دفتر معین'],
+        ['دوره مالی', periodText],
+        ['سرفصل', report ? `${report.account_code} - ${report.account_name}` : ''],
+        ['تاریخ چاپ', formatIsoJalali(new Date().toISOString().slice(0, 10))],
+      ],
+      tables: report?.groups.map((group) => ({
+        title: group.group_label,
+        headers: ['تاریخ', 'سند', 'شرح', 'بدهکار', 'بستانکار', 'مانده'],
+        rows: group.rows.map((row) => [
+          formatIsoJalali(row.entry_date),
+          toFa(row.document_number),
+          [row.entry_description, row.line_description].filter(Boolean).join(' - '),
+          Number(row.debit),
+          Number(row.credit),
+          Number(row.running_balance),
+        ]),
+      })) ?? [{ headers: ['شرح'], rows: [] }],
     });
   };
 
@@ -96,6 +135,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
 
       {account && report && (
         <>
+          <ReportToolbar onExport={download} exportDisabled={!report} />
           <p className="text-sm text-[var(--text-secondary)]">
             <span className="font-mono text-xs text-[var(--text-tertiary)]">{report.account_code}</span>{' '}
             <span className="font-medium text-[var(--text-primary)]">{report.account_name}</span>
@@ -110,9 +150,34 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
               این سرفصل برای این نوع تفصیلی، حرکتی ندارد
             </div>
           ) : (
-            <div className="space-y-4">
+            <PrintableReportShell tenantName={tenantName} tenantSubtitle={tenantSubtitle} reportTitle="دفتر معین" periodText={periodText}>
               {report.groups.map((group) => (
-                <div key={group.group_key} className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+                paginateReportRows(group.rows, 28, (row) => ({
+                  debit: Number(row.debit),
+                  credit: Number(row.credit),
+                })).map((page, pageIndex, groupPages) => {
+                  const lastRow = page.rows[page.rows.length - 1];
+                  const previousLastRow = groupPages[pageIndex - 1]?.rows.at(-1);
+                  const adjustedPage = {
+                    ...page,
+                    pageTotal: { ...page.pageTotal, balance: Number(lastRow?.running_balance ?? 0) },
+                    previousTotal: { ...page.previousTotal, balance: Number(previousLastRow?.running_balance ?? group.opening_balance) },
+                    cumulativeTotal: { ...page.cumulativeTotal, balance: Number(lastRow?.running_balance ?? 0) },
+                  };
+                  return (
+                <ReportSheet
+                  key={`${group.group_key}-${adjustedPage.pageNumber}`}
+                  tenantName={tenantName}
+                  tenantSubtitle={tenantSubtitle}
+                  reportTitle="دفتر معین"
+                  periodText={periodText}
+                  pageLabel={`صفحه ${toFa(adjustedPage.pageNumber)}`}
+                  metadata={[
+                    { label: 'سرفصل', value: `${report.account_code} - ${report.account_name}` },
+                    { label: 'تفصیلی', value: group.group_label },
+                    { label: 'مانده ابتدای دوره', value: formatNumber(group.opening_balance) },
+                  ]}
+                >
                   {/* Group header */}
                   <div className="bg-[var(--bg-secondary)] px-4 py-2 flex items-center justify-between flex-wrap gap-2">
                     <span className="text-sm font-medium text-[var(--text-primary)]">{group.group_label}</span>
@@ -133,7 +198,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
                     </div>
                   </div>
 
-                  <table className="w-full text-sm">
+                  <table className="report-table w-full border-collapse text-sm print:text-[11px]">
                     <thead className="text-xs text-[var(--text-tertiary)] border-b border-[var(--border-primary)]">
                       <tr>
                         <th className="px-4 py-1 text-start w-28">تاریخ</th>
@@ -145,7 +210,8 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
                       </tr>
                     </thead>
                     <tbody>
-                      {group.rows.map((r, idx) => (
+                      {adjustedPage.pageNumber > 1 && <SubLedgerSummaryRow label="مانده منتقل از صفحه قبل" totals={adjustedPage.previousTotal} />}
+                      {adjustedPage.rows.map((r, idx) => (
                         <tr key={idx} className="border-b border-[var(--border-primary)] last:border-0">
                           <td className="px-4 py-1 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{formatIsoJalali(r.entry_date)}</td>
                           <td className="px-4 py-1 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
@@ -159,14 +225,29 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
                           </td>
                         </tr>
                       ))}
+                      <SubLedgerSummaryRow label="جمع این صفحه" totals={adjustedPage.pageTotal} />
+                      <SubLedgerSummaryRow label="جمع تا پایان این صفحه" totals={adjustedPage.cumulativeTotal} />
                     </tbody>
                   </table>
-                </div>
+                </ReportSheet>
+                  );
+                })
               ))}
-            </div>
+            </PrintableReportShell>
           )}
         </>
       )}
     </div>
+  );
+}
+
+function SubLedgerSummaryRow({ label, totals }: { label: string; totals: Record<string, number> }) {
+  return (
+    <tr className="border-y border-slate-300 bg-slate-50 font-bold">
+      <td colSpan={3} className="px-4 py-2 text-end text-xs">{label}</td>
+      <td className="px-4 py-2 text-end tabular-nums">{formatNumber(totals.debit ?? 0)}</td>
+      <td className="px-4 py-2 text-end tabular-nums">{formatNumber(totals.credit ?? 0)}</td>
+      <td className="px-4 py-2 text-end tabular-nums">{formatNumber(totals.balance ?? 0)}</td>
+    </tr>
   );
 }
