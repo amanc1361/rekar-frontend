@@ -3,7 +3,6 @@ import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { ProfitLossClient } from "./ProfitLossClient";
-import { getTenantAction } from "@/features/tenant/actions";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -12,11 +11,7 @@ type Props = {
 export const metadata = { title: "صورت سود و زیان" };
 export default async function ProfitLossPage({ params }: Props) {
   const { tenantId } = await params;
-  const [fyResult, tenantResult] = await Promise.all([
-    listFiscalYearsAction(tenantId),
-    getTenantAction(tenantId),
-  ]);
-  const tenant = tenantResult.status === "success" ? tenantResult.data.tenant : null;
+  const fyResult = await listFiscalYearsAction(tenantId);
   return (
     <AccountingPageContainer>
       {" "}
@@ -28,12 +23,7 @@ export default async function ProfitLossPage({ params }: Props) {
       {fyResult.status === "error" ? (
         <Alert variant="danger">{fyResult.message}</Alert>
       ) : (
-        <ProfitLossClient
-          tenantId={tenantId}
-          fiscalYears={fyResult.data}
-          tenantName={tenant?.name}
-          tenantSubtitle={tenant?.legal_name}
-        />
+        <ProfitLossClient tenantId={tenantId} fiscalYears={fyResult.data} />
       )}{" "}
     </AccountingPageContainer>
   );

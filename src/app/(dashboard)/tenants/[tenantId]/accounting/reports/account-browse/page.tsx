@@ -3,7 +3,6 @@ import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { AccountBrowseClient } from "./AccountBrowseClient";
-import { getTenantAction } from "@/features/tenant/actions";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -12,11 +11,7 @@ type Props = {
 export const metadata = { title: "مرور حساب‌ها" };
 export default async function AccountBrowsePage({ params }: Props) {
   const { tenantId } = await params;
-  const [fyResult, tenantResult] = await Promise.all([
-    listFiscalYearsAction(tenantId),
-    getTenantAction(tenantId),
-  ]);
-  const tenant = tenantResult.status === "success" ? tenantResult.data.tenant : null;
+  const fyResult = await listFiscalYearsAction(tenantId);
   return (
     <AccountingPageContainer>
       {" "}
@@ -28,12 +23,7 @@ export default async function AccountBrowsePage({ params }: Props) {
       {fyResult.status === "error" ? (
         <Alert variant="danger">{fyResult.message}</Alert>
       ) : (
-        <AccountBrowseClient
-          tenantId={tenantId}
-          fiscalYears={fyResult.data}
-          tenantName={tenant?.name}
-          tenantSubtitle={tenant?.legal_name}
-        />
+        <AccountBrowseClient tenantId={tenantId} fiscalYears={fyResult.data} />
       )}{" "}
     </AccountingPageContainer>
   );
