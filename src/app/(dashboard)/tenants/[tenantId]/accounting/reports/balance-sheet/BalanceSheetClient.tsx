@@ -1,25 +1,21 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { FileSpreadsheet, Building } from 'lucide-react';
 import {
   Alert, Button, FormField, Input, Card, CardContent,
 } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { balanceSheetAction } from '@/features/accounting/actions';
-import { PrintableReportShell, ReportSheet } from '@/features/accounting/components/PrintableReportShell';
-import { ReportToolbar } from '@/features/accounting/components/ReportToolbar';
-import { exportPersianExcel } from '@/features/accounting/components/reportExport';
-import { formatIsoJalali } from '@/lib/utils/jalali';
+import { balanceSheetXlsxUrl } from '@/features/accounting/api';
 import type { FiscalYearAccounting, BalanceSheetReport, BSItem } from '@/types/api';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  tenantName?: string | null;
-  tenantSubtitle?: string | null;
 };
 
-export function BalanceSheetClient({ tenantId, fiscalYears, tenantName, tenantSubtitle }: Props) {
+export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   const [asOfDate, setAsOfDate] = useState<string>(new Date().toISOString().slice(0, 10));
@@ -40,30 +36,8 @@ export function BalanceSheetClient({ tenantId, fiscalYears, tenantName, tenantSu
     });
   };
 
-  const selectedFiscalYear = fiscalYears.find((fy) => fy.id === fyId);
-  const periodText = `${selectedFiscalYear?.name ?? ''} - به تاریخ ${formatIsoJalali(asOfDate)}`;
   const download = () => {
-    exportPersianExcel({
-      fileName: `ترازنامه ${selectedFiscalYear?.name ?? ''}`,
-      sheetName: 'ترازنامه',
-      metadata: [
-        ['نام شرکت', tenantName ?? ''],
-        ['عنوان گزارش', 'ترازنامه'],
-        ['دوره مالی', periodText],
-        ['تاریخ چاپ', formatIsoJalali(new Date().toISOString().slice(0, 10))],
-      ],
-      tables: [
-        { title: 'دارایی‌ها', headers: ['کد حساب', 'نام حساب', 'مبلغ'], rows: flattenBsItems(report?.assets ?? []).map((item) => [item.account_code, item.account_name, Number(item.balance)]) },
-        { title: 'بدهی‌ها', headers: ['کد حساب', 'نام حساب', 'مبلغ'], rows: flattenBsItems(report?.liabilities ?? []).map((item) => [item.account_code, item.account_name, Number(item.balance)]) },
-        { title: 'حقوق صاحبان سهام', headers: ['کد حساب', 'نام حساب', 'مبلغ'], rows: flattenBsItems(report?.equity ?? []).map((item) => [item.account_code, item.account_name, Number(item.balance)]) },
-        { title: 'جمع‌ها', headers: ['عنوان', 'مبلغ'], rows: report ? [
-          ['جمع کل دارایی‌ها', Number(report.total_assets)],
-          ['جمع بدهی‌ها', Number(report.total_liabilities)],
-          ['جمع حقوق صاحبان سهام', Number(report.total_equity)],
-          ['سود یا زیان دوره جاری', Number(report.net_income_of_period)],
-        ] : [] },
-      ],
-    });
+    window.open(balanceSheetXlsxUrl(fyId, asOfDate), '_blank');
   };
 
   return (
@@ -93,6 +67,9 @@ export function BalanceSheetClient({ tenantId, fiscalYears, tenantName, tenantSu
             <Button variant="primary" onClick={apply} loading={pending} disabled={!fyId}>
               اعمال
             </Button>
+            <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>
+              Excel
+            </Button>
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
@@ -112,17 +89,8 @@ export function BalanceSheetClient({ tenantId, fiscalYears, tenantName, tenantSu
               </p>
             </Alert>
           )}
-          <ReportToolbar onExport={download} exportDisabled={!report} />
 
-          <PrintableReportShell tenantName={tenantName} tenantSubtitle={tenantSubtitle} reportTitle="ترازنامه" periodText={periodText}>
-          <ReportSheet
-            tenantName={tenantName}
-            tenantSubtitle={tenantSubtitle}
-            reportTitle="ترازنامه"
-            periodText={periodText}
-            metadata={[{ label: 'وضعیت اسناد', value: includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی' }]}
-          >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 print:grid-cols-2">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Assets */}
             <Card>
               <CardContent className="p-5">
@@ -202,16 +170,10 @@ export function BalanceSheetClient({ tenantId, fiscalYears, tenantName, tenantSu
               </CardContent>
             </Card>
           </div>
-          </ReportSheet>
-          </PrintableReportShell>
         </>
       )}
     </div>
   );
-}
-
-function flattenBsItems(items: BSItem[]): BSItem[] {
-  return items.flatMap((item) => [item, ...flattenBsItems(item.children)]);
 }
 
 function BSItemRow({ item, depth }: { item: BSItem; depth: number }) {
