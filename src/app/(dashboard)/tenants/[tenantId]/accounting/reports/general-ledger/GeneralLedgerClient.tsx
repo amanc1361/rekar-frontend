@@ -6,18 +6,23 @@ import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/c
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, searchAccountsAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
-import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { FiscalYearAccounting, GLReport, LedgerAccount } from '@/types/api';
+import type { FiscalYearAccounting, GLReport, LedgerAccount, Tenant, User } from '@/types/api';
+import { GeneralLedgerPrintView } from './GeneralLedgerPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
   initialAccountId: string | null;
   initialFyId: string | null;
+  tenant: Tenant | null;
+  user: User | null;
 };
 
-export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, initialFyId }: Props) {
+export function GeneralLedgerClient({
+  tenantId, fiscalYears, initialAccountId, initialFyId, tenant, user,
+}: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: initialFyId ?? activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -30,6 +35,8 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<GLReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   // resolve initial account from query string
   useEffect(() => {
@@ -68,6 +75,7 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
       });
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({ ...filter });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -81,6 +89,16 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
       from_date: filter.fromDate || undefined,
       to_date: filter.toDate || undefined,
     }), '_blank');
+  };
+
+  const print = () => {
+    if (!account || !report) {
+      setError('ابتدا یک سرفصل را انتخاب و گزارش را بارگذاری کنید.');
+      return;
+    }
+
+    setPrintDateTime(formatDateTime(new Date()));
+    window.setTimeout(() => window.print(), 0);
   };
 
   return (
@@ -102,6 +120,8 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
         onChange={setFilter}
         onApply={apply}
         onDownload={account ? download : undefined}
+        onPrint={print}
+        printDisabled={!account || !report}
         pending={pending}
       />
 
@@ -207,6 +227,16 @@ export function GeneralLedgerClient({ tenantId, fiscalYears, initialAccountId, i
               )}
             </table>
           </div>
+
+          <GeneralLedgerPrintView
+            report={report}
+            account={account}
+            filter={appliedFilter ?? filter}
+            fiscalYears={fiscalYears}
+            tenant={tenant}
+            user={user}
+            printDateTime={printDateTime}
+          />
         </>
       )}
     </div>

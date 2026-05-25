@@ -2,6 +2,8 @@ import { RouteBreadcrumbs } from "@/components/layout";
 import { listFiscalYearsAction } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
+import { getTenantAction } from "@/features/tenant/actions";
+import { requireUser } from "@/lib/auth/session";
 import { JournalLedgerClient } from "./JournalLedgerClient";
 type Props = {
   params: Promise<{
@@ -11,7 +13,11 @@ type Props = {
 export const metadata = { title: "دفتر روزنامه" };
 export default async function JournalLedgerPage({ params }: Props) {
   const { tenantId } = await params;
-  const fyResult = await listFiscalYearsAction(tenantId);
+  const [fyResult, tenantResult, user] = await Promise.all([
+    listFiscalYearsAction(tenantId),
+    getTenantAction(tenantId),
+    requireUser(),
+  ]);
   return (
     <AccountingPageContainer>
       {" "}
@@ -23,7 +29,12 @@ export default async function JournalLedgerPage({ params }: Props) {
       {fyResult.status === "error" ? (
         <Alert variant="danger">{fyResult.message}</Alert>
       ) : (
-        <JournalLedgerClient tenantId={tenantId} fiscalYears={fyResult.data} />
+        <JournalLedgerClient
+          tenantId={tenantId}
+          fiscalYears={fyResult.data}
+          tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
+          user={user}
+        />
       )}{" "}
     </AccountingPageContainer>
   );

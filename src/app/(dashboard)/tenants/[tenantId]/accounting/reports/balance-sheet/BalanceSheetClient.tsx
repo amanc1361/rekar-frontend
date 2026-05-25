@@ -1,21 +1,34 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { FileSpreadsheet, Building } from 'lucide-react';
+import { FileSpreadsheet, Printer } from 'lucide-react';
 import {
   Alert, Button, FormField, Input, Card, CardContent,
 } from '@/components/ui';
-import { cn, formatNumber } from '@/lib/utils';
+import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import { balanceSheetAction } from '@/features/accounting/actions';
 import { balanceSheetXlsxUrl } from '@/features/accounting/api';
-import type { FiscalYearAccounting, BalanceSheetReport, BSItem } from '@/types/api';
+import type {
+  FiscalYearAccounting, BalanceSheetReport, BSItem, Tenant, User,
+} from '@/types/api';
+import { BalanceSheetPrintView } from './BalanceSheetPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenant: Tenant | null;
+  user: User | null;
 };
 
-export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
+type AppliedBalanceSheetFilter = {
+  fiscalYearId: string;
+  asOfDate: string;
+  includeNonFinal: boolean;
+};
+
+export function BalanceSheetClient({
+  tenantId, fiscalYears, tenant, user,
+}: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   const [asOfDate, setAsOfDate] = useState<string>(new Date().toISOString().slice(0, 10));
@@ -23,6 +36,8 @@ export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<BalanceSheetReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<AppliedBalanceSheetFilter | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     setError(null);
@@ -30,6 +45,7 @@ export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
       const result = await balanceSheetAction(tenantId, fyId, asOfDate, includeNonFinal);
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({ fiscalYearId: fyId, asOfDate, includeNonFinal });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -38,6 +54,16 @@ export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
 
   const download = () => {
     window.open(balanceSheetXlsxUrl(fyId, asOfDate), '_blank');
+  };
+
+  const print = () => {
+    if (!report) {
+      setError('ابتدا گزارش را دریافت کنید');
+      return;
+    }
+
+    setPrintDateTime(formatDateTime(new Date()));
+    window.setTimeout(() => window.print(), 0);
   };
 
   return (
@@ -69,6 +95,9 @@ export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
             </Button>
             <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>
               Excel
+            </Button>
+            <Button variant="outline" iconStart={<Printer size={14} />} onClick={print} disabled={!report}>
+              چاپ
             </Button>
           </div>
         </div>
@@ -170,6 +199,17 @@ export function BalanceSheetClient({ tenantId, fiscalYears }: Props) {
               </CardContent>
             </Card>
           </div>
+
+          <BalanceSheetPrintView
+            report={report}
+            fiscalYears={fiscalYears}
+            fiscalYearId={appliedFilter?.fiscalYearId ?? fyId}
+            asOfDate={appliedFilter?.asOfDate ?? asOfDate}
+            includeNonFinal={appliedFilter?.includeNonFinal ?? includeNonFinal}
+            tenant={tenant}
+            user={user}
+            printDateTime={printDateTime}
+          />
         </>
       )}
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Filter, FileSpreadsheet } from 'lucide-react';
+import { Filter, FileSpreadsheet, Printer } from 'lucide-react';
 import {
   Button, FormField, Input,
 } from '@/components/ui';
@@ -21,6 +21,8 @@ type Props = {
   onChange: (value: ReportFilterValue) => void;
   onApply: () => void;
   onDownload?: () => void;
+  onPrint?: () => void;
+  printDisabled?: boolean;
   pending?: boolean;
   showDateRange?: boolean;
   showNonFinalToggle?: boolean;
@@ -36,7 +38,7 @@ type Props = {
  *  - دکمه دانلود Excel (اختیاری)
  */
 export function ReportFilterBar({
-  fiscalYears, value, onChange, onApply, onDownload,
+  fiscalYears, value, onChange, onApply, onDownload, onPrint, printDisabled,
   pending, showDateRange = true, showNonFinalToggle = true,
 }: Props) {
   return (
@@ -100,6 +102,16 @@ export function ReportFilterBar({
               disabled={!value.fiscalYearId}
             >
               Excel
+            </Button>
+          )}
+          {onPrint && (
+            <Button
+              variant="outline"
+              iconStart={<Printer size={14} />}
+              onClick={onPrint}
+              disabled={!value.fiscalYearId || printDisabled}
+            >
+              چاپ
             </Button>
           )}
         </div>
