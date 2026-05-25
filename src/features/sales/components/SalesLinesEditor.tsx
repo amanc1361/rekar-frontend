@@ -3,8 +3,7 @@
 import { useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { formatNumber, toFa } from '@/lib/utils';
-import { MoneyInput } from '@/features/accounting/components/MoneyInput';
+import { cn, formatNumber } from '@/lib/utils';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import type { Product } from '@/types/api';
 
@@ -101,7 +100,7 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
               const calc = totals.lineCalcs[idx];
               return (
                 <tr key={line.uid} className="border-b border-[var(--border-primary)] last:border-0">
-                  <td className="px-2 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(idx + 1)}</td>
+                  <td className="px-2 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{idx + 1}</td>
                   <td className="px-2 py-2">
                     <ProductPicker
                       tenantId={tenantId}
@@ -114,27 +113,35 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                     />
                   </td>
                   <td className="px-2 py-2">
-                    <MoneyInput
-                      value={line.quantity}
-                      onChange={(value) => updateLine(idx, { quantity: value })}
+                    <input
+                      type="number" step="0.0001" min="0"
+                      value={line.quantity} dir="ltr"
+                      onChange={(e) => updateLine(idx, { quantity: e.target.value })}
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
                     />
                   </td>
                   <td className="px-2 py-2">
-                    <MoneyInput
-                      value={line.unit_price}
-                      onChange={(value) => updateLine(idx, { unit_price: value })}
+                    <input
+                      type="number" step="0.01" min="0"
+                      value={line.unit_price} dir="ltr"
+                      onChange={(e) => updateLine(idx, { unit_price: e.target.value })}
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
                     />
                   </td>
                   <td className="px-2 py-2">
-                    <MoneyInput
-                      value={line.discount_pct}
-                      onChange={(value) => updateLine(idx, { discount_pct: value })}
+                    <input
+                      type="number" step="0.01" min="0" max="100"
+                      value={line.discount_pct} dir="ltr"
+                      onChange={(e) => updateLine(idx, { discount_pct: e.target.value })}
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
                     />
                   </td>
                   <td className="px-2 py-2">
-                    <MoneyInput
-                      value={line.tax_rate}
-                      onChange={(value) => updateLine(idx, { tax_rate: value })}
+                    <input
+                      type="number" step="0.01" min="0" max="100"
+                      value={line.tax_rate} dir="ltr"
+                      onChange={(e) => updateLine(idx, { tax_rate: e.target.value })}
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
                     />
                   </td>
                   <td className="px-2 py-2 text-end tabular-nums text-[var(--text-primary)]">

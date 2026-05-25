@@ -5,7 +5,7 @@ import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
-  createTenantApi, normalizeTenantListItem, type TenantListApiItem, type TenantListItem,
+  createTenantApi, inviteMemberApi, type TenantListItem,
 } from '../api';
 import { createTenantSchema } from '../validation';
 import type { TenantMember, TenantWithDetails } from '@/types/api';
@@ -74,8 +74,8 @@ export async function createTenantAction(
 
 export async function listMyTenantsAction(): Promise<ActionResult<TenantListItem[]>> {
   try {
-    const data = await apiAuthed<TenantListApiItem[]>('/tenants');
-    return { status: 'success', data: data.map(normalizeTenantListItem) };
+    const data = await apiAuthed<TenantListItem[]>('/tenants');
+    return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
@@ -97,6 +97,20 @@ export async function getTenantAction(tenantId: string): Promise<ActionResult<Te
 export async function listMembersAction(tenantId: string): Promise<ActionResult<TenantMember[]>> {
   try {
     const data = await apiAuthed<TenantMember[]>(`/tenants/${tenantId}/members`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function inviteMemberAction(
+  tenantId: string,
+  input: { phone?: string; email?: string }
+): Promise<ActionResult<TenantMember>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await inviteMemberApi(accessToken, tenantId, input);
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

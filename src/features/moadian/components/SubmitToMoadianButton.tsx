@@ -20,16 +20,17 @@ type Props = {
 export function SubmitToMoadianButton({ tenantId, salesDocId }: Props) {
   const router = useRouter();
   const perms = usePermissions();
-
-  // If user can't even read submissions, hide the widget entirely
-  if (!perms.can('moadian:submit:read')) return null;
-
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [submission, setSubmission] = useState<MoadianSubmission | null>(null);
   const [loading, setLoading] = useState(true);
+  const canRead = perms.can('moadian:submit:read');
 
   useEffect(() => {
+    if (!canRead) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       const r = await getSubmissionBySalesDocAction(tenantId, salesDocId);
@@ -39,7 +40,10 @@ export function SubmitToMoadianButton({ tenantId, salesDocId }: Props) {
       }
     })();
     return () => { cancelled = true; };
-  }, [tenantId, salesDocId]);
+  }, [tenantId, salesDocId, canRead]);
+
+  // If user can't even read submissions, hide the widget entirely
+  if (!canRead) return null;
 
   function onSubmit() {
     setError(null);

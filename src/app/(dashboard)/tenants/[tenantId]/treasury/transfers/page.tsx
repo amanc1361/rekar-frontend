@@ -1,5 +1,5 @@
 import { ArrowLeftRight } from 'lucide-react';
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
 import { listTransfersAction } from '@/features/treasury/actions';
@@ -16,7 +16,10 @@ export default async function TransfersPage({ params }: Props) {
     return (
       <TenantModulePageContainer>
       <div className="space-y-6">
-        <div><h1 className="text-xl font-semibold">انتقال داخلی</h1></div>
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <h1 className="text-xl font-semibold mt-1">انتقال داخلی</h1>
+        </div>
         <Alert variant="danger">{result.message}</Alert>
       </div>
       </TenantModulePageContainer>
@@ -30,6 +33,7 @@ export default async function TransfersPage({ params }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-xl font-semibold">انتقال داخلی</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">انتقال بین صندوق‌ها و بانک‌ها</p>
         </div>

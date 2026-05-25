@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { APP_METADATA } from '@/constants/app';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
+import { GlobalButtonShortcuts } from '@/components/keyboard/GlobalButtonShortcuts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <ThemeProvider>
+          <GlobalButtonShortcuts />
           <FormKeyboardNavigation />
           {children}
         </ThemeProvider>

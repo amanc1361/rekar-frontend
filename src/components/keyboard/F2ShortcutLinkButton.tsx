@@ -17,7 +17,7 @@ export function F2ShortcutLinkButton({ href, children, size }: Props) {
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key === 'F2') {
+      if (event.key === 'F2' && !event.defaultPrevented) {
         event.preventDefault();
         router.push(href);
       }

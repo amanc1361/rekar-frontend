@@ -1,4 +1,4 @@
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { INVENTORY_HUB_COPY, getInventoryHubSections } from '@/constants/app';
@@ -18,6 +18,7 @@ export default async function InventoryHubPage({ params }: Props) {
   return (
     <TenantModulePageContainer>
       <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{INVENTORY_HUB_COPY.title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {INVENTORY_HUB_COPY.description}

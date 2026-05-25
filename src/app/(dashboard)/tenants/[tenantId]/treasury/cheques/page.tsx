@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Plus, FileCheck } from 'lucide-react';
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Alert, Badge } from '@/components/ui';
 import { listChequesAction } from '@/features/treasury/actions';
 import { formatNumber } from '@/lib/utils';
@@ -24,7 +24,10 @@ export default async function ChequesPage({ params, searchParams }: Props) {
     return (
       <TenantModulePageContainer>
       <div className="space-y-6">
-        <div><h1 className="text-xl font-semibold">چک‌ها</h1></div>
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <h1 className="text-xl font-semibold mt-1">چک‌ها</h1>
+        </div>
         <Alert variant="danger">{result.message}</Alert>
       </div>
       </TenantModulePageContainer>
@@ -38,6 +41,7 @@ export default async function ChequesPage({ params, searchParams }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-xl font-semibold">چک‌ها</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">چک‌های دریافتی و صادره</p>
         </div>

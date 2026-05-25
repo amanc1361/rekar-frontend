@@ -155,6 +155,8 @@ export function JournalEntryForm({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+
       if (event.key === 'F2') {
         event.preventDefault();
         setRows((prev) => [...prev, newRow()]);

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { RouteBreadcrumbs } from '@/components/layout';
 import { ACCOUNTING_HUB_COPY, getAccountingHubSections } from '@/constants/app';
 import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
 import { Card, CardContent, CardTitle, CardDescription } from '@/components/ui';
@@ -20,6 +21,7 @@ export default async function AccountingHubPage({ params }: Props) {
   return (
     <AccountingPageContainer>
       <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{ACCOUNTING_HUB_COPY.title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {ACCOUNTING_HUB_COPY.description}

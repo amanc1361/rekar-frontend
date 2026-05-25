@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { getTenantAction } from '@/features/tenant/actions';
-import { TenantManagementPageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantManagementPageContainer } from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle, Alert } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'تنظیمات شرکت' };
@@ -28,15 +26,7 @@ export default async function SettingsPage({ params }: Props) {
   return (
     <TenantManagementPageContainer>
       <div className="max-w-2xl space-y-6">
-      <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
-        <Link href="/tenants" className="hover:text-[var(--text-primary)]">شرکت‌ها</Link>
-        <ChevronRight size={14} className="rotate-180" />
-        <Link href={`/tenants/${tenantId}`} className="hover:text-[var(--text-primary)]">
-          {tenant.name}
-        </Link>
-        <ChevronRight size={14} className="rotate-180" />
-        <span className="text-[var(--text-primary)]">تنظیمات</span>
-      </nav>
+      <RouteBreadcrumbs tenantId={tenantId} />
 
       <Card>
         <CardHeader><CardTitle>تنظیمات شرکت</CardTitle></CardHeader>

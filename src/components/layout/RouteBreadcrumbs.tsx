@@ -21,7 +21,9 @@ const rootLabels: Record<string, string> = {
   treasury: "خزانه‌داری",
   members: "اعضا",
   roles: "نقش‌ها",
+  subscription: "اشتراک",
   settings: "تنظیمات",
+  "permission-matrix": "ماتریس دسترسی",
 };
 
 const labelsBySection: Record<string, Record<string, string>> = {
@@ -46,6 +48,7 @@ const labelsBySection: Record<string, Record<string, string>> = {
   sales: {
     customers: "مشتریان",
     documents: "اسناد فروش",
+    moadian: "مودیان",
     payments: "دریافت‌ها",
     reports: "گزارش‌های فروش",
     settings: "تنظیمات فروش",
@@ -65,6 +68,10 @@ const labelsBySection: Record<string, Record<string, string>> = {
     transfers: "انتقال داخلی",
     reconciliation: "تطبیق بانکی",
     settings: "تنظیمات خزانه‌داری",
+  },
+  subscription: {
+    payments: "پرداخت‌ها",
+    callback: "نتیجه پرداخت",
   },
 };
 
@@ -97,6 +104,7 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
 };
 
 const segmentLabels: Record<string, string> = {
+  callback: "نتیجه پرداخت",
   statement: "صورت‌حساب",
 };
 
@@ -120,6 +128,8 @@ function getNewLabel(previous: string, section: string) {
       return "کالای جدید";
     case "payments":
       return "ثبت دریافت";
+    case "moadian":
+      return "صورتحساب جدید";
     case "customers":
       return "مشتری جدید";
     case "suppliers":
@@ -155,6 +165,7 @@ function getEditLabel(previous: string, beforePrevious: string) {
 
 function getDetailLabel(previous: string, section: string) {
   if (section === "purchases" && previous === "payments") return "جزئیات پرداخت";
+  if (section === "subscription" && previous === "payments") return "جزئیات پرداخت";
 
   switch (previous) {
     case "coa":
@@ -179,6 +190,8 @@ function getDetailLabel(previous: string, section: string) {
       return "جزئیات چک";
     case "reconciliation":
       return "جزئیات تطبیق";
+    case "moadian":
+      return "جزئیات صورتحساب";
     case "roles":
       return "جزئیات نقش";
     default:

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { RouteBreadcrumbs } from './RouteBreadcrumbs';
 
 type PageBackLinkProps = {
   href: string;
@@ -9,10 +11,17 @@ type PageBackLinkProps = {
 };
 
 export function PageBackLink({ href, children }: PageBackLinkProps) {
+  const pathname = usePathname();
+  const tenantId = pathname.match(/^\/tenants\/([^/]+)/)?.[1];
+
+  if (tenantId) {
+    return <RouteBreadcrumbs tenantId={tenantId} />;
+  }
+
   return (
     <Link
       href={href}
-      className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+      className="route-breadcrumb-link"
     >
       {children}
     </Link>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Plus, Wallet, Star } from 'lucide-react';
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { listCashBoxesAction } from '@/features/treasury/actions';
 import { formatNumber } from '@/lib/utils';
@@ -17,6 +17,7 @@ export default async function CashBoxesPage({ params }: Props) {
       <TenantModulePageContainer>
       <div className="space-y-6">
         <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-xl font-semibold">صندوق‌ها</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">مدیریت موجودی نقدی</p>
         </div>
@@ -33,6 +34,7 @@ export default async function CashBoxesPage({ params }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-xl font-semibold">صندوق‌ها</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">مدیریت موجودی نقدی</p>
         </div>

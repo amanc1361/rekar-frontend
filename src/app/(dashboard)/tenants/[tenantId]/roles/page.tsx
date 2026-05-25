@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
-import { TenantManagementPageContainer } from '@/components/layout';
-import { Alert } from '@/components/ui';
-import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
+import { Plus, Grid3x3 } from 'lucide-react';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
+import { Alert, Button } from '@/components/ui';
 import { listRolesAction } from '@/features/rbac/actions';
 import { getTenantAction } from '@/features/tenant/actions';
 import { RolesListClient } from './RolesListClient';
+import { Permitted } from '@/features/rbac/components/Permitted';
+import { requirePermission } from '@/features/rbac/server/guard';
 
 export const metadata: Metadata = { title: 'نقش‌ها' };
 
@@ -16,6 +17,7 @@ type Props = {
 
 export default async function RolesPage({ params }: Props) {
   const { tenantId } = await params;
+  await requirePermission(tenantId, 'tenant:role:read', `/tenants/${tenantId}`);
 
   const [tenantResult, rolesResult] = await Promise.all([
     getTenantAction(tenantId),
@@ -24,26 +26,18 @@ export default async function RolesPage({ params }: Props) {
 
   if (tenantResult.status === 'error') {
     return (
-      <TenantManagementPageContainer>
+      <TenantModulePageContainer>
         <Alert variant="danger">{tenantResult.message}</Alert>
-      </TenantManagementPageContainer>
+      </TenantModulePageContainer>
     );
   }
 
   const isOwner = tenantResult.data.is_owner;
 
   return (
-    <TenantManagementPageContainer>
-      <div className="space-y-6">
-      <nav className="flex items-center gap-1 text-sm text-[var(--text-tertiary)]">
-        <Link href="/tenants" className="hover:text-[var(--text-primary)]">شرکت‌ها</Link>
-        <ChevronRight size={14} className="rotate-180" />
-        <Link href={`/tenants/${tenantId}`} className="hover:text-[var(--text-primary)]">
-          {tenantResult.data.tenant.name}
-        </Link>
-        <ChevronRight size={14} className="rotate-180" />
-        <span className="text-[var(--text-primary)]">نقش‌ها</span>
-      </nav>
+    <TenantModulePageContainer>
+    <div className="space-y-6">
+      <RouteBreadcrumbs tenantId={tenantId} />
 
       <div className="flex items-center justify-between">
         <div>
@@ -52,11 +46,18 @@ export default async function RolesPage({ params }: Props) {
             مدیریت نقش‌های شرکت و دسترسی‌های هر نقش
           </p>
         </div>
-        {isOwner && (
-          <F2ShortcutLinkButton href={`/tenants/${tenantId}/roles/new`}>
-            نقش جدید
-          </F2ShortcutLinkButton>
-        )}
+        <div className="flex items-center gap-2">
+          <Link href={`/tenants/${tenantId}/permission-matrix`}>
+            <Button variant="outline" iconStart={<Grid3x3 size={14} />}>ماتریس دسترسی</Button>
+          </Link>
+          {isOwner && (
+            <Permitted permission="tenant:role:create">
+          <Link href={`/tenants/${tenantId}/roles/new`}>
+              <Button variant="primary" iconStart={<Plus size={14} />}>نقش جدید</Button>
+            </Link>
+        </Permitted>
+          )}
+        </div>
       </div>
 
       {rolesResult.status === 'error' ? (
@@ -68,7 +69,7 @@ export default async function RolesPage({ params }: Props) {
           isOwner={isOwner}
         />
       )}
-      </div>
-    </TenantManagementPageContainer>
+    </div>
+    </TenantModulePageContainer>
   );
 }
