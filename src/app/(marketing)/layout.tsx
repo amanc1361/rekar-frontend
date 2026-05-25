@@ -55,14 +55,16 @@ export default async function MarketingLayout({
 
       <footer className="border-t border-[var(--border-primary)] py-8 px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5 text-sm text-[var(--text-tertiary)]">
-          <div className="flex flex-col items-center gap-3 sm:items-start">
+          <div className="order-1 flex flex-col items-center gap-3 sm:items-start">
             <Logo size="sm" />
+            <p>{SHELL_COPY.marketingCopyright}</p>
+          </div>
             <a
               referrerPolicy="origin"
               target="_blank"
               rel="noopener noreferrer"
               href="https://trustseal.enamad.ir/?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
-              className="inline-flex h-20 w-20 items-center justify-center rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-2 shadow-xs transition-colors hover:border-[var(--color-brand-500)]/40"
+              className="order-3 inline-flex h-20 w-20 items-center justify-center rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-2 shadow-xs transition-colors hover:border-[var(--color-brand-500)]/40"
               aria-label="نماد اعتماد الکترونیکی ریکار"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -75,15 +77,13 @@ export default async function MarketingLayout({
                 {...ENAMAD_IMG_OFFICIAL_ATTRIBUTES}
               />
             </a>
-          </div>
-          <div className="flex items-center gap-4">
+          <div className="order-2 flex items-center gap-4">
             {MARKETING_NAV_ITEMS.map((item) => (
               <Link key={item.href} href={item.href} className="hover:text-[var(--text-primary)]">
                 {item.label}
               </Link>
             ))}
           </div>
-          <p>{SHELL_COPY.marketingCopyright}</p>
         </div>
       </footer>
     </div>
