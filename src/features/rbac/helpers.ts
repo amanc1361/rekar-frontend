@@ -12,21 +12,47 @@ export const MODULE_LABELS: Record<string, string> = {
   CSH: 'صندوق',
 };
 
+Object.assign(MODULE_LABELS, {
+  acc: 'حسابداری',
+  accounting: 'حسابداری',
+  inv: 'انبار',
+  inventory: 'انبار',
+  sal: 'فروش',
+  sales: 'فروش',
+  purchase: 'خرید',
+  purchases: 'خرید',
+  treasury: 'خزانه‌داری',
+  csh: 'خزانه‌داری',
+  cash: 'خزانه‌داری',
+  pay: 'حقوق و دستمزد',
+  payroll: 'حقوق و دستمزد',
+  moadian: 'مودیان',
+  subscription: 'اشتراک',
+  tenant: 'شرکت',
+  user: 'کاربر',
+  admin: 'مدیریت',
+  rbac: 'دسترسی',
+} satisfies Record<string, string>);
+
 export const ACTION_LABELS: Record<string, string> = {
   create: 'ساخت',
   read: 'مشاهده',
   update: 'ویرایش',
   delete: 'حذف',
+  post: 'قطعی‌سازی',
   approve: 'تأیید',
   view: 'نمایش',
   export: 'خروجی',
   calculate: 'محاسبه',
   reconcile: 'مغایرت‌گیری',
+  open_next: 'صدور سند افتتاحیه',
+  transfer_pl: 'انتقال سود و زیان',
 };
 
 export const RESOURCE_LABELS: Record<string, string> = {
   account: 'سرفصل',
   journal: 'سند',
+  fiscal_year: 'سال مالی',
   report: 'گزارش',
   product: 'کالا',
   receipt: 'رسید',
@@ -79,5 +105,8 @@ export function groupPermissionsByModule(
 export function permissionDisplay(p: Permission): string {
   const action = ACTION_LABELS[p.action] ?? p.action;
   const resource = RESOURCE_LABELS[p.resource] ?? p.resource;
+  if ((action === p.action || resource === p.resource) && p.description?.trim()) {
+    return p.description;
+  }
   return `${action} ${resource}`;
 }

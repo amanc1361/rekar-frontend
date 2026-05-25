@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
   getPermissionMatrixAction,
 } from '@/features/rbac/actions';
@@ -24,18 +23,17 @@ export default async function PermissionMatrixPage({ params }: Props) {
   ]);
 
   if (tenantResult.status === 'error') {
-    return <Alert variant="danger">{tenantResult.message}</Alert>;
+    return (
+      <TenantModulePageContainer>
+        <Alert variant="danger">{tenantResult.message}</Alert>
+      </TenantModulePageContainer>
+    );
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto py-6 px-4">
-      <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-4">
-        <Link href={`/tenants/${tenantId}`} className="hover:text-[var(--text-primary)]">
-          {tenantResult.data.tenant.name}
-        </Link>
-        <ChevronRight size={12} className="rotate-180" />
-        <span className="text-[var(--text-secondary)]">ماتریس دسترسی</span>
-      </nav>
+    <TenantModulePageContainer>
+    <div className="max-w-[1400px] mx-auto">
+      <RouteBreadcrumbs tenantId={tenantId} />
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">ماتریس دسترسی‌ها</h1>
@@ -56,5 +54,6 @@ export default async function PermissionMatrixPage({ params }: Props) {
         />
       )}
     </div>
+    </TenantModulePageContainer>
   );
 }

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Plus, ArrowDownUp } from 'lucide-react';
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { listTransactionsAction } from '@/features/treasury/actions';
 import { formatNumber } from '@/lib/utils';
@@ -23,7 +23,10 @@ export default async function TransactionsPage({ params, searchParams }: Props) 
     return (
       <TenantModulePageContainer>
       <div className="space-y-6">
-        <div><h1 className="text-xl font-semibold">تراکنش‌ها</h1></div>
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <h1 className="text-xl font-semibold mt-1">تراکنش‌ها</h1>
+        </div>
         <Alert variant="danger">{result.message}</Alert>
       </div>
       </TenantModulePageContainer>
@@ -37,6 +40,7 @@ export default async function TransactionsPage({ params, searchParams }: Props) 
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
           <h1 className="text-xl font-semibold">تراکنش‌های خزانه</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">دریافت و پرداخت‌های نقدی و بانکی</p>
         </div>

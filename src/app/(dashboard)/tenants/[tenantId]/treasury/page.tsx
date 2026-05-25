@@ -1,4 +1,4 @@
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from 'next/link';
 import {
   ArrowDownUp, ArrowLeftRight, ChevronLeft, ClipboardCheck, FileCheck2, Landmark,
@@ -47,6 +47,7 @@ export default async function TreasuryHubPage({ params }: Props) {
   return (
     <TenantModulePageContainer>
       <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">خزانه‌داری</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">مدیریت صندوق، بانک، چک و تراکنش‌های مالی</p>
       </div>

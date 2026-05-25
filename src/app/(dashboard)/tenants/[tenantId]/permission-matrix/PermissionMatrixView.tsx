@@ -9,6 +9,7 @@ import {
 import {
   Avatar, Badge, Card, CardContent, Input,
 } from '@/components/ui';
+import { permissionDisplay } from '@/features/rbac/helpers';
 import { cn, formatPhone } from '@/lib/utils';
 import type { PermissionMatrixRow } from '@/features/rbac/api';
 import type { Permission } from '@/types/api';
@@ -22,6 +23,29 @@ const MODULES: Record<string, ModuleInfo> = {
   user:   { label: 'کاربر',     icon: UsersIcon, color: 'text-pink-600 bg-pink-50' },
   rbac:   { label: 'دسترسی',    icon: Shield,   color: 'text-cyan-600 bg-cyan-50' },
 };
+const neutralModuleColor = 'text-[var(--text-secondary)] bg-[var(--bg-tertiary)]';
+Object.assign(MODULES, {
+  acc: { label: 'حسابداری', icon: BookOpen, color: neutralModuleColor },
+  accounting: { label: 'حسابداری', icon: BookOpen, color: neutralModuleColor },
+  inv: { label: 'انبار', icon: Package, color: neutralModuleColor },
+  inventory: { label: 'انبار', icon: Package, color: neutralModuleColor },
+  sales: { label: 'فروش', icon: Receipt, color: neutralModuleColor },
+  sal: { label: 'فروش', icon: Receipt, color: neutralModuleColor },
+  purchases: { label: 'خرید', icon: Receipt, color: neutralModuleColor },
+  purchase: { label: 'خرید', icon: Receipt, color: neutralModuleColor },
+  treasury: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
+  csh: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
+  cash: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
+  pay: { label: 'حقوق و دستمزد', icon: Receipt, color: neutralModuleColor },
+  payroll: { label: 'حقوق و دستمزد', icon: Receipt, color: neutralModuleColor },
+  moadian: { label: 'مودیان', icon: Receipt, color: neutralModuleColor },
+  subscription: { label: 'اشتراک', icon: Settings, color: neutralModuleColor },
+  tenant: { label: 'شرکت', icon: Settings, color: neutralModuleColor },
+  user: { label: 'کاربر', icon: UsersIcon, color: neutralModuleColor },
+  admin: { label: 'مدیریت', icon: Settings, color: neutralModuleColor },
+  rbac: { label: 'دسترسی', icon: Shield, color: neutralModuleColor },
+} satisfies Record<string, ModuleInfo>);
+
 function getModuleInfo(code: string): ModuleInfo {
   return MODULES[code] ?? { label: code, icon: ListChecks, color: 'text-[var(--text-secondary)] bg-[var(--bg-tertiary)]' };
 }
@@ -87,7 +111,7 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
       <Card>
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div className="md:col-span-7 relative">
+            <div className="md:col-span-4 relative">
               <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none" />
               <Input
                 value={search}
@@ -97,7 +121,7 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
               />
             </div>
 
-            <div className="md:col-span-5 flex items-center gap-2 overflow-x-auto -mx-1 px-1">
+            <div className="md:col-span-8 flex items-center gap-2 overflow-x-auto -mx-1 px-1">
               <button
                 type="button"
                 onClick={() => setModuleFilter('all')}
@@ -157,18 +181,12 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">کاربر</span>
                 </th>
                 {filteredPermissions.map((p) => {
-                  const info = getModuleInfo(p.module_code?.toLowerCase() || 'other');
-                  const Icon = info.icon;
                   return (
                     <th key={p.id} className="text-center px-2 py-3 min-w-[90px] max-w-[120px]">
                       <div className="flex flex-col items-center gap-1">
-                        <div className={cn('w-5 h-5 rounded flex items-center justify-center', info.color)}>
-                          <Icon size={10} />
-                        </div>
-                        <span className="font-mono text-[10px] tabular-nums text-[var(--text-tertiary)]" dir="ltr">{p.code.split(':').slice(1).join(':')}</span>
-                        {p.description && (
-                          <span className="text-[10px] text-[var(--text-secondary)] line-clamp-1">{p.description.slice(0, 14)}</span>
-                        )}
+                        <span className="text-[10px] text-[var(--text-secondary)] line-clamp-1">
+                          {permissionDisplay(p)}
+                        </span>
                       </div>
                     </th>
                   );
@@ -209,7 +227,7 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
                     const status = getPermStatus(row, p.code);
                     return (
                       <td key={p.id} className="text-center px-1 py-2">
-                        <PermCell status={status} title={p.code} />
+                        <PermCell status={status} title={permissionDisplay(p)} />
                       </td>
                     );
                   })}
@@ -229,18 +247,18 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
 }
 
 function StatCard({
-  label, value, icon: Icon, color, bgColor,
+  label, value, icon: Icon,
 }: {
   label: string;
   value: number;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  color: string;
-  bgColor: string;
+  color?: string;
+  bgColor?: string;
 }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-center gap-3">
-        <div className={cn('w-10 h-10 rounded-lg flex items-center justify-center shrink-0', bgColor, color)}>
+        <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">
           <Icon size={18} />
         </div>
         <div>

@@ -5,6 +5,7 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  CreditCard,
   FileCheck,
   FileText,
   FolderTree,
@@ -145,6 +146,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       items: [
         { href: `/tenants/${tenantId}/members`, label: 'اعضا', icon: Users },
         { href: `/tenants/${tenantId}/roles`, label: 'نقش‌ها', icon: Shield },
+        { href: `/tenants/${tenantId}/subscription`, label: 'اشتراک', icon: CreditCard },
         { href: `/tenants/${tenantId}/settings`, label: 'تنظیمات', icon: Settings },
       ],
     },
@@ -307,7 +309,7 @@ export function getTenantManagementSections(tenantId: string, language: string):
       title: 'تنظیمات',
       description: `${TENANT_DETAIL_COPY.language}: ${language === 'fa' ? 'فارسی' : 'English'}`,
       variant: 'muted',
-    },
+    }
   ];
 }
 

@@ -1,4 +1,4 @@
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import type { ComponentType } from 'react';
 import Link from 'next/link';
 import {
@@ -41,6 +41,7 @@ export default async function PurchasesHubPage({ params }: Props) {
   return (
     <TenantModulePageContainer>
       <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">خرید و تأمین</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           مدیریت تأمین‌کنندگان، فاکتور خرید، پرداخت — با اتصال خودکار به انبار و حسابداری

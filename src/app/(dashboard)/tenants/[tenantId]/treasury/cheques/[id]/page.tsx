@@ -1,4 +1,4 @@
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { getChequeAction } from '@/features/treasury/actions';
 import { ChequeDetailClient } from './ChequeDetailClient';
@@ -14,7 +14,10 @@ export default async function ChequeDetailPage({ params }: Props) {
     return (
       <TenantModulePageContainer>
       <div className="space-y-6">
-        <div><h1 className="text-xl font-semibold">چک</h1></div>
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <h1 className="text-xl font-semibold mt-1">چک</h1>
+        </div>
         <Alert variant="danger">{r.message}</Alert>
       </div>
       </TenantModulePageContainer>
@@ -22,6 +25,7 @@ export default async function ChequeDetailPage({ params }: Props) {
   }
   return (
     <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
       <ChequeDetailClient tenantId={tenantId} initial={r.data} />
     </TenantModulePageContainer>
   );

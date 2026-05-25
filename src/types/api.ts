@@ -53,10 +53,10 @@ export type Tenant = {
   legal_name: string | null;
   national_id: string | null;
   tax_id: string | null;
-  logo_url:string|null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  logo_url : string | null;
 };
 
 export type TenantSettings = {
@@ -1299,4 +1299,87 @@ export type MoadianSubmission = {
   submitted_at?: string;
   confirmed_at?: string;
   created_at: string;
+};
+
+// ── Subscription ────────────────────────────────────────────
+
+export type PlanLimits = {
+  max_users?: number;          // -1 = unlimited
+  max_invoices_per_month?: number;
+  treasury?: boolean;
+  moadiyan?: boolean;
+  advanced_reports?: boolean;
+  priority_support?: boolean;
+  [k: string]: unknown;
+};
+
+export type Plan = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  duration_days: number;
+  price_irr: number;
+  is_active: boolean;
+  limits: PlanLimits;
+  display_order: number;
+};
+
+export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'cancelled';
+
+export type Subscription = {
+  id: string;
+  tenant_id: string;
+  plan_id?: string;
+  status: SubscriptionStatus;
+  trial_starts_at: string;
+  trial_ends_at: string;
+  current_period_start?: string;
+  current_period_end?: string;
+  has_used_trial: boolean;
+  cancelled_at?: string;
+  cancel_reason?: string;
+  is_active: boolean;
+  days_remaining: number;
+  effective_ends_at: string;
+  plan?: Plan;
+};
+
+export type PaymentStatus =
+  | 'pending' | 'redirected' | 'paid' | 'failed' | 'verified' | 'refunded';
+
+export type SubscriptionPayment = {
+  id: string;
+  tenant_id: string;
+  plan_id: string;
+  amount_irr: number;
+  status: PaymentStatus;
+  gateway: string;
+  gateway_authority?: string;
+  gateway_ref_id?: string;
+  gateway_card_pan?: string;
+  activated_subscription_id?: string;
+  initiated_at: string;
+  paid_at?: string;
+  verified_at?: string;
+  failed_at?: string;
+  failure_reason?: string;
+};
+
+export type InitiatePaymentResult = {
+  payment_id: string;
+  redirect_url: string;
+  authority: string;
+};
+
+export type VerifyPaymentResult = {
+  payment: SubscriptionPayment;
+  subscription?: Subscription;
+};
+
+export type ZarinpalConfig = {
+  merchant_id: string;
+  is_sandbox: boolean;
+  callback_url: string;
+  updated_at: string;
 };

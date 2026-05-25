@@ -7,24 +7,8 @@ export type TenantListItem = {
   active_modules: string[];
 };
 
-export type TenantListApiItem = TenantListItem | (Tenant & {
-  is_owner?: boolean;
-  active_modules?: string[];
-});
-
 export async function listTenantsApi(accessToken: string): Promise<TenantListItem[]> {
-  const items = await apiFetch<TenantListApiItem[]>('/tenants', { accessToken });
-  return items.map(normalizeTenantListItem);
-}
-
-export function normalizeTenantListItem(item: TenantListApiItem): TenantListItem {
-  if ('tenant' in item) return item;
-
-  return {
-    tenant: item,
-    is_owner: item.is_owner ?? false,
-    active_modules: item.active_modules ?? [],
-  };
+  return apiFetch<TenantListItem[]>('/tenants', { accessToken });
 }
 
 export async function createTenantApi(
@@ -74,11 +58,11 @@ export async function listMembersApi(
 export async function inviteMemberApi(
   accessToken: string,
   tenantId: string,
-  email: string
+  input: { phone?: string; email?: string }
 ): Promise<TenantMember> {
   return apiFetch<TenantMember>(`/tenants/${tenantId}/members/invite`, {
     method: 'POST',
-    body: { email },
+    body: input,
     accessToken,
     tenantId,
   });

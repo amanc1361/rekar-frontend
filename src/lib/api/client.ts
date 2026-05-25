@@ -17,7 +17,7 @@ import { ApiError, NetworkError } from './errors';
 import type { ApiResponse, RequestOptions } from './types';
 
 
-//const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://192.168.91.1:8080/api/v1';
+// const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL
 
 
  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
