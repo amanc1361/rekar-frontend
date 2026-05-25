@@ -4,6 +4,10 @@ import { MARKETING_NAV_ITEMS, SHELL_COPY } from '@/constants/app';
 import { Button } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth/session';
 
+const ENAMAD_IMG_OFFICIAL_ATTRIBUTES = {
+  code: 'IT5TDxG74JdZgHV3UicOzY2gC8rDe6si',
+};
+
 export default async function MarketingLayout({
   children,
 }: {
@@ -50,8 +54,28 @@ export default async function MarketingLayout({
       <main className="flex-1">{children}</main>
 
       <footer className="border-t border-[var(--border-primary)] py-8 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--text-tertiary)]">
-          <Logo size="sm" />
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5 text-sm text-[var(--text-tertiary)]">
+          <div className="flex flex-col items-center gap-3 sm:items-start">
+            <Logo size="sm" />
+            <a
+              referrerPolicy="origin"
+              target="_blank"
+              rel="noopener noreferrer"
+              href="https://trustseal.enamad.ir/?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
+              className="inline-flex h-20 w-20 items-center justify-center rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-2 shadow-xs transition-colors hover:border-[var(--color-brand-500)]/40"
+              aria-label="نماد اعتماد الکترونیکی ریکار"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                referrerPolicy="origin"
+                src="https://trustseal.enamad.ir/logo.aspx?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
+                alt="نماد اعتماد الکترونیکی ریکار"
+                style={{ cursor: 'pointer' }}
+                className="max-h-full max-w-full object-contain"
+                {...ENAMAD_IMG_OFFICIAL_ATTRIBUTES}
+              />
+            </a>
+          </div>
           <div className="flex items-center gap-4">
             {MARKETING_NAV_ITEMS.map((item) => (
               <Link key={item.href} href={item.href} className="hover:text-[var(--text-primary)]">

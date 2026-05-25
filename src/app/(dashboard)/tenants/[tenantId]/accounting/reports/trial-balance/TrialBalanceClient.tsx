@@ -5,15 +5,22 @@ import { Alert } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { trialBalanceAction } from '@/features/accounting/actions';
 import { trialBalanceXlsxUrl } from '@/features/accounting/api';
-import { formatNumber, toFa, cn } from '@/lib/utils';
-import type { FiscalYearAccounting, TrialBalanceReport } from '@/types/api';
+import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
+import type {
+  FiscalYearAccounting, Tenant, TrialBalanceReport, User,
+} from '@/types/api';
+import { TrialBalancePrintView } from './TrialBalancePrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenant: Tenant | null;
+  user: User | null;
 };
 
-export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
+export function TrialBalanceClient({
+  tenantId, fiscalYears, tenant, user,
+}: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -25,6 +32,8 @@ export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TrialBalanceReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     setError(null);
@@ -37,6 +46,7 @@ export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
       });
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({ ...filter });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -53,6 +63,12 @@ export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
     window.open(url, '_blank');
   };
 
+  const print = () => {
+    if (!report) return;
+    setPrintDateTime(formatDateTime(new Date()));
+    window.setTimeout(() => window.print(), 0);
+  };
+
   return (
     <div className="space-y-4">
       <ReportFilterBar
@@ -61,6 +77,8 @@ export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
         onChange={setFilter}
         onApply={apply}
         onDownload={download}
+        onPrint={print}
+        printDisabled={!report}
         pending={pending}
       />
 
@@ -160,6 +178,15 @@ export function TrialBalanceClient({ tenantId, fiscalYears }: Props) {
           <p className="text-xs text-[var(--text-tertiary)]">
             {toFa(report.rows.length)} حساب با گردش
           </p>
+
+          <TrialBalancePrintView
+            report={report}
+            filter={appliedFilter ?? filter}
+            fiscalYears={fiscalYears}
+            tenant={tenant}
+            user={user}
+            printDateTime={printDateTime}
+          />
         </>
       )}
     </div>

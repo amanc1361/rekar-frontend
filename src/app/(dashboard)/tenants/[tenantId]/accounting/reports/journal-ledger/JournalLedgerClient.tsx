@@ -4,13 +4,16 @@ import { useState, useTransition } from 'react';
 import { Alert, Badge } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { journalLedgerAction } from '@/features/accounting/actions';
-import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { FiscalYearAccounting, JLRow } from '@/types/api';
+import type { FiscalYearAccounting, JLRow, Tenant, User } from '@/types/api';
+import { JournalLedgerPrintView } from './JournalLedgerPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenant: Tenant | null;
+  user: User | null;
 };
 
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' | 'danger' }> = {
@@ -20,7 +23,7 @@ const statusLabels: Record<string, { label: string; variant: 'success' | 'warnin
   voided: { label: 'باطل', variant: 'danger' },
 };
 
-export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
+export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -32,6 +35,8 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [entries, setEntries] = useState<JLRow[] | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     setError(null);
@@ -44,10 +49,21 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
       });
       if (result.status === 'success') {
         setEntries(result.data);
+        setAppliedFilter({ ...filter });
       } else {
         setError(result.message ?? 'خطا');
       }
     });
+  };
+
+  const print = () => {
+    if (!entries || entries.length === 0) {
+      setError('ابتدا گزارش را دریافت کنید.');
+      return;
+    }
+
+    setPrintDateTime(formatDateTime(new Date()));
+    window.setTimeout(() => window.print(), 0);
   };
 
   return (
@@ -57,6 +73,8 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
         value={filter}
         onChange={setFilter}
         onApply={apply}
+        onPrint={print}
+        printDisabled={!entries || entries.length === 0}
         pending={pending}
       />
 
@@ -141,6 +159,17 @@ export function JournalLedgerClient({ tenantId, fiscalYears }: Props) {
                 </div>
               ))}
             </div>
+          )}
+
+          {entries.length > 0 && (
+            <JournalLedgerPrintView
+              entries={entries}
+              filter={appliedFilter ?? filter}
+              fiscalYears={fiscalYears}
+              tenant={tenant}
+              user={user}
+              printDateTime={printDateTime}
+            />
           )}
         </>
       )}

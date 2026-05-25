@@ -1,21 +1,35 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { FileSpreadsheet, TrendingUp, TrendingDown } from 'lucide-react';
+import { FileSpreadsheet, Printer, TrendingUp, TrendingDown } from 'lucide-react';
 import {
   Alert, Button, FormField, Input, Card, CardContent,
 } from '@/components/ui';
-import { cn, formatNumber } from '@/lib/utils';
+import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import { profitLossAction } from '@/features/accounting/actions';
 import { profitLossXlsxUrl } from '@/features/accounting/api';
-import type { FiscalYearAccounting, PnLReport, PnLItem } from '@/types/api';
+import type {
+  FiscalYearAccounting, PnLReport, PnLItem, Tenant, User,
+} from '@/types/api';
+import { ProfitLossPrintView } from './ProfitLossPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  tenant: Tenant | null;
+  user: User | null;
 };
 
-export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
+type AppliedProfitLossFilter = {
+  fiscalYearId: string;
+  fromDate: string;
+  toDate: string;
+  includeNonFinal: boolean;
+};
+
+export function ProfitLossClient({
+  tenantId, fiscalYears, tenant, user,
+}: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   // پیش‌فرض: یک ماه گذشته
@@ -29,6 +43,8 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<PnLReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<AppliedProfitLossFilter | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     setError(null);
@@ -36,6 +52,12 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
       const result = await profitLossAction(tenantId, fyId, fromDate, toDate, includeNonFinal);
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({
+          fiscalYearId: fyId,
+          fromDate,
+          toDate,
+          includeNonFinal,
+        });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -44,6 +66,16 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
 
   const download = () => {
     window.open(profitLossXlsxUrl(fyId, fromDate, toDate), '_blank');
+  };
+
+  const print = () => {
+    if (!report) {
+      setError('ابتدا گزارش را دریافت کنید');
+      return;
+    }
+
+    setPrintDateTime(formatDateTime(new Date()));
+    window.setTimeout(() => window.print(), 0);
   };
 
   const netIncome = report ? Number(report.net_income) : 0;
@@ -74,6 +106,7 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
           <div className="md:col-span-2 flex items-center gap-2 justify-end">
             <Button variant="primary" onClick={apply} loading={pending} disabled={!fyId}>اعمال</Button>
             <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>Excel</Button>
+            <Button variant="outline" iconStart={<Printer size={14} />} onClick={print} disabled={!report}>چاپ</Button>
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
@@ -85,67 +118,81 @@ export function ProfitLossClient({ tenantId, fiscalYears }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
 
       {report && (
-        <Card>
-          <CardContent className="p-6 space-y-6">
-            {/* Revenues */}
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)] mb-3 pb-2 border-b border-[var(--border-primary)]">
-                درآمدها
-              </h2>
-              <ul className="space-y-1">
-                {report.revenues.length === 0 ? (
-                  <li className="text-xs text-[var(--text-tertiary)]">درآمدی ثبت نشده</li>
-                ) : report.revenues.map((item) => (
-                  <PnLItemRow key={item.account_code} item={item} depth={0} />
-                ))}
-              </ul>
-              <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
-                <span className="text-sm text-[var(--text-secondary)]">جمع درآمدها</span>
-                <span className="tabular-nums text-[var(--success)]">{formatNumber(report.total_revenue)}</span>
+        <>
+          <Card>
+            <CardContent className="p-6 space-y-6">
+              {/* Revenues */}
+              <div>
+                <h2 className="text-base font-bold text-[var(--text-primary)] mb-3 pb-2 border-b border-[var(--border-primary)]">
+                  درآمدها
+                </h2>
+                <ul className="space-y-1">
+                  {report.revenues.length === 0 ? (
+                    <li className="text-xs text-[var(--text-tertiary)]">درآمدی ثبت نشده</li>
+                  ) : report.revenues.map((item) => (
+                    <PnLItemRow key={item.account_code} item={item} depth={0} />
+                  ))}
+                </ul>
+                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
+                  <span className="text-sm text-[var(--text-secondary)]">جمع درآمدها</span>
+                  <span className="tabular-nums text-[var(--success)]">{formatNumber(report.total_revenue)}</span>
+                </div>
               </div>
-            </div>
 
-            {/* Expenses */}
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)] mb-3 pb-2 border-b border-[var(--border-primary)]">
-                هزینه‌ها
-              </h2>
-              <ul className="space-y-1">
-                {report.expenses.length === 0 ? (
-                  <li className="text-xs text-[var(--text-tertiary)]">هزینه‌ای ثبت نشده</li>
-                ) : report.expenses.map((item) => (
-                  <PnLItemRow key={item.account_code} item={item} depth={0} />
-                ))}
-              </ul>
-              <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
-                <span className="text-sm text-[var(--text-secondary)]">جمع هزینه‌ها</span>
-                <span className="tabular-nums text-[var(--danger)]">({formatNumber(report.total_expense)})</span>
+              {/* Expenses */}
+              <div>
+                <h2 className="text-base font-bold text-[var(--text-primary)] mb-3 pb-2 border-b border-[var(--border-primary)]">
+                  هزینه‌ها
+                </h2>
+                <ul className="space-y-1">
+                  {report.expenses.length === 0 ? (
+                    <li className="text-xs text-[var(--text-tertiary)]">هزینه‌ای ثبت نشده</li>
+                  ) : report.expenses.map((item) => (
+                    <PnLItemRow key={item.account_code} item={item} depth={0} />
+                  ))}
+                </ul>
+                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
+                  <span className="text-sm text-[var(--text-secondary)]">جمع هزینه‌ها</span>
+                  <span className="tabular-nums text-[var(--danger)]">({formatNumber(report.total_expense)})</span>
+                </div>
               </div>
-            </div>
 
-            {/* Net Income */}
-            <div className="pt-4 border-t-2 border-[var(--border-primary)]">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {isProfit ? (
-                    <TrendingUp size={20} className="text-[var(--success)]" />
-                  ) : (
-                    <TrendingDown size={20} className="text-[var(--danger)]" />
-                  )}
-                  <span className="text-base font-bold text-[var(--text-primary)]">
-                    {isProfit ? 'سود خالص دوره' : 'زیان خالص دوره'}
+              {/* Net Income */}
+              <div className="pt-4 border-t-2 border-[var(--border-primary)]">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {isProfit ? (
+                      <TrendingUp size={20} className="text-[var(--success)]" />
+                    ) : (
+                      <TrendingDown size={20} className="text-[var(--danger)]" />
+                    )}
+                    <span className="text-base font-bold text-[var(--text-primary)]">
+                      {isProfit ? 'سود خالص دوره' : 'زیان خالص دوره'}
+                    </span>
+                  </div>
+                  <span className={cn(
+                    'text-xl font-bold tabular-nums',
+                    isProfit ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+                  )}>
+                    {formatNumber(Math.abs(netIncome))}
                   </span>
                 </div>
-                <span className={cn(
-                  'text-xl font-bold tabular-nums',
-                  isProfit ? 'text-[var(--success)]' : 'text-[var(--danger)]'
-                )}>
-                  {formatNumber(Math.abs(netIncome))}
-                </span>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          <ProfitLossPrintView
+            report={report}
+            fiscalYears={fiscalYears}
+            fiscalYearId={appliedFilter?.fiscalYearId ?? fyId}
+            fromDate={appliedFilter?.fromDate ?? fromDate}
+            toDate={appliedFilter?.toDate ?? toDate}
+            includeNonFinal={appliedFilter?.includeNonFinal ?? includeNonFinal}
+            tenant={tenant}
+            user={user}
+            printDateTime={printDateTime}
+          />
+        </>
       )}
     </div>
   );

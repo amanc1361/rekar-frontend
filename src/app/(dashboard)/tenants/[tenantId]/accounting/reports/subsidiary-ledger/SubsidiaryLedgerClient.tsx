@@ -1,23 +1,27 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { flushSync } from 'react-dom';
 import { Alert, FormField } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
-import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
-  FiscalYearAccounting, SLReport, LedgerAccount, DimensionType,
+  FiscalYearAccounting, SLReport, LedgerAccount, DimensionType, Tenant, User,
 } from '@/types/api';
+import { SubsidiaryLedgerPrintView } from './SubsidiaryLedgerPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
   dimensionTypes: DimensionType[];
+  tenant: Tenant | null;
+  user: User | null;
 };
 
-export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
+export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, tenant, user }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
@@ -32,6 +36,9 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<SLReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [appliedDimensionTypeId, setAppliedDimensionTypeId] = useState('');
+  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     if (!account || !dimensionTypeId) return;
@@ -45,11 +52,39 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
       });
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({ ...filter });
+        setAppliedDimensionTypeId(dimensionTypeId);
       } else {
         setError(result.message ?? 'خطا');
       }
     });
   };
+
+  const print = () => {
+    if (!account || !dimensionTypeId) {
+      setError('ابتدا سرفصل و نوع تفصیلی را انتخاب کنید.');
+      return;
+    }
+
+    if (!report) {
+      setError('ابتدا گزارش را با دکمه اعمال بارگذاری کنید.');
+      return;
+    }
+
+    if (report.groups.length === 0) {
+      setError('برای این سرفصل و نوع تفصیلی، ردیفی برای چاپ وجود ندارد.');
+      return;
+    }
+
+    flushSync(() => {
+      setPrintDateTime(formatDateTime(new Date()));
+    });
+    window.setTimeout(() => window.print(), 0);
+  };
+
+  const selectedDimensionType = dimensionTypes.find(
+    (dimensionType) => dimensionType.id === (appliedDimensionTypeId || dimensionTypeId)
+  ) ?? null;
 
   return (
     <div className="space-y-4">
@@ -83,6 +118,8 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
         value={filter}
         onChange={setFilter}
         onApply={apply}
+        onPrint={print}
+        printDisabled={pending}
         pending={pending}
       />
 
@@ -164,6 +201,19 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes }
                 </div>
               ))}
             </div>
+          )}
+
+          {report.groups.length > 0 && (
+            <SubsidiaryLedgerPrintView
+              report={report}
+              account={account}
+              dimensionType={selectedDimensionType}
+              filter={appliedFilter ?? filter}
+              fiscalYears={fiscalYears}
+              tenant={tenant}
+              user={user}
+              printDateTime={printDateTime}
+            />
           )}
         </>
       )}
