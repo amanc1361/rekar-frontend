@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  ChevronRight, ChevronLeft, Calendar, AlertCircle, type LucideIcon,
+  ChevronLeft, Calendar, AlertCircle, type LucideIcon,
 } from 'lucide-react';
 import {
   TENANT_DETAIL_COPY,
@@ -9,7 +9,7 @@ import {
   getTenantModuleSections,
 } from '@/constants/app';
 import { getTenantAction } from '@/features/tenant/actions';
-import { Card, CardContent, Badge, Alert } from '@/components/ui';
+import { Card, CardContent, Alert } from '@/components/ui';
 import { formatDate } from '@/lib/utils';
 
 export const metadata: Metadata = { title: TENANT_DETAIL_COPY.metadataTitle };
@@ -30,41 +30,26 @@ export default async function TenantDetailPage({ params }: Props) {
     );
   }
 
-  const { tenant, settings, is_owner, active_fiscal_year } = result.data;
+  const { tenant, settings, active_fiscal_year } = result.data;
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-6">
-        <Link href="/tenants" className="hover:text-[var(--text-primary)] transition-colors">
-          {TENANT_DETAIL_COPY.breadcrumbsRoot}
-        </Link>
-        <ChevronRight size={12} className="rotate-180" />
-        <span className="text-[var(--text-secondary)]">{tenant.name}</span>
+      <nav aria-label="مسیر صفحه" className="route-breadcrumbs mb-6">
+        <ol>
+          <li>
+            <Link href="/tenants" className="route-breadcrumb-link">
+              {TENANT_DETAIL_COPY.breadcrumbsRoot}
+            </Link>
+          </li>
+          <li>
+            <span className="route-breadcrumb-separator">/</span>
+            <span aria-current="page" className="route-breadcrumb-current">
+              {tenant.name}
+            </span>
+          </li>
+        </ol>
       </nav>
-
-      {/* Hero header */}
-      <div className="flex items-start justify-between gap-4 mb-8 pb-8 border-b border-[var(--border-primary)]">
-        <div className="flex items-start gap-4">
-          <TenantLogo name={tenant.name} logoUrl={tenant.logo_url} />
-          <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">{tenant.name}</h1>
-            {tenant.legal_name && (
-              <p className="text-sm text-[var(--text-secondary)] mt-1">{tenant.legal_name}</p>
-            )}
-            <div className="mt-3 flex items-center gap-2 flex-wrap">
-              {is_owner && <Badge variant="brand" dot>{TENANT_DETAIL_COPY.ownerBadge}</Badge>}
-              {active_fiscal_year ? (
-                <Badge variant="success" dot>
-                  {TENANT_DETAIL_COPY.activeFiscalYear}: {active_fiscal_year.name}
-                </Badge>
-              ) : (
-                <Badge variant="warning" dot>{TENANT_DETAIL_COPY.noActiveFiscalYear}</Badge>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Active fiscal year detail or alert */}
       {active_fiscal_year ? (
@@ -136,28 +121,6 @@ export default async function TenantDetailPage({ params }: Props) {
           <ModuleCard key={section.href} {...section} />
         ))}
       </div>
-    </div>
-  );
-}
-
-function TenantLogo({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
-  const baseClass = 'w-14 h-14 rounded-xl shadow-md shrink-0';
-
-  if (logoUrl) {
-    return (
-      <div className={`${baseClass} overflow-hidden bg-[var(--bg-secondary)] border border-[var(--border-primary)]`}>
-        <img
-          src={logoUrl}
-          alt={name}
-          className="h-full w-full object-cover"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className={`${baseClass} bg-gradient-to-br from-[var(--color-brand-500)] to-[var(--color-brand-700)] flex items-center justify-center text-white text-2xl font-bold`}>
-      {name.charAt(0)}
     </div>
   );
 }

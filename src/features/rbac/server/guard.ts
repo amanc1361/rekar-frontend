@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getMyPermissionsAction } from '@/features/rbac/actions';
 import { getTenantAction } from '@/features/tenant/actions';
+import type { TenantWithDetails } from '@/types/api';
 
 /**
  * loadPermissions — همه permissions کاربر در یک شرکت رو لود می‌کنه
@@ -9,6 +10,7 @@ import { getTenantAction } from '@/features/tenant/actions';
 export async function loadPermissions(tenantId: string): Promise<{
   permissions: Set<string>;
   isOwner: boolean;
+  tenantDetails: TenantWithDetails | null;
 }> {
   const [permsResult, tenantResult] = await Promise.all([
     getMyPermissionsAction(tenantId),
@@ -18,7 +20,8 @@ export async function loadPermissions(tenantId: string): Promise<{
     permsResult.status === 'success' ? permsResult.data.permissions : []
   );
   const isOwner = tenantResult.status === 'success' ? tenantResult.data.is_owner : false;
-  return { permissions, isOwner };
+  const tenantDetails = tenantResult.status === 'success' ? tenantResult.data : null;
+  return { permissions, isOwner, tenantDetails };
 }
 
 /**
