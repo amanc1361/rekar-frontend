@@ -6,13 +6,17 @@ import { useMemo } from 'react';
 import {
   ChevronLeft, ArrowLeft,
 } from 'lucide-react';
-import { APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, getTenantNavSections } from '@/constants/app';
+import {
+  APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, TENANT_DETAIL_COPY, getTenantNavSections,
+} from '@/constants/app';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
+import { useTenantShell, type ShellTenant } from './TenantShellContext';
 
 export function Sidebar() {
   const pathname = usePathname();
   const params = useParams();
+  const { tenant } = useTenantShell();
 
   // Detect if we're inside a tenant
   const tenantId = useMemo(() => {
@@ -37,10 +41,32 @@ export function Sidebar() {
         )}
       </nav>
 
-      <div className="p-3 border-t border-[var(--sidebar-border)] text-xs text-[var(--text-tertiary)] text-center">
-        {APP_BRAND.name} — {APP_BRAND.tagline}
-      </div>
+      {isInTenantContext && tenant ? (
+        <TenantSidebarFooter tenant={tenant} />
+      ) : (
+        <div className="p-3 border-t border-[var(--sidebar-border)] text-xs text-[var(--text-tertiary)] text-center">
+          {APP_BRAND.name} — {APP_BRAND.tagline}
+        </div>
+      )}
     </aside>
+  );
+}
+
+function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
+  const activeFiscalYear = tenant.activeFiscalYearName ?? TENANT_DETAIL_COPY.noActiveFiscalYear;
+
+  return (
+    <div className="p-3 justify-center  items-center border-t border-[var(--sidebar-border)]">
+      <Link
+        href="/tenants"
+        className="block rounded-md bg-[var(--bg-secondary)] px-3 py-2.5 text-center transition-colors hover:bg-[var(--interactive-hover)]"
+        title={`${tenant.name} - ${activeFiscalYear}`}
+      >
+        <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
+          {tenant.name} - {activeFiscalYear}
+        </span>
+      </Link>
+    </div>
   );
 }
 

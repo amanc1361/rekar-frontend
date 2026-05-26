@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, Plus, Printer, Trash2 } from 'lucide-react';
+import { Copy, Plus, Printer, Trash2, X } from 'lucide-react';
 import {
   Button, FormField, Input, Alert,
 } from '@/components/ui';
@@ -62,6 +62,8 @@ export function JournalEntryForm({
   const isEdit = !!initialEntry;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const [bannerVersion, setBannerVersion] = useState(0);
 
   // form state
   const [fiscalYearId, setFiscalYearId] = useState<string>(
@@ -118,6 +120,12 @@ export function JournalEntryForm({
   const totalCredit = rows.reduce((sum, r) => sum + (Number(r.credit) || 0), 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.0001 && totalDebit > 0;
   const diff = totalDebit - totalCredit;
+  const hasBalanceWarning = !isBalanced && totalDebit > 0;
+  const bannerKey = `${error ?? ''}|${hasBalanceWarning ? Math.abs(diff) : ''}|${bannerVersion}`;
+
+  useEffect(() => {
+    setIsBannerDismissed(false);
+  }, [bannerKey]);
   const printDocumentNumber = initialEntry
     ? `SV-${toFa(initialEntry.document_number)}`
     : 'ثبت نشده';
@@ -193,51 +201,131 @@ export function JournalEntryForm({
   };
 
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
-    if (event.defaultPrevented || event.key !== 'Enter' || event.shiftKey) return;
+    if (event.defaultPrevented || event.shiftKey) return;
 
     const target = event.target as HTMLElement;
-    if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+    if (target.tagName === 'TEXTAREA') return;
+
+    const focusableSelector =
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const visibleFocusable = (root: ParentNode) =>
+      Array.from(root.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+        (element) => element.offsetParent !== null
+      );
+    const focusInCell = (rowIndex: number, colIndex: number) => {
+      const cell = event.currentTarget.querySelector<HTMLElement>(
+        `[data-journal-row="${rowIndex}"][data-journal-col="${colIndex}"]`
+      );
+      if (!cell) return false;
+      const next = visibleFocusable(cell).at(0);
+      const row = cell.closest<HTMLElement>('tr');
+      const scrollArea = event.currentTarget.querySelector<HTMLElement>('[data-journal-lines-scroll]');
+      if (row && scrollArea) {
+        const rowRect = row.getBoundingClientRect();
+        const scrollRect = scrollArea.getBoundingClientRect();
+        const headerHeight =
+          scrollArea.querySelector<HTMLElement>('thead')?.getBoundingClientRect().height ?? 0;
+        const footerHeight =
+          scrollArea.querySelector<HTMLElement>('tfoot')?.getBoundingClientRect().height ?? 0;
+        const visibleTop = scrollRect.top + headerHeight;
+        const visibleBottom = scrollRect.bottom - footerHeight;
+
+        if (rowRect.bottom > visibleBottom) {
+          scrollArea.scrollTop += rowRect.bottom - visibleBottom + 8;
+        } else if (rowRect.top < visibleTop) {
+          scrollArea.scrollTop -= visibleTop - rowRect.top + 8;
+        }
+      }
+      next?.focus();
+      return Boolean(next);
+    };
+
+    if (event.key === 'Enter') {
+      if (target.tagName === 'BUTTON') return;
+
+      event.preventDefault();
+
+      const currentCell = target.closest<HTMLElement>('[data-journal-row][data-journal-col]');
+      if (currentCell) {
+        const rowIndex = Number(currentCell.dataset.journalRow);
+        const colIndex = Number(currentCell.dataset.journalCol);
+        if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
+
+        if (colIndex < 4) {
+          focusInCell(rowIndex, colIndex + 1);
+          return;
+        }
+
+        focusInCell(rowIndex + 1, 0);
+        return;
+      }
+
+      const focusable = visibleFocusable(event.currentTarget);
+      const currentIndex = focusable.indexOf(target);
+      const next = focusable[currentIndex + 1];
+
+      next?.focus();
+      return;
+    }
+
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+
+    const currentCell = target.closest<HTMLElement>('[data-journal-row][data-journal-col]');
+    if (!currentCell) return;
 
     event.preventDefault();
 
-    const form = event.currentTarget;
-    const focusable = Array.from(
-      form.querySelectorAll<HTMLElement>(
-        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
-      )
-    ).filter((element) => element.offsetParent !== null);
-    const currentIndex = focusable.indexOf(target);
-    const next = focusable[currentIndex + 1];
+    const rowIndex = Number(currentCell.dataset.journalRow);
+    const colIndex = Number(currentCell.dataset.journalCol);
+    if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
 
-    next?.focus();
+    if (event.key === 'ArrowUp') {
+      focusInCell(rowIndex - 1, colIndex);
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      focusInCell(rowIndex + 1, colIndex);
+      return;
+    }
+
+    focusInCell(rowIndex, event.key === 'ArrowLeft' ? colIndex + 1 : colIndex - 1);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const showValidationError = (message: string) => {
+      setError(message);
+      setIsBannerDismissed(false);
+      setBannerVersion((version) => version + 1);
+    };
+
     setError(null);
+    setIsBannerDismissed(false);
+    setBannerVersion((version) => version + 1);
 
     // اعتبارسنجی
     if (!fiscalYearId) {
-      setError('سال مالی را انتخاب کنید');
+      showValidationError('سال مالی را انتخاب کنید');
       return;
     }
     if (!description.trim()) {
-      setError('شرح سند الزامی است');
+      showValidationError('شرح سند الزامی است');
       return;
     }
     for (const [idx, r] of rows.entries()) {
       if (!r.account) {
-        setError(`ردیف ${toFa(idx + 1)}: سرفصل را انتخاب کنید`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: سرفصل را انتخاب کنید`);
         return;
       }
       const debit = Number(r.debit) || 0;
       const credit = Number(r.credit) || 0;
       if (debit === 0 && credit === 0) {
-        setError(`ردیف ${toFa(idx + 1)}: مقدار بدهکار یا بستانکار را وارد کنید`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: مقدار بدهکار یا بستانکار را وارد کنید`);
         return;
       }
       if (debit > 0 && credit > 0) {
-        setError(`ردیف ${toFa(idx + 1)}: نمی‌تواند هم بدهکار و هم بستانکار باشد`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: نمی‌تواند هم بدهکار و هم بستانکار باشد`);
         return;
       }
 
@@ -246,13 +334,13 @@ export function JournalEntryForm({
       const usedCodes = new Set(r.dimensions.map((d) => d.dimension_type_code));
       const missing = reqs.filter((c) => !usedCodes.has(c));
       if (missing.length > 0) {
-        setError(`ردیف ${toFa(idx + 1)}: تفصیلی الزامی ندارد (${missing.join(', ')})`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: تفصیلی الزامی ندارد (${missing.join(', ')})`);
         return;
       }
     }
 
     if (!isBalanced) {
-      setError('مجموع بدهکار و بستانکار باید برابر باشد');
+      showValidationError('مجموع بدهکار و بستانکار باید برابر باشد');
       return;
     }
 
@@ -283,7 +371,7 @@ export function JournalEntryForm({
         const id = isEdit ? initialEntry?.id : (result.data.id as string);
         router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
       } else {
-        setError(result.message ?? 'خطا در ذخیره سند');
+        showValidationError(result.message ?? 'خطا در ذخیره سند');
       }
     });
   };
@@ -488,9 +576,24 @@ export function JournalEntryForm({
       }
     `}</style>
 
-    <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={handleFormKeyDown}
+      className="flex flex-col gap-6 overflow-visible pb-36"
+      style={{ height: 'min(960px, calc(100dvh - 8rem))' }}
+    >
       {/* Header fields */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid shrink-0 grid-cols-1 md:grid-cols-4 gap-4">
+        <FormField label="شرح سند" required htmlFor="description" className="md:col-span-2">
+          <Input
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="مثلاً: فروش نقدی به مشتری الف"
+            required
+          />
+        </FormField>
+
         <FormField label="تاریخ سند" required htmlFor="entry_date">
               <JalaliDateInput
                 id="entry_date"
@@ -510,19 +613,9 @@ export function JournalEntryForm({
         </FormField>
       </div>
 
-      <FormField label="شرح سند" required htmlFor="description">
-        <Input
-          id="description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="مثلاً: فروش نقدی به مشتری الف"
-          required
-        />
-      </FormField>
-
       {/* Lines table */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+      <div className="flex min-h-0 flex-1 flex-col space-y-2">
+        <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-medium text-[var(--text-primary)]">
             ردیف‌های سند
           </h3>
@@ -531,12 +624,16 @@ export function JournalEntryForm({
           </span>
         </div>
 
-        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+        <div
+          className="min-h-0 flex-1 overflow-auto rounded-md border border-[var(--border-primary)]"
+          data-journal-lines-scroll
+        >
           <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+            <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
                 <th className="px-2 py-2 text-start w-10">#</th>
-                <th className="px-2 py-2 text-start">سرفصل</th>
+                <th className="px-2 py-2 text-start w-[30%]">سرفصل</th>
+                <th className="px-2 py-2 text-start w-[16%]">تفصیلی</th>
                 <th className="px-2 py-2 text-start">شرح ردیف</th>
                 <th className="px-2 py-2 text-end w-32">بدهکار</th>
                 <th className="px-2 py-2 text-end w-32">بستانکار</th>
@@ -552,39 +649,58 @@ export function JournalEntryForm({
                   <td className="px-2 py-2 align-top text-xs text-[var(--text-tertiary)] tabular-nums pt-3.5">
                     {toFa(idx + 1)}
                   </td>
-                  <td className="px-2 py-2 align-top">
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={0}>
                     <AccountPicker
                       tenantId={tenantId}
                       value={row.account}
-                      onChange={(acc) => updateRow(idx, { account: acc })}
+                      onChange={(acc) => {
+                        const allowedCodes = acc?.allowed_dimensions ?? [];
+                        updateRow(idx, {
+                          account: acc,
+                          dimensions: allowedCodes.length > 0
+                            ? row.dimensions.filter((dim) => allowedCodes.includes(dim.dimension_type_code))
+                            : row.dimensions,
+                        });
+                      }}
+                      onSelectComplete={() => {
+                        document
+                          .querySelector<HTMLElement>(
+                            `[data-journal-row="${idx}"][data-journal-col="1"] button`
+                          )
+                          ?.focus();
+                      }}
                     />
-                    {row.account && (
-                      <div className="mt-1.5">
-                        <DimensionPicker
-                          tenantId={tenantId}
-                          value={row.dimensions}
-                          onChange={(dims) => updateRow(idx, { dimensions: dims })}
-                          requiredDimensionCodes={row.account.required_dimensions}
-                          allowedDimensionCodes={row.account.allowed_dimensions}
-                        />
-                      </div>
-                    )}
                   </td>
-                  <td className="px-2 py-2 align-top">
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={1}>
+                    <DimensionPicker
+                      tenantId={tenantId}
+                      value={row.dimensions}
+                      onChange={(dims) => updateRow(idx, { dimensions: dims })}
+                      onSelectComplete={() => {
+                        document
+                          .querySelector<HTMLInputElement>(`[data-journal-row-description="${idx}"]`)
+                          ?.focus();
+                      }}
+                      requiredDimensionCodes={row.account?.required_dimensions}
+                      allowedDimensionCodes={row.account?.allowed_dimensions}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={2}>
                     <Input
                       value={row.description}
                       onChange={(e) => updateRow(idx, { description: e.target.value })}
                       placeholder="شرح..."
                       className="h-9"
+                      data-journal-row-description={idx}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top">
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={3}>
                     <MoneyInput
                       value={row.debit}
                       onChange={(v) => updateRow(idx, { debit: v, credit: v ? '' : row.credit })}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top">
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={4}>
                     <MoneyInput
                       value={row.credit}
                       onChange={(v) => updateRow(idx, { credit: v, debit: v ? '' : row.debit })}
@@ -618,9 +734,9 @@ export function JournalEntryForm({
             </tbody>
 
             {/* Totals row */}
-            <tfoot className="bg-[var(--bg-secondary)] font-medium">
+            <tfoot className="sticky bottom-0 z-10 bg-[var(--bg-secondary)] font-medium shadow-[0_-1px_0_var(--border-primary)]">
               <tr>
-                <td colSpan={3} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
+                <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
                   جمع
                 </td>
                 <td className="px-2 py-2 text-end tabular-nums">
@@ -633,7 +749,7 @@ export function JournalEntryForm({
               </tr>
               {totalDebit > 0 && (
                 <tr>
-                  <td colSpan={3} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
+                  <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
                     {isBalanced ? 'موازنه ✓' : 'مغایرت'}
                   </td>
                   <td colSpan={2} className={cn(
@@ -649,52 +765,76 @@ export function JournalEntryForm({
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            iconStart={<Plus size={14} />}
-            onClick={handleAddRow}
-            title="F2"
-          >
-            افزودن ردیف
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            iconStart={<Printer size={14} />}
-            onClick={handlePrint}
-          >
-            چاپ
-          </Button>
-        </div>
       </div>
 
-      {error && <Alert variant="danger" title="خطا">{error}</Alert>}
+      {(error || hasBalanceWarning) && !isBannerDismissed && (
+        <div className="fixed bottom-32 left-0 right-64 z-50">
+          <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setIsBannerDismissed(true)}
+              className="absolute end-6 top-2 z-10 flex h-7 w-7 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] sm:end-8 lg:end-10"
+              aria-label="بستن پیام"
+              title="بستن"
+            >
+              <X size={14} />
+            </button>
+            {hasBalanceWarning && (
+              <Alert variant="warning" className="shadow-lg">
+                <span className="text-sm">
+                  مجموع بدهکار با بستانکار برابر نیست. اختلاف:{' '}
+                  <span className="tabular-nums font-medium">{formatNumber(Math.abs(diff))}</span>
+                </span>
+              </Alert>
+            )}
 
-      {!isBalanced && totalDebit > 0 && (
-        <Alert variant="warning">
-          <span className="text-sm">
-            مجموع بدهکار با بستانکار برابر نیست. اختلاف:{' '}
-            <span className="tabular-nums font-medium">{formatNumber(Math.abs(diff))}</span>
-          </span>
-        </Alert>
+            {error && (
+            <Alert variant="danger" title="خطا" className="shadow-lg">
+              {error}
+            </Alert>
+            )}
+          </div>
+        </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-primary)]">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => router.back()}
-          disabled={pending}
-        >
-          انصراف
-        </Button>
-        <Button type="submit" variant="primary" loading={pending}>
-          {pending ? 'در حال ذخیره...' : isEdit ? 'به‌روزرسانی سند' : 'ذخیره به عنوان پیش‌نویس'}
-        </Button>
+      <div className="fixed bottom-0 left-0 right-64 z-40 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              iconStart={<Plus size={14} />}
+              onClick={handleAddRow}
+              title="F2"
+            >
+              افزودن ردیف
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              iconStart={<Printer size={14} />}
+              onClick={handlePrint}
+            >
+              چاپ
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => router.back()}
+              disabled={pending}
+            >
+              انصراف
+            </Button>
+            <Button type="submit" variant="primary" loading={pending}>
+              {pending ? 'در حال ذخیره...' : isEdit ? 'به‌روزرسانی سند' : 'ذخیره به عنوان پیش‌نویس'}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
 

@@ -73,11 +73,6 @@ export default async function NewJournalPage({ params }: Props) {
         {" "}
         سند جدید{" "}
       </h1>{" "}
-      <p className="text-sm text-[var(--text-secondary)] mb-6">
-        {" "}
-        ابتدا به صورت پیش‌نویس ذخیره می‌شود؛ سپس می‌توانید آن را به موقت و قطعی
-        ارتقا دهید{" "}
-      </p>{" "}
       <JournalEntryForm
         tenantId={tenantId}
         fiscalYears={openFYs}
