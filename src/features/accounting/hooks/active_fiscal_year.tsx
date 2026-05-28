@@ -1,6 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
+} from 'react';
 import { getActiveFiscalYearAction } from '@/features/accounting/actions';
 import type { FiscalYearAccounting } from '@/types/api';
 
@@ -28,27 +30,43 @@ export function ActiveFiscalYearProvider({
   const [fiscalYear, setFiscalYear] = useState<FiscalYearAccounting | null>(initialFiscalYear);
   const [loading, setLoading] = useState(false);
 
-  const refresh = async () => {
+  // Re-sync state whenever the server-rendered prop changes
+  // (مثلاً بعد از router.refresh() که layout تازه می‌شود)
+  useEffect(() => {
+    setFiscalYear(initialFiscalYear);
+  }, [initialFiscalYear]);
+
+  // useCallback تا reference پایدار باشد و باعث infinite loop در consumers نشود
+  const refresh = useCallback(async () => {
     setLoading(true);
     const result = await getActiveFiscalYearAction(tenantId);
     if (result.status === 'success') {
       setFiscalYear(result.data);
     }
     setLoading(false);
-  };
+  }, [tenantId]);
+
+  const value = useMemo<ActiveFiscalYearContextValue>(
+    () => ({ fiscalYear, loading, refresh }),
+    [fiscalYear, loading, refresh],
+  );
 
   return (
-    <ActiveFiscalYearContext.Provider value={{ fiscalYear, loading, refresh }}>
+    <ActiveFiscalYearContext.Provider value={value}>
       {children}
     </ActiveFiscalYearContext.Provider>
   );
 }
 
+// Stable fallback object — اگر provider نباشد، reference پایدار برمی‌گردانیم
+// تا useEffect در consumers infinite trigger نشود
+const STABLE_FALLBACK: ActiveFiscalYearContextValue = {
+  fiscalYear: null,
+  loading: false,
+  refresh: async () => {},
+};
+
 export function useActiveFiscalYear(): ActiveFiscalYearContextValue {
   const ctx = useContext(ActiveFiscalYearContext);
-  if (!ctx) {
-    // Fallback when no provider exists
-    return { fiscalYear: null, loading: false, refresh: async () => {} };
-  }
-  return ctx;
+  return ctx ?? STABLE_FALLBACK;
 }

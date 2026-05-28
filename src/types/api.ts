@@ -1383,3 +1383,45 @@ export type ZarinpalConfig = {
   callback_url: string;
   updated_at: string;
 };
+// ── Backup ─────────────────────────────────────────────────────
+
+export type BackupStatus = 'pending' | 'running' | 'completed' | 'failed';
+export type BackupFormat = 'json' | 'sql';
+export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
+
+export type TenantBackup = {
+  id: string;
+  tenant_id: string;
+  format: BackupFormat;
+  status: BackupStatus;
+  file_size_bytes: number;
+  sha256?: string;
+  is_scheduled: boolean;
+  table_counts?: Record<string, number>;
+  error_message?: string;
+  email_sent_to?: string;
+  email_sent_at?: string;
+  started_at?: string;
+  completed_at?: string;
+  expires_at?: string;
+  created_at: string;
+};
+
+export type BackupSchedule = {
+  tenant_id: string;
+  is_active: boolean;
+  frequency: BackupFrequency;
+  format: BackupFormat;
+  retention_count: number;
+  email_to: string;
+  run_hour: number;
+  last_run_at?: string;
+  next_run_at?: string;
+};
+
+export type RestoreResult = {
+  new_tenant_id: string;
+  new_tenant_name: string;
+  table_counts: Record<string, number>;
+  duration_sec: number;
+};

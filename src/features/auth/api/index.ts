@@ -10,6 +10,7 @@ import type {
   RegisterResponse,
   OTPResponse,
   VerifyResetOTPResponse,
+  User,
 } from '@/types/api';
 
 export async function registerApi(input: {
@@ -101,4 +102,41 @@ export async function changePasswordApi(
     accessToken,
     body: input,
   });
+}
+
+// ─── Profile ─────────────────────────────────────────────────────
+export async function updateProfileApi(
+  accessToken: string,
+  input: { full_name?: string; email?: string; avatar_url?: string }
+): Promise<User> {
+  return apiFetch<User>('/auth/profile', {
+    method: 'PUT',
+    body: input,
+    accessToken,
+  });
+}
+
+export async function uploadAvatarApi(
+  accessToken: string,
+  file: File
+): Promise<User> {
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  const apiURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  const response = await fetch(`${apiURL}/auth/avatar`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: formData,
+  });
+  if (!response.ok) {
+    let msg = 'خطا در آپلود آواتار';
+    try {
+      const data = await response.json();
+      msg = data?.error?.message ?? data?.message ?? msg;
+    } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  const json = await response.json();
+  return json.data ?? json;
 }

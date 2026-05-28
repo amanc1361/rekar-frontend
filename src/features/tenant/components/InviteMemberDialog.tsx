@@ -129,7 +129,7 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
                   autoFocus
                 />
                 <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
-                  اگر این کاربر هنوز در سامانه ثبت‌نام نکرده، با این شماره می‌تواند وارد شود و خودکار به شرکت شما اضافه می‌شود
+                  کاربر باید قبلاً با این شماره در سامانه ثبت‌نام کرده باشد.
                 </p>
               </FormField>
             ) : (
@@ -143,6 +143,9 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
                   placeholder="user@example.com"
                   autoFocus
                 />
+                <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
+                  کاربر باید قبلاً با این ایمیل در سامانه ثبت‌نام کرده باشد.
+                </p>
               </FormField>
             )}
 

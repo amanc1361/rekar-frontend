@@ -97,7 +97,18 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
         })}
       </div>
 
-      {deleteError && <Alert variant="danger">{deleteError}</Alert>}
+      {deleteError && (
+        <Alert variant="danger" className="flex items-center justify-between gap-2">
+          <span>{deleteError}</span>
+          <button
+            onClick={() => setDeleteError(null)}
+            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
+            aria-label="بستن"
+          >
+            <X size={14} />
+          </button>
+        </Alert>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <Input
@@ -126,35 +137,13 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
       {showForm && activeType && (
         <Card>
           <CardContent className="p-5">
-            <form action={formAction} className="space-y-4">
-              <input type="hidden" name="dimension_type_id" value={activeType} />
-
-              {formState.message && !formState.ok && (
-                <Alert variant="danger">{formState.message}</Alert>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <FormField label="کد" required htmlFor="fs_code" error={formState.fieldErrors?.code}>
-                  <Input id="fs_code" name="code" placeholder="C001" required />
-                </FormField>
-                <FormField label="نام" required htmlFor="fs_name" error={formState.fieldErrors?.name}>
-                  <Input id="fs_name" name="name" placeholder="نام..." required />
-                </FormField>
-              </div>
-
-              <FormField label="توضیحات" htmlFor="fs_description" hint="اختیاری">
-                <Input id="fs_description" name="description" />
-              </FormField>
-
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => setShowForm(false)} disabled={formPending}>
-                  انصراف
-                </Button>
-                <Button type="submit" variant="primary" loading={formPending}>
-                  ذخیره
-                </Button>
-              </div>
-            </form>
+            <FloatingSubForm
+              activeType={activeType}
+              formAction={formAction}
+              formState={formState}
+              formPending={formPending}
+              onCancel={() => setShowForm(false)}
+            />
           </CardContent>
         </Card>
       )}
@@ -210,5 +199,80 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
         )}
       </div>
     </div>
+  );
+}
+
+// ─── فرم تفصیلی جدید با بخش پیشرفته قابل باز/بسته شدن ───
+function FloatingSubForm({
+  activeType,
+  formAction,
+  formState,
+  formPending,
+  onCancel,
+}: {
+  activeType: string;
+  formAction: (formData: FormData) => void;
+  formState: { ok: boolean; message?: string; fieldErrors?: Record<string, string> };
+  formPending: boolean;
+  onCancel: () => void;
+}) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <input type="hidden" name="dimension_type_id" value={activeType} />
+
+      {formState.message && !formState.ok && (
+        <Alert variant="danger">{formState.message}</Alert>
+      )}
+
+      <FormField
+        label="نام تفصیلی"
+        required
+        htmlFor="fs_name"
+        error={formState.fieldErrors?.name}
+        hint="مثل: شرکت آلفا، احمد رضایی، پروژه ساختمان مرکزی"
+      >
+        <Input id="fs_name" name="name" placeholder="نام..." required autoFocus />
+      </FormField>
+
+      <FormField label="توضیحات" htmlFor="fs_description" hint="اختیاری">
+        <Input id="fs_description" name="description" />
+      </FormField>
+
+      {/* بخش پیشرفته — فقط کد دستی */}
+      <div className="border-t border-[var(--border-secondary)] pt-3">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((v) => !v)}
+          className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <span className={`transition-transform ${showAdvanced ? 'rotate-90' : ''}`}>›</span>
+          گزینه‌های پیشرفته
+        </button>
+
+        {showAdvanced && (
+          <div className="mt-3 space-y-3 ps-3 border-r-2 border-[var(--border-secondary)]">
+            <FormField
+              label="کد دستی"
+              htmlFor="fs_code"
+              error={formState.fieldErrors?.code}
+              hint="خالی بگذارید تا خودکار محاسبه شود"
+            >
+              <Input id="fs_code" name="code" placeholder="خودکار" />
+            </FormField>
+          </div>
+        )}
+      </div>
+
+      <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-secondary)]">
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={formPending}>
+          انصراف
+        </Button>
+        <Button type="submit" variant="primary" loading={formPending}>
+          ذخیره
+        </Button>
+      </div>
+    </form>
   );
 }

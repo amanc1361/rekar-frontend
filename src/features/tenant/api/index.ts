@@ -79,3 +79,74 @@ export async function removeMemberApi(
     tenantId,
   });
 }
+
+// ─── Update tenant info ──────────────────────────────────────────
+export async function updateTenantApi(
+  accessToken: string,
+  tenantId: string,
+  input: {
+    name?: string;
+    legal_name?: string;
+    national_id?: string;
+    tax_id?: string;
+    logo_url?: string;
+  }
+): Promise<Tenant> {
+  return apiFetch<Tenant>(`/tenants/${tenantId}/info`, {
+    method: 'PATCH',
+    body: input,
+    accessToken,
+    tenantId,
+  });
+}
+
+// ─── Update settings ─────────────────────────────────────────────
+export async function updateSettingsApi(
+  accessToken: string,
+  tenantId: string,
+  input: {
+    base_currency_code?: string;
+    fiscal_year_start?: number;
+    date_format?: 'jalali' | 'gregorian';
+    language?: 'fa' | 'en';
+    timezone?: string;
+    decimal_places?: number;
+  }
+): Promise<unknown> {
+  return apiFetch(`/tenants/${tenantId}/settings`, {
+    method: 'PUT',
+    body: input,
+    accessToken,
+    tenantId,
+  });
+}
+
+// ─── Upload logo (multipart) ─────────────────────────────────────
+// از فِچ مستقیم استفاده می‌کنیم چون multipart است
+export async function uploadLogoApi(
+  accessToken: string,
+  tenantId: string,
+  file: File
+): Promise<Tenant> {
+  const formData = new FormData();
+  formData.append('logo', file);
+
+  const apiURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  const response = await fetch(`${apiURL}/tenants/${tenantId}/logo`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'X-Tenant-ID': tenantId,
+    },
+    body: formData,
+  });
+  if (!response.ok) {
+    let msg = 'خطا در آپلود لوگو';
+    try {
+      const data = await response.json();
+      msg = data?.error?.message ?? data?.message ?? msg;
+    } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  return response.json();
+}

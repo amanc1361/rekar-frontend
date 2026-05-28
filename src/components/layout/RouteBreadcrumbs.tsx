@@ -73,6 +73,9 @@ const labelsBySection: Record<string, Record<string, string>> = {
     payments: "پرداخت‌ها",
     callback: "نتیجه پرداخت",
   },
+  settings: {
+    backup: "پشتیبان‌گیری",
+  },
 };
 
 const reportLabels: Record<string, string> = {

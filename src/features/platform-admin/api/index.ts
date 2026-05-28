@@ -1,0 +1,144 @@
+/**
+ * Platform Admin API — fetch خام به backend
+ * احراز هویت با token جداگانه (نه کوکی کاربر معمولی)
+ */
+import type {
+  AdminUser, DashboardStats, AdminUserListItem,
+  AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
+  AdminModule, PlanItem, PlanInput,
+} from '../types';
+
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+
+type Envelope<T> = { success: boolean; data: T; error?: { code: string; message: string } };
+
+async function adminFetch<T>(
+  path: string,
+  token: string,
+  options: { method?: string; body?: unknown; query?: Record<string, string | undefined> } = {}
+): Promise<T> {
+  const { method = 'GET', body, query } = options;
+  let url = `${API}${path}`;
+  if (query) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== '') qs.set(k, v);
+    }
+    const s = qs.toString();
+    if (s) url += `?${s}`;
+  }
+
+  const res = await fetch(url, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      Authorization: `Bearer ${token}`,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+
+  if (res.status === 204) return undefined as T;
+
+  let payload: Envelope<T>;
+  try {
+    payload = (await res.json()) as Envelope<T>;
+  } catch {
+    throw new Error('پاسخ نامعتبر از سرور');
+  }
+  if (!res.ok || !payload.success) {
+    throw new Error(payload?.error?.message ?? 'خطا در ارتباط با سرور');
+  }
+  return payload.data;
+}
+
+// ── Login (no token) ──
+export async function adminLoginApi(
+  username: string,
+  password: string
+): Promise<{ token: string; admin: AdminUser }> {
+  const res = await fetch(`${API}/platform-admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  let payload: Envelope<{ token: string; admin: AdminUser }>;
+  try {
+    payload = await res.json();
+  } catch {
+    throw new Error('پاسخ نامعتبر از سرور');
+  }
+  if (!res.ok || !payload.success) {
+    throw new Error(payload?.error?.message ?? 'نام کاربری یا رمز عبور نادرست است');
+  }
+  return payload.data;
+}
+
+export const adminMeApi = (token: string) =>
+  adminFetch<AdminUser>('/platform-admin/me', token);
+
+export const adminDashboardApi = (token: string) =>
+  adminFetch<DashboardStats>('/platform-admin/dashboard', token);
+
+export const adminListUsersApi = (token: string, q?: string, page = 1) =>
+  adminFetch<ListResult<AdminUserListItem>>('/platform-admin/users', token, {
+    query: { q, page: String(page), per_page: '20' },
+  });
+
+export const adminListSubscriptionsApi = (token: string, status?: string, page = 1) =>
+  adminFetch<ListResult<AdminSubscriptionItem>>('/platform-admin/subscriptions', token, {
+    query: { status, page: String(page), per_page: '20' },
+  });
+
+export const adminListContactsApi = (token: string, status?: string, page = 1) =>
+  adminFetch<ListResult<ContactMessage>>('/platform-admin/contacts', token, {
+    query: { status, page: String(page), per_page: '20' },
+  });
+
+export const adminUpdateContactStatusApi = (
+  token: string, id: string, status: ContactStatus, note?: string
+) =>
+  adminFetch<void>(`/platform-admin/contacts/${id}/status`, token, {
+    method: 'PUT',
+    body: { status, note: note ?? '' },
+  });
+
+export const adminDeleteContactApi = (token: string, id: string) =>
+  adminFetch<void>(`/platform-admin/contacts/${id}`, token, { method: 'DELETE' });
+
+export const adminChangePasswordApi = (
+  token: string, oldPassword: string, newPassword: string
+) =>
+  adminFetch<void>('/platform-admin/password', token, {
+    method: 'PUT',
+    body: { old_password: oldPassword, new_password: newPassword },
+  });
+
+// ── Modules & Plans ──────────────────────────────────────────────
+
+export const adminListModulesApi = (token: string) =>
+  adminFetch<AdminModule[]>('/platform-admin/modules', token);
+
+export const adminListPlansApi = (token: string) =>
+  adminFetch<PlanItem[]>('/platform-admin/plans', token);
+
+export const adminGetPlanApi = (token: string, id: string) =>
+  adminFetch<PlanItem>(`/platform-admin/plans/${id}`, token);
+
+export const adminCreatePlanApi = (token: string, input: PlanInput) =>
+  adminFetch<PlanItem>('/platform-admin/plans', token, { method: 'POST', body: input });
+
+export const adminUpdatePlanApi = (token: string, id: string, input: PlanInput) =>
+  adminFetch<PlanItem>(`/platform-admin/plans/${id}`, token, { method: 'PUT', body: input });
+
+export const adminDeletePlanApi = (token: string, id: string) =>
+  adminFetch<{ deleted: boolean }>(`/platform-admin/plans/${id}`, token, { method: 'DELETE' });
+
+// ── User activation ──────────────────────────────────────────────
+
+export const adminSetUserActiveApi = (token: string, id: string, isActive: boolean) =>
+  adminFetch<{ is_active: boolean }>(`/platform-admin/users/${id}/active`, token, {
+    method: 'PUT',
+    body: { is_active: isActive },
+  });

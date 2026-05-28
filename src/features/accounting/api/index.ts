@@ -158,7 +158,7 @@ export async function createFloatingSubApi(
   args: AuthArgs,
   input: {
     dimension_type_id: string;
-    code: string;
+    code?: string;
     name: string;
     description?: string;
     metadata?: Record<string, unknown>;
@@ -195,6 +195,32 @@ export async function deleteFloatingSubApi(args: AuthArgs, id: string): Promise<
     method: 'DELETE',
     accessToken: args.accessToken,
     tenantId: args.tenantId,
+  });
+}
+
+export async function nextFloatingSubCodeApi(
+  args: AuthArgs,
+  options: { dimension_type_id: string }
+): Promise<{ code: string }> {
+  return apiFetch<{ code: string }>('/accounting/floating-subs/next-code', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      dimension_type_id: options.dimension_type_id,
+    },
+  });
+}
+
+// ── Floating Sub Groups ──────────────────────────────────────
+
+export async function nextAccountCodeApi(
+  args: AuthArgs,
+  options: { parent_id?: string }
+): Promise<{ code: string }> {
+  return apiFetch<{ code: string }>('/accounting/accounts/next-code', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: { parent_id: options.parent_id },
   });
 }
 

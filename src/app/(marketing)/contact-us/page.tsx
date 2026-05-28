@@ -1,6 +1,6 @@
-import { Building2, Headphones, MessageSquare, Send, Users } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Building2, Headphones, MessageSquare, Users } from 'lucide-react';
 import { CONTACT_PAGE_COPY } from '@/constants/app';
+import { ContactForm } from './ContactForm';
 
 export const metadata = { title: CONTACT_PAGE_COPY.metadataTitle };
 
@@ -55,29 +55,7 @@ export default function ContactUsPage() {
                 <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">{CONTACT_PAGE_COPY.note}</p>
               </div>
 
-              <form className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-                    <span>{CONTACT_PAGE_COPY.fields.name}</span>
-                    <input className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--color-brand-500)]" />
-                  </label>
-                  <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-                    <span>{CONTACT_PAGE_COPY.fields.company}</span>
-                    <input className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--color-brand-500)]" />
-                  </label>
-                </div>
-                <label className="block space-y-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span>{CONTACT_PAGE_COPY.fields.phone}</span>
-                  <input className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--color-brand-500)]" />
-                </label>
-                <label className="block space-y-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span>{CONTACT_PAGE_COPY.fields.message}</span>
-                  <textarea rows={5} className="w-full resize-none rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--color-brand-500)]" />
-                </label>
-                <Button type="button" iconEnd={<Send size={15} />}>
-                  {CONTACT_PAGE_COPY.submit}
-                </Button>
-              </form>
+              <ContactForm />
             </div>
           </div>
         </div>

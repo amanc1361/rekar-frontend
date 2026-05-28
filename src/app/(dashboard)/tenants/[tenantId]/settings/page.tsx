@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { HardDrive } from 'lucide-react';
 import { getTenantAction } from '@/features/tenant/actions';
 import { RouteBreadcrumbs, TenantManagementPageContainer } from '@/components/layout';
-import { Card, CardContent, CardHeader, CardTitle, Alert } from '@/components/ui';
+import { Card, CardContent, Alert, Button } from '@/components/ui';
+import { SettingsClient } from './SettingsClient';
 
 export const metadata: Metadata = { title: 'تنظیمات شرکت' };
 
@@ -21,39 +24,46 @@ export default async function SettingsPage({ params }: Props) {
     );
   }
 
-  const { tenant, settings } = result.data;
+  const { tenant, settings, is_owner } = result.data;
 
   return (
     <TenantManagementPageContainer>
-      <div className="max-w-2xl space-y-6">
-      <RouteBreadcrumbs tenantId={tenantId} />
+      <div className="max-w-3xl space-y-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
 
-      <Card>
-        <CardHeader><CardTitle>تنظیمات شرکت</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <SettingRow label="نام شرکت" value={tenant.name} />
-          <SettingRow label="نام رسمی" value={tenant.legal_name ?? '—'} />
-          <SettingRow label="شناسه ملی" value={tenant.national_id ?? '—'} />
-          <SettingRow label="شناسه مالیاتی" value={tenant.tax_id ?? '—'} />
-          <SettingRow label="ارز پایه" value={settings.base_currency_code} />
-          <SettingRow label="زبان" value={settings.language === 'fa' ? 'فارسی' : 'English'} />
-          <SettingRow label="تقویم" value={settings.date_format === 'jalali' ? 'شمسی' : 'میلادی'} />
-        </CardContent>
-      </Card>
+        <div>
+          <h1 className="text-2xl font-bold">تنظیمات شرکت</h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            اطلاعات شرکت، لوگو و پیکربندی‌های حسابداری
+          </p>
+        </div>
 
-      <Alert variant="info">
-        ویرایش تنظیمات در نسخه‌ی بعدی اضافه می‌شود.
-      </Alert>
+        <SettingsClient
+          tenantId={tenantId}
+          tenant={tenant}
+          settings={settings}
+          isOwner={is_owner}
+        />
+
+        <Card>
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <HardDrive size={20} className="text-[var(--text-muted)] mt-0.5" />
+                <div>
+                  <h3 className="font-semibold">پشتیبان‌گیری و بازیابی</h3>
+                  <p className="text-sm text-[var(--text-muted)] mt-1">
+                    تهیه نسخه پشتیبان، زمان‌بندی خودکار، و بازیابی به شرکت جدید
+                  </p>
+                </div>
+              </div>
+              <Link href={`/tenants/${tenantId}/settings/backup`}>
+                <Button variant="outline">مدیریت پشتیبان‌ها</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </TenantManagementPageContainer>
-  );
-}
-
-function SettingRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between border-b border-[var(--border-primary)] last:border-0 pb-3 last:pb-0">
-      <span className="text-sm text-[var(--text-tertiary)]">{label}</span>
-      <span className="text-sm text-[var(--text-primary)] font-medium">{value}</span>
-    </div>
   );
 }

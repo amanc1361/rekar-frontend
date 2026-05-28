@@ -195,3 +195,16 @@ export async function seedDefaultAccountsAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+
+import { nextAccountCodeApi } from '../api';
+
+export async function nextAccountCodeAction(
+  tenantId: string, parentId?: string
+): Promise<ActionResult<string>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const r = await nextAccountCodeApi({ accessToken, tenantId }, { parent_id: parentId });
+    return { status: 'success', data: r.code };
+  } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
+}

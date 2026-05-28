@@ -67,9 +67,9 @@ export async function createFloatingSubAction(
 ): Promise<FormState> {
   const parsed = createFloatingSubSchema.safeParse({
     dimension_type_id: formData.get('dimension_type_id'),
-    code: formData.get('code'),
+    code: formData.get('code') || undefined,
     name: formData.get('name'),
-    description: formData.get('description'),
+    description: formData.get('description') || undefined,
   });
 
   if (!parsed.success) return zodErrorToFormState(parsed.error);
@@ -84,7 +84,7 @@ export async function createFloatingSubAction(
         dimension_type_id: parsed.data.dimension_type_id,
         code: parsed.data.code,
         name: parsed.data.name,
-        description: parsed.data.description ?? '',
+        description: parsed.data.description,
       }
     );
     return {
@@ -112,3 +112,4 @@ export async function deleteFloatingSubAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+

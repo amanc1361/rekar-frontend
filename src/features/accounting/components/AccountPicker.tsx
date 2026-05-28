@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
-import { cn, toFa } from '@/lib/utils';
+import { cn, toFa, toEn } from '@/lib/utils';
 import { Input } from '@/components/ui';
 import { searchAccountsAction } from '../actions';
 import type { LedgerAccount } from '@/types/api';
@@ -32,7 +32,7 @@ type Props = {
  */
 export function AccountPicker({
   tenantId, value, onChange,
-  postableOnly = true, placeholder = 'جستجو سرفصل...',
+  postableOnly = true, placeholder = 'جستجو سرفصل (کد یا نام)...',
   error, disabled, onSelectComplete,
 }: Props) {
   const [query, setQuery] = useState('');
@@ -90,7 +90,7 @@ export function AccountPicker({
 
     debounceRef.current = window.setTimeout(() => {
       startTransition(async () => {
-        const result = await searchAccountsAction(tenantId, query, postableOnly);
+        const result = await searchAccountsAction(tenantId, toEn(query), postableOnly);
         if (result.status === 'success') {
           setResults(result.data);
           setHighlightedIndex(0);

@@ -56,12 +56,20 @@ function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
   const activeFiscalYear = tenant.activeFiscalYearName ?? TENANT_DETAIL_COPY.noActiveFiscalYear;
 
   return (
-    <div className="p-3 justify-center  items-center border-t border-[var(--sidebar-border)]">
+    <div className="p-3 justify-center items-center border-t border-[var(--sidebar-border)]">
       <Link
         href="/tenants"
-        className="block rounded-md bg-[var(--bg-secondary)] px-3 py-2.5 text-center transition-colors hover:bg-[var(--interactive-hover)]"
+        className="flex items-center gap-2 rounded-md bg-[var(--bg-secondary)] px-3 py-2.5 transition-colors hover:bg-[var(--interactive-hover)]"
         title={`${tenant.name} - ${activeFiscalYear}`}
       >
+        {tenant.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={tenant.logoUrl}
+            alt={tenant.name}
+            className="w-6 h-6 rounded object-contain shrink-0"
+          />
+        ) : null}
         <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
           {tenant.name} - {activeFiscalYear}
         </span>

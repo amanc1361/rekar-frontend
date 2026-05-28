@@ -31,9 +31,15 @@ export type CreateAccountFormData = z.input<typeof createAccountSchema>;
 
 export const createFloatingSubSchema = z.object({
   dimension_type_id: z.string().uuid('نوع تفصیلی الزامی است'),
-  code: z.string().min(1, 'کد الزامی است').max(50),
+  code: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined),
+    z.string().max(50).optional()
+  ),
   name: z.string().min(1, 'نام الزامی است').max(255),
-  description: z.string().max(2000).optional(),
+  description: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined),
+    z.string().max(2000).optional()
+  ),
 });
 
 export type CreateFloatingSubFormData = z.input<typeof createFloatingSubSchema>;

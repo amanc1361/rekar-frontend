@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   Alert, Button, FormField, Input,
 } from '@/components/ui';
-import { createAccountAction, initialFormState } from '@/features/accounting/actions';
+import { createAccountAction, initialFormState, nextAccountCodeAction } from '@/features/accounting/actions';
 import { ACCOUNT_TYPE_OPTIONS } from '@/features/accounting/helpers';
 import { cn } from '@/lib/utils';
 import type { LedgerAccount, AccountType } from '@/types/api';
@@ -22,12 +22,23 @@ export function CreateAccountForm({ tenantId, parentOptions }: Props) {
   const [accountType, setAccountType] = useState<AccountType>('asset');
   const [isPostable, setIsPostable] = useState(false);
   const [parentId, setParentId] = useState<string>('');
+  const [code, setCode] = useState<string>('');
+  const [codeLoading, setCodeLoading] = useState(false);
 
   useEffect(() => {
     if (state.ok) {
       router.push(`/tenants/${tenantId}/accounting/coa`);
     }
   }, [state.ok, router, tenantId]);
+
+  // suggest next code when parent changes (or empty for root)
+  useEffect(() => {
+    setCodeLoading(true);
+    nextAccountCodeAction(tenantId, parentId || undefined).then((r) => {
+      if (r.status === 'success') setCode(r.data);
+      setCodeLoading(false);
+    });
+  }, [parentId, tenantId]);
 
   // فیلتر parents بر اساس account_type انتخاب شده
   const filteredParents = parentOptions.filter((p) => {
@@ -47,12 +58,18 @@ export function CreateAccountForm({ tenantId, parentOptions }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField
           label="کد سرفصل"
-          required
           htmlFor="code"
           error={state.fieldErrors?.code}
-          hint="فقط اعداد، مثال: 1011"
+          hint={codeLoading ? 'در حال محاسبه کد پیشنهادی...' : 'به‌صورت خودکار محاسبه شد — در صورت نیاز قابل ویرایش'}
         >
-          <Input id="code" name="code" placeholder="1011" dir="ltr" required />
+          <Input
+            id="code"
+            name="code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="مثال: 1011"
+            dir="ltr"
+          />
         </FormField>
 
         <FormField

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
@@ -106,6 +107,8 @@ export async function createFiscalYearAction(
         end_date: parsed.data.end_date,
       }
     );
+    // ابطال cache روی تمام لایه‌های accounting تا hint سال مالی فعال محو شود
+    revalidatePath(`/tenants/${tenantId}`, 'layout');
     return {
       ok: true,
       message: 'سال مالی با موفقیت ساخته شد',

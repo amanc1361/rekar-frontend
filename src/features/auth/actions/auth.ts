@@ -17,12 +17,13 @@ import { setAuthCookies, clearAuthCookies, getAccessToken } from '@/lib/auth/coo
 import {
   registerApi, verifyOTPApi, resendOTPApi, loginApi, logoutApi,
   forgotPasswordApi, verifyResetOTPApi, resetPasswordApi,
+  changePasswordApi, updateProfileApi, uploadAvatarApi,
 } from '../api';
 import {
   registerSchema, loginSchema, verifyOTPSchema,
   forgotPasswordSchema, resetPasswordSchema,
 } from '../validation';
-import type { AuthResponse } from '@/types/api';
+import type { AuthResponse, User } from '@/types/api';
 import type { ActionResult } from '../types';
 import type { FormState } from "./types";
 
@@ -251,4 +252,53 @@ export async function resetPasswordAction(
   }
 
   redirect('/login?reset=success');
+}
+
+// ─── Profile ─────────────────────────────────────────────────────
+
+export async function updateProfileAction(
+  input: { full_name?: string; email?: string }
+): Promise<ActionResult<User>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await updateProfileApi(accessToken, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function uploadAvatarAction(
+  formData: FormData
+): Promise<ActionResult<User>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+
+  const file = formData.get('avatar') as File | null;
+  if (!file || !(file instanceof File) || file.size === 0) {
+    return { status: 'error', message: 'فایل آواتار الزامی است' };
+  }
+  try {
+    const data = await uploadAvatarApi(accessToken, file);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function changePasswordAction(
+  input: { current_password: string; new_password: string }
+): Promise<ActionResult<void>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    await changePasswordApi(accessToken, {
+      old_password: input.current_password,
+      new_password: input.new_password,
+    });
+    return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
 }

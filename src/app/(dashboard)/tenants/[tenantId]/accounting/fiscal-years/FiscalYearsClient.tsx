@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, useActionState, useEffect } from 'react';
+import { useState, useTransition, useActionState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X,
@@ -12,6 +12,7 @@ import {
   createFiscalYearAction, updateFiscalYearAction, deleteFiscalYearAction,
   closeFiscalYearAction, reopenFiscalYearAction, initialFormState,
 } from '@/features/accounting/actions';
+import { useActiveFiscalYear } from '@/features/accounting/hooks/active_fiscal_year';
 import type { FiscalYearAccounting } from '@/types/api';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
@@ -35,6 +36,7 @@ function formatJalaliDate(isoDate: string): string {
 
 export function FiscalYearsClient({ tenantId, initialList }: Props) {
   const router = useRouter();
+  const { refresh: refreshActiveFY } = useActiveFiscalYear();
   const [showForm, setShowForm] = useState(initialList.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -44,14 +46,20 @@ export function FiscalYearsClient({ tenantId, initialList }: Props) {
   const action = createFiscalYearAction.bind(null, tenantId);
   const [state, formAction, pending] = useActionState(action, initialFormState);
 
+  // Track which state we've already reacted to, to avoid infinite refresh loop
+  const lastHandledRef = useRef<typeof state | null>(null);
+
   useEffect(() => {
-    if (state.ok) {
-      setShowForm(false);
-      setStartDate('');
-      setEndDate('');
-      router.refresh();
-    }
-  }, [state.ok, router]);
+    if (!state.ok) return;
+    if (lastHandledRef.current === state) return;
+    lastHandledRef.current = state;
+
+    setShowForm(false);
+    setStartDate('');
+    setEndDate('');
+    router.refresh();
+    void refreshActiveFY();
+  }, [state, router, refreshActiveFY]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

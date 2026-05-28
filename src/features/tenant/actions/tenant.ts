@@ -5,10 +5,11 @@ import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
-  createTenantApi, inviteMemberApi, type TenantListItem,
+  createTenantApi, inviteMemberApi, updateTenantApi, updateSettingsApi, uploadLogoApi,
+  type TenantListItem,
 } from '../api';
 import { createTenantSchema } from '../validation';
-import type { TenantMember, TenantWithDetails } from '@/types/api';
+import type { Tenant, TenantMember, TenantWithDetails } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 import type { FormState } from './types';
 
@@ -111,6 +112,72 @@ export async function inviteMemberAction(
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
     const data = await inviteMemberApi(accessToken, tenantId, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Update tenant info ────────────────────────────────────────────
+
+export async function updateTenantInfoAction(
+  tenantId: string,
+  input: {
+    name?: string;
+    legal_name?: string;
+    national_id?: string;
+    tax_id?: string;
+  }
+): Promise<ActionResult<Tenant>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await updateTenantApi(accessToken, tenantId, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Update tenant settings ────────────────────────────────────────
+
+export async function updateTenantSettingsAction(
+  tenantId: string,
+  input: {
+    base_currency_code?: string;
+    fiscal_year_start?: number;
+    date_format?: 'jalali' | 'gregorian';
+    language?: 'fa' | 'en';
+    timezone?: string;
+    decimal_places?: number;
+  }
+): Promise<ActionResult<unknown>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await updateSettingsApi(accessToken, tenantId, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Upload logo ───────────────────────────────────────────────────
+// نکته: server action تنها FormData می‌تواند بگیرد
+export async function uploadLogoAction(
+  tenantId: string,
+  formData: FormData
+): Promise<ActionResult<Tenant>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+
+  const file = formData.get('logo') as File | null;
+  if (!file || !(file instanceof File) || file.size === 0) {
+    return { status: 'error', message: 'فایل لوگو الزامی است' };
+  }
+
+  try {
+    const data = await uploadLogoApi(accessToken, tenantId, file);
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

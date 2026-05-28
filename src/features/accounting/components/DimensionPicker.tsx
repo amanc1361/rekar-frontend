@@ -124,19 +124,88 @@ export function DimensionPicker({
   }, [isOpen, updateDropdownPosition]);
 
   // load subs when type changes
+  const [subSearch, setSubSearch] = useState('');
+  const subSearchDebounce = useRef<number | null>(null);
+
+  // Global search mode: search across ALL dimension types at once
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [globalSubs, setGlobalSubs] = useState<FloatingSub[]>([]);
+  const [globalLoading, setGlobalLoading] = useState(false);
+  const globalDebounce = useRef<number | null>(null);
+  const inGlobalMode = !selectedTypeId && globalSearch.trim().length > 0;
+
+  // global search effect
+  useEffect(() => {
+    if (selectedTypeId) return;
+    if (!globalSearch.trim()) {
+      setGlobalSubs([]);
+      return;
+    }
+    setGlobalLoading(true);
+    if (globalDebounce.current) window.clearTimeout(globalDebounce.current);
+    globalDebounce.current = window.setTimeout(() => {
+      listFloatingSubsAction(tenantId, {
+        q: globalSearch.trim(),
+      }).then((r) => {
+        if (r.status === 'success') setGlobalSubs(r.data);
+        setGlobalLoading(false);
+      });
+    }, 150);
+    return () => {
+      if (globalDebounce.current) window.clearTimeout(globalDebounce.current);
+    };
+  }, [globalSearch, selectedTypeId, tenantId]);
+
   useEffect(() => {
     if (!selectedTypeId) {
       setSubs([]);
+      setSubSearch('');
       return;
     }
     setLoadingSubs(true);
-    listFloatingSubsAction(tenantId, { dimension_type_id: selectedTypeId }).then((r) => {
-      if (r.status === 'success') {
-        setSubs(r.data);
-      }
-      setLoadingSubs(false);
-    });
-  }, [selectedTypeId, tenantId]);
+    if (subSearchDebounce.current) window.clearTimeout(subSearchDebounce.current);
+    subSearchDebounce.current = window.setTimeout(() => {
+      listFloatingSubsAction(tenantId, {
+        dimension_type_id: selectedTypeId,
+        q: subSearch || undefined,
+      }).then((r) => {
+        if (r.status === 'success') setSubs(r.data);
+        setLoadingSubs(false);
+      });
+    }, 150);
+    return () => {
+      if (subSearchDebounce.current) window.clearTimeout(subSearchDebounce.current);
+    };
+  }, [selectedTypeId, tenantId, subSearch]);
+
+  const handleAddGlobal = (sub: FloatingSub) => {
+    // Lookup the dimension type from sub.dimension_type_id
+    const dt = dimTypes.find((d) => d.id === sub.dimension_type_id);
+    if (!dt) return;
+
+    // Check allowed
+    if (allowedDimensionCodes.length > 0 && !allowedDimensionCodes.includes(dt.code)) {
+      return; // ignore
+    }
+    // Already used?
+    if (value.some((v) => v.dimension_type_id === dt.id)) return;
+
+    onChange([
+      ...value,
+      {
+        dimension_type_id: dt.id,
+        dimension_type_code: dt.code,
+        dimension_type_name: dt.name,
+        floating_sub_id: sub.id,
+        floating_sub_code: sub.code,
+        floating_sub_name: sub.name,
+      },
+    ]);
+    setGlobalSearch('');
+    setGlobalSubs([]);
+    setIsOpen(false);
+    window.setTimeout(() => onSelectComplete?.(), 0);
+  };
 
   const handleAdd = (sub: FloatingSub) => {
     const dt = dimTypes.find((d) => d.id === selectedTypeId);
@@ -288,26 +357,87 @@ export function DimensionPicker({
             )}
 
             {!selectedTypeId ? (
-              <div className="space-y-1">
-                {availableTypes.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
-                    همه تفصیلی‌های مجاز اضافه شده‌اند
-                  </div>
+              <div className="space-y-2">
+                {/* Global search across all dimension types */}
+                <input
+                  type="text"
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  placeholder="جستجوی سراسری تفصیلی‌ها (کد یا نام)..."
+                  autoFocus
+                  className="w-full h-8 px-2 text-xs rounded border border-[var(--border-secondary)] bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--brand-primary)]"
+                />
+
+                {inGlobalMode ? (
+                  // Show global search results
+                  globalLoading ? (
+                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                      در حال جستجو...
+                    </div>
+                  ) : globalSubs.length === 0 ? (
+                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                      موردی یافت نشد
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      {globalSubs
+                        .filter((sub) => {
+                          // honor allowed list if provided
+                          const dt = dimTypes.find((d) => d.id === sub.dimension_type_id);
+                          if (!dt) return false;
+                          if (allowedDimensionCodes.length > 0 && !allowedDimensionCodes.includes(dt.code)) return false;
+                          // skip if already added
+                          return !value.some((v) => v.dimension_type_id === dt.id);
+                        })
+                        .map((sub, index) => {
+                          const dt = dimTypes.find((d) => d.id === sub.dimension_type_id);
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => handleAddGlobal(sub)}
+                              onMouseEnter={() => setHighlightedIndex(index)}
+                              className={cn(
+                                'flex h-9 w-full items-center gap-2 rounded px-2 text-start text-xs',
+                                highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
+                              )}
+                            >
+                              <span className="shrink-0 font-mono text-[var(--text-tertiary)] tabular-nums">
+                                {sub.code}
+                              </span>
+                              <span className="min-w-0 truncate text-[var(--text-primary)]">
+                                {sub.name}
+                              </span>
+                              <span className="shrink-0 text-[10px] text-[var(--text-tertiary)] bg-[var(--bg-tertiary)] px-1.5 rounded">
+                                {dt?.name ?? ''}
+                              </span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )
                 ) : (
-                  availableTypes.map((dt, index) => (
-                    <button
-                      key={dt.id}
-                      type="button"
-                      onClick={() => setSelectedTypeId(dt.id)}
-                      onMouseEnter={() => setHighlightedIndex(index)}
-                      className={cn(
-                        'flex h-9 w-full items-center rounded px-2 text-start text-xs text-[var(--text-primary)]',
-                        highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
-                      )}
-                    >
-                      {dt.name}
-                    </button>
-                  ))
+                  // Default: type picker
+                  availableTypes.length === 0 ? (
+                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                      همه تفصیلی‌های مجاز اضافه شده‌اند
+                    </div>
+                  ) : (
+                    availableTypes.map((dt, index) => (
+                      <button
+                        key={dt.id}
+                        type="button"
+                        onClick={() => setSelectedTypeId(dt.id)}
+                        onMouseEnter={() => setHighlightedIndex(index)}
+                        className={cn(
+                          'flex h-9 w-full items-center rounded px-2 text-start text-xs text-[var(--text-primary)]',
+                          highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
+                        )}
+                      >
+                        {dt.name}
+                      </button>
+                    ))
+                  )
                 )}
               </div>
             ) : (
@@ -318,12 +448,21 @@ export function DimensionPicker({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedTypeId('')}
+                    onClick={() => { setSelectedTypeId(''); setSubSearch(''); }}
                     className="shrink-0 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   >
                     بازگشت
                   </button>
                 </div>
+
+                <input
+                  type="text"
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="جستجو بر اساس کد یا نام..."
+                  autoFocus
+                  className="w-full h-8 px-2 text-xs rounded border border-[var(--border-secondary)] bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--brand-primary)]"
+                />
 
                 {loadingSubs ? (
                   <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
@@ -331,7 +470,7 @@ export function DimensionPicker({
                   </div>
                 ) : subs.length === 0 ? (
                   <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
-                    تفصیلی موجود نیست
+                    {subSearch ? 'موردی یافت نشد' : 'تفصیلی موجود نیست'}
                   </div>
                 ) : (
                   <div className="space-y-1">
