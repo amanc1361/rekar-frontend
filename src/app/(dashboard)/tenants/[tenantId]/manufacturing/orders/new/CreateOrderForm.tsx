@@ -1,0 +1,224 @@
+'use client';
+
+import { useState, useTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Save } from 'lucide-react';
+import {
+  Alert, Button, Card, CardContent, FormField, Input,
+} from '@/components/ui';
+import { ProductPicker } from '@/features/inventory/components/ProductPicker';
+import { listBOMsAction, createOrderAction } from '@/features/manufacturing/actions';
+import type { Product } from '@/types/api';
+import type { BillOfMaterials } from '@/features/manufacturing/types';
+
+export function CreateOrderForm({ tenantId }: { tenantId: string }) {
+  const router = useRouter();
+
+  const [product, setProduct] = useState<Product | null>(null);
+  const [boms, setBoms] = useState<BillOfMaterials[]>([]);
+  const [bomId, setBomId] = useState('');
+  const [plannedQuantity, setPlannedQuantity] = useState('');
+  const [orderNo, setOrderNo] = useState('');
+  const [plannedStart, setPlannedStart] = useState('');
+  const [plannedEnd, setPlannedEnd] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const [bomsLoading, setBomsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  // وقتی product تغییر کند، BOM های آن را بارگذاری کن
+  useEffect(() => {
+    setBomId('');
+    setBoms([]);
+    if (!product) return;
+    setBomsLoading(true);
+    (async () => {
+      const r = await listBOMsAction(tenantId, { product_id: product.id, is_active: true });
+      setBomsLoading(false);
+      if (r.status === 'success') {
+        const list = r.data.data ?? [];
+        setBoms(list);
+        const def = list.find((b) => b.is_default) ?? list[0];
+        if (def) setBomId(def.id);
+      }
+    })();
+  }, [product, tenantId]);
+
+  const selectedBOM = boms.find((b) => b.id === bomId);
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!product) {
+      setError('محصول الزامی است');
+      return;
+    }
+    if (!bomId) {
+      setError('فرمول ساخت الزامی است');
+      return;
+    }
+    if (!plannedQuantity.trim() || Number(plannedQuantity) <= 0) {
+      setError('تعداد برنامه‌ریزی‌شده باید بزرگ‌تر از صفر باشد');
+      return;
+    }
+
+    startTransition(async () => {
+      const r = await createOrderAction(tenantId, {
+        order_no: orderNo.trim() || undefined,
+        product_id: product.id,
+        bom_id: bomId,
+        planned_quantity: plannedQuantity.trim(),
+        planned_start_date: plannedStart || undefined,
+        planned_end_date: plannedEnd || undefined,
+        notes: notes.trim() || undefined,
+      });
+      if (r.status === 'error') {
+        setError(r.message);
+        return;
+      }
+      router.push(`/tenants/${tenantId}/manufacturing/orders/${r.data.id}`);
+    });
+  }
+
+  // برآورد مواد لازم بر اساس BOM
+  const requiredMaterials = selectedBOM && plannedQuantity
+    ? selectedBOM.items.map((it) => {
+        const factor = Number(plannedQuantity) / Number(selectedBOM.output_quantity || 1);
+        const baseQty = Number(it.quantity) * factor;
+        const wastageFactor = 1 + Number(it.wastage_percent || 0) / 100;
+        const totalQty = baseQty * wastageFactor;
+        return {
+          name: it.component_name,
+          code: it.component_code,
+          qty: totalQty.toFixed(4),
+          unit: it.unit,
+        };
+      })
+    : [];
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-5">
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <FormField label="محصول" required>
+            <ProductPicker
+              tenantId={tenantId}
+              value={product}
+              onChange={setProduct}
+              placeholder="جستجوی محصول..."
+              excludeServices
+            />
+          </FormField>
+
+          <FormField label="فرمول ساخت" required hint={bomsLoading ? 'در حال بارگذاری...' : ''}>
+            <select
+              value={bomId}
+              onChange={(e) => setBomId(e.target.value)}
+              disabled={!product || bomsLoading || boms.length === 0}
+              className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm disabled:opacity-50"
+            >
+              {!product ? (
+                <option value="">ابتدا محصول را انتخاب کنید</option>
+              ) : boms.length === 0 ? (
+                <option value="">هیچ فرمول فعالی برای این محصول وجود ندارد</option>
+              ) : (
+                <>
+                  <option value="">انتخاب فرمول...</option>
+                  {boms.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} {b.is_default ? '(پیش‌فرض)' : ''} — نسخه {b.version}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          </FormField>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <FormField label="تعداد برنامه‌ریزی‌شده" required>
+              <Input
+                type="number"
+                value={plannedQuantity}
+                onChange={(e) => setPlannedQuantity(e.target.value)}
+                dir="ltr"
+                min={0}
+                step="0.0001"
+                required
+              />
+            </FormField>
+            <FormField label="شماره سفارش" hint="اگر خالی باشد، خودکار تولید می‌شود">
+              <Input value={orderNo} onChange={(e) => setOrderNo(e.target.value)} dir="ltr" />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <FormField label="تاریخ شروع برنامه‌ریزی‌شده">
+              <Input
+                type="date"
+                value={plannedStart}
+                onChange={(e) => setPlannedStart(e.target.value)}
+                dir="ltr"
+              />
+            </FormField>
+            <FormField label="تاریخ پایان برنامه‌ریزی‌شده">
+              <Input
+                type="date"
+                value={plannedEnd}
+                onChange={(e) => setPlannedEnd(e.target.value)}
+                dir="ltr"
+              />
+            </FormField>
+          </div>
+
+          <FormField label="یادداشت">
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </FormField>
+        </CardContent>
+      </Card>
+
+      {selectedBOM && Number(plannedQuantity) > 0 && (
+        <Card>
+          <CardContent className="p-5">
+            <h3 className="font-semibold mb-3">مواد لازم برای این سفارش</h3>
+            <p className="text-xs text-[var(--text-tertiary)] mb-3">
+              این فرمول هر اجرا {selectedBOM.output_quantity} {selectedBOM.output_unit} تولید می‌کند.
+              برای ساخت {plannedQuantity} عدد، مواد زیر لازم است:
+            </p>
+            <table className="w-full text-sm">
+              <thead className="text-xs text-[var(--text-tertiary)]">
+                <tr>
+                  <th className="text-right font-medium pb-2">ماده</th>
+                  <th className="text-end font-medium pb-2">مقدار لازم</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requiredMaterials.map((m, i) => (
+                  <tr key={i} className="border-t border-[var(--border-secondary)]">
+                    <td className="py-2">
+                      <div className="font-medium">{m.name}</div>
+                      <div className="text-xs text-[var(--text-tertiary)] tabular-nums">{m.code}</div>
+                    </td>
+                    <td className="py-2 text-end tabular-nums">{m.qty} {m.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
+
+      {error && <Alert variant="danger">{error}</Alert>}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>
+          انصراف
+        </Button>
+        <Button type="submit" loading={pending} iconStart={<Save size={14} />}>
+          ایجاد سفارش
+        </Button>
+      </div>
+    </form>
+  );
+}

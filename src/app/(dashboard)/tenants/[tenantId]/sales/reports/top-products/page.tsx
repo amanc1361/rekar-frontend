@@ -5,6 +5,7 @@ import { topProductsAction } from "@/features/sales/actions";
 import { getActiveFiscalYearAction } from "@/features/accounting/actions";
 import { Alert } from "@/components/ui";
 import { formatNumber, toFa } from "@/lib/utils";
+import { TopProductsExport } from "./TopProductsExport";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -36,6 +37,9 @@ export default async function TopProductsPage({ params }: Props) {
       <p className="text-sm text-[var(--text-secondary)] mb-6">
         {activeFY ? `سال مالی: ${activeFY.name}` : ""}
       </p>{" "}
+      <div className="mb-4 flex justify-end">
+        <TopProductsExport rows={rows} />
+      </div>
       {rows.length === 0 ? (
         <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           {" "}

@@ -4,6 +4,7 @@ import { AlertCircle } from "lucide-react";
 import { receivablesAgingAction } from "@/features/sales/actions";
 import { Alert } from "@/components/ui";
 import { formatNumber } from "@/lib/utils";
+import { AgingExportButton } from "./AgingExportButton";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -38,6 +39,9 @@ export default async function AgingPage({ params }: Props) {
         {" "}
         وضعیت معوقات مشتریان بر اساس تعداد روزهای گذشته از مهلت پرداخت{" "}
       </p>{" "}
+      <div className="mb-4 flex justify-end">
+        <AgingExportButton rows={rows} />
+      </div>
       {rows.length === 0 ? (
         <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           {" "}

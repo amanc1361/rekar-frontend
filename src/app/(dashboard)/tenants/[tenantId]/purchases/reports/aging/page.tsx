@@ -4,6 +4,7 @@ import { PageBackLink, TenantModulePageContainer } from '@/components/layout';
 import { payablesAgingAction } from '@/features/purchases/actions';
 import { Alert } from '@/components/ui';
 import { formatNumber } from '@/lib/utils';
+import { PayablesAgingExport } from './PayablesAgingExport';
 
 type Props = { params: Promise<{ tenantId: string }> };
 
@@ -41,6 +42,7 @@ export default async function AgingPage({ params }: Props) {
         وضعیت معوقات تامین‌کنندهان بر اساس تعداد روزهای گذشته از مهلت پرداخت
       </p>
 
+      <div className="mb-4 flex justify-end"><PayablesAgingExport rows={rows} /></div>
       {rows.length === 0 ? (
         <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           <AlertCircle size={28} className="mx-auto text-[var(--text-tertiary)]" />

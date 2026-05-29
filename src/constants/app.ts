@@ -1,11 +1,16 @@
 import {
   ArrowDownUp,
   ArrowLeftRight,
+  BadgeDollarSign,
   BarChart3,
   BookOpen,
+  Briefcase,
   Building2,
+  Calculator,
   Calendar,
+  ClipboardList,
   CreditCard,
+  Factory,
   FileCheck,
   FileText,
   FolderTree,
@@ -13,6 +18,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Package,
+  PackageCheck,
   Plus,
   Receipt,
   Repeat,
@@ -134,6 +140,26 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'خزانه‌داری',
           icon: Wallet,
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/manufacturing`,
+          label: 'تولید',
+          icon: Factory,
+          children: getManufacturingHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/payroll`,
+          label: 'حقوق و دستمزد',
+          icon: BadgeDollarSign,
+          children: getPayrollHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
             icon,
             label: title,
@@ -283,6 +309,18 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       icon: Wallet,
       title: 'خزانه‌داری',
       description: 'صندوق، بانک، چک و تراکنش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing`,
+      icon: Factory,
+      title: 'تولید',
+      description: 'فرمول ساخت، سفارش تولید، حواله مصرف و رسید تولید',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll`,
+      icon: BadgeDollarSign,
+      title: 'حقوق و دستمزد',
+      description: 'پرسنل، احکام، فیش حقوقی، بیمه و مالیات',
     },
   ];
 }
@@ -540,6 +578,106 @@ export function getTreasuryHubSections(tenantId: string): HubSection[] {
       icon: Settings,
       title: 'تنظیمات',
       description: 'حساب‌های پیش‌فرض خزانه‌داری',
+    },
+  ];
+}
+
+export function getManufacturingHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/manufacturing/boms`,
+      icon: Package,
+      title: 'فرمول‌های ساخت',
+      description: 'تعریف ترکیب مواد اولیه برای ساخت محصولات',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/orders`,
+      icon: ClipboardList,
+      title: 'سفارش‌های تولید',
+      description: 'برنامه‌ریزی و پیگیری سفارش‌های تولید',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/material-issues`,
+      icon: ArrowLeftRight,
+      title: 'حواله‌های مصرف',
+      description: 'حواله‌های صادر‌شده برای برداشت مواد اولیه',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/receipts`,
+      icon: PackageCheck,
+      title: 'رسیدهای تولید',
+      description: 'رسیدهای ثبت‌شده برای محصولات تولیدی',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های تولید',
+      description: 'بهای تمام‌شده، تحلیل ضایعات، مصرف مواد، پیشرفت سفارش‌ها',
+    },
+  ];
+}
+
+export function getPayrollHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/payroll/employees`,
+      icon: Users,
+      title: 'پرسنل',
+      description: 'مدیریت کارمندان، اطلاعات شخصی، بانکی و بیمه',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/contracts`,
+      icon: FileText,
+      title: 'احکام استخدام',
+      description: 'صدور و مدیریت احکام پرسنل، حقوق پایه و مزایا',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/calculator`,
+      icon: Calculator,
+      title: 'محاسبه‌گر فیش حقوقی',
+      description: 'پیش‌نمایش محاسبه فیش بدون ذخیره',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/periods`,
+      icon: ClipboardList,
+      title: 'دوره‌های حقوقی',
+      description: 'محاسبه و قطعی‌سازی حقوق ماهانه',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/slips`,
+      icon: BadgeDollarSign,
+      title: 'فیش‌های حقوقی',
+      description: 'مشاهده، ویرایش، چاپ و پرداخت فیش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/loans`,
+      icon: Wallet,
+      title: 'وام‌ها',
+      description: 'مدیریت وام پرسنل و اقساط',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های حقوق',
+      description: 'خلاصه ماهانه/سالانه، خروجی بیمه DSK، مالیات و فایل بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/departments`,
+      icon: Building2,
+      title: 'دپارتمان‌ها',
+      description: 'تعریف بخش‌های سازمانی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/positions`,
+      icon: Briefcase,
+      title: 'سمت‌ها',
+      description: 'تعریف عناوین شغلی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/settings`,
+      icon: Settings,
+      title: 'تنظیمات حقوق و دستمزد',
+      description: 'نرخ بیمه و مالیات، پلکان مالیاتی، حداقل حقوق سالانه',
     },
   ];
 }

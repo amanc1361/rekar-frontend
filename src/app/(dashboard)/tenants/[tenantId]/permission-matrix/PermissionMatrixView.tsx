@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Search, CheckSquare, X, Minus, Plus, ChevronLeft,
-  BookOpen, Package, Receipt, Users as UsersIcon, Settings, Shield, ListChecks,
+  BookOpen, Package, Receipt, Users as UsersIcon, Settings, Shield, ListChecks, Factory, BadgeDollarSign,
 } from 'lucide-react';
 import {
   Avatar, Badge, Card, CardContent, Input,
@@ -19,6 +19,8 @@ const MODULES: Record<string, ModuleInfo> = {
   acc:    { label: 'حسابداری', icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
   inv:    { label: 'انبار',     icon: Package,  color: 'text-amber-600 bg-amber-50' },
   sales:  { label: 'فروش',      icon: Receipt,  color: 'text-emerald-600 bg-emerald-50' },
+  prd:    { label: 'تولید',     icon: Factory,  color: 'text-orange-600 bg-orange-50' },
+  pay:    { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'text-green-600 bg-green-50' },
   tenant: { label: 'شرکت',      icon: Settings, color: 'text-purple-600 bg-purple-50' },
   user:   { label: 'کاربر',     icon: UsersIcon, color: 'text-pink-600 bg-pink-50' },
   rbac:   { label: 'دسترسی',    icon: Shield,   color: 'text-cyan-600 bg-cyan-50' },
@@ -36,8 +38,10 @@ Object.assign(MODULES, {
   treasury: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
   csh: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
   cash: { label: 'خزانه‌داری', icon: Receipt, color: neutralModuleColor },
-  pay: { label: 'حقوق و دستمزد', icon: Receipt, color: neutralModuleColor },
-  payroll: { label: 'حقوق و دستمزد', icon: Receipt, color: neutralModuleColor },
+  prd: { label: 'تولید', icon: Factory, color: neutralModuleColor },
+  manufacturing: { label: 'تولید', icon: Factory, color: neutralModuleColor },
+  pay: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: neutralModuleColor },
+  payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: neutralModuleColor },
   moadian: { label: 'مودیان', icon: Receipt, color: neutralModuleColor },
   subscription: { label: 'اشتراک', icon: Settings, color: neutralModuleColor },
   tenant: { label: 'شرکت', icon: Settings, color: neutralModuleColor },

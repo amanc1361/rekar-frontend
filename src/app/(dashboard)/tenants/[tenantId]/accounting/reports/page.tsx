@@ -62,6 +62,12 @@ export default async function ReportsHubPage({ params }: Props) {
       title: "صورت سود و زیان",
       description: "درآمدها، هزینه‌ها، سود/زیان دوره",
     },
+    {
+      href: `/tenants/${tenantId}/accounting/reports/financial-statements`,
+      icon: FileText,
+      title: "صورت‌های مالی (دارایی)",
+      description: "ترازنامه + سود و زیان یکپارچه، قابل چاپ و ارائه به سازمان امور مالیاتی",
+    },
   ];
   return (
     <AccountingPageContainer>

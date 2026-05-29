@@ -5,6 +5,7 @@ import { salesByPeriodAction } from "@/features/sales/actions";
 import { getActiveFiscalYearAction } from "@/features/accounting/actions";
 import { Alert, Card, CardContent } from "@/components/ui";
 import { formatNumber, toFa } from "@/lib/utils";
+import { ByPeriodExport } from "./ByPeriodExport";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -36,6 +37,11 @@ export default async function SalesByPeriodPage({ params }: Props) {
       <p className="text-sm text-[var(--text-secondary)] mb-6">
         {activeFY ? `سال مالی: ${activeFY.name}` : "سال مالی فعالی موجود نیست"}
       </p>{" "}
+      {activeFY && rows.length > 0 && (
+        <div className="mb-4 flex justify-end">
+          <ByPeriodExport rows={rows} />
+        </div>
+      )}
       {!activeFY ? (
         <Alert variant="warning">یک سال مالی فعال داشته باشید.</Alert>
       ) : rows.length === 0 ? (

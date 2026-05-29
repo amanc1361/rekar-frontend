@@ -5,6 +5,7 @@ import { topPurchasedProductsAction } from '@/features/purchases/actions';
 import { getActiveFiscalYearAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
+import { TopPurchasedProductsExport } from './TopPurchasedProductsExport';
 
 type Props = { params: Promise<{ tenantId: string }> };
 
@@ -39,6 +40,7 @@ export default async function TopProductsPage({ params }: Props) {
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">کالاهای پرخرید</h1>
       <p className="text-sm text-[var(--text-secondary)] mb-6">{activeFY ? `سال مالی: ${activeFY.name}` : ''}</p>
 
+      <div className="mb-4 flex justify-end"><TopPurchasedProductsExport rows={rows} /></div>
       {rows.length === 0 ? (
         <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           <Package size={28} className="mx-auto text-[var(--text-tertiary)]" />

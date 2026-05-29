@@ -19,6 +19,8 @@ const rootLabels: Record<string, string> = {
   sales: "فروش",
   purchases: "خرید",
   treasury: "خزانه‌داری",
+  manufacturing: "تولید",
+  payroll: "حقوق و دستمزد",
   members: "اعضا",
   roles: "نقش‌ها",
   subscription: "اشتراک",
@@ -69,6 +71,25 @@ const labelsBySection: Record<string, Record<string, string>> = {
     reconciliation: "تطبیق بانکی",
     settings: "تنظیمات خزانه‌داری",
   },
+  manufacturing: {
+    boms: "فرمول‌های ساخت",
+    orders: "سفارش‌های تولید",
+    "material-issues": "حواله‌های مصرف",
+    receipts: "رسیدهای تولید",
+    reports: "گزارش‌های تولید",
+  },
+  payroll: {
+    employees: "پرسنل",
+    departments: "دپارتمان‌ها",
+    positions: "سمت‌ها",
+    contracts: "احکام استخدام",
+    calculator: "محاسبه‌گر فیش حقوقی",
+    periods: "دوره‌های حقوقی",
+    slips: "فیش‌های حقوقی",
+    loans: "وام‌ها",
+    settings: "تنظیمات حقوق و دستمزد",
+    reports: "گزارش‌های حقوق",
+  },
   subscription: {
     payments: "پرداخت‌ها",
     callback: "نتیجه پرداخت",
@@ -103,6 +124,18 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
     "by-period": "خرید دوره‌ای",
     "top-products": "کالاهای پرخرید",
     "top-suppliers": "تأمین‌کنندگان برتر",
+  },
+  manufacturing: {
+    "production-cost": "بهای تمام‌شده محصولات",
+    wastage: "تحلیل ضایعات",
+    "material-consumption": "مصرف مواد در دوره",
+    "in-progress": "سفارش‌های در جریان",
+  },
+  payroll: {
+    annual: "خلاصه سالانه",
+    insurance: "لیست بیمه ماهانه",
+    tax: "لیست مالیات ماهانه",
+    "bank-payment": "فایل پرداخت بانکی",
   },
 };
 
