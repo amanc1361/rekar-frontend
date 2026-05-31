@@ -19,7 +19,12 @@ export type SubsidiaryLedgerPrintTotals = {
 
 export type SubsidiaryLedgerPrintPage = {
   rows: SubsidiaryLedgerPrintRow[];
+  /** جمع تجمعی تا قبل از این صفحه (نقل از صفحه قبل) */
   carryForward: SubsidiaryLedgerPrintTotals;
+  /** جمع همین صفحه (جمع این صفحه) */
+  pageTotals: SubsidiaryLedgerPrintTotals;
+  /** جمع تجمعی تا پایان این صفحه (نقل به صفحه بعد) */
+  carryToNext: SubsidiaryLedgerPrintTotals;
 };
 
 const ZERO_TOTALS: SubsidiaryLedgerPrintTotals = {
@@ -95,19 +100,26 @@ export function paginateSubsidiaryLedgerForPrint(
   otherPageCapacity = 20
 ): SubsidiaryLedgerPrintPage[] {
   const rows = normalizeSubsidiaryLedgerRows(report);
-  if (rows.length === 0) return [{ rows: [], carryForward: ZERO_TOTALS }];
+  if (rows.length === 0) {
+    return [{ rows: [], carryForward: ZERO_TOTALS, pageTotals: ZERO_TOTALS, carryToNext: ZERO_TOTALS }];
+  }
 
   const pages: SubsidiaryLedgerPrintPage[] = [];
   let carryForward = ZERO_TOTALS;
-  let runningTotals = ZERO_TOTALS;
   let cursor = 0;
   let capacity = firstPageCapacity;
 
   while (cursor < rows.length) {
     const pageRows = rows.slice(cursor, cursor + capacity);
-    pages.push({ rows: pageRows, carryForward });
-    runningTotals = getSubsidiaryLedgerRowsTotals(rows.slice(0, cursor + pageRows.length));
-    carryForward = runningTotals;
+    const pageTotals = getSubsidiaryLedgerRowsTotals(pageRows);
+    const carryToNext: SubsidiaryLedgerPrintTotals = {
+      openingBalance: carryForward.openingBalance + pageTotals.openingBalance,
+      debit: carryForward.debit + pageTotals.debit,
+      credit: carryForward.credit + pageTotals.credit,
+      closingBalance: carryForward.closingBalance + pageTotals.closingBalance,
+    };
+    pages.push({ rows: pageRows, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
     cursor += pageRows.length;
     capacity = otherPageCapacity;
   }

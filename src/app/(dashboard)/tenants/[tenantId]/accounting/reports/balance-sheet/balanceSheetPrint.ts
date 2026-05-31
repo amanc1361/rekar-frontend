@@ -20,7 +20,12 @@ export type BalanceSheetCarryForward = {
 export type BalanceSheetPrintPage = {
   assetRows: BalanceSheetPrintRow[];
   liabilityEquityRows: BalanceSheetPrintRow[];
+  /** نقل از صفحه قبل (تجمعی تا انتهای صفحه قبل) */
   carryForward: BalanceSheetCarryForward;
+  /** جمع همین صفحه (فقط سطرهای این صفحه) */
+  pageTotals: BalanceSheetCarryForward;
+  /** نقل به صفحه بعد (تجمعی تا پایان این صفحه) */
+  carryToNext: BalanceSheetCarryForward;
 };
 
 const ZERO_CARRY: BalanceSheetCarryForward = {
@@ -247,16 +252,25 @@ export function paginateBalanceSheetForPrint(
       liabilityEquityCursor + capacity
     );
 
+    const pageTotals: BalanceSheetCarryForward = {
+      assets: sumRows(pageAssetRows),
+      liabilityEquity: sumRows(pageLiabilityEquityRows),
+    };
+
+    const carryToNext: BalanceSheetCarryForward = {
+      assets: carryForward.assets + pageTotals.assets,
+      liabilityEquity: carryForward.liabilityEquity + pageTotals.liabilityEquity,
+    };
+
     pages.push({
       assetRows: pageAssetRows,
       liabilityEquityRows: pageLiabilityEquityRows,
       carryForward,
+      pageTotals,
+      carryToNext,
     });
 
-    carryForward = {
-      assets: carryForward.assets + sumRows(pageAssetRows),
-      liabilityEquity: carryForward.liabilityEquity + sumRows(pageLiabilityEquityRows),
-    };
+    carryForward = carryToNext;
 
     assetCursor += capacity;
     liabilityEquityCursor += capacity;

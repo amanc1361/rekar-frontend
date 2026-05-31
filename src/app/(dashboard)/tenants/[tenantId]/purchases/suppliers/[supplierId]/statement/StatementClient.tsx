@@ -6,19 +6,22 @@ import Link from 'next/link';
 import { Printer, Search, FileText, Wallet, RotateCcw } from 'lucide-react';
 import { Card, CardContent, FormField, Input, Button } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
-import type { SupplierStatement } from '@/types/api';
+import type { SupplierStatement, Tenant } from '@/types/api';
+import { SupplierStatementPrintView } from './StatementPrintView';
 
 type Props = {
   tenantId: string;
   supplierId: string;
   statement: SupplierStatement;
+  tenant?: Tenant | null;
 };
 
-export function StatementClient({ tenantId, supplierId, statement }: Props) {
+export function StatementClient({ tenantId, supplierId, statement, tenant = null }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [from, setFrom] = useState(statement.from_date);
   const [to, setTo] = useState(statement.to_date);
+  const [printDate, setPrintDate] = useState('');
 
   const apply = () => {
     startTransition(() => {
@@ -26,9 +29,12 @@ export function StatementClient({ tenantId, supplierId, statement }: Props) {
     });
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
 
-  const getTypeLabel = (t: 'invoice' | 'payment' | 'return') => {
+  const getTypeLabel = (t: 'invoice' | 'payment' | 'return' | string) => {
     if (t === 'invoice') return { label: 'فاکتور', icon: FileText };
     if (t === 'payment') return { label: 'پرداخت', icon: Wallet };
     return { label: 'برگشت', icon: RotateCcw };
@@ -38,11 +44,11 @@ export function StatementClient({ tenantId, supplierId, statement }: Props) {
     <>
       <style>{`
         @media print {
-          .no-print { display: none !important; }
-          @page { size: A4; margin: 12mm; }
+          .statement-screen { display: none !important; }
         }
       `}</style>
 
+      <div className="statement-screen">
       <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورت‌حساب تامین‌کننده</h1>
@@ -167,6 +173,9 @@ export function StatementClient({ tenantId, supplierId, statement }: Props) {
           </tfoot>
         </table>
       </div>
+      </div>
+
+      <SupplierStatementPrintView statement={statement} tenant={tenant} printDate={printDate} />
     </>
   );
 }

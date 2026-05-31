@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, XCircle, Send, RotateCcw, FileCheck, Trash2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, RotateCcw, FileCheck, Trash2, Printer } from 'lucide-react';
 import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { ChequeStatusBadge } from '@/features/treasury/components/ChequeStatusBadge';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
@@ -127,9 +128,19 @@ export function ChequeDetailClient({ tenantId, initial }: Props) {
           <p className="text-sm text-[var(--text-tertiary)] mt-1">{chequeDirectionLabel(cheque.direction)}</p>
         </div>
         {canDelete && (
-          <Permitted permission="treasury:cheque:delete">
-            <Button variant="ghost" iconStart={<Trash2 size={14} />} onClick={handleDelete} loading={pending}>حذف</Button>
-          </Permitted>
+          <div className="flex items-center gap-2">
+            <Link href={`/tenants/${tenantId}/treasury/cheques/${cheque.id}/print`} target="_blank">
+              <Button variant="outline" iconStart={<Printer size={14} />}>چاپ</Button>
+            </Link>
+            <Permitted permission="treasury:cheque:delete">
+              <Button variant="ghost" iconStart={<Trash2 size={14} />} onClick={handleDelete} loading={pending}>حذف</Button>
+            </Permitted>
+          </div>
+        )}
+        {!canDelete && (
+          <Link href={`/tenants/${tenantId}/treasury/cheques/${cheque.id}/print`} target="_blank">
+            <Button variant="outline" iconStart={<Printer size={14} />}>چاپ</Button>
+          </Link>
         )}
       </div>
 

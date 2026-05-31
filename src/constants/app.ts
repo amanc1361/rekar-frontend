@@ -5,10 +5,19 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  CalendarClock,
+  Coins,
+  Globe,
   Building2,
+  Building,
+  Boxes,
   Calculator,
   Calendar,
   ClipboardList,
+  LineChart,
+  MinusCircle,
+  Wrench,
+  FileSpreadsheet,
   CreditCard,
   Factory,
   FileCheck,
@@ -160,6 +169,16 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'حقوق و دستمزد',
           icon: BadgeDollarSign,
           children: getPayrollHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/fixed-assets`,
+          label: 'دارایی‌های ثابت',
+          icon: Building,
+          children: getFixedAssetsHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
             icon,
             label: title,
@@ -322,6 +341,12 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       title: 'حقوق و دستمزد',
       description: 'پرسنل، احکام، فیش حقوقی، بیمه و مالیات',
     },
+    {
+      href: `/tenants/${tenantId}/fixed-assets`,
+      icon: Building,
+      title: 'دارایی‌های ثابت',
+      description: 'مدیریت دارایی، استهلاک، تعمیرات و واگذاری',
+    },
   ];
 }
 
@@ -369,6 +394,42 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       icon: Users,
       title: 'تفصیلی شناور',
       description: 'مشتریان، تأمین‌کنندگان، مراکز هزینه و ...',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/cost-centers`,
+      icon: Building2,
+      title: 'مراکز هزینه',
+      description: 'مدیریت شعبه‌ها، بخش‌ها، تیم‌ها — ساختار درختی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/projects`,
+      icon: Briefcase,
+      title: 'پروژه‌ها',
+      description: 'مدیریت پروژه‌ها با بودجه، تاریخ، و گزارش به‌تفکیک',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/adjusting-entries`,
+      icon: CalendarClock,
+      title: 'تعدیلات پایان دوره',
+      description: 'پیش‌پرداخت، پیش‌دریافت، معوقات، ذخایر — صدور خودکار سند',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/currencies`,
+      icon: Coins,
+      title: 'ارزها و نرخ تبدیل',
+      description: 'مدیریت ارزها و ثبت نرخ روزانه',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/fx`,
+      icon: Globe,
+      title: 'تجدید ارزیابی ارز',
+      description: 'محاسبه سود/زیان تسعیر ارز در پایان دوره',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/budgets`,
+      icon: Wallet,
+      title: 'بودجه‌بندی',
+      description: 'تعریف بودجه per حساب + گزارش انحراف از عملکرد واقعی',
     },
     {
       href: `/tenants/${tenantId}/accounting/journal`,
@@ -678,6 +739,53 @@ export function getPayrollHubSections(tenantId: string): HubSection[] {
       icon: Settings,
       title: 'تنظیمات حقوق و دستمزد',
       description: 'نرخ بیمه و مالیات، پلکان مالیاتی، حداقل حقوق سالانه',
+    },
+  ];
+}
+
+export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/fixed-assets/assets`,
+      icon: Building,
+      title: 'دارایی‌ها',
+      description: 'ثبت، استهلاک، تعمیر و واگذاری دارایی‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/categories`,
+      icon: Boxes,
+      title: 'گروه‌های دارایی',
+      description: 'دسته‌بندی و پیش‌فرض‌های استهلاک',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/depreciation`,
+      icon: ClipboardList,
+      title: 'دوره‌های استهلاک',
+      description: 'محاسبه و قطعی‌سازی استهلاک ماهانه',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/schedule`,
+      icon: LineChart,
+      title: 'برنامه استهلاک سالانه',
+      description: 'پیش‌بینی استهلاک ۱۲ ماه آینده',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/disposals`,
+      icon: MinusCircle,
+      title: 'واگذاری دارایی',
+      description: 'فروش، اوراق، معدوم یا انتقال',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/maintenance`,
+      icon: Wrench,
+      title: 'تعمیرات',
+      description: 'ثبت تعمیرات و نگه‌داری',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/reports`,
+      icon: FileSpreadsheet,
+      title: 'گزارش‌ها',
+      description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
     },
   ];
 }

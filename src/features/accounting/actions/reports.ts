@@ -6,6 +6,7 @@ import type {
   TrialBalanceReport, GLReport, SLReport, JLRow,
   BalanceSheetReport, PnLReport, AccountBrowseNode,
 } from '@/types/api';
+import type { CashFlowReport, CashFlowMethod } from '../api';
 import type { ActionResult } from '@/features/auth/types';
 
 type Filter = {
@@ -128,6 +129,32 @@ export async function profitLossAction(
           from_date: fromDate,
           to_date: toDate,
           include_non_final: includeNonFinal ? 'true' : undefined,
+        },
+      }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function cashFlowAction(
+  tenantId: string,
+  fiscalYearId: string,
+  fromDate: string,
+  toDate: string,
+  method: CashFlowMethod = 'indirect'
+): Promise<ActionResult<CashFlowReport>> {
+  try {
+    const data = await apiAuthed<CashFlowReport>(
+      '/accounting/reports/cash-flow',
+      {
+        tenantId,
+        query: {
+          fiscal_year_id: fiscalYearId,
+          from_date: fromDate,
+          to_date: toDate,
+          method,
         },
       }
     );

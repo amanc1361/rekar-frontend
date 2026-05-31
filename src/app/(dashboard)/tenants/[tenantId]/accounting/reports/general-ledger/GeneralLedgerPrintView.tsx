@@ -52,6 +52,16 @@ function NumberCells({ totals }: { totals: GeneralLedgerPrintCarry }) {
   );
 }
 
+function NumberCellsNoBalance({ totals }: { totals: { debit: number; credit: number } }) {
+  return (
+    <>
+      <td className="amount debit">{formatNumber(totals.debit)}</td>
+      <td className="amount credit">{formatNumber(totals.credit)}</td>
+      <td className="amount">—</td>
+    </>
+  );
+}
+
 function LedgerRow({ row, index }: { row: GLRow; index: number }) {
   const description = [row.entry_description, row.line_description].filter(Boolean).join('، ');
 
@@ -275,10 +285,26 @@ export function GeneralLedgerPrintView({
           .gl-print-table .balance.negative { color: var(--danger); }
 
           .gl-print-table .carry-row td {
-            background: #f1f5f9;
-            border-top: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
+            background: #fff7ed;
+            border-top: 1px solid var(--ink-2);
+            border-bottom: 1px dashed var(--line);
             font-weight: 900;
+          }
+
+          .gl-print-table .page-subtotal td {
+            background: #f8fafc;
+            border-top: 1px dashed var(--ink-2);
+            font-weight: 800;
+            font-size: 9.4px;
+            color: var(--ink-2);
+          }
+
+          .gl-print-table .carry-to td {
+            background: #eff6ff;
+            border-top: 1px dashed var(--line);
+            border-bottom: 1px solid var(--ink-2);
+            font-weight: 900;
+            font-size: 9.8px;
           }
 
           .gl-print-table .total-row td {
@@ -287,6 +313,17 @@ export function GeneralLedgerPrintView({
             border-bottom: 1px solid var(--ink);
             font-size: 10px;
             font-weight: 950;
+          }
+
+          .gl-cont-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 9px;
+            color: var(--ink-3);
+            font-weight: 700;
+            padding: 4px;
+            border: 1px dashed var(--line);
+            border-radius: 5px;
           }
 
           .gl-print-spacer { flex: 1; }
@@ -367,7 +404,7 @@ export function GeneralLedgerPrintView({
               <tbody>
                 {pageIndex > 0 && (
                   <tr className="carry-row">
-                    <td colSpan={4}>مانده صفحه قبل</td>
+                    <td colSpan={4}>نقل از صفحه قبل</td>
                     <NumberCells totals={page.carryForward} />
                   </tr>
                 )}
@@ -380,6 +417,19 @@ export function GeneralLedgerPrintView({
                   />
                 ))}
 
+                {pageIndex < pages.length - 1 && (
+                  <>
+                    <tr className="page-subtotal">
+                      <td colSpan={4}>جمع گردش این صفحه</td>
+                      <NumberCellsNoBalance totals={page.pageTotals} />
+                    </tr>
+                    <tr className="carry-to">
+                      <td colSpan={4}>نقل به صفحه بعد</td>
+                      <NumberCells totals={page.carryToNext} />
+                    </tr>
+                  </>
+                )}
+
                 {pageIndex === pages.length - 1 && (
                   <tr className="total-row">
                     <td colSpan={4}>جمع گردش دوره</td>
@@ -388,6 +438,10 @@ export function GeneralLedgerPrintView({
                 )}
               </tbody>
             </table>
+
+            {pageIndex < pages.length - 1 && (
+              <div className="gl-cont-note">ادامه دارد ←</div>
+            )}
 
             <div className="gl-print-spacer" />
 

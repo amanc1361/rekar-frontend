@@ -48,12 +48,22 @@ function BalanceSheetPrintTable({
   showCarryForward,
   carryAssets,
   carryLiabilityEquity,
+  showPageSubtotal,
+  pageAssets,
+  pageLiabilityEquity,
+  carryToAssets,
+  carryToLiabilityEquity,
 }: {
   assetRows: BalanceSheetPrintRow[];
   liabilityEquityRows: BalanceSheetPrintRow[];
   showCarryForward: boolean;
   carryAssets: number;
   carryLiabilityEquity: number;
+  showPageSubtotal: boolean;
+  pageAssets: number;
+  pageLiabilityEquity: number;
+  carryToAssets: number;
+  carryToLiabilityEquity: number;
 }) {
   const rowCount = Math.max(assetRows.length, liabilityEquityRows.length);
   const rows = Array.from({ length: rowCount }, (_, index) => ({
@@ -71,10 +81,10 @@ function BalanceSheetPrintTable({
       </thead>
       <tbody>
         {showCarryForward && (
-          <tr className="bs-carry">
-            <td className="bs-label">جمع صفحه قبل</td>
+          <tr className="bs-carry-from">
+            <td className="bs-label">نقل از صفحه قبل</td>
             <td className="bs-amount">{formatNumber(carryAssets)}</td>
-            <td className="bs-label">جمع صفحه قبل</td>
+            <td className="bs-label">نقل از صفحه قبل</td>
             <td className="bs-amount">{formatNumber(carryLiabilityEquity)}</td>
           </tr>
         )}
@@ -121,6 +131,22 @@ function BalanceSheetPrintTable({
             )}
           </tr>
         ))}
+        {showPageSubtotal && (
+          <>
+            <tr className="bs-page-subtotal">
+              <td className="bs-label">جمع این صفحه</td>
+              <td className="bs-amount">{formatNumber(pageAssets)}</td>
+              <td className="bs-label">جمع این صفحه</td>
+              <td className="bs-amount">{formatNumber(pageLiabilityEquity)}</td>
+            </tr>
+            <tr className="bs-carry-to">
+              <td className="bs-label">نقل به صفحه بعد</td>
+              <td className="bs-amount">{formatNumber(carryToAssets)}</td>
+              <td className="bs-label">نقل به صفحه بعد</td>
+              <td className="bs-amount">{formatNumber(carryToLiabilityEquity)}</td>
+            </tr>
+          </>
+        )}
       </tbody>
     </table>
   );
@@ -406,6 +432,30 @@ export function BalanceSheetPrintView({
             font-weight: 950;
           }
 
+          .bs-print-table .bs-carry-from td {
+            background: #fff7ed !important;
+            border-top: 1px solid var(--ink-2);
+            border-bottom: 1px dashed var(--line);
+            color: var(--ink);
+            font-weight: 900;
+          }
+
+          .bs-print-table .bs-page-subtotal td {
+            background: #f8fafc !important;
+            border-top: 1px dashed var(--ink-2);
+            font-weight: 800;
+            font-size: 9.4px;
+            color: var(--ink-2);
+          }
+
+          .bs-print-table .bs-carry-to td {
+            background: #eff6ff !important;
+            border-top: 1px dashed var(--line);
+            border-bottom: 1px solid var(--ink-2);
+            font-weight: 900;
+            font-size: 9.8px;
+          }
+
           .bs-print-table .bs-carry td {
             background: #eef2f7 !important;
             border-top: 1px solid var(--line);
@@ -428,6 +478,17 @@ export function BalanceSheetPrintView({
 
           .bs-print-spacer {
             flex: 1;
+          }
+
+          .bs-cont-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 9px;
+            color: var(--ink-3);
+            font-weight: 700;
+            padding: 4px;
+            border: 1px dashed var(--line);
+            border-radius: 5px;
           }
 
           .bs-print-footer {
@@ -494,7 +555,16 @@ export function BalanceSheetPrintView({
             showCarryForward={index > 0}
             carryAssets={page.carryForward.assets}
             carryLiabilityEquity={page.carryForward.liabilityEquity}
+            showPageSubtotal={index < pages.length - 1}
+            pageAssets={page.pageTotals.assets}
+            pageLiabilityEquity={page.pageTotals.liabilityEquity}
+            carryToAssets={page.carryToNext.assets}
+            carryToLiabilityEquity={page.carryToNext.liabilityEquity}
           />
+
+          {index < pages.length - 1 && (
+            <div className="bs-cont-note">ادامه دارد ←</div>
+          )}
 
           <div className="bs-print-spacer" />
 

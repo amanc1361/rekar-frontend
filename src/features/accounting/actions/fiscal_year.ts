@@ -14,6 +14,8 @@ import {
   createOpeningEntryApi,
   previewCloseRevenueExpenseApi, previewTransferProfitLossApi,
   previewCloseBalanceSheetApi, type ClosingPreview,
+  getClosingChecklistApi, type ClosingChecklist,
+  reopenFiscalYearFullApi, type ReopenResult,
 } from '../api';
 import { createFiscalYearSchema } from '../validation';
 import type { JournalEntry, FiscalYearAccounting } from '@/types/api';
@@ -295,6 +297,37 @@ export async function previewCloseBalanceSheetAction(
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
     const data = await previewCloseBalanceSheetApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Checklist + Full Reopen ──────────────────────────────────────
+
+export async function getClosingChecklistAction(
+  tenantId: string,
+  fyId: string,
+): Promise<ActionResult<ClosingChecklist>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await getClosingChecklistApi({ accessToken, tenantId }, fyId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function reopenFiscalYearFullAction(
+  tenantId: string,
+  fyId: string,
+): Promise<ActionResult<ReopenResult>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await reopenFiscalYearFullApi({ accessToken, tenantId }, fyId);
+    revalidatePath('/tenants');
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

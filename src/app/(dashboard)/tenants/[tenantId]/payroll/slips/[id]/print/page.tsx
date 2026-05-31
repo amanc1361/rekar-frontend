@@ -199,6 +199,8 @@ export default async function SlipPrintPage({ params }: Props) {
           </section>
         )}
 
+        <div className="page-spacer" />
+
         {/* امضاها */}
         <footer className="signatures">
           <div className="signature">
@@ -233,7 +235,7 @@ function Row({ k, v }: { k: string; v: string }) {
 }
 
 const PRINT_STYLES = `
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 0; }
 
   .print-root {
     background: white;
@@ -257,6 +259,8 @@ const PRINT_STYLES = `
     padding: 24px;
     border: 1px solid #ddd;
     box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
   }
 
   .page-header {
@@ -341,6 +345,8 @@ const PRINT_STYLES = `
 
   .net {
     margin-bottom: 18px;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .net-row {
     display: flex;
@@ -361,13 +367,20 @@ const PRINT_STYLES = `
     background: #fafafa;
     border-right: 3px solid #999;
     margin-bottom: 18px;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
+
+  /* فاصله انعطاف‌پذیر — امضاها را به انتهای صفحه می‌چسباند */
+  .page-spacer { flex: 1; min-height: 24px; }
 
   .signatures {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
     gap: 30px;
-    margin-top: 36px;
+    margin-top: 24px;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .signature {
     text-align: center;
@@ -382,17 +395,30 @@ const PRINT_STYLES = `
 
   .footer-meta {
     margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px solid #ddd;
     text-align: center;
     font-size: 10px;
     color: #888;
+    break-inside: avoid;
   }
 
   .num { font-variant-numeric: tabular-nums; }
 
   @media print {
     .print-root { padding: 0; }
-    .page { border: none; box-shadow: none; padding: 0; max-width: none; }
+    .page {
+      border: none;
+      box-shadow: none;
+      max-width: none;
+      width: 210mm;
+      height: 297mm;
+      padding: 14mm 12mm 12mm;
+      margin: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
     .no-print { display: none !important; }
-    body { background: white !important; }
+    body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 `;

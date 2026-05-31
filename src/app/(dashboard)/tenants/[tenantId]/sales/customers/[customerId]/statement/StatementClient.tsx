@@ -7,19 +7,22 @@ import { Printer, Search, FileText, Wallet, RotateCcw } from 'lucide-react';
 import { Card, CardContent, FormField, Input, Button } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { CustomerStatement } from '@/types/api';
+import type { CustomerStatement, Tenant } from '@/types/api';
+import { StatementPrintView } from './StatementPrintView';
 
 type Props = {
   tenantId: string;
   customerId: string;
   statement: CustomerStatement;
+  tenant?: Tenant | null;
 };
 
-export function StatementClient({ tenantId, customerId, statement }: Props) {
+export function StatementClient({ tenantId, customerId, statement, tenant = null }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [from, setFrom] = useState(statement.from_date);
   const [to, setTo] = useState(statement.to_date);
+  const [printDate, setPrintDate] = useState('');
 
   const apply = () => {
     startTransition(() => {
@@ -27,7 +30,10 @@ export function StatementClient({ tenantId, customerId, statement }: Props) {
     });
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
 
   const getTypeLabel = (t: 'invoice' | 'payment' | 'return') => {
     if (t === 'invoice') return { label: 'فاکتور', icon: FileText };
@@ -39,22 +45,22 @@ export function StatementClient({ tenantId, customerId, statement }: Props) {
     <>
       <style>{`
         @media print {
-          .no-print { display: none !important; }
-          @page { size: A4; margin: 12mm; }
+          .statement-screen { display: none !important; }
         }
       `}</style>
 
-      <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورتحساب مشتری</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {statement.customer_name} <span className="font-mono text-xs tabular-nums">({statement.customer_code})</span>
-          </p>
+      <div className="statement-screen">
+        <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورتحساب مشتری</h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {statement.customer_name} <span className="font-mono text-xs tabular-nums">({statement.customer_code})</span>
+            </p>
+          </div>
+          <Button variant="ghost" iconStart={<Printer size={14} />} onClick={handlePrint}>
+            چاپ
+          </Button>
         </div>
-        <Button variant="ghost" iconStart={<Printer size={14} />} onClick={handlePrint} className="no-print">
-          چاپ
-        </Button>
-      </div>
 
       {/* Filter */}
       <div className="no-print rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-end mb-4">
@@ -168,6 +174,9 @@ export function StatementClient({ tenantId, customerId, statement }: Props) {
           </tfoot>
         </table>
       </div>
+      </div>
+
+      <StatementPrintView statement={statement} tenant={tenant} printDate={printDate} />
     </>
   );
 }

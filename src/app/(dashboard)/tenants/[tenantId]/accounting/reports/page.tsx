@@ -8,6 +8,9 @@ import {
   TrendingUp,
   Layers,
   ChevronLeft,
+  Waves,
+  BarChart3,
+  Target,
 } from "lucide-react";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Card, CardContent, CardTitle, CardDescription } from "@/components/ui";
@@ -61,6 +64,24 @@ export default async function ReportsHubPage({ params }: Props) {
       icon: TrendingUp,
       title: "صورت سود و زیان",
       description: "درآمدها، هزینه‌ها، سود/زیان دوره",
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/reports/cash-flow`,
+      icon: Waves,
+      title: "صورت جریان وجوه نقد",
+      description: "جریان نقد عملیاتی، سرمایه‌گذاری و تأمین مالی (روش مستقیم/غیرمستقیم)",
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/reports/dimensional-pnl`,
+      icon: BarChart3,
+      title: "سود و زیان به‌تفکیک",
+      description: "گزارش سودآوری به‌تفکیک پروژه‌ها یا مراکز هزینه",
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/reports/variance`,
+      icon: Target,
+      title: "انحراف بودجه",
+      description: "مقایسه بودجه پیش‌بینی‌شده با عملکرد واقعی",
     },
     {
       href: `/tenants/${tenantId}/accounting/reports/financial-statements`,

@@ -743,6 +743,59 @@ export async function profitLossApi(
   });
 }
 
+// ── Cash Flow Statement ─────────────────────────────────────────
+
+export type CashFlowMethod = 'direct' | 'indirect';
+
+export type CashFlowLine = {
+  label: string;
+  amount: string;
+  is_subtotal: boolean;
+  is_negative: boolean;
+  account_code?: string;
+};
+
+export type CashFlowSection = {
+  category: 'operating' | 'investing' | 'financing' | 'none';
+  title: string;
+  lines: CashFlowLine[];
+  subtotal: string;
+};
+
+export type CashFlowReport = {
+  method: CashFlowMethod;
+  from_date: string;
+  to_date: string;
+  operating: CashFlowSection;
+  investing: CashFlowSection;
+  financing: CashFlowSection;
+  net_cash_change: string;
+  cash_at_beginning: string;
+  cash_at_end: string;
+  calculated_net_change: string;
+  is_balanced: boolean;
+  difference: string;
+};
+
+export async function cashFlowApi(
+  args: AuthArgs,
+  fiscalYearId: string,
+  fromDate: string,
+  toDate: string,
+  method: CashFlowMethod = 'indirect'
+): Promise<CashFlowReport> {
+  return apiFetch<CashFlowReport>('/accounting/reports/cash-flow', {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: fiscalYearId,
+      from_date: fromDate,
+      to_date: toDate,
+      method,
+    },
+  });
+}
+
 export async function accountBrowseApi(
   args: AuthArgs,
   filter: ReportFilter
@@ -884,5 +937,794 @@ export async function previewCloseBalanceSheetApi(
 ): Promise<ClosingPreview> {
   return apiFetch<ClosingPreview>(`/accounting/fiscal-years/${fyId}/preview-close-bs`, {
     accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Pre-close Checklist ──────────────────────────────────────────
+
+export type ChecklistItem = {
+  code: string;
+  title: string;
+  description: string;
+  severity: 'blocker' | 'warning' | 'info';
+  passed: boolean;
+  action_label?: string;
+  action_url?: string;
+};
+
+export type ClosingChecklist = {
+  items: ChecklistItem[];
+  can_start: boolean;
+  has_issues: boolean;
+};
+
+export async function getClosingChecklistApi(
+  args: AuthArgs,
+  fyId: string
+): Promise<ClosingChecklist> {
+  return apiFetch<ClosingChecklist>(`/accounting/fiscal-years/${fyId}/closing-checklist`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Full Reopen ───────────────────────────────────────────────────
+
+export type ReopenResult = {
+  deleted_entries: string[];
+  fy_status_before: string;
+  fy_status_after: string;
+  next_fy_affected?: string;
+};
+
+export async function reopenFiscalYearFullApi(
+  args: AuthArgs,
+  fyId: string
+): Promise<ReopenResult> {
+  return apiFetch<ReopenResult>(`/accounting/fiscal-years/${fyId}/reopen-full`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Soft Delete & Restore ────────────────────────────────────────
+
+export type DeletedListResult = {
+  items: JournalEntry[];
+  total: number;
+  page: number;
+  per_page: number;
+};
+
+export async function softDeleteJournalApi(
+  args: AuthArgs,
+  entryId: string,
+  reason: string,
+): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/journal/${entryId}/soft-delete`, {
+    method: 'POST',
+    body: { reason },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function restoreJournalApi(
+  args: AuthArgs,
+  entryId: string,
+): Promise<{ restored: boolean }> {
+  return apiFetch<{ restored: boolean }>(`/accounting/journal/${entryId}/restore`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function listDeletedJournalsApi(
+  args: AuthArgs,
+  params?: { fyId?: string; page?: number; perPage?: number },
+): Promise<DeletedListResult> {
+  const q = new URLSearchParams();
+  if (params?.fyId) q.set('fy', params.fyId);
+  if (params?.page) q.set('page', String(params.page));
+  if (params?.perPage) q.set('per_page', String(params.perPage));
+  const qs = q.toString() ? `?${q.toString()}` : '';
+  return apiFetch<DeletedListResult>(`/accounting/journal/deleted${qs}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Numbering Gaps & Compact ──────────────────────────────────────
+
+export type NumberGap = {
+  start_after: number;
+  end_before: number;
+  missing: number[];
+  count: number;
+  label: string;
+};
+
+export type GapReport = {
+  tenant_id: string;
+  fiscal_year_id: string;
+  total_entries: number;
+  highest_number: number;
+  expected_highest: number;
+  total_gaps: number;
+  total_missing_numbers: number;
+  gaps: NumberGap[];
+};
+
+export type RenumberOp = {
+  entry_id: string;
+  old_number: number;
+  new_number: number;
+  entry_date?: string;
+};
+
+export type CompactResult = {
+  renumbered: number;
+  skipped_locked: number;
+  gaps_removed: number;
+  new_seq_value: number;
+  changes: RenumberOp[];
+};
+
+export async function getNumberingGapsApi(
+  args: AuthArgs,
+  fyId: string,
+): Promise<GapReport> {
+  return apiFetch<GapReport>(`/accounting/fiscal-years/${fyId}/numbering-gaps`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function compactNumberingApi(
+  args: AuthArgs,
+  fyId: string,
+): Promise<CompactResult> {
+  return apiFetch<CompactResult>(`/accounting/fiscal-years/${fyId}/compact-numbering`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Cost Centers + Projects
+// ════════════════════════════════════════════════════════════════
+
+export type ProjectStatus = 'planning' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled';
+
+export type Project = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  parent_id?: string | null;
+  level: number;
+  path: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  actual_end_date?: string | null;
+  status: ProjectStatus;
+  budget_amount: string;
+  contract_amount: string;
+  manager_user_id?: string | null;
+  customer_sub_id?: string | null;
+  progress_percent: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateProjectRequest = {
+  code?: string;
+  name: string;
+  description?: string;
+  parent_id?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  status?: ProjectStatus;
+  budget_amount?: string;
+  contract_amount?: string;
+  manager_user_id?: string | null;
+  customer_sub_id?: string | null;
+  notes?: string;
+};
+
+export type UpdateProjectRequest = CreateProjectRequest & {
+  actual_end_date?: string | null;
+  progress_percent?: number;
+  is_active?: boolean;
+};
+
+export type ProjectListResult = {
+  items: Project[];
+  total: number;
+  page: number;
+  per_page: number;
+};
+
+export async function listProjectsApi(
+  args: AuthArgs,
+  params?: { status?: ProjectStatus; page?: number; perPage?: number }
+): Promise<ProjectListResult> {
+  const q: Record<string, string | undefined> = {
+    page: params?.page ? String(params.page) : undefined,
+    per_page: params?.perPage ? String(params.perPage) : undefined,
+    status: params?.status,
+  };
+  return apiFetch<ProjectListResult>('/accounting/projects', {
+    accessToken: args.accessToken, tenantId: args.tenantId, query: q,
+  });
+}
+
+export async function getProjectApi(args: AuthArgs, id: string): Promise<Project> {
+  return apiFetch<Project>(`/accounting/projects/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createProjectApi(args: AuthArgs, req: CreateProjectRequest): Promise<Project> {
+  return apiFetch<Project>('/accounting/projects', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateProjectApi(args: AuthArgs, id: string, req: UpdateProjectRequest): Promise<Project> {
+  return apiFetch<Project>(`/accounting/projects/${id}`, {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteProjectApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/projects/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Cost Center ──────────────────────────────────────────────────
+
+export type CostCenterType = 'branch' | 'department' | 'team' | 'machine' | 'product_line' | 'other';
+
+export type CostCenter = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  parent_id?: string | null;
+  level: number;
+  path: string;
+  center_type: CostCenterType;
+  annual_budget: string;
+  manager_user_id?: string | null;
+  address: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateCostCenterRequest = {
+  code?: string;
+  name: string;
+  description?: string;
+  parent_id?: string | null;
+  center_type?: CostCenterType;
+  annual_budget?: string;
+  manager_user_id?: string | null;
+  address?: string;
+  notes?: string;
+};
+
+export type UpdateCostCenterRequest = CreateCostCenterRequest & {
+  is_active?: boolean;
+};
+
+export async function listCostCentersApi(
+  args: AuthArgs,
+  centerType?: CostCenterType
+): Promise<CostCenter[]> {
+  const q: Record<string, string | undefined> = {
+    center_type: centerType,
+  };
+  return apiFetch<CostCenter[]>('/accounting/cost-centers', {
+    accessToken: args.accessToken, tenantId: args.tenantId, query: q,
+  });
+}
+
+export async function getCostCenterApi(args: AuthArgs, id: string): Promise<CostCenter> {
+  return apiFetch<CostCenter>(`/accounting/cost-centers/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createCostCenterApi(args: AuthArgs, req: CreateCostCenterRequest): Promise<CostCenter> {
+  return apiFetch<CostCenter>('/accounting/cost-centers', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateCostCenterApi(args: AuthArgs, id: string, req: UpdateCostCenterRequest): Promise<CostCenter> {
+  return apiFetch<CostCenter>(`/accounting/cost-centers/${id}`, {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteCostCenterApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/cost-centers/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Dimensional P&L ──────────────────────────────────────────────
+
+export type AccountAmount = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  amount: string;
+};
+
+export type DimensionPnLLine = {
+  sub_id: string;
+  sub_code: string;
+  sub_name: string;
+  total_revenue: string;
+  total_expense: string;
+  net_income: string;
+  revenue_lines: AccountAmount[];
+  expense_lines: AccountAmount[];
+};
+
+export type DimensionPnLReport = {
+  dimension_type_code: string;
+  dimension_type_name: string;
+  from_date: string;
+  to_date: string;
+  lines: DimensionPnLLine[];
+  grand_revenue: string;
+  grand_expense: string;
+  grand_net_income: string;
+};
+
+export async function dimensionalPnLApi(
+  args: AuthArgs,
+  fiscalYearId: string,
+  dimensionTypeId: string,
+  fromDate: string,
+  toDate: string,
+): Promise<DimensionPnLReport> {
+  return apiFetch<DimensionPnLReport>('/accounting/reports/dimensional-pnl', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: fiscalYearId,
+      dimension_type_id: dimensionTypeId,
+      from_date: fromDate,
+      to_date: toDate,
+    },
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Adjusting Entries (تعدیلات پایان دوره)
+// ════════════════════════════════════════════════════════════════
+
+export type AdjustmentType =
+  | 'prepaid_expense' | 'unearned_revenue'
+  | 'accrued_expense' | 'accrued_revenue'
+  | 'depreciation' | 'bad_debt_provision'
+  | 'inventory_adjustment' | 'custom';
+
+export type AdjustmentStatus = 'pending' | 'executed' | 'reversed' | 'cancelled';
+
+export type AdjustingEntry = {
+  id: string;
+  fiscal_year_id: string;
+  adjustment_type: AdjustmentType;
+  adjustment_type_label: string;
+  title: string;
+  description: string;
+  total_amount: string;
+  debit_account_id: string;
+  credit_account_id: string;
+  adjustment_date: string;
+  reverse_date?: string;
+  status: AdjustmentStatus;
+  adjustment_entry_id?: string;
+  reversal_entry_id?: string;
+  is_recurring: boolean;
+  auto_reverse: boolean;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdjustmentSchedule = {
+  id: string;
+  period_no: number;
+  period_date: string;
+  amount: string;
+  status: 'pending' | 'executed' | 'cancelled';
+  journal_entry_id?: string;
+};
+
+export type CreateAdjustingRequest = {
+  fiscal_year_id: string;
+  adjustment_type: AdjustmentType;
+  title: string;
+  description?: string;
+  total_amount: string;
+  debit_account_id: string;
+  credit_account_id: string;
+  adjustment_date: string;
+  reverse_date?: string | null;
+  is_recurring?: boolean;
+  auto_reverse?: boolean;
+  notes?: string;
+  num_periods?: number;
+};
+
+export type UpdateAdjustingRequest = Omit<CreateAdjustingRequest, 'fiscal_year_id' | 'adjustment_type' | 'num_periods'>;
+
+export async function listAdjustingApi(
+  args: AuthArgs,
+  fyId: string,
+  status?: AdjustmentStatus,
+): Promise<AdjustingEntry[]> {
+  return apiFetch<AdjustingEntry[]>('/accounting/adjusting-entries', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fy: fyId, status },
+  });
+}
+
+export async function getAdjustingApi(args: AuthArgs, id: string): Promise<AdjustingEntry> {
+  return apiFetch<AdjustingEntry>(`/accounting/adjusting-entries/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createAdjustingApi(args: AuthArgs, req: CreateAdjustingRequest): Promise<AdjustingEntry> {
+  return apiFetch<AdjustingEntry>('/accounting/adjusting-entries', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateAdjustingApi(args: AuthArgs, id: string, req: UpdateAdjustingRequest): Promise<AdjustingEntry> {
+  return apiFetch<AdjustingEntry>(`/accounting/adjusting-entries/${id}`, {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteAdjustingApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/adjusting-entries/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function cancelAdjustingApi(args: AuthArgs, id: string): Promise<{ cancelled: boolean }> {
+  return apiFetch<{ cancelled: boolean }>(`/accounting/adjusting-entries/${id}/cancel`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export type AdjustingActionResult = {
+  executed?: boolean;
+  reversed?: boolean;
+  journal_entry_id: string;
+  document_number: number;
+  journal_number?: number;
+};
+
+export async function executeAdjustingApi(args: AuthArgs, id: string): Promise<AdjustingActionResult> {
+  return apiFetch<AdjustingActionResult>(`/accounting/adjusting-entries/${id}/execute`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function reverseAdjustingApi(args: AuthArgs, id: string): Promise<AdjustingActionResult> {
+  return apiFetch<AdjustingActionResult>(`/accounting/adjusting-entries/${id}/reverse`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function listAdjustingSchedulesApi(args: AuthArgs, id: string): Promise<AdjustmentSchedule[]> {
+  return apiFetch<AdjustmentSchedule[]>(`/accounting/adjusting-entries/${id}/schedules`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Currencies + Exchange Rates + FX
+// ════════════════════════════════════════════════════════════════
+
+export type Currency = {
+  code: string;
+  name: string;
+  symbol: string;
+  decimal_places: number;
+  is_active: boolean;
+};
+
+export type ExchangeRate = {
+  id: string;
+  from_currency: string;
+  to_currency: string;
+  rate: string;
+  rate_date: string;
+  created_at: string;
+};
+
+export type UpsertRateRequest = {
+  from_currency: string;
+  to_currency: string;
+  rate: string;
+  rate_date: string;
+};
+
+export async function listCurrenciesApi(args: AuthArgs, scope?: 'tenant' | 'all'): Promise<Currency[]> {
+  return apiFetch<Currency[]>('/accounting/currencies', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { scope: scope === 'tenant' ? 'tenant' : undefined },
+  });
+}
+
+export async function listExchangeRatesApi(
+  args: AuthArgs,
+  params?: { from?: string; to?: string; fromDate?: string; toDate?: string },
+): Promise<ExchangeRate[]> {
+  return apiFetch<ExchangeRate[]>('/accounting/exchange-rates', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: {
+      from: params?.from, to: params?.to,
+      from_date: params?.fromDate, to_date: params?.toDate,
+    },
+  });
+}
+
+export async function upsertExchangeRateApi(args: AuthArgs, req: UpsertRateRequest): Promise<{ saved: boolean }> {
+  return apiFetch<{ saved: boolean }>('/accounting/exchange-rates', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteExchangeRateApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/exchange-rates/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── FX Settings ──────────────────────────────────────────────────
+
+export type FxSettings = {
+  base_currency: string;
+  fx_gain_account_id?: string | null;
+  fx_loss_account_id?: string | null;
+  rate_source: 'manual' | 'cbi' | 'tgju';
+};
+
+export type UpdateFxSettingsRequest = {
+  fx_gain_account_id?: string | null;
+  fx_loss_account_id?: string | null;
+  rate_source: 'manual' | 'cbi' | 'tgju';
+};
+
+export async function getFxSettingsApi(args: AuthArgs): Promise<FxSettings> {
+  return apiFetch<FxSettings>('/accounting/fx/settings', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateFxSettingsApi(args: AuthArgs, req: UpdateFxSettingsRequest): Promise<FxSettings> {
+  return apiFetch<FxSettings>('/accounting/fx/settings', {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── FX Balances + Revaluation ────────────────────────────────────
+
+export type CurrencyBalance = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  currency_code: string;
+  fc_balance: string;
+  irr_balance: string;
+  avg_rate: string;
+};
+
+export async function getForeignBalancesApi(
+  args: AuthArgs, fyId: string, asOf?: string,
+): Promise<CurrencyBalance[]> {
+  return apiFetch<CurrencyBalance[]>('/accounting/fx/balances', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fiscal_year_id: fyId, as_of: asOf },
+  });
+}
+
+export type FxRevaluationLine = {
+  id: string;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  currency_code: string;
+  fc_balance: string;
+  old_irr_balance: string;
+  new_rate: string;
+  new_irr_balance: string;
+  difference: string;
+};
+
+export type FxRevaluation = {
+  id: string;
+  fiscal_year_id: string;
+  revaluation_date: string;
+  rates_snapshot: Record<string, string>;
+  total_gain: string;
+  total_loss: string;
+  net_amount: string;
+  journal_entry_id?: string;
+  status: 'pending' | 'executed' | 'cancelled';
+  notes: string;
+  created_at: string;
+  executed_at?: string;
+  lines?: FxRevaluationLine[];
+};
+
+export type PreviewRevaluationRequest = {
+  fiscal_year_id: string;
+  revaluation_date: string;
+  rates: Record<string, string>;
+};
+
+export type CreateRevaluationRequest = PreviewRevaluationRequest & {
+  notes?: string;
+};
+
+export async function previewFxRevaluationApi(
+  args: AuthArgs, req: PreviewRevaluationRequest,
+): Promise<FxRevaluation> {
+  return apiFetch<FxRevaluation>('/accounting/fx/revaluations/preview', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createFxRevaluationApi(
+  args: AuthArgs, req: CreateRevaluationRequest,
+): Promise<{ revaluation: FxRevaluation; journal_entry_id: string; document_number: number }> {
+  return apiFetch('/accounting/fx/revaluations', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function listFxRevaluationsApi(args: AuthArgs, fyId: string): Promise<FxRevaluation[]> {
+  return apiFetch<FxRevaluation[]>('/accounting/fx/revaluations', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fiscal_year_id: fyId },
+  });
+}
+
+export async function getFxRevaluationApi(args: AuthArgs, id: string): Promise<FxRevaluation> {
+  return apiFetch<FxRevaluation>(`/accounting/fx/revaluations/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function cancelFxRevaluationApi(args: AuthArgs, id: string): Promise<{ cancelled: boolean }> {
+  return apiFetch<{ cancelled: boolean }>(`/accounting/fx/revaluations/${id}/cancel`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Budgeting
+// ════════════════════════════════════════════════════════════════
+
+export type BudgetType = 'soft' | 'hard';
+
+export type AccountBudget = {
+  id: string;
+  fiscal_year_id: string;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: string;
+  annual_budget: string;
+  monthly_budget: string[];
+  budget_type: BudgetType;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type UpsertBudgetRequest = {
+  fiscal_year_id: string;
+  account_id: string;
+  annual_budget: string;
+  monthly_budget?: string[];
+  budget_type?: BudgetType;
+  notes?: string;
+};
+
+export async function listBudgetsApi(args: AuthArgs, fyId: string): Promise<AccountBudget[]> {
+  return apiFetch<AccountBudget[]>('/accounting/budgets', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fy: fyId },
+  });
+}
+
+export async function getBudgetApi(args: AuthArgs, id: string): Promise<AccountBudget> {
+  return apiFetch<AccountBudget>(`/accounting/budgets/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function upsertBudgetApi(args: AuthArgs, req: UpsertBudgetRequest): Promise<AccountBudget> {
+  return apiFetch<AccountBudget>('/accounting/budgets', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteBudgetApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/budgets/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Variance Report ──────────────────────────────────────────────
+
+export type VarianceLine = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: string;
+  budget_amount: string;
+  actual_amount: string;
+  variance_amount: string;
+  variance_percent: string;
+  monthly_budgets: string[];
+  monthly_actuals: string[];
+};
+
+export type VarianceReport = {
+  fiscal_year_id: string;
+  as_of_date: string;
+  lines: VarianceLine[];
+  total_budget: string;
+  total_actual: string;
+  total_variance: string;
+};
+
+export async function getVarianceReportApi(
+  args: AuthArgs,
+  fyId: string,
+  asOf?: string,
+  accountType?: 'revenue' | 'expense',
+): Promise<VarianceReport> {
+  return apiFetch<VarianceReport>('/accounting/reports/variance', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: {
+      fiscal_year_id: fyId,
+      as_of: asOf,
+      account_type: accountType,
+    },
   });
 }

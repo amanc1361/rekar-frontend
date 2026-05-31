@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, ArrowDownUp } from 'lucide-react';
+import { Plus, ArrowDownUp, Printer } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { listTransactionsAction } from '@/features/treasury/actions';
@@ -76,6 +76,7 @@ export default async function TransactionsPage({ params, searchParams }: Props) 
                     <th className="px-3 py-2 text-end">مبلغ</th>
                     <th className="px-3 py-2 text-start">شرح</th>
                     <th className="px-3 py-2 text-center">وضعیت</th>
+                    <th className="px-3 py-2 text-center w-12"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -104,6 +105,16 @@ export default async function TransactionsPage({ params, searchParams }: Props) 
                         ) : (
                           <Badge variant="default" size="sm">ثبت‌شده</Badge>
                         )}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <Link
+                          href={`/tenants/${tenantId}/treasury/transactions/${t.id}/print`}
+                          target="_blank"
+                          className="inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                          title="چاپ رسید"
+                        >
+                          <Printer size={14} />
+                        </Link>
                       </td>
                     </tr>
                   ))}

@@ -231,6 +231,10 @@ export type JournalEntry = {
   posted_by: string | null;
   voided_at: string | null;
   void_reason: string;
+  // soft delete
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  delete_reason?: string;
 };
 
 export type FiscalYearAccounting = {

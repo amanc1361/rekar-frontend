@@ -7,6 +7,7 @@ import {
   listProductsAction,
 } from "@/features/inventory/actions";
 import { listFiscalYearsAction } from "@/features/accounting/actions";
+import { getTenantAction } from "@/features/tenant/actions";
 import { Alert } from "@/components/ui";
 import { DocumentDetail } from "./DocumentDetail";
 import { toFa } from "@/lib/utils";
@@ -19,16 +20,18 @@ type Props = {
 export const metadata = { title: "جزئیات سند" };
 export default async function DocumentDetailPage({ params }: Props) {
   const { tenantId, documentId } = await params;
-  const [docResult, fyResult, whResult, productsResult] = await Promise.all([
+  const [docResult, fyResult, whResult, productsResult, tenantR] = await Promise.all([
     getDocumentAction(tenantId, documentId),
     listFiscalYearsAction(tenantId),
     listWarehousesAction(tenantId),
     listProductsAction(tenantId, {}),
+    getTenantAction(tenantId),
   ]);
   if (docResult.status === "error") {
     if (docResult.message?.includes("not found")) notFound();
     return <Alert variant="danger">{docResult.message}</Alert>;
   }
+  const tenant = tenantR.status === 'success' ? tenantR.data.tenant : null;
   return (
     <TenantModulePageContainer>
       {" "}
@@ -44,6 +47,7 @@ export default async function DocumentDetailPage({ params }: Props) {
         products={
           productsResult.status === "success" ? productsResult.data : []
         }
+        tenant={tenant}
       />{" "}
     </TenantModulePageContainer>
   );

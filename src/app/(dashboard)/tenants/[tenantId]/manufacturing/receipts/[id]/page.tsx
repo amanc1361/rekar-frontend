@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { ArrowRight, PackageCheck, Calendar, Warehouse, FileText, AlertTriangle } from 'lucide-react';
+import { ArrowRight, PackageCheck, Calendar, Warehouse, FileText, AlertTriangle, Printer } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { getReceiptAction } from '@/features/manufacturing/actions';
-import { Alert, Badge, Card, CardContent } from '@/components/ui';
+import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, formatDate } from '@/lib/utils';
 import { ReceiptActions } from './ReceiptActions';
 import type { ProductionReceiptStatus } from '@/features/manufacturing/types';
@@ -57,7 +57,12 @@ export default async function ReceiptDetailPage({ params }: Props) {
             </Link>
           </p>
         </div>
-        <ReceiptActions tenantId={tenantId} receiptId={r.id} status={r.status} />
+        <div className="flex items-center gap-2">
+          <Link href={`/tenants/${tenantId}/manufacturing/receipts/${r.id}/print`} target="_blank">
+            <Button variant="outline" iconStart={<Printer size={14} />}>چاپ</Button>
+          </Link>
+          <ReceiptActions tenantId={tenantId} receiptId={r.id} status={r.status} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">

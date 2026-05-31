@@ -5,9 +5,11 @@ import {
 } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { getTenantAction } from "@/features/tenant/actions";
-import { Alert } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { JournalListClient } from "./JournalListClient";
 import { NewJournalButton } from "./NewJournalButton";
+import Link from "next/link";
+import { Trash2, Hash } from "lucide-react";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -44,7 +46,19 @@ export default async function JournalListPage({ params, searchParams }: Props) {
             اسناد حسابداری{" "}
           </h1>{" "}
         </div>{" "}
-        <NewJournalButton href={`/tenants/${tenantId}/accounting/journal/new`} />{" "}
+        <div className="flex items-center gap-2">
+          <Link href={`/tenants/${tenantId}/accounting/numbering`}>
+            <Button variant="ghost" size="sm" iconStart={<Hash size={14} />}>
+              شماره‌گذاری
+            </Button>
+          </Link>
+          <Link href={`/tenants/${tenantId}/accounting/journal/deleted`}>
+            <Button variant="ghost" size="sm" iconStart={<Trash2 size={14} />}>
+              اسناد حذف‌شده
+            </Button>
+          </Link>
+          <NewJournalButton href={`/tenants/${tenantId}/accounting/journal/new`} />{" "}
+        </div>{" "}
       </div>{" "}
       {listResult.status === "error" ? (
         <Alert variant="danger">{listResult.message}</Alert>

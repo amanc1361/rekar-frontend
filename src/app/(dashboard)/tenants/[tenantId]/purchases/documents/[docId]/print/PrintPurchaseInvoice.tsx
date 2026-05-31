@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Printer, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { formatNumber, toFa } from '@/lib/utils';
+import { amountToPersianWords, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
 import { PURCHASE_DOC_TYPE_LABELS } from '@/features/purchases/helpers';
 import type { PurchaseDocument, Supplier, Product } from '@/types/api';
+import { paginateInvoice } from '@/lib/print/invoicePagination';
 
 type Props = {
   document: PurchaseDocument;
@@ -14,45 +16,133 @@ type Props = {
   tenantName: string;
 };
 
+const DASH = '—';
+
 export function PrintPurchaseInvoice({ document, supplier, products, tenantName }: Props) {
   const productMap = new Map(products.map((p) => [p.id, p]));
+  const [printedAt, setPrintedAt] = useState('');
 
-  // Auto-trigger print on mount
   useEffect(() => {
+    setPrintedAt(new Date().toLocaleDateString('fa-IR'));
     const timer = setTimeout(() => window.print(), 300);
     return () => clearTimeout(timer);
   }, []);
 
+  const pages = paginateInvoice(document.lines);
+  const totalPages = pages.length;
   const balance = Number(document.total_amount) - Number(document.paid_amount);
+  const docTypeLabel = PURCHASE_DOC_TYPE_LABELS[document.document_type] || 'فاکتور خرید';
+  const tenantInitial = (tenantName || 'ر').charAt(0);
 
   return (
     <>
-      {/* Print-only style */}
       <style>{`
-        @media print {
-          @page { size: A4; margin: 12mm; }
-          body { background: white; }
-          .no-print { display: none !important; }
-          .print-page { padding: 0 !important; max-width: none !important; }
-        }
         @media screen {
-          .print-page {
-            background: white;
-            color: #000;
-            max-width: 800px;
-            margin: 2rem auto;
-            padding: 3rem;
-            border: 1px solid #e5e7eb;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-          }
+          .invoice-print-root { padding: 2rem; background: #f3f4f6; min-height: 100vh; }
+          .invoice-page-sheet { background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin: 0 auto 1.5rem; }
         }
-        .print-page {
-          font-family: Vazirmatn, system-ui, sans-serif;
+
+        @media print {
+          body * { visibility: hidden !important; }
+          .invoice-print-root, .invoice-print-root * { visibility: visible !important; }
+          .no-print { display: none !important; }
+          @page { size: A4; margin: 0; }
+          body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .invoice-print-root { position: absolute; inset: 0; background: #fff; padding: 0 !important; }
         }
-        .print-page * { color: #000 !important; border-color: #d4d4d8 !important; }
+
+        .invoice-print-root {
+          --ink: #1f2937; --ink2: #4b5563; --ink3: #9ca3af; --line: #e5e7eb;
+          --line2: #f3f4f6; --accent: #15803d; --soft: #f7f9fc;
+          direction: rtl; font-family: Vazirmatn, Tahoma, Arial, sans-serif; color: var(--ink);
+        }
+
+        .invoice-page-sheet {
+          width: 210mm; height: 297mm; padding: 14mm 12mm 12mm;
+          display: grid; grid-template-rows: auto auto 1fr auto auto;
+          page-break-after: always; break-after: page;
+          box-sizing: border-box; overflow: hidden;
+        }
+        .invoice-page-sheet:last-child { page-break-after: auto; break-after: auto; }
+
+        .inv-head { grid-row: 1; }
+        .inv-top-extras { grid-row: 2; }
+        .inv-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 12px; }
+        .inv-bottom-block { grid-row: 4; padding-top: 8px; }
+        .inv-foot-wrap { grid-row: 5; }
+
+        .inv-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+        .inv-brand { display: flex; align-items: center; gap: 10px; }
+        .inv-logo { width: 42px; height: 42px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 20px; font-weight: 900; }
+        .inv-brand-name { font-size: 16px; font-weight: 800; color: var(--ink); }
+        .inv-brand-sub { font-size: 10px; color: var(--ink3); margin-top: 2px; font-weight: 500; }
+        .inv-title { text-align: center; }
+        .inv-title h1 { font-size: 20px; font-weight: 800; color: var(--ink); margin: 0; line-height: 1.1; }
+        .inv-title .page-of { display: block; font-size: 10.5px; font-weight: 600; color: var(--ink3); margin-top: 4px; }
+        .inv-corner { text-align: left; direction: ltr; font-feature-settings: "tnum"; }
+        .inv-corner .lbl { font-size: 10px; color: var(--ink3); font-weight: 600; }
+        .inv-corner .val { font-size: 18px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
+
+        .inv-meta { padding-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); }
+        .inv-meta-cell { padding: 7px 12px; border-left: 1px solid var(--line); }
+        .inv-meta-cell:last-child { border-left: none; padding-left: 0; }
+        .inv-meta-cell:first-child { padding-right: 0; }
+        .inv-meta-cell .k { font-size: 10px; color: var(--ink3); font-weight: 600; margin-bottom: 3px; }
+        .inv-meta-cell .v { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+
+        .inv-parties { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .inv-party-block .role { font-size: 10px; color: var(--ink3); font-weight: 700; margin-bottom: 4px; }
+        .inv-party-block .name { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+        .inv-party-block .detail { font-size: 10.5px; color: var(--ink2); line-height: 1.7; }
+        .inv-party-block .detail.ltr { direction: ltr; text-align: right; font-feature-settings: "tnum"; }
+
+        .inv-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .inv-table tr { page-break-inside: avoid; break-inside: avoid; }
+        .inv-table th { background: var(--soft); color: var(--ink2); font-weight: 700; font-size: 10.5px; padding: 8px 6px; text-align: center; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+        .inv-table td { padding: 8px 6px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+        .inv-table .num { text-align: center; color: var(--ink3); font-weight: 600; width: 30px; }
+        .inv-table .prod { font-weight: 600; }
+        .inv-table .prod .code { font-size: 10px; color: var(--ink3); font-weight: 500; margin-top: 1px; direction: ltr; }
+        .inv-table .prod .desc { font-size: 10px; color: var(--ink2); margin-top: 2px; line-height: 1.4; }
+        .inv-table .amt { text-align: end; font-feature-settings: "tnum"; padding-left: 10px; }
+        .inv-table .qty { text-align: center; font-feature-settings: "tnum"; }
+        .inv-table .amt.total { font-weight: 700; }
+
+        .inv-table .carry-from td { background: #fff7ed; border-top: 1px solid var(--ink2); border-bottom: 1px dashed var(--line); padding: 7px 6px; font-weight: 700; font-size: 10.5px; }
+        .inv-table .carry-from .lbl { text-align: right; padding-right: 10px; color: var(--ink2); }
+        .inv-table .page-subtotal td { background: var(--soft); border-top: 1px dashed var(--ink2); padding: 7px 6px; font-weight: 700; font-size: 10.5px; color: var(--ink2); }
+        .inv-table .page-subtotal .lbl { text-align: right; padding-right: 10px; }
+        .inv-table .carry-to td { background: #eff6ff; border-top: 1px dashed var(--line); border-bottom: 1px solid var(--ink2); padding: 7px 6px; font-weight: 800; font-size: 10.5px; }
+        .inv-table .carry-to .lbl { text-align: right; padding-right: 10px; color: var(--ink2); }
+        .inv-table .grand-total td { background: var(--soft); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 9px 6px; font-weight: 800; font-size: 11.5px; }
+        .inv-table .grand-total .lbl { text-align: right; padding-right: 10px; }
+
+        .inv-cont-note { margin-top: 6px; text-align: center; font-size: 10px; color: var(--ink3); font-weight: 700; padding: 5px; border: 1px dashed var(--line); border-radius: 5px; }
+
+        .inv-totals { padding-top: 12px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+        .inv-totals .words { padding: 8px 12px; border: 1px dashed var(--ink2); border-radius: 6px; font-size: 11px; line-height: 1.7; }
+        .inv-totals .words .k { color: var(--ink3); font-weight: 700; margin-bottom: 4px; font-size: 10px; }
+        .inv-totals .words .v { color: var(--ink); font-weight: 700; }
+        .inv-totals .summary { display: flex; flex-direction: column; gap: 4px; }
+        .inv-totals .row { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 11px; }
+        .inv-totals .row.head { background: var(--soft); border-radius: 4px; }
+        .inv-totals .row .lbl { color: var(--ink2); font-weight: 600; }
+        .inv-totals .row .val { font-weight: 700; font-feature-settings: "tnum"; }
+        .inv-totals .row.payable { border-top: 1px solid var(--ink); margin-top: 4px; padding-top: 7px; }
+        .inv-totals .row.payable .lbl { color: var(--ink); font-weight: 800; font-size: 13px; }
+        .inv-totals .row.payable .val { color: var(--accent); font-weight: 900; font-size: 14px; }
+        .inv-totals .row.balance .val { color: #b04135; font-weight: 800; }
+
+        .inv-signatures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; padding-top: 14px; break-inside: avoid; page-break-inside: avoid; }
+        .inv-sig { text-align: center; }
+        .inv-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
+        .inv-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10px; color: var(--ink3); font-weight: 500; }
+
+        .inv-foot { padding-top: 8px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: var(--ink3); font-weight: 500; }
+        .inv-foot .left { display: flex; gap: 12px; }
+        .inv-foot b { color: var(--ink2); font-weight: 700; }
       `}</style>
 
-      {/* Action bar - not printed */}
       <div className="no-print sticky top-0 bg-[var(--bg-primary)] border-b border-[var(--border-primary)] px-6 py-3 flex items-center justify-between z-10">
         <Button variant="ghost" iconStart={<ArrowRight size={14} />} onClick={() => window.close()}>
           بستن
@@ -62,174 +152,218 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
         </Button>
       </div>
 
-      <div className="print-page" dir="rtl">
-        {/* Header */}
-        <div className="flex items-start justify-between pb-6 border-b border-gray-300">
-          <div>
-            <h1 className="text-3xl font-bold">{tenantName}</h1>
-            <p className="text-sm text-gray-600 mt-1">سامانه‌ی حسابداری رکار</p>
-          </div>
-          <div className="text-end">
-            <div className="text-2xl font-bold">{PURCHASE_DOC_TYPE_LABELS[document.document_type]}</div>
-            <div className="mt-2 text-sm">
-              شماره: <span className="font-mono tabular-nums">{toFa(document.document_number)}</span>
-            </div>
-            <div className="text-sm tabular-nums" dir="ltr">
-              تاریخ: {document.document_date}
-            </div>
-            {document.due_date && (
-              <div className="text-sm tabular-nums" dir="ltr">
-                مهلت پرداخت: {document.due_date}
+      <div className="invoice-print-root">
+        {pages.map((page, pageIdx) => (
+          <div className="invoice-page-sheet" key={`pinv-page-${page.startIndex}`}>
+            <div className="inv-head">
+              <div className="inv-brand">
+                <div className="inv-logo">{tenantInitial}</div>
+                <div>
+                  <div className="inv-brand-name">{tenantName}</div>
+                  <div className="inv-brand-sub">دریافت‌کننده کالا/خدمات</div>
+                </div>
               </div>
-            )}
-          </div>
-        </div>
+              <div className="inv-title">
+                <h1>{docTypeLabel}</h1>
+                {totalPages > 1 && (
+                  <span className="page-of">صفحه {toFa(pageIdx + 1)} از {toFa(totalPages)}</span>
+                )}
+              </div>
+              <div className="inv-corner">
+                <div className="lbl">شماره سند</div>
+                <div className="val">#{toFa(document.document_number)}</div>
+              </div>
+            </div>
 
-        {/* Supplier info */}
-        <div className="grid grid-cols-2 gap-4 my-6 pb-4 border-b border-gray-300">
-          <div>
-            <p className="text-xs text-gray-600 mb-2">صورتحساب برای</p>
-            <p className="text-lg font-bold">{supplier?.name ?? '—'}</p>
-            {supplier?.supplier_type === 'company' ? (
+            <div className="inv-top-extras">
+            {page.isFirst && (
               <>
-                {supplier.tax_id && <p className="text-sm tabular-nums" dir="ltr">شناسه ملی: {supplier.tax_id}</p>}
-                {supplier.economic_code && <p className="text-sm tabular-nums" dir="ltr">کد اقتصادی: {supplier.economic_code}</p>}
+                <div className="inv-meta">
+                  <div className="inv-meta-cell">
+                    <div className="k">تاریخ سند</div>
+                    <div className="v">{formatIsoJalali(document.document_date, DASH)}</div>
+                  </div>
+                  <div className="inv-meta-cell">
+                    <div className="k">تاریخ سررسید</div>
+                    <div className="v">{document.due_date ? formatIsoJalali(document.due_date, DASH) : DASH}</div>
+                  </div>
+                  <div className="inv-meta-cell">
+                    <div className="k">شماره مرجع</div>
+                    <div className="v">{document.reference || DASH}</div>
+                  </div>
+                </div>
+
+                <div className="inv-parties">
+                  <div className="inv-party-block">
+                    <div className="role">طرف معامله (تأمین‌کننده)</div>
+                    <div className="name">{supplier?.name || DASH}</div>
+                    <div className="detail">
+                      {supplier?.address && <div>{supplier.address}</div>}
+                      {supplier?.city && <div>{supplier.city}</div>}
+                    </div>
+                    <div className="detail ltr">
+                      {supplier?.national_id && <div>شناسه ملی / کد ملی: {supplier.national_id}</div>}
+                      {supplier?.tax_id && <div>کد اقتصادی: {supplier.tax_id}</div>}
+                      {supplier?.phone && <div>تلفن: {supplier.phone}</div>}
+                    </div>
+                  </div>
+                  <div className="inv-party-block">
+                    <div className="role">یادداشت‌ها</div>
+                    <div className="detail">{document.description || DASH}</div>
+                  </div>
+                </div>
               </>
-            ) : supplier?.national_id && (
-              <p className="text-sm tabular-nums" dir="ltr">کد ملی: {supplier.national_id}</p>
             )}
-            {supplier?.phone && <p className="text-sm tabular-nums" dir="ltr">تلفن: {supplier.phone}</p>}
-          </div>
-          <div className="text-end">
-            <p className="text-xs text-gray-600 mb-2">آدرس</p>
-            {supplier?.address ? (
-              <>
-                <p className="text-sm">{supplier.address}</p>
-                {supplier.city && <p className="text-sm">{supplier.city}</p>}
-                {supplier.postal_code && <p className="text-sm tabular-nums" dir="ltr">کدپستی: {supplier.postal_code}</p>}
-              </>
-            ) : <p className="text-sm text-gray-400">—</p>}
-          </div>
-        </div>
+            </div>
 
-        {/* Reference + description */}
-        {(document.reference || document.description) && (
-          <div className="my-4 text-sm">
-            {document.reference && <p><span className="text-gray-600">مرجع:</span> <span className="font-mono">{document.reference}</span></p>}
-            {document.description && <p><span className="text-gray-600">شرح:</span> {document.description}</p>}
-          </div>
-        )}
+            <div className="inv-body">
+            <table className="inv-table">
+              <colgroup>
+                <col style={{ width: '4%' }} />
+                <col style={{ width: '34%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '14%' }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>ردیف</th>
+                  <th style={{ textAlign: 'right' }}>کالا / خدمت</th>
+                  <th>تعداد</th>
+                  <th>قیمت واحد</th>
+                  <th>تخفیف</th>
+                  <th>مالیات</th>
+                  <th>جمع</th>
+                </tr>
+              </thead>
+              <tbody>
+                {!page.isFirst && (
+                  <tr className="carry-from">
+                    <td colSpan={2} className="lbl">نقل از صفحه قبل</td>
+                    <td className="qty">{formatNumber(page.carryFromPrev.quantity)}</td>
+                    <td className="amt">{formatNumber(page.carryFromPrev.subtotal)}</td>
+                    <td className="amt">{formatNumber(page.carryFromPrev.discount)}</td>
+                    <td className="amt">{formatNumber(page.carryFromPrev.tax)}</td>
+                    <td className="amt total">{formatNumber(page.carryFromPrev.total)}</td>
+                  </tr>
+                )}
 
-        {/* Lines table */}
-        <table className="w-full text-sm mt-4 border-collapse">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="p-2 text-start border border-gray-300 w-10">#</th>
-              <th className="p-2 text-start border border-gray-300">کالا / خدمت</th>
-              <th className="p-2 text-end border border-gray-300 w-20">تعداد</th>
-              <th className="p-2 text-end border border-gray-300 w-28">قیمت واحد</th>
-              <th className="p-2 text-end border border-gray-300 w-24">تخفیف</th>
-              <th className="p-2 text-end border border-gray-300 w-24">مالیات</th>
-              <th className="p-2 text-end border border-gray-300 w-28">جمع</th>
-            </tr>
-          </thead>
-          <tbody>
-            {document.lines.map((l) => {
-              const product = productMap.get(l.product_id);
-              return (
-                <tr key={l.id}>
-                  <td className="p-2 border border-gray-300 tabular-nums text-center">{toFa(l.line_no)}</td>
-                  <td className="p-2 border border-gray-300">
-                    {product ? (
+                {page.rows.map((l) => {
+                  const product = productMap.get(l.product_id);
+                  return (
+                    <tr key={l.id}>
+                      <td className="num">{toFa(l.line_no)}</td>
+                      <td className="prod">
+                        {product ? (
+                          <>
+                            <div>{product.name}</div>
+                            <div className="code">{product.code} • {product.base_unit}</div>
+                          </>
+                        ) : (
+                          <div>{l.product_id.slice(0, 8)}</div>
+                        )}
+                        {l.description && <div className="desc">{l.description}</div>}
+                      </td>
+                      <td className="qty">{formatNumber(l.quantity)}</td>
+                      <td className="amt">{formatNumber(l.unit_price)}</td>
+                      <td className="amt">{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
+                      <td className="amt">{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
+                      <td className="amt total">{formatNumber(l.line_total)}</td>
+                    </tr>
+                  );
+                })}
+
+                {!page.isLast && (
+                  <>
+                    <tr className="page-subtotal">
+                      <td colSpan={2} className="lbl">جمع این صفحه</td>
+                      <td className="qty">{formatNumber(page.pageTotals.quantity)}</td>
+                      <td className="amt">{formatNumber(page.pageTotals.subtotal)}</td>
+                      <td className="amt">{formatNumber(page.pageTotals.discount)}</td>
+                      <td className="amt">{formatNumber(page.pageTotals.tax)}</td>
+                      <td className="amt total">{formatNumber(page.pageTotals.total)}</td>
+                    </tr>
+                    <tr className="carry-to">
+                      <td colSpan={2} className="lbl">نقل به صفحه بعد</td>
+                      <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
+                      <td className="amt">{formatNumber(page.carryToNext.subtotal)}</td>
+                      <td className="amt">{formatNumber(page.carryToNext.discount)}</td>
+                      <td className="amt">{formatNumber(page.carryToNext.tax)}</td>
+                      <td className="amt total">{formatNumber(page.carryToNext.total)}</td>
+                    </tr>
+                  </>
+                )}
+
+                {page.isLast && (
+                  <tr className="grand-total">
+                    <td colSpan={2} className="lbl">جمع کل سطرها</td>
+                    <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
+                    <td className="amt">{formatNumber(document.subtotal)}</td>
+                    <td className="amt">{formatNumber(document.discount_amount)}</td>
+                    <td className="amt">{formatNumber(document.tax_amount)}</td>
+                    <td className="amt total">{formatNumber(document.total_amount)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+
+            {!page.isLast && <div className="inv-cont-note">ادامه دارد ←</div>}
+
+            {page.isLast && (
+                <div className="inv-totals">
+                  <div className="words">
+                    <div className="k">مبلغ قابل پرداخت به حروف:</div>
+                    <div className="v">{amountToPersianWords(document.total_amount)} ریال</div>
+                  </div>
+                  <div className="summary">
+                    <div className="row head"><span className="lbl">جمع قبل تخفیف</span><span className="val">{formatNumber(document.subtotal)}</span></div>
+                    {Number(document.discount_amount) > 0 && (
+                      <div className="row"><span className="lbl">مجموع تخفیف{Number(document.overall_discount_pct) > 0 ? ` (${toFa(document.overall_discount_pct)}٪)` : ''}</span><span className="val">-{formatNumber(document.discount_amount)}</span></div>
+                    )}
+                    {Number(document.tax_amount) > 0 && (
+                      <div className="row"><span className="lbl">مالیات بر ارزش افزوده</span><span className="val">{formatNumber(document.tax_amount)}</span></div>
+                    )}
+                    <div className="row payable"><span className="lbl">قابل پرداخت</span><span className="val">{formatNumber(document.total_amount)}</span></div>
+                    {Number(document.paid_amount) > 0 && (
                       <>
-                        <div>{product.name}</div>
-                        <div className="text-xs text-gray-600 mt-0.5 tabular-nums" dir="ltr">{product.code} • {product.base_unit}</div>
+                        <div className="row"><span className="lbl">پرداخت‌شده</span><span className="val">{formatNumber(document.paid_amount)}</span></div>
+                        <div className="row balance"><span className="lbl">مانده</span><span className="val">{formatNumber(balance)}</span></div>
                       </>
-                    ) : l.product_id.slice(0, 8)}
-                    {l.description && <div className="text-xs text-gray-600 mt-0.5">{l.description}</div>}
-                  </td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">{formatNumber(l.quantity)}</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">{formatNumber(l.unit_price)}</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : '—'}</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : '—'}</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums font-medium">{formatNumber(l.line_total)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={5} className="border-0"></td>
-              <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">جمع قبل تخفیف</td>
-              <td className="p-2 border border-gray-300 text-end tabular-nums">{formatNumber(document.subtotal)}</td>
-            </tr>
-{Number(document.discount_amount) > 0 && (
-              Number(document.overall_discount) > 0 ? (
-                <>
-                  <tr>
-                    <td colSpan={5} className="border-0"></td>
-                    <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">تخفیف ردیفی</td>
-                    <td className="p-2 border border-gray-300 text-end tabular-nums">-{formatNumber(Number(document.discount_amount) - Number(document.overall_discount))}</td>
-                  </tr>
-                  <tr>
-                    <td colSpan={5} className="border-0"></td>
-                    <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">تخفیف کلی{Number(document.overall_discount_pct) > 0 ? ` (${document.overall_discount_pct}٪)` : ''}</td>
-                    <td className="p-2 border border-gray-300 text-end tabular-nums">-{formatNumber(document.overall_discount)}</td>
-                  </tr>
-                </>
-              ) : (
-                <tr>
-                  <td colSpan={5} className="border-0"></td>
-                  <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">تخفیف</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">-{formatNumber(document.discount_amount)}</td>
-                </tr>
-              )
+                    )}
+                  </div>
+                </div>
             )}
-            {Number(document.tax_amount) > 0 && (
-              <tr>
-                <td colSpan={5} className="border-0"></td>
-                <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">مالیات</td>
-                <td className="p-2 border border-gray-300 text-end tabular-nums">{formatNumber(document.tax_amount)}</td>
-              </tr>
-            )}
-            <tr>
-              <td colSpan={5} className="border-0"></td>
-              <td className="p-3 border-2 border-gray-700 text-end bg-gray-100 font-bold">قابل پرداخت</td>
-              <td className="p-3 border-2 border-gray-700 text-end tabular-nums text-lg font-bold bg-gray-100">{formatNumber(document.total_amount)}</td>
-            </tr>
-            {Number(document.paid_amount) > 0 && (
-              <>
-                <tr>
-                  <td colSpan={5} className="border-0"></td>
-                  <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50">پرداخت‌شده</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums">{formatNumber(document.paid_amount)}</td>
-                </tr>
-                <tr>
-                  <td colSpan={5} className="border-0"></td>
-                  <td className="p-2 border border-gray-300 text-end text-xs bg-gray-50 font-medium">مانده</td>
-                  <td className="p-2 border border-gray-300 text-end tabular-nums font-medium">{formatNumber(balance)}</td>
-                </tr>
-              </>
-            )}
-          </tfoot>
-        </table>
+            </div>
 
-        {/* Signature area */}
-        <div className="mt-12 grid grid-cols-2 gap-12 text-sm">
-          <div className="text-center">
-            <p className="mb-12">امضاء فروشنده</p>
-            <div className="border-t border-gray-400 pt-2 text-xs text-gray-600">مهر و امضاء</div>
-          </div>
-          <div className="text-center">
-            <p className="mb-12">امضاء خریدار</p>
-            <div className="border-t border-gray-400 pt-2 text-xs text-gray-600">مهر و امضاء</div>
-          </div>
-        </div>
+            <div className="inv-bottom-block">
+            {page.isLast && (
+                <div className="inv-signatures">
+                  <div className="inv-sig">
+                    <div className="role">امضاء و مهر تأمین‌کننده</div>
+                    <div className="line">تاریخ و امضاء</div>
+                  </div>
+                  <div className="inv-sig">
+                    <div className="role">امضاء و مهر خریدار</div>
+                    <div className="line">تاریخ و امضاء</div>
+                  </div>
+                </div>
+            )}
+            </div>
 
-        {/* Footer */}
-        <div className="mt-8 pt-4 border-t border-gray-300 text-xs text-gray-600 text-center">
-          این فاکتور توسط سامانه‌ی رکار صادر شده است
-        </div>
+            <div className="inv-foot-wrap">
+            <div className="inv-foot">
+              <div className="left">
+                <span><b>شماره سند:</b> #{toFa(document.document_number)}</span>
+                <span><b>چاپ:</b> {toFa(printedAt || DASH)}</span>
+                {totalPages > 1 && <span><b>صفحه:</b> {toFa(pageIdx + 1)} از {toFa(totalPages)}</span>}
+              </div>
+              <div>صادرشده توسط سامانه ریکار</div>
+            </div>
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );

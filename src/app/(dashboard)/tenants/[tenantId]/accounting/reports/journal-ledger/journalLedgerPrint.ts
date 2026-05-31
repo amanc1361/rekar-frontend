@@ -18,6 +18,8 @@ export type JournalLedgerPrintCarry = {
 export type JournalLedgerPrintPage = {
   rows: JournalLedgerPrintLine[];
   carryForward: JournalLedgerPrintCarry;
+  pageTotals: JournalLedgerPrintCarry;
+  carryToNext: JournalLedgerPrintCarry;
 };
 
 export type JournalLedgerPrintTotals = JournalLedgerPrintCarry & {
@@ -61,16 +63,13 @@ export function getJournalLedgerTotals(entries: JLRow[]): JournalLedgerPrintTota
   );
 }
 
-function getCarryAfterRows(
-  previousCarry: JournalLedgerPrintCarry,
-  rows: JournalLedgerPrintLine[]
-): JournalLedgerPrintCarry {
+function sumRows(rows: JournalLedgerPrintLine[]): JournalLedgerPrintCarry {
   return rows.reduce<JournalLedgerPrintCarry>(
     (carry, row) => ({
       debit: carry.debit + toNumber(row.line.debit),
       credit: carry.credit + toNumber(row.line.credit),
     }),
-    previousCarry
+    { debit: 0, credit: 0 },
   );
 }
 
@@ -82,7 +81,7 @@ export function paginateJournalLedgerForPrint(
   const rows = normalizeJournalLedgerRows(entries);
 
   if (rows.length === 0) {
-    return [{ rows: [], carryForward: ZERO_CARRY }];
+    return [{ rows: [], carryForward: ZERO_CARRY, pageTotals: ZERO_CARRY, carryToNext: ZERO_CARRY }];
   }
 
   const pages: JournalLedgerPrintPage[] = [];
@@ -106,8 +105,13 @@ export function paginateJournalLedgerForPrint(
       cursor += 1;
     }
 
-    pages.push({ rows: pageRows, carryForward });
-    carryForward = getCarryAfterRows(carryForward, pageRows);
+    const pageTotals = sumRows(pageRows);
+    const carryToNext: JournalLedgerPrintCarry = {
+      debit: carryForward.debit + pageTotals.debit,
+      credit: carryForward.credit + pageTotals.credit,
+    };
+    pages.push({ rows: pageRows, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
     capacity = otherPageCapacity;
   }
 

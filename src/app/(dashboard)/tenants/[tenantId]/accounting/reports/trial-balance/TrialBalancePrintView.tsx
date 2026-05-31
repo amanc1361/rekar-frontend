@@ -69,12 +69,16 @@ function RowNumberCells({ row }: { row: TrialBalanceRow }) {
 
 function TrialBalancePrintTable({
   items, carryForward, showCarryForward, showFinalTotal, finalTotals,
+  pageTotals, carryToNext, showPageSubtotal,
 }: {
   items: TrialBalancePrintItem[];
   carryForward: TrialBalanceNumericTotals;
   showCarryForward: boolean;
   showFinalTotal: boolean;
   finalTotals: TrialBalanceNumericTotals;
+  pageTotals: TrialBalanceNumericTotals;
+  carryToNext: TrialBalanceNumericTotals;
+  showPageSubtotal: boolean;
 }) {
   return (
     <table className="trial-print-table">
@@ -98,7 +102,7 @@ function TrialBalancePrintTable({
       <tbody>
         {showCarryForward && (
           <tr className="carry-row">
-            <td colSpan={2}>جمع صفحه قبل</td>
+            <td colSpan={2}>نقل از صفحه قبل</td>
             <PrintNumberCells totals={carryForward} />
           </tr>
         )}
@@ -124,6 +128,19 @@ function TrialBalancePrintTable({
             </tr>
           );
         })}
+
+        {showPageSubtotal && (
+          <>
+            <tr className="page-subtotal">
+              <td colSpan={2}>جمع این صفحه</td>
+              <PrintNumberCells totals={pageTotals} />
+            </tr>
+            <tr className="carry-to">
+              <td colSpan={2}>نقل به صفحه بعد</td>
+              <PrintNumberCells totals={carryToNext} />
+            </tr>
+          </>
+        )}
 
         {showFinalTotal && (
           <tr className="total-row">
@@ -381,10 +398,26 @@ export function TrialBalancePrintView({
           }
 
           .trial-print-table .carry-row td {
-            background: #f1f5f9;
-            border-top: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
+            background: #fff7ed;
+            border-top: 1px solid var(--ink-2);
+            border-bottom: 1px dashed var(--line);
             font-weight: 900;
+          }
+
+          .trial-print-table .page-subtotal td {
+            background: #f8fafc;
+            border-top: 1px dashed var(--ink-2);
+            font-weight: 800;
+            font-size: 9.4px;
+            color: var(--ink-2);
+          }
+
+          .trial-print-table .carry-to td {
+            background: #eff6ff;
+            border-top: 1px dashed var(--line);
+            border-bottom: 1px solid var(--ink-2);
+            font-weight: 900;
+            font-size: 9.8px;
           }
 
           .trial-print-table .total-row td {
@@ -393,6 +426,17 @@ export function TrialBalancePrintView({
             border-bottom: 1px solid var(--ink);
             font-size: 10px;
             font-weight: 950;
+          }
+
+          .trial-cont-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 9px;
+            color: var(--ink-3);
+            font-weight: 700;
+            padding: 4px;
+            border: 1px dashed var(--line);
+            border-radius: 5px;
           }
 
           .trial-print-table .empty {
@@ -461,10 +505,17 @@ export function TrialBalancePrintView({
           <TrialBalancePrintTable
             items={page.items}
             carryForward={page.carryForward}
+            pageTotals={page.pageTotals}
+            carryToNext={page.carryToNext}
             showCarryForward={index > 0}
+            showPageSubtotal={index < pages.length - 1}
             showFinalTotal={index === pages.length - 1 && report.rows.length > 0}
             finalTotals={totals}
           />
+
+          {index < pages.length - 1 && (
+            <div className="trial-cont-note">ادامه دارد ←</div>
+          )}
 
           <div className="trial-print-spacer" />
 

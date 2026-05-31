@@ -7,7 +7,8 @@ import { Filter, Printer } from 'lucide-react';
 import { Button, FormField, Input, Badge } from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { CustomerStatement } from '@/types/api';
+import type { CustomerStatement, Tenant } from '@/types/api';
+import { StatementPrintView } from './StatementPrintView';
 
 type Props = {
   tenantId: string;
@@ -15,12 +16,14 @@ type Props = {
   statement: CustomerStatement;
   initialFrom: string;
   initialTo: string;
+  tenant?: Tenant | null;
 };
 
-export function StatementView({ tenantId, customerId, statement, initialFrom, initialTo }: Props) {
+export function StatementView({ tenantId, customerId, statement, initialFrom, initialTo, tenant = null }: Props) {
   const router = useRouter();
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
+  const [printDate, setPrintDate] = useState('');
   const [pending, startTransition] = useTransition();
 
   const apply = () => {
@@ -29,17 +32,29 @@ export function StatementView({ tenantId, customerId, statement, initialFrom, in
     });
   };
 
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
+
   return (
     <>
-      <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورتحساب {statement.customer_name}</h1>
-          <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد مشتری: {statement.customer_code}</p>
+      <style>{`
+        @media print {
+          .statement-screen { display: none !important; }
+        }
+      `}</style>
+
+      <div className="statement-screen">
+        <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورتحساب {statement.customer_name}</h1>
+            <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد مشتری: {statement.customer_code}</p>
+          </div>
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={handlePrint}>
+            چاپ
+          </Button>
         </div>
-        <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>
-          چاپ
-        </Button>
-      </div>
 
       {/* Date range filter — hidden on print */}
       <div className="print:hidden rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-end mb-6">
@@ -150,6 +165,9 @@ export function StatementView({ tenantId, customerId, statement, initialFrom, in
           </tfoot>
         </table>
       </div>
+      </div>
+
+      <StatementPrintView statement={statement} tenant={tenant} printDate={printDate} />
     </>
   );
 }

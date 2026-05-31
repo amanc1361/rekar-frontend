@@ -15,7 +15,12 @@ export type TrialBalancePrintItem =
 
 export type TrialBalancePrintPage = {
   items: TrialBalancePrintItem[];
+  /** نقل از صفحه قبل (تجمعی تا انتهای صفحه قبل) */
   carryForward: TrialBalanceNumericTotals;
+  /** جمع همین صفحه (فقط سطرهای این صفحه) */
+  pageTotals: TrialBalanceNumericTotals;
+  /** نقل به صفحه بعد (تجمعی تا پایان این صفحه) */
+  carryToNext: TrialBalanceNumericTotals;
 };
 
 const ZERO_TOTALS: TrialBalanceNumericTotals = {
@@ -110,30 +115,39 @@ export function paginateTrialBalanceForPrint(
   otherPageCapacity = 19
 ): TrialBalancePrintPage[] {
   const items = buildTrialBalancePrintItems(rows);
-  if (items.length === 0) return [{ items: [], carryForward: ZERO_TOTALS }];
+  if (items.length === 0) {
+    return [{ items: [], carryForward: ZERO_TOTALS, pageTotals: ZERO_TOTALS, carryToNext: ZERO_TOTALS }];
+  }
 
-  const pages: TrialBalancePrintPage[] = [];
+  const rawPages: TrialBalancePrintItem[][] = [];
   let pageItems: TrialBalancePrintItem[] = [];
-  let carryForward = ZERO_TOTALS;
-  let runningTotals = ZERO_TOTALS;
   let capacity = firstPageCapacity;
 
   for (const item of items) {
     const wouldOrphanGroup = item.kind === 'group' && pageItems.length >= capacity - 1;
     if (pageItems.length >= capacity || wouldOrphanGroup) {
-      pages.push({ items: pageItems, carryForward });
-      carryForward = runningTotals;
+      rawPages.push(pageItems);
       pageItems = [];
       capacity = otherPageCapacity;
     }
-
     pageItems.push(item);
+  }
+  rawPages.push(pageItems);
 
-    if (item.kind === 'row') {
-      runningTotals = addTrialBalanceTotals(runningTotals, getTrialBalanceRowTotals(item.row));
+  const pages: TrialBalancePrintPage[] = [];
+  let carryForward = ZERO_TOTALS;
+
+  for (const items of rawPages) {
+    let pageTotals: TrialBalanceNumericTotals = { ...ZERO_TOTALS };
+    for (const it of items) {
+      if (it.kind === 'row') {
+        pageTotals = addTrialBalanceTotals(pageTotals, getTrialBalanceRowTotals(it.row));
+      }
     }
+    const carryToNext = addTrialBalanceTotals(carryForward, pageTotals);
+    pages.push({ items, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
   }
 
-  pages.push({ items: pageItems, carryForward });
   return pages;
 }

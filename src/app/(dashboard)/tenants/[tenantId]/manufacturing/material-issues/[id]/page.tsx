@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowLeftRight, Calendar, Hash, Warehouse, FileText } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Calendar, Hash, Warehouse, FileText, Printer } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { getIssueAction } from '@/features/manufacturing/actions';
-import { Alert, Badge, Card, CardContent } from '@/components/ui';
+import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, formatDate, toFa } from '@/lib/utils';
 import { IssueActions } from './IssueActions';
 import type { MaterialIssueStatus } from '@/features/manufacturing/types';
@@ -57,7 +57,12 @@ export default async function IssueDetailPage({ params }: Props) {
             </Link>
           </p>
         </div>
-        <IssueActions tenantId={tenantId} issueId={m.id} status={m.status} />
+        <div className="flex items-center gap-2">
+          <Link href={`/tenants/${tenantId}/manufacturing/material-issues/${m.id}/print`} target="_blank">
+            <Button variant="outline" iconStart={<Printer size={14} />}>چاپ</Button>
+          </Link>
+          <IssueActions tenantId={tenantId} issueId={m.id} status={m.status} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">

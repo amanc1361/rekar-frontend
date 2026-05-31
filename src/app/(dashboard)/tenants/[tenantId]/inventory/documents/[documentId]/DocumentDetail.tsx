@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  CheckCircle, XCircle, Trash2, Edit, FileText,
+  CheckCircle, XCircle, Trash2, Edit, FileText, Printer,
 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent,
@@ -19,8 +19,9 @@ import {
   DOC_TYPE_LABELS, isIncomingDoc,
 } from '@/features/inventory/helpers';
 import type {
-  InventoryDocument, Warehouse, FiscalYearAccounting, Product,
+  InventoryDocument, Warehouse, FiscalYearAccounting, Product, Tenant,
 } from '@/types/api';
+import { InventoryDocPrintView } from './InventoryDocPrintView';
 
 type Props = {
   tenantId: string;
@@ -28,13 +29,15 @@ type Props = {
   fiscalYears: FiscalYearAccounting[];
   warehouses: Warehouse[];
   products: Product[];
+  tenant?: Tenant | null;
 };
 
-export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, products }: Props) {
+export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, products, tenant = null }: Props) {
   const productMap = new Map(products.map((p) => [p.id, p]));
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [printDate, setPrintDate] = useState('');
 
   const fy = fiscalYears.find((f) => f.id === document.fiscal_year_id);
   const sourceWh = warehouses.find((w) => w.id === document.source_warehouse_id);
@@ -79,8 +82,20 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
     });
   };
 
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
+
   return (
-    <div className="space-y-4 mt-1">
+    <>
+      <style>{`
+        @media print {
+          .inv-doc-screen { display: none !important; }
+        }
+      `}</style>
+
+      <div className="inv-doc-screen space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">
@@ -89,6 +104,9 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
           <DocStatusBadge status={document.status} />
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={handlePrint}>
+            چاپ
+          </Button>
           {isDraft && (
             <>
               <Link href={`/tenants/${tenantId}/inventory/documents/${document.id}/edit`}>
@@ -236,6 +254,15 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
           </table>
         </div>
       </div>
-    </div>
+      </div>
+
+      <InventoryDocPrintView
+        document={document}
+        warehouses={warehouses}
+        products={products}
+        tenant={tenant}
+        printDate={printDate}
+      />
+    </>
   );
 }

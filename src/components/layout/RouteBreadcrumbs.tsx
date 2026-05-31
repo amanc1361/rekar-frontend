@@ -21,6 +21,7 @@ const rootLabels: Record<string, string> = {
   treasury: "خزانه‌داری",
   manufacturing: "تولید",
   payroll: "حقوق و دستمزد",
+  "fixed-assets": "دارایی‌های ثابت",
   members: "اعضا",
   roles: "نقش‌ها",
   subscription: "اشتراک",
@@ -97,6 +98,15 @@ const labelsBySection: Record<string, Record<string, string>> = {
   settings: {
     backup: "پشتیبان‌گیری",
   },
+  "fixed-assets": {
+    assets: "دارایی‌ها",
+    categories: "گروه‌های دارایی",
+    depreciation: "دوره‌های استهلاک",
+    schedule: "برنامه استهلاک سالانه",
+    disposals: "واگذاری دارایی",
+    maintenance: "تعمیرات دارایی",
+    reports: "گزارش‌های دارایی ثابت",
+  },
 };
 
 const reportLabels: Record<string, string> = {
@@ -136,6 +146,11 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
     insurance: "لیست بیمه ماهانه",
     tax: "لیست مالیات ماهانه",
     "bank-payment": "فایل پرداخت بانکی",
+  },
+  "fixed-assets": {
+    register: "دفتر دارایی‌ها",
+    aging: "تحلیل سنی",
+    disposals: "خلاصه واگذاری‌ها",
   },
 };
 

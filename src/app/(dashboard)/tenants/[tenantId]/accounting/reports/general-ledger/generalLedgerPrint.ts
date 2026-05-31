@@ -8,7 +8,12 @@ export type GeneralLedgerPrintCarry = {
 
 export type GeneralLedgerPrintPage = {
   rows: GLRow[];
+  /** نقل از صفحه قبل (debit/credit تجمعی + مانده ابتدای صفحه) */
   carryForward: GeneralLedgerPrintCarry;
+  /** جمع گردش این صفحه (نه تجمعی) */
+  pageTotals: GeneralLedgerPrintCarry;
+  /** نقل به صفحه بعد (debit/credit تجمعی + مانده پایان صفحه) */
+  carryToNext: GeneralLedgerPrintCarry;
 };
 
 const ZERO_CARRY: GeneralLedgerPrintCarry = {
@@ -30,21 +35,14 @@ export function getGeneralLedgerReportTotals(report: GLReport): GeneralLedgerPri
   };
 }
 
-export function getGeneralLedgerPageCarry(
-  previousCarry: GeneralLedgerPrintCarry,
-  rows: GLRow[]
-): GeneralLedgerPrintCarry {
-  if (rows.length === 0) return previousCarry;
-
-  const debit = rows.reduce((sum, row) => sum + toNumber(row.debit), previousCarry.debit);
-  const credit = rows.reduce((sum, row) => sum + toNumber(row.credit), previousCarry.credit);
-  const lastRow = rows[rows.length - 1];
-
-  return {
-    debit,
-    credit,
-    balance: toNumber(lastRow.running_balance),
-  };
+function sumPageRows(rows: GLRow[]): { debit: number; credit: number } {
+  let debit = 0;
+  let credit = 0;
+  for (const r of rows) {
+    debit += toNumber(r.debit);
+    credit += toNumber(r.credit);
+  }
+  return { debit, credit };
 }
 
 export function paginateGeneralLedgerForPrint(
@@ -53,10 +51,10 @@ export function paginateGeneralLedgerForPrint(
   otherPageCapacity = 17
 ): GeneralLedgerPrintPage[] {
   const openingBalance = toNumber(report.opening_balance);
-  const openingCarry = { ...ZERO_CARRY, balance: openingBalance };
+  const openingCarry: GeneralLedgerPrintCarry = { debit: 0, credit: 0, balance: openingBalance };
 
   if (report.rows.length === 0) {
-    return [{ rows: [], carryForward: openingCarry }];
+    return [{ rows: [], carryForward: openingCarry, pageTotals: ZERO_CARRY, carryToNext: openingCarry }];
   }
 
   const pages: GeneralLedgerPrintPage[] = [];
@@ -66,8 +64,20 @@ export function paginateGeneralLedgerForPrint(
 
   while (cursor < report.rows.length) {
     const rows = report.rows.slice(cursor, cursor + capacity);
-    pages.push({ rows, carryForward });
-    carryForward = getGeneralLedgerPageCarry(carryForward, rows);
+    const pageSum = sumPageRows(rows);
+    const lastRow = rows[rows.length - 1];
+    const pageTotals: GeneralLedgerPrintCarry = {
+      debit: pageSum.debit,
+      credit: pageSum.credit,
+      balance: 0, // برای جمع صفحه مانده کاربرد ندارد
+    };
+    const carryToNext: GeneralLedgerPrintCarry = {
+      debit: carryForward.debit + pageSum.debit,
+      credit: carryForward.credit + pageSum.credit,
+      balance: toNumber(lastRow.running_balance),
+    };
+    pages.push({ rows, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
     cursor += rows.length;
     capacity = otherPageCapacity;
   }

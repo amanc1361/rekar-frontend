@@ -1,4 +1,5 @@
-import { ArrowLeftRight } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeftRight, Printer } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
@@ -65,6 +66,7 @@ export default async function TransfersPage({ params }: Props) {
                     <th className="px-3 py-2 text-end">مبلغ</th>
                     <th className="px-3 py-2 text-end">کارمزد</th>
                     <th className="px-3 py-2 text-center">وضعیت</th>
+                    <th className="px-3 py-2 text-center w-12"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -79,6 +81,16 @@ export default async function TransfersPage({ params }: Props) {
                       <td className="px-3 py-2 text-end tabular-nums text-xs text-[var(--text-tertiary)]">{Number(t.fee) > 0 ? formatNumber(t.fee) : '—'}</td>
                       <td className="px-3 py-2 text-center">
                         {t.is_voided ? <Badge variant="danger" size="sm">ابطال</Badge> : <Badge variant="success" size="sm">ثبت‌شده</Badge>}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <Link
+                          href={`/tenants/${tenantId}/treasury/transfers/${t.id}/print`}
+                          target="_blank"
+                          className="inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                          title="چاپ فیش"
+                        >
+                          <Printer size={14} />
+                        </Link>
                       </td>
                     </tr>
                   ))}

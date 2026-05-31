@@ -60,10 +60,16 @@ function ProfitLossPrintTable({
   rows,
   showCarryForward,
   carryForward,
+  showPageSubtotal,
+  pageContribution,
+  carryToNext,
 }: {
   rows: ProfitLossPrintRow[];
   showCarryForward: boolean;
   carryForward: number;
+  showPageSubtotal: boolean;
+  pageContribution: number;
+  carryToNext: number;
 }) {
   return (
     <table className="pl-print-table">
@@ -76,7 +82,7 @@ function ProfitLossPrintTable({
       <tbody>
         {showCarryForward && (
           <tr className="carry-row">
-            <td>جمع صفحه قبل</td>
+            <td>نقل از صفحه قبل (سود/زیان جزئی)</td>
             <td className="amount">{signedAmount(carryForward, carryForward < 0 ? 'danger' : undefined)}</td>
           </tr>
         )}
@@ -95,6 +101,19 @@ function ProfitLossPrintTable({
             </td>
           </tr>
         ))}
+
+        {showPageSubtotal && (
+          <>
+            <tr className="page-subtotal-row">
+              <td>جمع سهم این صفحه</td>
+              <td className="amount">{signedAmount(pageContribution, pageContribution < 0 ? 'danger' : undefined)}</td>
+            </tr>
+            <tr className="carry-to-row">
+              <td>نقل به صفحه بعد</td>
+              <td className="amount">{signedAmount(carryToNext, carryToNext < 0 ? 'danger' : undefined)}</td>
+            </tr>
+          </>
+        )}
       </tbody>
     </table>
   );
@@ -377,11 +396,38 @@ export function ProfitLossPrintView({
           .pl-print-table .danger td.amount { color: var(--danger); }
 
           .pl-print-table .carry-row td {
-            background: #f1f5f9;
-            border-top: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
+            background: #fff7ed;
+            border-top: 1px solid var(--ink-2);
+            border-bottom: 1px dashed var(--line);
             color: var(--ink);
             font-weight: 950;
+          }
+
+          .pl-print-table .page-subtotal-row td {
+            background: #f8fafc;
+            border-top: 1px dashed var(--ink-2);
+            font-weight: 800;
+            font-size: 9.4px;
+            color: var(--ink-2);
+          }
+
+          .pl-print-table .carry-to-row td {
+            background: #eff6ff;
+            border-top: 1px dashed var(--line);
+            border-bottom: 1px solid var(--ink-2);
+            font-weight: 900;
+            font-size: 9.8px;
+          }
+
+          .pl-cont-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 9px;
+            color: var(--ink-3);
+            font-weight: 700;
+            padding: 4px;
+            border: 1px dashed var(--line);
+            border-radius: 5px;
           }
 
           .pl-print-spacer {
@@ -458,7 +504,14 @@ export function ProfitLossPrintView({
             rows={page.rows}
             showCarryForward={index > 0}
             carryForward={page.carryForward}
+            showPageSubtotal={index < pages.length - 1}
+            pageContribution={page.pageContribution}
+            carryToNext={page.carryToNext}
           />
+
+          {index < pages.length - 1 && (
+            <div className="pl-cont-note">ادامه دارد ←</div>
+          )}
 
           <div className="pl-print-spacer" />
 

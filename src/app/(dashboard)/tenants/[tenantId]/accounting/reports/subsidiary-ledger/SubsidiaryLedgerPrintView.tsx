@@ -305,10 +305,26 @@ export function SubsidiaryLedgerPrintView({
           .sl-print-table .balance.negative { color: var(--danger); }
 
           .sl-print-table .carry-row td {
-            background: #f1f5f9;
-            border-top: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
+            background: #fff7ed;
+            border-top: 1px solid var(--ink-2);
+            border-bottom: 1px dashed var(--line);
             font-weight: 900;
+          }
+
+          .sl-print-table .page-subtotal td {
+            background: #f8fafc;
+            border-top: 1px dashed var(--ink-2);
+            font-weight: 800;
+            font-size: 9.6px;
+            color: var(--ink-2);
+          }
+
+          .sl-print-table .carry-to td {
+            background: #eff6ff;
+            border-top: 1px dashed var(--line);
+            border-bottom: 1px solid var(--ink-2);
+            font-weight: 900;
+            font-size: 10px;
           }
 
           .sl-print-table .total-row td {
@@ -317,6 +333,17 @@ export function SubsidiaryLedgerPrintView({
             border-bottom: 1px solid var(--ink);
             font-size: 10px;
             font-weight: 950;
+          }
+
+          .sl-cont-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 9px;
+            color: var(--ink-3);
+            font-weight: 700;
+            padding: 4px;
+            border: 1px dashed var(--line);
+            border-radius: 5px;
           }
 
           .sl-print-spacer {
@@ -390,7 +417,7 @@ export function SubsidiaryLedgerPrintView({
             <tbody>
               {pageIndex > 0 && (
                 <tr className="carry-row">
-                  <td colSpan={2}>جمع صفحه قبل</td>
+                  <td colSpan={2}>نقل از صفحه قبل</td>
                   <NumberCells totals={page.carryForward} />
                 </tr>
               )}
@@ -398,6 +425,19 @@ export function SubsidiaryLedgerPrintView({
               {page.rows.map((row) => (
                 <DetailRow row={row} key={row.key} />
               ))}
+
+              {pageIndex < pages.length - 1 && (
+                <>
+                  <tr className="page-subtotal">
+                    <td colSpan={2}>جمع این صفحه</td>
+                    <NumberCells totals={page.pageTotals} />
+                  </tr>
+                  <tr className="carry-to">
+                    <td colSpan={2}>نقل به صفحه بعد</td>
+                    <NumberCells totals={page.carryToNext} />
+                  </tr>
+                </>
+              )}
 
               {pageIndex === pages.length - 1 && report.groups.length > 0 && (
                 <tr className="total-row">
@@ -407,6 +447,10 @@ export function SubsidiaryLedgerPrintView({
               )}
             </tbody>
           </table>
+
+          {pageIndex < pages.length - 1 && (
+            <div className="sl-cont-note">ادامه دارد ←</div>
+          )}
 
           <div className="sl-print-spacer" />
 

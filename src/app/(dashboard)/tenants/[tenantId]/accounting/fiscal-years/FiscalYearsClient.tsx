@@ -2,8 +2,9 @@
 
 import { useState, useTransition, useActionState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
-  Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X,
+  Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X, Sparkles, FileText,
 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
@@ -252,6 +253,14 @@ function ReadRow({
     });
   };
 
+  // وضعیت پیشرفت بستن — برای نمایش progress در ردیف
+  const reDone = !!fy.revenue_expense_closed_at;
+  const plDone = !!fy.profit_loss_transferred_at;
+  const bsDone = !!fy.balance_sheet_closed_at;
+  const closeProgress = [reDone, plDone, bsDone].filter(Boolean).length;
+  const isInProgress = fy.status === 'open' && closeProgress > 0;
+  const isClosingOrInProgress = fy.status === 'closing' || isInProgress;
+
   return (
     <tr className="border-b border-[var(--border-primary)] last:border-0">
       <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{fy.name}</td>
@@ -259,11 +268,18 @@ function ReadRow({
         {formatJalaliDate(fy.start_date)} → {formatJalaliDate(fy.end_date)}
       </td>
       <td className="px-3 py-2">
-        <Badge variant={s.variant}>{s.label}</Badge>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant={s.variant}>{s.label}</Badge>
+          {isInProgress && (
+            <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+              ({closeProgress}/۳ مرحله بستن)
+            </span>
+          )}
+        </div>
       </td>
       <td className="px-3 py-2">
         <div className="flex items-center justify-end gap-1">
-          {fy.status === 'open' && (
+          {fy.status === 'open' && !isInProgress && (
             <>
               <button
                 type="button"
@@ -275,16 +291,14 @@ function ReadRow({
               >
                 <Edit size={13} />
               </button>
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={pending}
+              <Link
+                href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
                 className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--warning)] hover:bg-[var(--interactive-hover)]"
-                aria-label="بستن"
-                title="بستن سال مالی"
+                aria-label="بستن سال مالی"
+                title="شروع فرایند بستن سال مالی"
               >
                 <Lock size={13} />
-              </button>
+              </Link>
               <button
                 type="button"
                 onClick={handleDelete}
@@ -297,17 +311,22 @@ function ReadRow({
               </button>
             </>
           )}
+          {isClosingOrInProgress && (
+            <Link href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}>
+              <Button variant="outline" size="sm" iconStart={<Sparkles size={13} />}>
+                ادامه بستن
+              </Button>
+            </Link>
+          )}
           {fy.status === 'closed' && (
-            <button
-              type="button"
-              onClick={handleReopen}
-              disabled={pending}
+            <Link
+              href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
               className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)]"
               aria-label="بازکردن"
-              title="بازکردن سال مالی"
+              title="مدیریت بستن / بازکردن سال مالی"
             >
               <Unlock size={13} />
-            </button>
+            </Link>
           )}
         </div>
       </td>

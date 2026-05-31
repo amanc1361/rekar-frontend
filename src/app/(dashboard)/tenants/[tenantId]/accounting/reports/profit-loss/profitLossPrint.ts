@@ -14,7 +14,12 @@ export type ProfitLossPrintRow = {
 
 export type ProfitLossPrintPage = {
   rows: ProfitLossPrintRow[];
+  /** مانده تجمعی صفحه‌های قبل (سود/زیان جزئی) */
   carryForward: number;
+  /** جمع همین صفحه (فقط سطرهای account این صفحه) */
+  pageContribution: number;
+  /** نقل به صفحه بعد (carryForward + pageContribution) */
+  carryToNext: number;
 };
 
 function toNumber(value: string | number | null | undefined): number {
@@ -129,27 +134,34 @@ export function paginateProfitLossForPrint(
   otherPageCapacity = 23
 ): ProfitLossPrintPage[] {
   const rows = buildProfitLossPrintRows(report);
-  if (rows.length === 0) return [{ rows: [], carryForward: 0 }];
+  if (rows.length === 0) {
+    return [{ rows: [], carryForward: 0, pageContribution: 0, carryToNext: 0 }];
+  }
 
-  const pages: ProfitLossPrintPage[] = [];
+  // اول صفحه‌بندی خام
+  const rawPages: ProfitLossPrintRow[][] = [];
   let pageRows: ProfitLossPrintRow[] = [];
-  let carryForward = 0;
-  let runningTotal = 0;
   let capacity = firstPageCapacity;
 
   for (const row of rows) {
     const wouldOrphanSection = row.kind === 'section' && pageRows.length >= capacity - 1;
     if (pageRows.length >= capacity || wouldOrphanSection) {
-      pages.push({ rows: pageRows, carryForward });
-      runningTotal += sumCarryRows(pageRows);
-      carryForward = runningTotal;
+      rawPages.push(pageRows);
       pageRows = [];
       capacity = otherPageCapacity;
     }
-
     pageRows.push(row);
   }
+  rawPages.push(pageRows);
 
-  pages.push({ rows: pageRows, carryForward });
+  // محاسبه totalها
+  const pages: ProfitLossPrintPage[] = [];
+  let carryForward = 0;
+  for (const rows of rawPages) {
+    const pageContribution = sumCarryRows(rows);
+    const carryToNext = carryForward + pageContribution;
+    pages.push({ rows, carryForward, pageContribution, carryToNext });
+    carryForward = carryToNext;
+  }
   return pages;
 }
