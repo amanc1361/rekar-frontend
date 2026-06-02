@@ -1,0 +1,990 @@
+import {
+  ArrowDownUp,
+  ArrowLeftRight,
+  BadgeDollarSign,
+  BarChart3,
+  BookOpen,
+  Briefcase,
+  CalendarClock,
+  Coins,
+  Globe,
+  Building2,
+  Building,
+  Boxes,
+  Calculator,
+  Calendar,
+  ClipboardList,
+  LineChart,
+  MinusCircle,
+  Wrench,
+  FileSpreadsheet,
+  FileSignature,
+  CreditCard,
+  Factory,
+  FileCheck,
+  FileText,
+  FolderTree,
+  Landmark,
+  LayoutDashboard,
+  ListChecks,
+  Package,
+  PackageCheck,
+  Plus,
+  Receipt,
+  Repeat,
+  Settings,
+  Shield,
+  ShoppingBag,
+  ShoppingCart,
+  Sparkles,
+  Tags,
+  Award,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  User,
+  Users,
+  Warehouse,
+  Wallet,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type AppNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: string;
+  children?: AppNavItem[];
+};
+
+export type AppNavSection = {
+  label?: string;
+  items: AppNavItem[];
+};
+
+export type HubSection = {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  variant?: 'default' | 'muted';
+};
+
+export const APP_BRAND = {
+  name: 'ریکار',
+  mark: 'ر',
+  logoSrc: '/images/logo_reekar.png',
+  tagline: 'حسابداری حرفه‌ای',
+} as const;
+
+export const APP_METADATA = {
+  title: {
+    default: 'ریکار — نرم‌افزار حسابداری ابری',
+    template: '%s | ریکار',
+  },
+  description: 'سیستم حسابداری ابری حرفه‌ای، ساده و امن برای کسب‌وکارهای ایرانی',
+} as const;
+
+export const LOGO_SIZE_CLASSES = {
+  sm: { box: 'h-8', text: 'text-lg' },
+  md: { box: 'h-10', text: 'text-xl' },
+  lg: { box: 'h-12', text: 'text-3xl' },
+} as const;
+
+export const GLOBAL_NAV_ITEMS: AppNavItem[] = [
+  { href: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
+  { href: '/tenants', label: 'شرکت‌ها', icon: Building2 },
+  { href: '/profile', label: 'پروفایل', icon: User },
+];
+
+export function getTenantNavSections(tenantId: string): AppNavSection[] {
+  return [
+    {
+      items: [
+        { href: `/tenants/${tenantId}`, label: 'صفحه شرکت', icon: LayoutDashboard },
+      ],
+    },
+    {
+      items: [
+        {
+          href: `/tenants/${tenantId}/accounting`,
+          label: 'حسابداری',
+          icon: BookOpen,
+          children: getAccountingHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/inventory`,
+          label: 'انبار',
+          icon: Package,
+          children: getInventoryHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/sales`,
+          label: 'فروش',
+          icon: Receipt,
+          children: getSalesHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/purchases`,
+          label: 'خرید',
+          icon: ShoppingBag,
+          children: getPurchasesHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/treasury`,
+          label: 'خزانه‌داری',
+          icon: Wallet,
+          children: getTreasuryHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/manufacturing`,
+          label: 'تولید',
+          icon: Factory,
+          children: getManufacturingHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/payroll`,
+          label: 'حقوق و دستمزد',
+          icon: BadgeDollarSign,
+          children: getPayrollHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/fixed-assets`,
+          label: 'دارایی‌های ثابت',
+          icon: Building,
+          children: getFixedAssetsHubSections(tenantId).map(({ href, icon, title }) => ({
+            href,
+            icon,
+            label: title,
+          })),
+        },
+      ],
+    },
+    {
+      label: 'مدیریت',
+      items: [
+        { href: `/tenants/${tenantId}/members`, label: 'اعضا', icon: Users },
+        { href: `/tenants/${tenantId}/roles`, label: 'نقش‌ها', icon: Shield },
+        { href: `/tenants/${tenantId}/subscription`, label: 'اشتراک', icon: CreditCard },
+        { href: `/tenants/${tenantId}/settings`, label: 'تنظیمات', icon: Settings },
+      ],
+    },
+  ];
+}
+
+export const DASHBOARD_COPY = {
+  title: 'داشبورد',
+  intro: 'از اینجا می‌توانید شرکت‌های خود را مدیریت کنید.',
+  recentTenants: 'شرکت‌های اخیر',
+  allTenants: 'همه شرکت‌ها',
+  emptyTitle: 'به ریکار خوش آمدید!',
+  emptyDescription: 'برای شروع، اولین شرکت خود را بسازید.',
+  emptyAction: 'ساخت اولین شرکت',
+  ownerBadge: 'مالک',
+} as const;
+
+export const DASHBOARD_GREETINGS = {
+  morning: 'صبح بخیر',
+  afternoon: 'بعدازظهر بخیر',
+  evening: 'شب بخیر',
+} as const;
+
+export function getDashboardQuickActions(tenantCount: number): HubSection[] {
+  return [
+    {
+      href: '/tenants',
+      icon: Building2,
+      title: 'مدیریت شرکت‌ها',
+      description: `${tenantCount} شرکت`,
+    },
+    {
+      href: '/tenants/new',
+      icon: Plus,
+      title: 'شرکت جدید',
+      description: 'اضافه کردن شرکت دیگر',
+    },
+    {
+      href: '/profile',
+      icon: Users,
+      title: 'پروفایل',
+      description: 'مدیریت حساب کاربری',
+    },
+  ];
+}
+
+export const TENANTS_COPY = {
+  title: 'شرکت‌های من',
+  description: 'انتخاب شرکت برای مدیریت حسابداری، انبار و فروش',
+  newTenant: 'شرکت جدید',
+  emptyTitle: 'به ریکار خوش آمدید!',
+  emptyDescription: 'برای شروع، اولین شرکت خود را بسازید. می‌توانید چند شرکت داشته باشید و هر کدام را جداگانه مدیریت کنید.',
+  emptyAction: 'ساخت اولین شرکت',
+  enter: 'ورود',
+  ownerBadge: 'مالک',
+} as const;
+
+export const PROFILE_COPY = {
+  title: 'پروفایل',
+  description: 'اطلاعات حساب کاربری شما',
+  verified: 'تایید شده',
+  unverified: 'تایید نشده',
+  email: 'ایمیل',
+  missing: 'ثبت نشده',
+  registeredAt: 'تاریخ ثبت‌نام',
+} as const;
+
+export const SHELL_COPY = {
+  profile: 'پروفایل من',
+  dashboard: 'داشبورد',
+  login: 'ورود',
+  startFree: 'شروع رایگان',
+  logout: 'خروج از حساب',
+  home: 'صفحه اصلی',
+  copyright: '© ۱۴۰۳ ریکار',
+  marketingCopyright: '© ۱۴۰۳ ریکار. تمام حقوق محفوظ است.',
+  tenantList: 'لیست شرکت‌ها',
+  darkMode: 'تغییر به حالت تاریک',
+  lightMode: 'تغییر به حالت روشن',
+} as const;
+
+export const ERROR_PAGE_COPY = {
+  notFoundCode: '۴۰۴',
+  notFoundMessage: 'صفحه‌ای که می‌خواستید پیدا نشد',
+  backHome: 'بازگشت به صفحه اصلی',
+  errorTitle: 'خطایی رخ داد',
+  errorDescription: 'متأسفیم — مشکلی در نمایش این صفحه به‌وجود آمد. می‌توانید دوباره تلاش کنید.',
+  retry: 'تلاش مجدد',
+} as const;
+
+export const TENANT_DETAIL_COPY = {
+  metadataTitle: 'جزئیات شرکت',
+  breadcrumbsRoot: 'شرکت‌ها',
+  ownerBadge: 'مالک',
+  activeFiscalYear: 'سال مالی فعال',
+  noActiveFiscalYear: 'سال مالی فعالی نیست',
+  manageFiscalYears: 'مدیریت سال‌های مالی',
+  noFiscalYearTitle: 'سال مالی فعالی ندارید',
+  noFiscalYearDescription: 'برای شروع کار باید یک سال مالی ایجاد کنید',
+  create: 'ایجاد →',
+  modulesTitle: 'ماژول‌های اصلی',
+  managementTitle: 'مدیریت',
+  language: 'زبان',
+} as const;
+
+export function getTenantModuleSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/accounting`,
+      icon: BookOpen,
+      title: 'حسابداری',
+      description: 'سرفصل‌ها، اسناد، گزارش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory`,
+      icon: Package,
+      title: 'انبار',
+      description: 'کالاها، رسید و حواله، موجودی',
+    },
+    {
+      href: `/tenants/${tenantId}/sales`,
+      icon: Receipt,
+      title: 'فروش',
+      description: 'مشتریان، فاکتورها، دریافت‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases`,
+      icon: ShoppingBag,
+      title: 'خرید',
+      description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury`,
+      icon: Wallet,
+      title: 'خزانه‌داری',
+      description: 'صندوق، بانک، چک و تراکنش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing`,
+      icon: Factory,
+      title: 'تولید',
+      description: 'فرمول ساخت، سفارش تولید، حواله مصرف و رسید تولید',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll`,
+      icon: BadgeDollarSign,
+      title: 'حقوق و دستمزد',
+      description: 'پرسنل، احکام، فیش حقوقی، بیمه و مالیات',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets`,
+      icon: Building,
+      title: 'دارایی‌های ثابت',
+      description: 'مدیریت دارایی، استهلاک، تعمیرات و واگذاری',
+    },
+  ];
+}
+
+export function getTenantManagementSections(tenantId: string, language: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/members`,
+      icon: Users,
+      title: 'اعضا',
+      description: 'مدیریت اعضای شرکت',
+      variant: 'muted',
+    },
+    {
+      href: `/tenants/${tenantId}/roles`,
+      icon: Shield,
+      title: 'نقش‌ها',
+      description: 'تنظیم دسترسی‌ها',
+      variant: 'muted',
+    },
+    {
+      href: `/tenants/${tenantId}/settings`,
+      icon: Settings,
+      title: 'تنظیمات',
+      description: `${TENANT_DETAIL_COPY.language}: ${language === 'fa' ? 'فارسی' : 'English'}`,
+      variant: 'muted',
+    }
+  ];
+}
+
+export const ACCOUNTING_HUB_COPY = {
+  title: 'حسابداری',
+  description: 'مدیریت سرفصل‌ها، اسناد و گزارش‌های مالی',
+} as const;
+
+export function getAccountingHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/accounting/dashboard`,
+      icon: LayoutDashboard,
+      title: 'داشبورد مدیریتی',
+      description: 'KPIs، نمودارها، هشدارها و دید کلی از وضعیت مالی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/coa`,
+      icon: BookOpen,
+      title: 'سرفصل های حسابداری',
+      description: 'مدیریت سرفصل‌های حسابداری به صورت درختی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/floating-subs`,
+      icon: Users,
+      title: 'تفصیلی شناور',
+      description: 'مشتریان، تأمین‌کنندگان، مراکز هزینه و ...',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/cost-centers`,
+      icon: Building2,
+      title: 'مراکز هزینه',
+      description: 'مدیریت شعبه‌ها، بخش‌ها، تیم‌ها — ساختار درختی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/projects`,
+      icon: Briefcase,
+      title: 'پروژه‌ها',
+      description: 'مدیریت پروژه‌ها با بودجه، تاریخ، و گزارش به‌تفکیک',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/adjusting-entries`,
+      icon: CalendarClock,
+      title: 'تعدیلات پایان دوره',
+      description: 'پیش‌پرداخت، پیش‌دریافت، معوقات، ذخایر — صدور خودکار سند',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/currencies`,
+      icon: Coins,
+      title: 'ارزها و نرخ تبدیل',
+      description: 'مدیریت ارزها و ثبت نرخ روزانه',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/fx`,
+      icon: Globe,
+      title: 'تجدید ارزیابی ارز',
+      description: 'محاسبه سود/زیان تسعیر ارز در پایان دوره',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/budgets`,
+      icon: Wallet,
+      title: 'بودجه‌بندی',
+      description: 'تعریف بودجه per حساب + گزارش انحراف از عملکرد واقعی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/bank-accounts`,
+      icon: Landmark,
+      title: 'حساب‌های بانکی + مغایرت‌گیری',
+      description: 'مدیریت حساب‌های بانک، بارگذاری صورتحساب و تطبیق با دفاتر',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/journal`,
+      icon: FileText,
+      title: 'اسناد حسابداری',
+      description: 'ثبت، ویرایش، کپی، معکوس، ادغام اسناد',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/templates`,
+      icon: Sparkles,
+      title: 'قالب‌های سند',
+      description: 'قالب آماده برای ثبت سریع اسناد تکراری',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/recurring`,
+      icon: Repeat,
+      title: 'اسناد دوره‌ای',
+      description: 'اجرای خودکار قالب در روزهای مشخص',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های مالی',
+      description: 'تراز، دفاتر، ترازنامه، سود و زیان — با خروجی Excel',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/fiscal-years`,
+      icon: Calendar,
+      title: 'سال‌های مالی',
+      description: 'تعریف، ویرایش، بستن و بازکردن سال‌های مالی',
+    },
+  ];
+}
+
+export const INVENTORY_HUB_COPY = {
+  title: 'انبار',
+  description: 'مدیریت کالاها، انبارها، رسید و حواله، موجودی و گزارش‌ها',
+} as const;
+
+export function getInventoryHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/inventory/products`,
+      icon: Package,
+      title: 'کالاها',
+      description: 'تعریف، ویرایش، دسته‌بندی کالاها و خدمات',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/categories`,
+      icon: FolderTree,
+      title: 'دسته‌بندی‌ها',
+      description: 'سازماندهی درختی کالاها',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/warehouses`,
+      icon: Warehouse,
+      title: 'انبارها',
+      description: 'مدیریت انبارها و انبار پیش‌فرض',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/documents`,
+      icon: FileText,
+      title: 'اسناد انبار',
+      description: 'رسید، حواله، انتقال، تعدیل، برگشتی',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/stock`,
+      icon: ListChecks,
+      title: 'موجودی فعلی',
+      description: 'مشاهده موجودی همه کالاها در همه انبارها',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/reports/kardex`,
+      icon: FileText,
+      title: 'کاردکس',
+      description: 'گردش یک کالا در یک انبار',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/reports/low-stock`,
+      icon: TrendingDown,
+      title: 'هشدار کمبود',
+      description: 'کالاهایی که به نقطه‌ی سفارش رسیده‌اند',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/reports/valuation`,
+      icon: TrendingUp,
+      title: 'ارزش موجودی',
+      description: 'ارزش‌گذاری موجودی به تفکیک انبار',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/settings`,
+      icon: Settings,
+      title: 'تنظیمات حسابداری',
+      description: 'حساب‌های پیش‌فرض برای اتصال خودکار سند به حسابداری',
+    },
+  ];
+}
+
+export const SALES_HUB_COPY = {
+  title: 'فروش',
+  description: 'مدیریت مشتریان، فاکتور فروش، دریافت‌ها — با اتصال خودکار به انبار و حسابداری',
+  activeFiscalYearWarning: 'برای آمار فروش، یک سال مالی فعال داشته باشید.',
+  totalSales: 'فروش کل',
+  invoice: 'فاکتور',
+  received: 'دریافت‌شده',
+  fromAllInvoices: 'از کل فاکتورها',
+  receivable: 'دریافتنی فعلی',
+  receivableDescription: 'مانده طلب از مشتریان',
+  overdue: 'معوقات',
+  overdueInvoice: 'فاکتور معوق',
+  topCustomer: 'برترین مشتری',
+  topCustomerAmount: 'جمع خریدها',
+  quickAccess: 'دسترسی سریع',
+  draftInvoices: 'فاکتورهای پیش‌نویس',
+  quotes: 'پیش‌فاکتورها',
+  newInvoice: '+ فاکتور جدید',
+  newPayment: '+ ثبت دریافت',
+} as const;
+
+export function getSalesHubSections(tenantId: string): HubSection[] {
+  return [
+    { href: `/tenants/${tenantId}/sales/customers`, icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
+    { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
+    { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
+    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور قطعی — کاهش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
+    { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف' },
+    { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'agents و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم' },
+    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی' },
+    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار' },
+  ];
+}
+
+export function getPurchasesHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/purchases/suppliers`,
+      icon: Truck,
+      title: 'تأمین‌کنندگان',
+      description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس و مانده پرداختنی',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/documents`,
+      icon: FileText,
+      title: 'اسناد خرید',
+      description: 'سفارش، فاکتور و برگشت از خرید',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/payments`,
+      icon: Wallet,
+      title: 'پرداخت‌ها',
+      description: 'پرداخت به تأمین‌کنندگان',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌ها',
+      description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/purchases/settings`,
+      icon: Settings,
+      title: 'تنظیمات',
+      description: 'تنظیمات حسابداری و مالیات خرید',
+    },
+  ];
+}
+
+export function getTreasuryHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/treasury/cash-boxes`,
+      icon: Wallet,
+      title: 'صندوق‌ها',
+      description: 'مدیریت صندوق‌های نقدی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/bank-accounts`,
+      icon: Landmark,
+      title: 'حساب‌های بانکی',
+      description: 'مدیریت بانک‌ها و حساب‌های بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/cheques`,
+      icon: FileSignature,
+      title: 'مدیریت چک',
+      description: 'چک‌های دریافتی و پرداختی، عملیات وصول و برگشت، ظهرنویسی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/cheques/calendar`,
+      icon: CalendarClock,
+      title: 'تقویم سررسید چک',
+      description: 'نمای تقویمی چک‌ها بر اساس تاریخ سررسید',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/pos`,
+      icon: CreditCard,
+      title: 'دستگاه‌های POS',
+      description: 'مدیریت کارت‌خوان‌ها، تراکنش‌های روزانه و تسویه با بانک',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/transactions`,
+      icon: ArrowDownUp,
+      title: 'تراکنش‌ها',
+      description: 'دریافت‌ها و پرداخت‌های خزانه',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/transfers`,
+      icon: ArrowLeftRight,
+      title: 'انتقال داخلی',
+      description: 'انتقال بین صندوق و بانک',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/reconciliation`,
+      icon: FileText,
+      title: 'تطبیق بانکی',
+      description: 'تطبیق صورت‌حساب بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/settings`,
+      icon: Settings,
+      title: 'تنظیمات',
+      description: 'حساب‌های پیش‌فرض خزانه‌داری',
+    },
+  ];
+}
+
+export function getManufacturingHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/manufacturing/boms`,
+      icon: Package,
+      title: 'فرمول‌های ساخت',
+      description: 'تعریف ترکیب مواد اولیه برای ساخت محصولات',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/orders`,
+      icon: ClipboardList,
+      title: 'سفارش‌های تولید',
+      description: 'برنامه‌ریزی و پیگیری سفارش‌های تولید',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/material-issues`,
+      icon: ArrowLeftRight,
+      title: 'حواله‌های مصرف',
+      description: 'حواله‌های صادر‌شده برای برداشت مواد اولیه',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/receipts`,
+      icon: PackageCheck,
+      title: 'رسیدهای تولید',
+      description: 'رسیدهای ثبت‌شده برای محصولات تولیدی',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های تولید',
+      description: 'بهای تمام‌شده، تحلیل ضایعات، مصرف مواد، پیشرفت سفارش‌ها',
+    },
+  ];
+}
+
+export function getPayrollHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/payroll/employees`,
+      icon: Users,
+      title: 'پرسنل',
+      description: 'مدیریت کارمندان، اطلاعات شخصی، بانکی و بیمه',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/contracts`,
+      icon: FileText,
+      title: 'احکام استخدام',
+      description: 'صدور و مدیریت احکام پرسنل، حقوق پایه و مزایا',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/calculator`,
+      icon: Calculator,
+      title: 'محاسبه‌گر فیش حقوقی',
+      description: 'پیش‌نمایش محاسبه فیش بدون ذخیره',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/periods`,
+      icon: ClipboardList,
+      title: 'دوره‌های حقوقی',
+      description: 'محاسبه و قطعی‌سازی حقوق ماهانه',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/slips`,
+      icon: BadgeDollarSign,
+      title: 'فیش‌های حقوقی',
+      description: 'مشاهده، ویرایش، چاپ و پرداخت فیش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/loans`,
+      icon: Wallet,
+      title: 'وام‌ها',
+      description: 'مدیریت وام پرسنل و اقساط',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های حقوق',
+      description: 'خلاصه ماهانه/سالانه، خروجی بیمه DSK، مالیات و فایل بانکی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/departments`,
+      icon: Building2,
+      title: 'دپارتمان‌ها',
+      description: 'تعریف بخش‌های سازمانی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/positions`,
+      icon: Briefcase,
+      title: 'سمت‌ها',
+      description: 'تعریف عناوین شغلی',
+    },
+    {
+      href: `/tenants/${tenantId}/payroll/settings`,
+      icon: Settings,
+      title: 'تنظیمات حقوق و دستمزد',
+      description: 'نرخ بیمه و مالیات، پلکان مالیاتی، حداقل حقوق سالانه',
+    },
+  ];
+}
+
+export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/fixed-assets/assets`,
+      icon: Building,
+      title: 'دارایی‌ها',
+      description: 'ثبت، استهلاک، تعمیر و واگذاری دارایی‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/categories`,
+      icon: Boxes,
+      title: 'گروه‌های دارایی',
+      description: 'دسته‌بندی و پیش‌فرض‌های استهلاک',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/depreciation`,
+      icon: ClipboardList,
+      title: 'دوره‌های استهلاک',
+      description: 'محاسبه و قطعی‌سازی استهلاک ماهانه',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/schedule`,
+      icon: LineChart,
+      title: 'برنامه استهلاک سالانه',
+      description: 'پیش‌بینی استهلاک ۱۲ ماه آینده',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/disposals`,
+      icon: MinusCircle,
+      title: 'واگذاری دارایی',
+      description: 'فروش، اوراق، معدوم یا انتقال',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/maintenance`,
+      icon: Wrench,
+      title: 'تعمیرات',
+      description: 'ثبت تعمیرات و نگه‌داری',
+    },
+    {
+      href: `/tenants/${tenantId}/fixed-assets/reports`,
+      icon: FileSpreadsheet,
+      title: 'گزارش‌ها',
+      description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
+    },
+  ];
+}
+
+export const LANDING_PAGE_COPY = {
+  badge: 'نسخه ۱.۰ منتشر شد',
+  headingTop: 'حسابداری ابری',
+  headingAccent: 'ساده و حرفه‌ای',
+  description: 'ریکار به شما کمک می‌کند کسب‌وکارتان را بدون پیچیدگی مدیریت کنید. حسابداری چندشرکتی، گزارش‌های لحظه‌ای و امنیت بانکی.',
+  primaryAction: 'شروع رایگان',
+  secondaryAction: 'مشاهده ویژگی‌ها',
+  trialNote: 'بدون نیاز به کارت بانکی · ۱۴ روز رایگان',
+  featuresTitle: 'همه چیزی که نیاز دارید',
+  featuresDescription: 'از مدیریت حساب‌ها تا گزارش‌های پیشرفته — همه در یک جا',
+  pricingTitle: 'قیمت‌گذاری شفاف',
+  pricingDescription: 'بدون هزینه پنهان — همان چیزی که می‌بینید پرداخت می‌کنید',
+  pricingNote: 'قیمت‌گذاری نسخه حرفه‌ای به‌زودی اعلام می‌شود',
+  ctaTitle: 'همین حالا شروع کنید',
+  ctaDescription: 'بدون نیاز به نصب، بدون پیچیدگی. در کمتر از ۲ دقیقه حساب بسازید و آغاز کنید.',
+  ctaAction: 'ساخت حساب رایگان',
+} as const;
+
+export const LANDING_FEATURES = [
+  {
+    icon: Building2,
+    title: 'چندشرکتی',
+    description: 'بدون محدودیت چند شرکت بسازید و هر یک تنظیمات و کاربران مخصوص خود را داشته باشد.',
+  },
+  {
+    icon: Shield,
+    title: 'امنیت بانکی',
+    description: 'تایید موبایل با OTP، رمزگذاری استاندارد، و سیستم نقش و دسترسی پیشرفته.',
+  },
+  {
+    icon: Zap,
+    title: 'سرعت بالا',
+    description: 'با تکنولوژی روز ساخته شده — هر کلیک سریع، هر گزارش لحظه‌ای.',
+  },
+  {
+    icon: BarChart3,
+    title: 'گزارش‌های جامع',
+    description: 'تراز، سود و زیان، گردش حساب — همه قابل خروجی و چاپ.',
+  },
+  {
+    icon: Users,
+    title: 'مدیریت تیم',
+    description: 'دعوت همکاران، تعریف نقش‌های سفارشی و کنترل دقیق دسترسی‌ها.',
+  },
+] as const;
+
+export const LANDING_PRICING_PLANS = [
+  {
+    name: 'شروع',
+    price: '۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب کسب‌وکار میکرو و تک‌نفره',
+    features: [
+      'یک کاربر',
+      'تا ۵۰ فاکتور در ماه',
+      'حسابداری، فروش، خرید، انبار',
+      'مدیریت چک و خزانه‌داری',
+      '۱۴ روز رایگان',
+    ],
+    highlighted: false,
+  },
+  {
+    name: 'کسب‌وکار',
+    price: '۲۴۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب کسب‌وکارهای کوچک تا متوسط',
+    features: [
+      'تا ۵ کاربر',
+      'تا ۵۰۰ فاکتور در ماه',
+      'سامانه مؤدیان مالیاتی',
+      'دستگاه POS و کارت‌خوان',
+      'دارایی‌های ثابت + حقوق و دستمزد',
+      'تولید + فرمول‌های ساخت',
+      'اسکن بارکد + کاتالوگ بصری',
+    ],
+    highlighted: false,
+  },
+  {
+    name: 'حرفه‌ای',
+    price: '۴۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب توزیع‌کنندگان و فروش حضوری',
+    features: [
+      'تا ۱۵ کاربر + ۱۰ ویزیتور',
+      'تا ۵٬۰۰۰ فاکتور در ماه',
+      'پورتال ویزیتور موبایل (PWA)',
+      'ردیابی GPS ویزیت‌ها',
+      'حالت آفلاین (offline-first)',
+      'امضای دیجیتال تحویل',
+      'کمیسیون چندعاملی + بازگشت',
+    ],
+    highlighted: true,
+  },
+  {
+    name: 'سازمانی',
+    price: '۹۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'برای شرکت‌های بزرگ بدون محدودیت',
+    features: [
+      'کاربر و ویزیتور نامحدود',
+      'فاکتور و محصول نامحدود',
+      'همه‌ی ماژول‌ها فعال',
+      'پشتیبانی اختصاصی + SLA',
+      'تنظیمات سفارشی',
+    ],
+    highlighted: false,
+  },
+] as const;
+
+export const MARKETING_NAV_ITEMS = [
+  { href: '/about-us', label: 'درباره ما' },
+  { href: '/contact-us', label: 'تماس با ما' },
+] as const;
+
+export const ABOUT_PAGE_COPY = {
+  metadataTitle: 'درباره ما',
+  eyebrow: 'درباره ریکار',
+  title: 'ساختن نرم‌افزار مالی آرام‌تر برای تیم‌های ایرانی',
+  description: 'ریکار برای کسب‌وکارهایی ساخته شده که می‌خواهند حسابداری، فروش، خرید، انبار و خزانه‌داری را در یک جریان روشن و قابل پیگیری مدیریت کنند.',
+  principlesTitle: 'چیزی که روی آن حساسیم',
+  principles: [
+    {
+      title: 'سادگی در کار روزانه',
+      description: 'هر صفحه باید مسیر تصمیم بعدی را روشن کند؛ بدون شلوغی، بدون اصطلاحات اضافه.',
+    },
+    {
+      title: 'یکپارچگی مالی',
+      description: 'ماژول‌ها جدا از هم نیستند؛ فروش، خرید، انبار و خزانه‌داری باید اثر مالی خود را قابل ردیابی نگه دارند.',
+    },
+    {
+      title: 'اعتماد و کنترل',
+      description: 'نقش‌ها، دسترسی‌ها و گزارش‌ها طوری طراحی می‌شوند که مدیر مالی بداند چه کسی چه کاری انجام داده است.',
+    },
+  ],
+  workflowTitle: 'تمرکز محصول',
+  workflow: ['ثبت دقیق عملیات', 'اتصال خودکار ماژول‌ها', 'گزارش‌گیری قابل اتکا', 'مدیریت دسترسی‌ها'],
+  closingTitle: 'ریکار برای رشد منظم ساخته شده است',
+  closingDescription: 'هدف ما این است که تیم مالی به جای دنبال کردن پراکندگی‌ها، روی تحلیل و تصمیم‌گیری تمرکز کند.',
+} as const;
+
+export const CONTACT_PAGE_COPY = {
+  metadataTitle: 'تماس با ما',
+  eyebrow: 'همراه شما هستیم',
+  title: 'برای شروع، بررسی نیازها یا پیگیری همکاری پیام بفرستید',
+  description: 'اگر درباره راه‌اندازی ریکار، امکانات مالی، دسترسی کاربران یا مسیر مهاجرت سؤال دارید، پیام شما می‌تواند شروع یک گفت‌وگوی دقیق باشد.',
+  contactMethods: [
+    {
+      title: 'درخواست راهنمایی',
+      description: 'برای انتخاب مسیر مناسب راه‌اندازی و شناخت ماژول‌های موردنیاز.',
+    },
+    {
+      title: 'پشتیبانی کاربران',
+      description: 'برای پیگیری خطا، ابهام در جریان کاری یا سؤال درباره تنظیمات.',
+    },
+    {
+      title: 'همکاری سازمانی',
+      description: 'برای بررسی نیازهای چندشرکتی، نقش‌های سفارشی و گزارش‌های مدیریتی.',
+    },
+  ],
+  formTitle: 'پیام خود را بنویسید',
+  fields: {
+    name: 'نام و نام خانوادگی',
+    company: 'نام شرکت',
+    phone: 'شماره تماس',
+    message: 'متن پیام',
+  },
+  submit: 'ارسال پیام',
+  note: 'این فرم برای هماهنگی اولیه است و اطلاعات شما برای پاسخ‌گویی به همان درخواست استفاده می‌شود.',
+} as const;

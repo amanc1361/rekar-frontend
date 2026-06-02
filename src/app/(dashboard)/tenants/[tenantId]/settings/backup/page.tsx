@@ -1,0 +1,50 @@
+import { Card, CardContent, Alert } from '@/components/ui';
+import { RouteBreadcrumbs, TenantManagementPageContainer } from '@/components/layout';
+import { listBackupsAction, getScheduleAction } from '@/features/backup/actions';
+import { BackupListClient } from './BackupListClient';
+import { ScheduleForm } from './ScheduleForm';
+import { CreateBackupButton } from './CreateBackupButton';
+
+type P = { params: Promise<{ tenantId: string }> };
+
+export default async function BackupPage({ params }: P) {
+  const { tenantId } = await params;
+  const [listResult, scheduleResult] = await Promise.all([
+    listBackupsAction(tenantId, 1, 20),
+    getScheduleAction(tenantId),
+  ]);
+
+  return (
+    <TenantManagementPageContainer>
+      <div className="max-w-5xl mx-auto space-y-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
+
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-bold">پشتیبان‌گیری و بازیابی</h1>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              دریافت نسخه پشتیبان از داده‌های شرکت و بازیابی آن به یک شرکت جدید
+            </p>
+          </div>
+          <CreateBackupButton tenantId={tenantId} />
+        </div>
+
+        {listResult.status === 'error' ? (
+          <Alert variant="danger">{listResult.message}</Alert>
+        ) : (
+          <BackupListClient tenantId={tenantId} initialData={listResult.data} />
+        )}
+
+        <Card>
+          <CardContent className="p-6">
+            <h2 className="font-semibold mb-4">زمان‌بندی خودکار</h2>
+            <ScheduleForm
+              tenantId={tenantId}
+              initial={scheduleResult.status === 'success' ? scheduleResult.data : null}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </TenantManagementPageContainer>
+  );
+}

@@ -1,0 +1,72 @@
+'use server';
+
+import { getErrorMessage } from '@/lib/api';
+import { apiAuthed } from '@/lib/auth/session';
+import type { StockBalance, StockMovement } from '@/types/api';
+import type { ActionResult } from '@/features/auth/types';
+
+export async function listStockAction(tenantId: string, warehouseId?: string): Promise<ActionResult<StockBalance[]>> {
+  try {
+    const data = await apiAuthed<StockBalance[]>('/inventory/stock', {
+      tenantId, query: { warehouse_id: warehouseId },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function productStockAction(tenantId: string, productId: string): Promise<ActionResult<Array<{
+  product_id: string; warehouse_id: string;
+  quantity: string; avg_cost: string; total_value: string;
+}>>> {
+  try {
+    const data = await apiAuthed<Array<{
+      product_id: string; warehouse_id: string;
+      quantity: string; avg_cost: string; total_value: string;
+    }>>(`/inventory/stock/products/${productId}`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function kardexAction(
+  tenantId: string, productId: string,
+  opts: { warehouse_id?: string; from_date?: string; to_date?: string } = {}
+): Promise<ActionResult<StockMovement[]>> {
+  try {
+    const data = await apiAuthed<StockMovement[]>(`/inventory/reports/kardex/${productId}`, {
+      tenantId, query: opts,
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function lowStockAction(tenantId: string): Promise<ActionResult<StockBalance[]>> {
+  try {
+    const data = await apiAuthed<StockBalance[]>('/inventory/reports/low-stock', { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export type InventoryValuationRow = {
+  warehouse_id: string;
+  warehouse_name: string;
+  item_count: number;
+  total_quantity: string;
+  total_value: string;
+};
+
+export async function valuationAction(tenantId: string): Promise<ActionResult<InventoryValuationRow[]>> {
+  try {
+    const data = await apiAuthed<InventoryValuationRow[]>('/inventory/reports/valuation', { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

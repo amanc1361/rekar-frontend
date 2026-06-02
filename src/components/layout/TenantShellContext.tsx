@@ -1,0 +1,50 @@
+'use client';
+
+import {
+  createContext, useContext, useEffect, useMemo, useState, type ReactNode,
+} from 'react';
+
+export type ShellTenant = {
+  id: string;
+  name: string;
+  legalName: string | null;
+  logoUrl: string | null;
+  activeFiscalYearName: string | null;
+};
+
+type TenantShellContextValue = {
+  tenant: ShellTenant | null;
+  setTenant: (tenant: ShellTenant | null) => void;
+};
+
+const TenantShellContext = createContext<TenantShellContextValue | null>(null);
+
+export function TenantShellProvider({ children }: { children: ReactNode }) {
+  const [tenant, setTenant] = useState<ShellTenant | null>(null);
+  const value = useMemo(() => ({ tenant, setTenant }), [tenant]);
+
+  return (
+    <TenantShellContext.Provider value={value}>
+      {children}
+    </TenantShellContext.Provider>
+  );
+}
+
+export function useTenantShell() {
+  const context = useContext(TenantShellContext);
+  if (!context) {
+    throw new Error('useTenantShell must be used within TenantShellProvider');
+  }
+  return context;
+}
+
+export function TenantShellSync({ tenant }: { tenant: ShellTenant }) {
+  const { setTenant } = useTenantShell();
+
+  useEffect(() => {
+    setTenant(tenant);
+    return () => setTenant(null);
+  }, [setTenant, tenant]);
+
+  return null;
+}

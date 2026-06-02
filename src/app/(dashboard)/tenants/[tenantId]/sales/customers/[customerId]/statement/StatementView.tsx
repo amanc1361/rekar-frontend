@@ -1,0 +1,173 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Filter, Printer } from 'lucide-react';
+import { Button, FormField, Input, Badge } from '@/components/ui';
+import { cn, formatNumber, toFa } from '@/lib/utils';
+import { formatIsoJalali } from '@/lib/utils/jalali';
+import type { CustomerStatement, Tenant } from '@/types/api';
+import { StatementPrintView } from './StatementPrintView';
+
+type Props = {
+  tenantId: string;
+  customerId: string;
+  statement: CustomerStatement;
+  initialFrom: string;
+  initialTo: string;
+  tenant?: Tenant | null;
+};
+
+export function StatementView({ tenantId, customerId, statement, initialFrom, initialTo, tenant = null }: Props) {
+  const router = useRouter();
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
+  const [printDate, setPrintDate] = useState('');
+  const [pending, startTransition] = useTransition();
+
+  const apply = () => {
+    startTransition(() => {
+      router.push(`/tenants/${tenantId}/sales/customers/${customerId}/statement?from=${from}&to=${to}`);
+    });
+  };
+
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
+
+  return (
+    <>
+      <style>{`
+        @media print {
+          .statement-screen { display: none !important; }
+        }
+      `}</style>
+
+      <div className="statement-screen">
+        <div className="flex items-center justify-between mt-1 mb-6 flex-wrap gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">صورتحساب {statement.customer_name}</h1>
+            <p className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">کد مشتری: {statement.customer_code}</p>
+          </div>
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={handlePrint}>
+            چاپ
+          </Button>
+        </div>
+
+      {/* Date range filter — hidden on print */}
+      <div className="print:hidden rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-end mb-6">
+        <FormField label="از تاریخ">
+          <Input type="date" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </FormField>
+        <FormField label="تا تاریخ">
+          <Input type="date" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} />
+        </FormField>
+        <button onClick={apply} disabled={pending}
+          className={cn('h-10 px-4 rounded-md text-sm bg-[var(--bg-primary)] border border-[var(--border-primary)] hover:border-[var(--text-primary)] flex items-center justify-center gap-1')}
+        >
+          <Filter size={14} />
+          اعمال
+        </button>
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-md border border-[var(--border-primary)] p-3">
+          <p className="text-xs text-[var(--text-tertiary)]">مانده ابتدای دوره</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${Number(statement.opening_balance) > 0 ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]'}`}>
+            {formatNumber(statement.opening_balance)}
+          </p>
+        </div>
+        <div className="rounded-md border border-[var(--border-primary)] p-3">
+          <p className="text-xs text-[var(--text-tertiary)]">جمع بدهکار</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">{formatNumber(statement.total_debit)}</p>
+        </div>
+        <div className="rounded-md border border-[var(--border-primary)] p-3">
+          <p className="text-xs text-[var(--text-tertiary)]">جمع بستانکار</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-[var(--success)]">{formatNumber(statement.total_credit)}</p>
+        </div>
+        <div className="rounded-md border border-[var(--border-primary)] p-3 bg-[var(--bg-secondary)]">
+          <p className="text-xs text-[var(--text-tertiary)]">مانده پایان دوره</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${Number(statement.closing_balance) > 0 ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]'}`}>
+            {formatNumber(statement.closing_balance)}
+          </p>
+        </div>
+      </div>
+
+      {/* Entries table */}
+      <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+            <tr className="border-b border-[var(--border-primary)]">
+              <th className="px-3 py-2 text-start w-28">تاریخ</th>
+              <th className="px-3 py-2 text-start w-28">نوع سند</th>
+              <th className="px-3 py-2 text-start w-20">شماره</th>
+              <th className="px-3 py-2 text-start">شرح</th>
+              <th className="px-3 py-2 text-end w-32">بدهکار</th>
+              <th className="px-3 py-2 text-end w-32">بستانکار</th>
+              <th className="px-3 py-2 text-end w-32">مانده</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Opening balance row */}
+            <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
+              <td className="px-3 py-2 text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">{formatIsoJalali(statement.from_date)}</td>
+              <td colSpan={3} className="px-3 py-2 text-xs text-[var(--text-tertiary)]">مانده ابتدای دوره</td>
+              <td colSpan={2}></td>
+              <td className={`px-3 py-2 text-end tabular-nums font-medium ${Number(statement.opening_balance) > 0 ? 'text-[var(--warning)]' : ''}`}>
+                {formatNumber(statement.opening_balance)}
+              </td>
+            </tr>
+            {statement.entries.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-3 py-8 text-center text-sm text-[var(--text-tertiary)]">
+                  در این بازه هیچ تراکنشی ثبت نشده
+                </td>
+              </tr>
+            ) : statement.entries.map((e) => (
+              <tr key={`${e.entry_type}-${e.document_id}`} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
+                <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{formatIsoJalali(e.date)}</td>
+                <td className="px-3 py-2 text-xs">
+                  {e.entry_type === 'invoice' && <Badge variant="info">فاکتور</Badge>}
+                  {e.entry_type === 'payment' && <Badge variant="success">دریافت</Badge>}
+                  {e.entry_type === 'return' && <Badge variant="warning">برگشت</Badge>}
+                </td>
+                <td className="px-3 py-2 font-mono text-xs tabular-nums">
+                  <Link
+                    href={e.entry_type === 'payment'
+                      ? `/tenants/${tenantId}/sales/payments/${e.document_id}`
+                      : `/tenants/${tenantId}/sales/documents/${e.document_id}`}
+                    className="text-[var(--text-primary)] hover:underline"
+                  >
+                    #{toFa(e.document_num)}
+                  </Link>
+                </td>
+                <td className="px-3 py-2 text-xs text-[var(--text-secondary)] truncate">{e.description || '—'}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{Number(e.debit) > 0 ? formatNumber(e.debit) : '—'}</td>
+                <td className="px-3 py-2 text-end tabular-nums text-[var(--success)]">{Number(e.credit) > 0 ? formatNumber(e.credit) : '—'}</td>
+                <td className={`px-3 py-2 text-end tabular-nums font-medium ${Number(e.balance) > 0 ? 'text-[var(--warning)]' : ''}`}>
+                  {formatNumber(e.balance)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="bg-[var(--bg-secondary)] font-medium">
+            <tr>
+              <td colSpan={4} className="px-3 py-2 text-xs text-[var(--text-tertiary)]">مجموع تراکنش‌های دوره</td>
+              <td className="px-3 py-2 text-end tabular-nums">{formatNumber(statement.total_debit)}</td>
+              <td className="px-3 py-2 text-end tabular-nums text-[var(--success)]">{formatNumber(statement.total_credit)}</td>
+              <td className={`px-3 py-2 text-end tabular-nums ${Number(statement.closing_balance) > 0 ? 'text-[var(--warning)]' : ''}`}>
+                {formatNumber(statement.closing_balance)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      </div>
+
+      <StatementPrintView statement={statement} tenant={tenant} printDate={printDate} />
+    </>
+  );
+}

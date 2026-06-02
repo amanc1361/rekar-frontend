@@ -1,0 +1,970 @@
+'use client';
+
+import { useState, useTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Copy, Plus, Printer, Trash2, X } from 'lucide-react';
+import {
+  Button, FormField, Input, Alert,
+} from '@/components/ui';
+import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
+import { AccountPicker } from './AccountPicker';
+import { DimensionPicker, type DimensionValue } from './DimensionPicker';
+import { MoneyInput } from './MoneyInput';
+import { createJournalAction, updateJournalAction } from '../actions';
+import type {
+  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant,
+} from '@/types/api';
+import { JalaliDateInput } from './JalaliCalender';
+import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+
+type LineRow = {
+  // local state
+  rowKey: string;
+  account: LedgerAccount | null;
+  description: string;
+  debit: string;
+  credit: string;
+  dimensions: DimensionValue[];
+};
+
+type Props = {
+  tenantId: string;
+  fiscalYears: FiscalYearAccounting[];
+  tenant?: Tenant | null;
+  initialEntry?: JournalEntry;
+  initialAccountsByID: Record<string, LedgerAccount>; // برای ویرایش، sub را پیدا کنیم
+};
+
+const newRow = (): LineRow => ({
+  rowKey: Math.random().toString(36).slice(2),
+  account: null,
+  description: '',
+  debit: '',
+  credit: '',
+  dimensions: [],
+});
+
+/**
+ * JournalEntryForm — فرم ساخت/ویرایش سند حسابداری
+ *
+ * ویژگی‌ها:
+ *  - چندین ردیف debit/credit
+ *  - autocomplete سرفصل
+ *  - DimensionPicker برای هر ردیف
+ *  - validation موازنه در real-time
+ *  - افزودن/حذف ردیف dynamic
+ *  - submit با Server Action
+ */
+export function JournalEntryForm({
+  tenantId, fiscalYears, tenant = null, initialEntry, initialAccountsByID,
+}: Props) {
+  const router = useRouter();
+  const isEdit = !!initialEntry;
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const [bannerVersion, setBannerVersion] = useState(0);
+
+  // form state
+  const [fiscalYearId, setFiscalYearId] = useState<string>(
+    initialEntry?.fiscal_year_id ??
+      fiscalYears.find((f) => f.status === 'open')?.id ??
+      fiscalYears[0]?.id ??
+      ''
+  );
+  const [entryDate, setEntryDate] = useState<string>(() => {
+    if (initialEntry) return initialEntry.entry_date;
+    // پیش‌فرض هوشمند: اگر امروز در محدوده‌ی سال مالی فعال است، امروز را استفاده کن
+    // در غیر این صورت، اولین روز سال مالی فعال
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const activeFY = fiscalYears.find((f) => f.status === 'open');
+    if (!activeFY) return todayStr;
+    if (todayStr >= activeFY.start_date && todayStr <= activeFY.end_date) {
+      return todayStr;
+    }
+    return activeFY.start_date;
+  });
+  const [description, setDescription] = useState<string>(initialEntry?.description ?? '');
+  const [referenceNumber, setReferenceNumber] = useState<string>(
+    initialEntry?.reference_number ?? ''
+  );
+  const [printDate, setPrintDate] = useState('');
+  const tenantName = tenant?.name?.trim() || 'ریکار';
+  const tenantInitial = tenantName.charAt(0);
+  const tenantOfficialName = tenant?.legal_name?.trim() || 'نام رسمی ثبت نشده';
+  const tenantIdentifiers = [
+    tenant?.national_id ? `شناسه ملی: ${toFa(tenant.national_id)}` : null,
+    tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
+  ].filter(Boolean).join(' · ');
+
+  const [rows, setRows] = useState<LineRow[]>(() => {
+    if (!initialEntry) return [newRow(), newRow()];
+    return initialEntry.lines.map((l) => ({
+      rowKey: l.id,
+      account: initialAccountsByID[l.account_id] ?? null,
+      description: l.description,
+      debit: l.debit === '0' ? '' : l.debit,
+      credit: l.credit === '0' ? '' : l.credit,
+      dimensions: l.dimensions.map((d) => ({
+        dimension_type_id: d.dimension_type_id,
+        dimension_type_code: d.dimension_type_code,
+        dimension_type_name: d.dimension_type_code, // best effort
+        floating_sub_id: d.floating_sub_id,
+        floating_sub_code: d.floating_sub_code,
+        floating_sub_name: d.floating_sub_name,
+      })),
+    }));
+  });
+
+  const totalDebit = rows.reduce((sum, r) => sum + (Number(r.debit) || 0), 0);
+  const totalCredit = rows.reduce((sum, r) => sum + (Number(r.credit) || 0), 0);
+  const isBalanced = Math.abs(totalDebit - totalCredit) < 0.0001 && totalDebit > 0;
+  const diff = totalDebit - totalCredit;
+  const hasBalanceWarning = !isBalanced && totalDebit > 0;
+  const bannerKey = `${error ?? ''}|${hasBalanceWarning ? Math.abs(diff) : ''}|${bannerVersion}`;
+
+  useEffect(() => {
+    setIsBannerDismissed(false);
+  }, [bannerKey]);
+  const printDocumentNumber = initialEntry
+    ? `SV-${toFa(initialEntry.document_number)}`
+    : 'ثبت نشده';
+  const printEntryDate = (() => {
+    const jalaliDate = isoToJalali(entryDate);
+    return jalaliDate ? formatJalali(jalaliDate) : toFa(entryDate || '—');
+  })();
+
+  const updateRow = (idx: number, patch: Partial<LineRow>) => {
+    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  };
+
+  const renderPrintDimensionSubtitle = (row: LineRow) => {
+    if (row.dimensions.length > 0) {
+      return `${row.dimensions
+        .map((dimension) =>
+          dimension.floating_sub_name
+        )
+        .join('، ')}`;
+    }
+
+    const allowedCodes = [
+      ...(row.account?.required_dimensions ?? []),
+      ...(row.account?.allowed_dimensions ?? []),
+    ];
+    const uniqueAllowedCodes = Array.from(new Set(allowedCodes)).filter(Boolean);
+
+    if (uniqueAllowedCodes.length === 0) return '';
+    return `انتخاب نوع تفصیلی: ${uniqueAllowedCodes.join('، ')}`;
+  };
+
+  const handleAddRow = () => {
+    setRows((prev) => [...prev, newRow()]);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === 'F2') {
+        event.preventDefault();
+        setRows((prev) => [...prev, newRow()]);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handlePrint = () => {
+    setPrintDate(new Date().toLocaleDateString('fa-IR'));
+    window.setTimeout(() => window.print(), 0);
+  };
+
+  const handleDuplicateRow = (idx: number) => {
+    setRows((prev) => {
+      const row = prev[idx];
+      if (!row) return prev;
+
+      const duplicate: LineRow = {
+        ...row,
+        rowKey: Math.random().toString(36).slice(2),
+        dimensions: row.dimensions.map((dimension) => ({ ...dimension })),
+      };
+
+      return [...prev.slice(0, idx + 1), duplicate, ...prev.slice(idx + 1)];
+    });
+  };
+
+  const handleDeleteRow = (idx: number) => {
+    if (rows.length <= 2) return; // حداقل ۲ ردیف
+    setRows((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+    if (event.defaultPrevented || event.shiftKey) return;
+
+    const target = event.target as HTMLElement;
+    if (target.tagName === 'TEXTAREA') return;
+
+    const focusableSelector =
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const visibleFocusable = (root: ParentNode) =>
+      Array.from(root.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+        (element) => element.offsetParent !== null
+      );
+    const focusInCell = (rowIndex: number, colIndex: number) => {
+      const cell = event.currentTarget.querySelector<HTMLElement>(
+        `[data-journal-row="${rowIndex}"][data-journal-col="${colIndex}"]`
+      );
+      if (!cell) return false;
+      const next = visibleFocusable(cell).at(0);
+      const row = cell.closest<HTMLElement>('tr');
+      const scrollArea = event.currentTarget.querySelector<HTMLElement>('[data-journal-lines-scroll]');
+      if (row && scrollArea) {
+        const rowRect = row.getBoundingClientRect();
+        const scrollRect = scrollArea.getBoundingClientRect();
+        const headerHeight =
+          scrollArea.querySelector<HTMLElement>('thead')?.getBoundingClientRect().height ?? 0;
+        const footerHeight =
+          scrollArea.querySelector<HTMLElement>('tfoot')?.getBoundingClientRect().height ?? 0;
+        const visibleTop = scrollRect.top + headerHeight;
+        const visibleBottom = scrollRect.bottom - footerHeight;
+
+        if (rowRect.bottom > visibleBottom) {
+          scrollArea.scrollTop += rowRect.bottom - visibleBottom + 8;
+        } else if (rowRect.top < visibleTop) {
+          scrollArea.scrollTop -= visibleTop - rowRect.top + 8;
+        }
+      }
+      next?.focus();
+      return Boolean(next);
+    };
+
+    if (event.key === 'Enter') {
+      if (target.tagName === 'BUTTON') return;
+
+      event.preventDefault();
+
+      const currentCell = target.closest<HTMLElement>('[data-journal-row][data-journal-col]');
+      if (currentCell) {
+        const rowIndex = Number(currentCell.dataset.journalRow);
+        const colIndex = Number(currentCell.dataset.journalCol);
+        if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
+
+        if (colIndex < 4) {
+          focusInCell(rowIndex, colIndex + 1);
+          return;
+        }
+
+        focusInCell(rowIndex + 1, 0);
+        return;
+      }
+
+      const focusable = visibleFocusable(event.currentTarget);
+      const currentIndex = focusable.indexOf(target);
+      const next = focusable[currentIndex + 1];
+
+      next?.focus();
+      return;
+    }
+
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+
+    const currentCell = target.closest<HTMLElement>('[data-journal-row][data-journal-col]');
+    if (!currentCell) return;
+
+    event.preventDefault();
+
+    const rowIndex = Number(currentCell.dataset.journalRow);
+    const colIndex = Number(currentCell.dataset.journalCol);
+    if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
+
+    if (event.key === 'ArrowUp') {
+      focusInCell(rowIndex - 1, colIndex);
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      focusInCell(rowIndex + 1, colIndex);
+      return;
+    }
+
+    focusInCell(rowIndex, event.key === 'ArrowLeft' ? colIndex + 1 : colIndex - 1);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const showValidationError = (message: string) => {
+      setError(message);
+      setIsBannerDismissed(false);
+      setBannerVersion((version) => version + 1);
+    };
+
+    setError(null);
+    setIsBannerDismissed(false);
+    setBannerVersion((version) => version + 1);
+
+    // اعتبارسنجی
+    if (!fiscalYearId) {
+      showValidationError('سال مالی را انتخاب کنید');
+      return;
+    }
+    if (!description.trim()) {
+      showValidationError('شرح سند الزامی است');
+      return;
+    }
+    for (const [idx, r] of rows.entries()) {
+      if (!r.account) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: سرفصل را انتخاب کنید`);
+        return;
+      }
+      const debit = Number(r.debit) || 0;
+      const credit = Number(r.credit) || 0;
+      if (debit === 0 && credit === 0) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: مقدار بدهکار یا بستانکار را وارد کنید`);
+        return;
+      }
+      if (debit > 0 && credit > 0) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: نمی‌تواند هم بدهکار و هم بستانکار باشد`);
+        return;
+      }
+
+      // check required dimensions
+      const reqs = r.account.required_dimensions ?? [];
+      const usedCodes = new Set(r.dimensions.map((d) => d.dimension_type_code));
+      const missing = reqs.filter((c) => !usedCodes.has(c));
+      if (missing.length > 0) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: تفصیلی الزامی ندارد (${missing.join(', ')})`);
+        return;
+      }
+    }
+
+    if (!isBalanced) {
+      showValidationError('مجموع بدهکار و بستانکار باید برابر باشد');
+      return;
+    }
+
+    // ساخت input
+    const input = {
+      fiscal_year_id: fiscalYearId,
+      entry_date: entryDate,
+      description: description.trim(),
+      reference_number: referenceNumber.trim() || undefined,
+      lines: rows.map((r) => ({
+        account_id: r.account!.id,
+        description: r.description || undefined,
+        debit: r.debit || '0',
+        credit: r.credit || '0',
+        dimensions: r.dimensions.map((d) => ({
+          dimension_type_id: d.dimension_type_id,
+          floating_sub_id: d.floating_sub_id,
+        })),
+      })),
+    };
+
+    startTransition(async () => {
+      const result = isEdit && initialEntry
+        ? await updateJournalAction(tenantId, initialEntry.id, input)
+        : await createJournalAction(tenantId, input);
+
+      if (result.ok && result.data) {
+        const id = isEdit ? initialEntry?.id : (result.data.id as string);
+        router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
+      } else {
+        showValidationError(result.message ?? 'خطا در ذخیره سند');
+      }
+    });
+  };
+
+  return (
+    <>
+    <style>{`
+      .journal-entry-print { display: none; }
+
+      @media print {
+        body * { visibility: hidden !important; }
+        .journal-entry-print, .journal-entry-print * { visibility: visible !important; }
+
+        @page { size: A4; margin: 0; }
+
+        body {
+          background: #fff !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .journal-entry-print {
+          --ink: #1f2937;
+          --ink2: #4b5563;
+          --ink3: #9ca3af;
+          --line: #e5e7eb;
+          --line2: #f3f4f6;
+          --accent: #2451a8;
+          --soft: #f7f9fc;
+          --debit: #2451a8;
+          --credit: #15803d;
+          --stamp: #b04135;
+          display: block !important;
+          position: absolute;
+          inset: 0;
+          background: #fff;
+          color: var(--ink);
+          direction: rtl;
+          font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+        }
+
+        .print-sheet {
+          width: 210mm;
+          min-height: 297mm;
+          margin: 0;
+          padding: 14mm 12mm 12mm;
+          display: flex;
+          flex-direction: column;
+          background: #fff;
+        }
+
+        .print-head {
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          gap: 16px;
+          padding-bottom: 14px;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .print-brand { display: flex; align-items: center; gap: 12px; }
+        .print-logo {
+          width: 44px;
+          height: 44px;
+          border-radius: 10px;
+          background: var(--ink);
+          color: #fff;
+          display: grid;
+          place-items: center;
+          font-size: 22px;
+          font-weight: 900;
+        }
+        .print-brand-name { font-size: 18px; font-weight: 800; color: var(--ink); }
+        .print-brand-sub { font-size: 10.5px; color: var(--ink3); margin-top: 3px; font-weight: 500; }
+        .print-title { text-align: center; padding: 4px 18px; }
+        .print-title h1 { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.1; margin: 0; }
+        .print-corner { text-align: left; direction: ltr; font-feature-settings: "tnum"; }
+        .print-corner .lbl { font-size: 10px; color: var(--ink3); font-weight: 600; }
+        .print-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
+
+        .print-meta {
+          margin-top: 16px;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .print-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
+        .print-meta-cell:last-child { border-left: none; padding-left: 0; }
+        .print-meta-cell:first-child { padding-right: 0; }
+        .print-meta-cell .k { font-size: 10.5px; color: var(--ink3); font-weight: 600; margin-bottom: 4px; }
+        .print-meta-cell .v { font-size: 13px; font-weight: 700; color: var(--ink); }
+        .print-pill {
+          display: inline-block;
+          padding: 1px 9px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 700;
+          background: #dcfce7;
+          color: #15803d;
+        }
+
+        .print-narration {
+          margin-top: 14px;
+          padding: 10px 0;
+          display: flex;
+          gap: 10px;
+          align-items: baseline;
+          border-top: 1px solid var(--line);
+          border-bottom: 1px solid var(--line);
+        }
+        .print-narration .k { font-size: 11px; color: var(--ink3); font-weight: 700; flex-shrink: 0; }
+        .print-narration .v { font-size: 12.5px; color: var(--ink); line-height: 1.7; }
+
+        .print-entries {
+          margin-top: 14px;
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12px;
+          page-break-inside: auto;
+        }
+        .print-entries thead { display: table-header-group; }
+        .print-entries tfoot { display: table-footer-group; }
+        .print-entries tr { page-break-inside: avoid; break-inside: avoid; }
+        .print-entries th {
+          background: var(--soft);
+          color: var(--ink2);
+          font-weight: 700;
+          font-size: 11px;
+          padding: 9px 8px;
+          text-align: center;
+          border-top: 1px solid var(--ink);
+          border-bottom: 1px solid var(--ink);
+        }
+        .print-entries td {
+          padding: 10px 8px;
+          border-bottom: 1px solid var(--line2);
+          vertical-align: middle;
+          color: var(--ink);
+        }
+        .print-entries .num { text-align: center; color: var(--ink3); font-weight: 600; width: 32px; }
+        .print-entries .code { text-align: center; color: var(--ink2); width: 70px; font-weight: 600; font-feature-settings: "tnum"; }
+        .print-entries .acc { font-weight: 700; width: 26%; }
+        .print-entries .sub-acc { font-size: 10.5px; color: var(--ink3); font-weight: 500; margin-top: 2px; }
+        .print-entries .desc { color: var(--ink2); font-size: 11.5px; }
+        .print-entries .amt { text-align: left; font-weight: 700; width: 90px; padding-left: 12px; font-feature-settings: "tnum"; }
+        .print-entries .amt.d { color: var(--debit); }
+        .print-entries .amt.c { color: var(--credit); }
+        .print-entries .amt.zero { color: var(--ink3); font-weight: 400; }
+        .print-entries tfoot td {
+          border-top: 1px solid var(--ink);
+          border-bottom: 1px solid var(--ink);
+          background: var(--soft);
+          padding: 11px 8px;
+          font-weight: 800;
+          font-size: 13px;
+        }
+        .print-entries tfoot .lbl { text-align: right; padding-right: 12px; }
+
+        .print-words {
+          margin-top: 14px;
+          display: flex;
+          gap: 12px;
+          align-items: baseline;
+          padding: 8px 0;
+        }
+        .print-words .k { font-size: 11px; font-weight: 700; color: var(--ink3); flex-shrink: 0; }
+        .print-words .v {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: var(--ink);
+          padding: 4px 14px;
+          border: 1px dashed var(--ink2);
+          border-radius: 6px;
+          flex: 1;
+        }
+
+        .print-spacer { flex: 1; min-height: 24px; }
+        .print-signatures {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 24px;
+          padding-top: 14px;
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        .print-sig { text-align: center; position: relative; }
+        .print-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
+        .print-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
+        .print-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink3); font-weight: 500; }
+        .print-foot {
+          margin-top: 14px;
+          padding-top: 10px;
+          border-top: 1px solid var(--line);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 10px;
+          color: var(--ink3);
+          font-weight: 500;
+        }
+        .print-foot .left { display: flex; gap: 14px; }
+        .print-foot b { color: var(--ink2); font-weight: 700; }
+      }
+    `}</style>
+
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={handleFormKeyDown}
+      className="flex flex-col gap-6 overflow-visible pb-36"
+      style={{ height: 'min(960px, calc(100dvh - 8rem))' }}
+    >
+      {/* Header fields */}
+      <div className="grid shrink-0 grid-cols-1 md:grid-cols-4 gap-4">
+        <FormField label="شرح سند" required htmlFor="description" className="md:col-span-2">
+          <Input
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="مثلاً: فروش نقدی به مشتری الف"
+            required
+          />
+        </FormField>
+
+        <FormField label="تاریخ سند" required htmlFor="entry_date">
+              <JalaliDateInput
+                id="entry_date"
+                value={entryDate}
+                onChange={setEntryDate}
+                required
+              />
+            </FormField>
+
+        <FormField label="شماره عطف" htmlFor="reference_number" >
+          <Input
+            id="reference_number"
+            value={referenceNumber}
+            onChange={(e) => setReferenceNumber(e.target.value)}
+            placeholder="چک #۱۲۳"
+          />
+        </FormField>
+      </div>
+
+      {/* Lines table */}
+      <div className="flex min-h-0 flex-1 flex-col space-y-2">
+        <div className="flex shrink-0 items-center justify-between">
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">
+            ردیف‌های سند
+          </h3>
+          <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+            {toFa(rows.length)} ردیف
+          </span>
+        </div>
+
+        <div
+          className="min-h-0 flex-1 overflow-auto rounded-md border border-[var(--border-primary)]"
+          data-journal-lines-scroll
+        >
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+              <tr className="border-b border-[var(--border-primary)]">
+                <th className="px-2 py-2 text-start w-10">#</th>
+                <th className="px-2 py-2 text-start w-[30%]">سرفصل</th>
+                <th className="px-2 py-2 text-start w-[16%]">تفصیلی</th>
+                <th className="px-2 py-2 text-start">شرح ردیف</th>
+                <th className="px-2 py-2 text-end w-32">بدهکار</th>
+                <th className="px-2 py-2 text-end w-32">بستانکار</th>
+                <th className="px-2 py-2 w-20"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, idx) => (
+                <tr
+                  key={row.rowKey}
+                  className="border-b border-[var(--border-primary)] last:border-0"
+                >
+                  <td className="px-2 py-2 align-top text-xs text-[var(--text-tertiary)] tabular-nums pt-3.5">
+                    {toFa(idx + 1)}
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={0}>
+                    <AccountPicker
+                      tenantId={tenantId}
+                      value={row.account}
+                      onChange={(acc) => {
+                        const allowedCodes = acc?.allowed_dimensions ?? [];
+                        updateRow(idx, {
+                          account: acc,
+                          dimensions: allowedCodes.length > 0
+                            ? row.dimensions.filter((dim) => allowedCodes.includes(dim.dimension_type_code))
+                            : row.dimensions,
+                        });
+                      }}
+                      onSelectComplete={() => {
+                        document
+                          .querySelector<HTMLElement>(
+                            `[data-journal-row="${idx}"][data-journal-col="1"] button`
+                          )
+                          ?.focus();
+                      }}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={1}>
+                    <DimensionPicker
+                      tenantId={tenantId}
+                      value={row.dimensions}
+                      onChange={(dims) => updateRow(idx, { dimensions: dims })}
+                      onSelectComplete={() => {
+                        document
+                          .querySelector<HTMLInputElement>(`[data-journal-row-description="${idx}"]`)
+                          ?.focus();
+                      }}
+                      requiredDimensionCodes={row.account?.required_dimensions}
+                      allowedDimensionCodes={row.account?.allowed_dimensions}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={2}>
+                    <Input
+                      value={row.description}
+                      onChange={(e) => updateRow(idx, { description: e.target.value })}
+                      placeholder="شرح..."
+                      className="h-9"
+                      data-journal-row-description={idx}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={3}>
+                    <MoneyInput
+                      value={row.debit}
+                      onChange={(v) => updateRow(idx, { debit: v, credit: v ? '' : row.credit })}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={4}>
+                    <MoneyInput
+                      value={row.credit}
+                      onChange={(v) => updateRow(idx, { credit: v, debit: v ? '' : row.debit })}
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-top">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicateRow(idx)}
+                        className="w-9 h-9 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
+                        aria-label="کپی ردیف"
+                        title="کپی ردیف"
+                      >
+                        <Copy size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRow(idx)}
+                        disabled={rows.length <= 2}
+                        className="w-9 h-9 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)] disabled:opacity-30 disabled:cursor-not-allowed"
+                        aria-label="حذف ردیف"
+                        title="حذف ردیف"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+
+            {/* Totals row */}
+            <tfoot className="sticky bottom-0 z-10 bg-[var(--bg-secondary)] font-medium shadow-[0_-1px_0_var(--border-primary)]">
+              <tr>
+                <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
+                  جمع
+                </td>
+                <td className="px-2 py-2 text-end tabular-nums">
+                  {totalDebit > 0 ? formatNumber(totalDebit) : '—'}
+                </td>
+                <td className="px-2 py-2 text-end tabular-nums">
+                  {totalCredit > 0 ? formatNumber(totalCredit) : '—'}
+                </td>
+                <td></td>
+              </tr>
+              {totalDebit > 0 && (
+                <tr>
+                  <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
+                    {isBalanced ? 'موازنه ✓' : 'مغایرت'}
+                  </td>
+                  <td colSpan={2} className={cn(
+                    'px-2 py-2 text-end tabular-nums text-xs',
+                    isBalanced ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+                  )}>
+                    {isBalanced ? '— ۰ —' : formatNumber(Math.abs(diff))}
+                  </td>
+                  <td></td>
+                </tr>
+              )}
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+
+      {(error || hasBalanceWarning) && !isBannerDismissed && (
+        <div className="fixed bottom-32 left-0 right-64 z-50">
+          <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setIsBannerDismissed(true)}
+              className="absolute end-6 top-2 z-10 flex h-7 w-7 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] sm:end-8 lg:end-10"
+              aria-label="بستن پیام"
+              title="بستن"
+            >
+              <X size={14} />
+            </button>
+            {hasBalanceWarning && (
+              <Alert variant="warning" className="shadow-lg">
+                <span className="text-sm">
+                  مجموع بدهکار با بستانکار برابر نیست. اختلاف:{' '}
+                  <span className="tabular-nums font-medium">{formatNumber(Math.abs(diff))}</span>
+                </span>
+              </Alert>
+            )}
+
+            {error && (
+            <Alert variant="danger" title="خطا" className="shadow-lg">
+              {error}
+            </Alert>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="fixed bottom-0 left-0 right-64 z-40 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              iconStart={<Plus size={14} />}
+              onClick={handleAddRow}
+              title="F2"
+            >
+              افزودن ردیف
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              iconStart={<Printer size={14} />}
+              onClick={handlePrint}
+            >
+              چاپ
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => router.back()}
+              disabled={pending}
+            >
+              انصراف
+            </Button>
+            <Button type="submit" variant="primary" loading={pending}>
+              {pending ? 'در حال ذخیره...' : isEdit ? 'به‌روزرسانی سند' : 'ذخیره به عنوان پیش‌نویس'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <section className="journal-entry-print" aria-hidden="true">
+      <div className="print-sheet">
+        <div className="print-head">
+          <div className="print-brand">
+            <div className="print-logo">{tenantInitial}</div>
+            <div>
+              <div className="print-brand-name">{tenantName}</div>
+              <div className="print-brand-sub">
+                {tenantOfficialName}
+                {tenantIdentifiers ? ` · ${tenantIdentifiers}` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div className="print-title">
+            <h1>سند حسابداری</h1>
+          </div>
+
+          <div className="print-corner">
+            <div className="lbl">شماره سند</div>
+            <div className="val">{printDocumentNumber}</div>
+          </div>
+        </div>
+
+        <div className="print-meta">
+          <div className="print-meta-cell">
+            <div className="k">تاریخ ثبت</div>
+            <div className="v">{printEntryDate}</div>
+          </div>
+          <div className="print-meta-cell">
+            <div className="k">شماره عطف</div>
+            <div className="v">{referenceNumber.trim() || '—'}</div>
+          </div>
+          <div className="print-meta-cell">
+            <div className="k">وضعیت سند</div>
+            <div className="v"><span className="print-pill">{isBalanced ? 'موازن' : 'نامتوازن'}</span></div>
+          </div>
+        </div>
+
+        <div className="print-narration">
+          <span className="k">شرح کلی:</span>
+          <span className="v">{description.trim() || '—'}</span>
+        </div>
+
+        <table className="print-entries">
+          <colgroup>
+            <col style={{ width: '4%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '27%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '18%' }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>ردیف</th>
+              <th>کد حساب</th>
+              <th>نام حساب</th>
+              <th>شرح ردیف</th>
+              <th>بدهکار (ریال)</th>
+              <th>بستانکار (ریال)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, idx) => (
+              <tr key={row.rowKey}>
+                <td className="num">{toFa(idx + 1)}</td>
+                <td className="code">{row.account ? toFa(row.account.code) : '—'}</td>
+                <td className="acc">
+                  {row.account?.name ?? '—'}
+                  {renderPrintDimensionSubtitle(row) && (
+                    <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
+                  )}
+                </td>
+                <td className="desc">{row.description.trim() || '—'}</td>
+                <td className={Number(row.debit) > 0 ? 'amt d' : 'amt zero'}>
+                  {Number(row.debit) > 0 ? formatNumber(row.debit) : '—'}
+                </td>
+                <td className={Number(row.credit) > 0 ? 'amt c' : 'amt zero'}>
+                  {Number(row.credit) > 0 ? formatNumber(row.credit) : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={4} className="lbl">جمع کل سند</td>
+              <td className="amt d">{totalDebit > 0 ? formatNumber(totalDebit) : '—'}</td>
+              <td className="amt c">{totalCredit > 0 ? formatNumber(totalCredit) : '—'}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div className="print-words">
+          <span className="k">مبلغ به حروف:</span>
+          <span className="v">{amountToPersianWords(totalDebit)}</span>
+        </div>
+
+        <div className="print-spacer"></div>
+
+        <div className="print-signatures">
+          <div className="print-sig">
+            <div className="role">تنظیم کننده</div>
+            <div className="name">&nbsp;</div>
+            <div className="line">امضاء و تاریخ</div>
+          </div>
+          <div className="print-sig">
+            <div className="role">مدیر مالی</div>
+            <div className="name">&nbsp;</div>
+            <div className="line">امضاء و تاریخ</div>
+          </div>
+          <div className="print-sig">
+            <div className="role">مدیرعامل</div>
+            <div className="name">&nbsp;</div>
+            <div className="line">امضاء و تاریخ</div>
+          </div>
+        </div>
+
+        <div className="print-foot">
+          <div className="left">
+            <span><b>شماره سند:</b> {printDocumentNumber}</span>
+            <span><b>چاپ:</b> {toFa(printDate || '—')}</span>
+          </div>
+          <div>ریکار · نرم افزار جامع حسابداری</div>
+        </div>
+      </div>
+    </section>
+    </>
+  );
+}
