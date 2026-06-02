@@ -6,7 +6,9 @@ import { apiAuthed } from '@/lib/auth/session';
 import {
   createSalesDocApi, updateSalesDocApi, deleteSalesDocApi,
   confirmSalesDocApi, voidSalesDocApi, convertToInvoiceApi, duplicateSalesDocApi,
+  getReturnableQuantitiesApi, listReturnsForInvoiceApi, createReturnFromInvoiceApi,
   type CreateSalesDocInput,
+  type ReturnableQuantity, type CreateReturnRequest,
 } from '../api';
 import type { SalesDocument, SalesDocType, SalesDocStatus } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
@@ -112,6 +114,47 @@ export async function duplicateSalesDocAction(tenantId: string, id: string): Pro
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
     const data = await duplicateSalesDocApi({ accessToken, tenantId }, id);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Phase 2: Returns Workflow ──────────────────────────────────
+
+export async function getReturnableQuantitiesAction(
+  tenantId: string, invoiceId: string,
+): Promise<ActionResult<ReturnableQuantity[]>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await getReturnableQuantitiesApi({ accessToken, tenantId }, invoiceId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function listReturnsForInvoiceAction(
+  tenantId: string, invoiceId: string,
+): Promise<ActionResult<SalesDocument[]>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await listReturnsForInvoiceApi({ accessToken, tenantId }, invoiceId);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function createReturnFromInvoiceAction(
+  tenantId: string, invoiceId: string, req: CreateReturnRequest,
+): Promise<ActionResult<SalesDocument>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await createReturnFromInvoiceApi({ accessToken, tenantId }, invoiceId, req);
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

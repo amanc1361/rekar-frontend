@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { reportAssetRegisterAction } from '@/features/fixedassets/actions';
 import { Alert, Badge, Card, CardContent } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { formatNumber, formatDate } from '@/lib/utils';
 import type { AssetStatus, DepreciationMethod } from '@/features/fixedassets/types';
 
@@ -48,10 +49,15 @@ export default async function AssetRegisterPage({ params }: Props) {
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold mt-1 mb-1">دفتر دارایی‌ها (Register)</h1>
-      <p className="text-sm text-[var(--text-tertiary)] mb-6">
-        لیست کامل تمام دارایی‌ها با وضعیت مالی فعلی — مناسب برای حسابرسی
-      </p>
+      <div className="flex items-start justify-between mt-1 mb-6 gap-3">
+        <div>
+          <h1 className="text-2xl font-bold mb-1">دفتر دارایی‌ها (Register)</h1>
+          <p className="text-sm text-[var(--text-tertiary)]">
+            لیست کامل تمام دارایی‌ها با وضعیت مالی فعلی — مناسب برای حسابرسی
+          </p>
+        </div>
+        <PrintButton filename="asset-register" />
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
         <Card><CardContent className="p-4"><p className="text-xs text-[var(--text-tertiary)]">تعداد دارایی</p><p className="text-lg font-bold tabular-nums mt-1">{rows.length}</p></CardContent></Card>

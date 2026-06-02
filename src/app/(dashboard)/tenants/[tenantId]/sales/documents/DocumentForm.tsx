@@ -2,21 +2,24 @@
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, AlertCircle } from 'lucide-react';
+import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2 } from 'lucide-react';
 import {
-  Alert, Button, Card, CardContent, FormField, Input,
+  Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   createSalesDocAction, updateSalesDocAction, getCustomerBalanceAction,
 } from '@/features/sales/actions';
+import { validateCouponAction } from '@/features/pricing/actions';
 import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
 import { WarehousePicker } from '@/features/inventory/components/WarehousePicker';
 import { SalesLinesEditor, emptySalesLine, type EditableSalesLine } from '@/features/sales/components/SalesLinesEditor';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
+import { AgentPicker } from '@/features/agents/components/AgentPicker';
 import type {
   SalesDocument, SalesDocType, Customer, Warehouse, FiscalYearAccounting, Product, SalesSettings,
+  SalesAgent,
 } from '@/types/api';
 
 type Props = {
@@ -81,6 +84,21 @@ export function DocumentForm({
   const [overallDiscount, setOverallDiscount] = useState(document?.overall_discount ?? '0');
   const [overallDiscountPct, setOverallDiscountPct] = useState(document?.overall_discount_pct ?? '0');
 
+  // ── Phase 1: Coupon state ───────────────────────────────────
+  const [couponCode, setCouponCode] = useState((document as any)?.coupon_code ?? '');
+  const [couponValidation, setCouponValidation] = useState<{
+    valid: boolean;
+    discount: string;
+    error: string;
+    name?: string;
+  } | null>(null);
+  const [couponPending, setCouponPending] = useState(false);
+
+  // ── Phase 3: Agent + Split state ────────────────────────────
+  const [primaryAgent, setPrimaryAgent] = useState<SalesAgent | null>(null);
+  const [extraShares, setExtraShares] = useState<Array<{ agent: SalesAgent; share: string }>>([]);
+  const [primaryShare, setPrimaryShare] = useState('100');
+
   // Default tax rate from settings
   const defaultTaxRate = settings?.default_tax_rate ?? '0';
 
@@ -140,6 +158,50 @@ export function DocumentForm({
   const creditLimit = customer ? Number(customer.credit_limit) : 0;
   const exceedsLimit = creditLimit > 0 && projectedBalance > creditLimit;
 
+  // ── Phase 1: Validate coupon when code changes ──────────────
+  const handleValidateCoupon = async () => {
+    if (!couponCode.trim()) {
+      setCouponValidation(null);
+      return;
+    }
+    if (!customer) {
+      setCouponValidation({ valid: false, discount: '0', error: 'ابتدا مشتری را انتخاب کنید' });
+      return;
+    }
+    if (currentTotal <= 0) {
+      setCouponValidation({ valid: false, discount: '0', error: 'مبلغ فاکتور باید مثبت باشد' });
+      return;
+    }
+    setCouponPending(true);
+    const r = await validateCouponAction(tenantId, {
+      code: couponCode.trim().toUpperCase(),
+      customer_id: customer.id,
+      invoice_amount: String(currentTotal),
+    });
+    setCouponPending(false);
+    if (r.status === 'error') {
+      setCouponValidation({ valid: false, discount: '0', error: r.message });
+      return;
+    }
+    if (!r.data.valid) {
+      setCouponValidation({
+        valid: false,
+        discount: '0',
+        error: r.data.error_message || 'کوپن نامعتبر',
+      });
+      return;
+    }
+    setCouponValidation({
+      valid: true,
+      discount: r.data.calculated_discount,
+      error: '',
+      name: r.data.coupon?.name,
+    });
+  };
+
+  const couponDiscount = couponValidation?.valid ? Number(couponValidation.discount) || 0 : 0;
+  const finalTotal = Math.max(0, currentTotal - couponDiscount);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -168,6 +230,12 @@ export function DocumentForm({
       reference, description,
       overall_discount: overallDiscount || '0',
       overall_discount_pct: overallDiscountPct || '0',
+      // Phase 1
+      price_list_id: (customer as any).price_list_id ?? null,
+      coupon_code: couponValidation?.valid ? couponCode.trim().toUpperCase() : undefined,
+      // Phase 3
+      sales_agent_id: primaryAgent?.id ?? null,
+      commission_shares: buildSharesPayload(primaryAgent, primaryShare, extraShares),
       lines: validLines.map((l) => ({
         product_id: l.product!.id,
         quantity: l.quantity,
@@ -285,6 +353,244 @@ export function DocumentForm({
         </CardContent>
       </Card>
 
+      {/* Price List indicator (Phase 1) */}
+      {customer && (customer as any).price_list_id && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-sm">
+              <Tags size={14} className="text-[var(--info,#1e40af)]" />
+              <span className="text-[var(--text-secondary)]">
+                این مشتری به یک لیست قیمت متصل است. قیمت‌ها بر اساس آن محاسبه می‌شوند.
+              </span>
+              <Badge variant="info" size="sm">فعال</Badge>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Agent + Split Commission Card (Phase 3) */}
+      {docType === 'invoice' && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Award size={14} className="text-[var(--primary)]" />
+                agent فروش (اختیاری)
+              </h2>
+              <p className="text-xs text-[var(--text-tertiary)]">
+                کمیسیون پس از تأیید فاکتور به‌صورت خودکار محاسبه می‌شود
+              </p>
+            </div>
+
+            <FormField label="agent اصلی">
+              <AgentPicker
+                tenantId={tenantId}
+                value={primaryAgent}
+                onChange={(a) => {
+                  setPrimaryAgent(a);
+                  if (!a) {
+                    setExtraShares([]);
+                    setPrimaryShare('100');
+                  }
+                }}
+                placeholder="انتخاب agent..."
+              />
+            </FormField>
+
+            {primaryAgent && (
+              <>
+                {/* Split UI */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs text-[var(--text-secondary)] font-medium">
+                      تقسیم کمیسیون (split)
+                    </label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      iconStart={<Plus size={11} />}
+                      onClick={() => {
+                        setExtraShares((cur) => [...cur, { agent: null as any, share: '0' }]);
+                      }}
+                    >
+                      agent دیگر
+                    </Button>
+                  </div>
+
+                  {extraShares.length > 0 && (
+                    <>
+                      {/* primary share input */}
+                      <div className="grid grid-cols-[1fr_120px_36px] gap-2 items-center">
+                        <div className="text-xs px-3 py-2 rounded-md bg-[var(--bg-secondary)]/40">
+                          {primaryAgent.full_name} <span className="text-[var(--text-tertiary)]">(اصلی)</span>
+                        </div>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          step="0.01"
+                          value={primaryShare}
+                          onChange={(e) => setPrimaryShare(e.target.value)}
+                          placeholder="٪"
+                          dir="ltr"
+                          className="text-end tabular-nums"
+                        />
+                        <span className="text-xs text-[var(--text-tertiary)] text-center">٪</span>
+                      </div>
+
+                      {extraShares.map((entry, idx) => (
+                        <div key={idx} className="grid grid-cols-[1fr_120px_36px] gap-2 items-center">
+                          <div>
+                            <AgentPicker
+                              tenantId={tenantId}
+                              value={entry.agent}
+                              onChange={(a) => {
+                                setExtraShares((cur) =>
+                                  cur.map((x, i) => (i === idx ? { ...x, agent: a! } : x)),
+                                );
+                              }}
+                              placeholder="انتخاب..."
+                            />
+                          </div>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            step="0.01"
+                            value={entry.share}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setExtraShares((cur) =>
+                                cur.map((x, i) => (i === idx ? { ...x, share: v } : x)),
+                              );
+                            }}
+                            placeholder="٪"
+                            dir="ltr"
+                            className="text-end tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setExtraShares((cur) => cur.filter((_, i) => i !== idx))}
+                            className="p-1 text-[var(--text-tertiary)] hover:text-[var(--danger)]"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </div>
+                      ))}
+
+                      {/* مجموع share */}
+                      {(() => {
+                        const total = (Number(primaryShare) || 0)
+                          + extraShares.reduce((s, x) => s + (Number(x.share) || 0), 0);
+                        const isValid = Math.abs(total - 100) < 0.01;
+                        return (
+                          <div className={`text-xs flex items-center justify-between p-2 rounded-md ${
+                            isValid
+                              ? 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]'
+                              : 'bg-[var(--danger-bg,#fee)] text-[var(--danger,#b91c1c)]'
+                          }`}>
+                            <span>مجموع share باید 100 باشد</span>
+                            <span className="font-bold tabular-nums">
+                              {total.toFixed(2)}%
+                            </span>
+                          </div>
+                        );
+                      })()}
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Coupon Card (Phase 1) */}
+      <Card>
+        <CardContent className="p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Ticket size={16} className="text-[var(--success,#15803d)]" />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">کوپن تخفیف (اختیاری)</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2">
+            <Input
+              value={couponCode}
+              onChange={(e) => {
+                setCouponCode(e.target.value.toUpperCase());
+                setCouponValidation(null);
+              }}
+              placeholder="کد کوپن را وارد کنید..."
+              dir="ltr"
+              className="font-mono tabular-nums"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleValidateCoupon}
+              loading={couponPending}
+              disabled={!couponCode.trim()}
+            >
+              بررسی کوپن
+            </Button>
+          </div>
+
+          {couponValidation && (
+            <div className={`p-2.5 rounded-md text-xs flex items-start gap-2 ${
+              couponValidation.valid
+                ? 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]'
+                : 'bg-[var(--danger-bg,#fee)] text-[var(--danger,#b91c1c)]'
+            }`}>
+              {couponValidation.valid ? (
+                <>
+                  <CheckCircle2 size={14} className="shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="font-medium">
+                      کوپن معتبر{couponValidation.name ? ` — ${couponValidation.name}` : ''}
+                    </p>
+                    <p className="mt-0.5">
+                      مبلغ تخفیف:{' '}
+                      <span className="font-semibold tabular-nums">
+                        {formatNumber(couponValidation.discount)} ریال
+                      </span>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <XCircle size={14} className="shrink-0 mt-0.5" />
+                  <p>{couponValidation.error}</p>
+                </>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Totals Summary (Phase 1) */}
+      {customer && currentTotal > 0 && (
+        <Card className="bg-[var(--bg-secondary)]/30">
+          <CardContent className="p-4">
+            <div className="space-y-1.5 text-sm">
+              <div className="flex justify-between text-[var(--text-secondary)]">
+                <span>جمع قبل از تخفیف کوپن:</span>
+                <span className="tabular-nums">{formatNumber(currentTotal)} ریال</span>
+              </div>
+              {couponDiscount > 0 && (
+                <div className="flex justify-between text-[var(--success,#15803d)]">
+                  <span>تخفیف کوپن:</span>
+                  <span className="tabular-nums">− {formatNumber(couponDiscount)} ریال</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold text-base pt-1.5 border-t border-[var(--border-primary)]">
+                <span>مبلغ نهایی:</span>
+                <span className="tabular-nums">{formatNumber(finalTotal)} ریال</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {customer && customerBalance && Number(customerBalance.balance) > 0 && docType === 'invoice' && (
         <div className={`p-3 rounded-md border ${exceedsLimit ? 'border-[var(--danger)] bg-[var(--danger-bg,#fee)]' : 'border-[var(--border-primary)] bg-[var(--bg-secondary)]'}`}>
           <div className="flex items-start gap-2 text-sm">
@@ -327,4 +633,23 @@ export function DocumentForm({
       </div>
     </form>
   );
+}
+
+// ── Phase 3 helper ──────────────────────────────────────────────
+function buildSharesPayload(
+  primary: SalesAgent | null,
+  primaryShare: string,
+  extras: Array<{ agent: SalesAgent; share: string }>,
+): Array<{ agent_id: string; share_percent: string }> | undefined {
+  if (!primary) return undefined;
+  if (extras.length === 0) {
+    // single agent → share=100 implicit، نیازی به ارسال نیست
+    return undefined;
+  }
+  // multi: همه shares
+  const result = [
+    { agent_id: primary.id, share_percent: primaryShare || '0' },
+    ...extras.map((e) => ({ agent_id: e.agent.id, share_percent: e.share || '0' })),
+  ];
+  return result;
 }

@@ -6,6 +6,7 @@ import {
 } from "@/features/accounting/actions";
 import { listCustomersAction } from "@/features/sales/actions";
 import { Alert } from "@/components/ui";
+import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { DocumentsClient } from "./DocumentsClient";
 type Props = {
@@ -51,9 +52,12 @@ export default async function SalesDocumentsPage({
             اسناد فروش
           </h1>{" "}
         </div>{" "}
-        <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/documents/new${sp.type ? `?type=${sp.type}` : ""}`}>
-          سند جدید
-        </F2ShortcutLinkButton>{" "}
+        <div className="flex items-center gap-2">
+          <PrintButton filename="sales-documents" />
+          <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/documents/new${sp.type ? `?type=${sp.type}` : ""}`}>
+            سند جدید
+          </F2ShortcutLinkButton>
+        </div>{" "}
       </div>{" "}
       {!activeFY ? (
         <Alert variant="warning">ابتدا یک سال مالی فعال داشته باشید.</Alert>

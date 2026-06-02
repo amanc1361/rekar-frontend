@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { PageBackLink, TenantModulePageContainer } from '@/components/layout';
 import { listSuppliersAction } from '@/features/purchases/actions';
 import { Alert, Button } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { SuppliersClient } from './SuppliersClient';
 import { Permitted } from '@/features/rbac/components/Permitted';
 
@@ -25,11 +26,14 @@ export default async function SuppliersPage({ params }: Props) {
           </PageBackLink>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 tracking-tight">تامین‌کنندگان</h1>
         </div>
-        <Permitted permission="purchases:supplier:create">
-          <Link href={`/tenants/${tenantId}/purchases/suppliers/new`}>
-          <Button variant="primary" iconStart={<Plus size={14} />}>تامین‌کننده جدید</Button>
-        </Link>
-        </Permitted>
+        <div className="flex items-center gap-2">
+          <PrintButton filename="suppliers" />
+          <Permitted permission="purchases:supplier:create">
+            <Link href={`/tenants/${tenantId}/purchases/suppliers/new`}>
+              <Button variant="primary" iconStart={<Plus size={14} />}>تامین‌کننده جدید</Button>
+            </Link>
+          </Permitted>
+        </div>
       </div>
 
       {result.status === 'error' ? (

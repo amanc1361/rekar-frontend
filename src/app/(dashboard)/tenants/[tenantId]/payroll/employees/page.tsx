@@ -3,6 +3,7 @@ import { Plus, Users } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listEmployeesAction } from '@/features/payroll/actions';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { formatDate, toFa } from '@/lib/utils';
 import type { EmployeeStatus } from '@/features/payroll/types';
 
@@ -45,9 +46,12 @@ export default async function EmployeesListPage({ params }: Props) {
             مدیریت کارمندان شرکت — اطلاعات شخصی، بانکی، بیمه و وضعیت
           </p>
         </div>
-        <Link href={`/tenants/${tenantId}/payroll/employees/new`}>
-          <Button iconStart={<Plus size={14} />}>پرسنل جدید</Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <PrintButton filename="employees" />
+          <Link href={`/tenants/${tenantId}/payroll/employees/new`}>
+            <Button iconStart={<Plus size={14} />}>پرسنل جدید</Button>
+          </Link>
+        </div>
       </div>
 
       {items.length === 0 ? (

@@ -5,6 +5,7 @@ import { TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Alert } from '@/components/ui';
 import { verifyPaymentAction } from '@/features/subscription/actions';
 import { formatPriceTomanFromIRR } from '@/features/subscription/helpers';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string };
 type Search = {
@@ -82,7 +83,7 @@ export default async function CallbackPage({
                 اشتراک شما تا{' '}
                 <strong>
                   {subscription.current_period_end
-                    ? new Date(subscription.current_period_end).toLocaleDateString('fa-IR')
+                    ? formatIsoJalali(subscription.current_period_end.slice(0,10))
                     : ''}
                 </strong>{' '}
                 فعال است.

@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 
 type Row = {
   customer_code: string;
@@ -39,7 +39,8 @@ export function AgingExportButton({ rows }: { rows: Row[] }) {
   );
 
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="تحلیل سنی دریافتنی‌ها"
       filename="aging-report"
       headers={['کد', 'مشتری', 'جاری', '1-30 روز', '31-60 روز', '61-90 روز', '+90 روز', 'جمع']}
       rows={dataRows}

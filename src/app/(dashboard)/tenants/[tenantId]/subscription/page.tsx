@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import {
   Crown, Calendar, CheckCircle2, AlertCircle, History, Sparkles,
 } from 'lucide-react';
@@ -141,7 +142,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
                     <div>
                       <p className="text-sm font-medium">{formatPriceTomanFromIRR(p.amount_irr)}</p>
                       <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                        {new Date(p.initiated_at).toLocaleString('fa-IR')}
+                        {formatIsoDateTimeJalali(p.initiated_at)}
                       </p>
                     </div>
                     <div className="text-left">

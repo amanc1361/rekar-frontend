@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle, Package } from 'lucide-react';
 import { Alert } from '@/components/ui';
+import { PrintButton, PrintLayout } from '@/components/print';
 import { formatNumber } from '@/lib/utils';
 import type { StockBalance } from '@/types/api';
 
@@ -25,12 +26,16 @@ export function LowStockClient({ tenantId, items }: Props) {
   }
 
   return (
-    <div className="space-y-4">
-      <Alert variant="warning">
-        <p className="text-sm">
-          <strong>{items.length} ردیف کمبود</strong> پیدا شد. برای تکمیل موجودی، اقدام به ثبت سند رسید کنید.
-        </p>
-      </Alert>
+    <PrintLayout title="گزارش کالاهای کم‌موجود">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between" data-no-print>
+          <Alert variant="warning">
+            <p className="text-sm">
+              <strong>{items.length} ردیف کمبود</strong> پیدا شد. برای تکمیل موجودی، اقدام به ثبت سند رسید کنید.
+            </p>
+          </Alert>
+          <PrintButton filename="low-stock" />
+        </div>
 
       <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
         <table className="w-full text-sm">
@@ -75,6 +80,7 @@ export function LowStockClient({ tenantId, items }: Props) {
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </PrintLayout>
   );
 }

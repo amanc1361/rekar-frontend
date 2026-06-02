@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listCustomersAction } from "@/features/sales/actions";
 import { Alert } from "@/components/ui";
+import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { CustomersClient } from "./CustomersClient";
 type Props = {
@@ -24,9 +25,12 @@ export default async function CustomersPage({ params }: Props) {
             مشتریان
           </h1>{" "}
         </div>{" "}
-        <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/customers/new`}>
-          مشتری جدید
-        </F2ShortcutLinkButton>{" "}
+        <div className="flex items-center gap-2">
+          <PrintButton filename="customers" />
+          <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/customers/new`}>
+            مشتری جدید
+          </F2ShortcutLinkButton>
+        </div>{" "}
       </div>{" "}
       {result.status === "error" ? (
         <Alert variant="danger">{result.message}</Alert>

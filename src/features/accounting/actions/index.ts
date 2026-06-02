@@ -117,6 +117,31 @@ export {
   getVarianceReportAction,
 } from './budget';
 
+// ── Banking ────────────────────────────────────────────────
+export {
+  listBankAccountsAction,
+  getBankAccountAction,
+  createBankAccountAction,
+  updateBankAccountAction,
+  deleteBankAccountAction,
+  listBankStatementsAction,
+  getBankStatementAction,
+  createBankStatementAction,
+  deleteBankStatementAction,
+  listBankTransactionsAction,
+  ignoreBankTransactionAction,
+  listMatchesForTxAction,
+  createMatchAction,
+  deleteMatchAction,
+  suggestMatchesAction,
+  listUnmatchedLedgerLinesAction,
+  reconcileAction,
+  listReconciliationsAction,
+} from './bank';
+
+// ── Dashboard ──────────────────────────────────────────────
+export { getDashboardAction } from './dashboard';
+
 export {
   listTemplatesAction,
   getTemplateAction,
@@ -156,3 +181,22 @@ export {
   setCurrentFiscalYearAction,
   clearCurrentFiscalYearAction,
 } from './current_fiscal_year';
+
+// ── Cheque Management ──────────────────────────────────────
+export {
+  listChequesAction,
+  getChequeAction,
+  createChequeAction,
+  updateChequeAction,
+  deleteChequeAction,
+  listChequeEventsAction,
+  getChequeStatsAction,
+  getChequeCalendarAction,
+  getChequeSettingsAction,
+  updateChequeSettingsAction,
+  depositChequeAction,
+  clearChequeAction,
+  bounceChequeAction,
+  endorseChequeAction,
+  cancelChequeAction,
+} from './cheque';

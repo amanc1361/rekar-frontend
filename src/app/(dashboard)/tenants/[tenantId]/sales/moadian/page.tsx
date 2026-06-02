@@ -5,6 +5,7 @@ import { Settings, ExternalLink, RefreshCw } from 'lucide-react';
 import { listSubmissionsAction, getMoadianConfigAction } from '@/features/moadian/actions';
 import { moadianStatusLabel, moadianStatusColor } from '@/features/moadian/helpers';
 import { requirePermission } from '@/features/rbac/server/guard';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string };
 
@@ -104,7 +105,7 @@ export default async function MoadianHubPage({ params }: { params: Promise<Param
                         {s.irtaxid || '—'}
                       </td>
                       <td className="py-2 px-4 text-xs">
-                        {s.submitted_at ? new Date(s.submitted_at).toLocaleString('fa-IR') : '—'}
+                        {s.submitted_at ? formatIsoDateTimeJalali(s.submitted_at) : '—'}
                       </td>
                       <td className="py-2 px-4">
                         <Link href={`/tenants/${tenantId}/sales/moadian/${s.id}`}>

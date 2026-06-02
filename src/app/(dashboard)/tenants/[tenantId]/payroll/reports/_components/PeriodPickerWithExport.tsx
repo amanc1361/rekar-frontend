@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { toFa } from '@/lib/utils';
 import type { PayrollPeriod } from '@/features/payroll/types';
 
@@ -57,6 +58,7 @@ export function PeriodPickerWithExport({
           {exportLabel}
         </Button>
       </a>
+      <PrintButton filename={exportSuffix} />
     </div>
   );
 }

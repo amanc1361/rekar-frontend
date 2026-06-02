@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { reportAnnualSummaryAction } from '@/features/payroll/actions';
 import { Alert, Badge, Card, CardContent } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { YearSwitcher } from './YearSwitcher';
 import type { PayrollPeriodStatus } from '@/features/payroll/types';
@@ -61,7 +62,10 @@ export default async function AnnualSummaryPage({ params, searchParams }: Props)
             جمع ماه‌به‌ماه دریافتی، کسورات و خالص پرداختی
           </p>
         </div>
-        <YearSwitcher tenantId={tenantId} year={year} />
+        <div className="flex items-center gap-2" data-no-print>
+          <YearSwitcher tenantId={tenantId} year={year} />
+          <PrintButton filename={`payroll-annual-${year}`} />
+        </div>
       </div>
 
       {/* ۴ آمار کلی */}

@@ -32,6 +32,9 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
   const [taxP, setTaxP] = useState(initialSettings.default_tax_payable_account_id ?? '');
   const [disc, setDisc] = useState(initialSettings.default_discount_account_id ?? '');
   const [cash, setCash] = useState(initialSettings.default_cash_account_id ?? '');
+  // Phase 3.1
+  const [commExp, setCommExp] = useState(initialSettings.commission_expense_account_id ?? '');
+  const [commPay, setCommPay] = useState(initialSettings.commission_payable_account_id ?? '');
   const [taxRate, setTaxRate] = useState(initialSettings.default_tax_rate ?? '9.00');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -45,6 +48,8 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
         default_tax_payable_account_id: taxP || undefined,
         default_discount_account_id: disc || undefined,
         default_cash_account_id: cash || undefined,
+        commission_expense_account_id: commExp || undefined,
+        commission_payable_account_id: commPay || undefined,
         default_tax_rate: taxRate || undefined,
         auto_post_journal: autoPost,
         auto_create_inventory_doc: autoInvDoc,
@@ -128,6 +133,31 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
           <AccountSelect label="مالیات بر فروش (پرداختنی)" value={taxP} onChange={setTaxP} accounts={accounts} hint="بستانکار برای مبلغ مالیات (اختیاری)" />
           <AccountSelect label="هزینه‌ی تخفیف فروش" value={disc} onChange={setDisc} accounts={accounts} hint="اختیاری — اگر می‌خواهید تخفیف جدا ثبت شود" />
           <AccountSelect label="صندوق / بانک پیش‌فرض" value={cash} onChange={setCash} accounts={accounts} hint="استفاده در دریافت‌های نقدی" />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">حساب‌های کمیسیون (فاز ۳.۱)</h2>
+          <p className="text-xs text-[var(--text-tertiary)]">
+            هنگام تأیید یا پرداخت کمیسیون فروش، این حساب‌ها در سند حسابداری استفاده می‌شوند.
+            اگر تنظیم نشوند، تأیید کمیسیون با خطای واضح مواجه می‌شود.
+          </p>
+
+          <AccountSelect
+            label="هزینه‌ی کمیسیون"
+            value={commExp}
+            onChange={setCommExp}
+            accounts={accounts}
+            hint="بدهکار هنگام تأیید کمیسیون"
+          />
+          <AccountSelect
+            label="کمیسیون قابل پرداخت"
+            value={commPay}
+            onChange={setCommPay}
+            accounts={accounts}
+            hint="بستانکار هنگام تأیید و بدهکار هنگام پرداخت"
+          />
         </CardContent>
       </Card>
 

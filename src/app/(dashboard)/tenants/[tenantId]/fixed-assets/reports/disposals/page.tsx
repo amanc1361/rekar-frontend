@@ -3,6 +3,7 @@ import { MinusCircle, TrendingUp, TrendingDown, Filter } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { reportDisposalSummaryAction } from '@/features/fixedassets/actions';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { formatNumber, formatDate } from '@/lib/utils';
 
 type Props = {
@@ -43,10 +44,15 @@ export default async function DisposalSummaryReportPage({ params, searchParams }
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold mt-1 mb-1">خلاصه واگذاری‌ها</h1>
-      <p className="text-sm text-[var(--text-tertiary)] mb-6">
-        گزارش واگذاری‌های دارایی در بازه زمانی + جمع سود/زیان
-      </p>
+      <div className="flex items-start justify-between mt-1 mb-6 gap-3">
+        <div>
+          <h1 className="text-2xl font-bold mb-1">خلاصه واگذاری‌ها</h1>
+          <p className="text-sm text-[var(--text-tertiary)]">
+            گزارش واگذاری‌های دارایی در بازه زمانی + جمع سود/زیان
+          </p>
+        </div>
+        <PrintButton filename="asset-disposals" />
+      </div>
 
       {/* فیلتر تاریخ — فرم GET ساده */}
       <Card className="mb-5">

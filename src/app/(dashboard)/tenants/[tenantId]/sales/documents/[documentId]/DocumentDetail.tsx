@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  CheckCircle, XCircle, Trash2, Edit, FileText, Receipt, Package, Wallet, ArrowRightFromLine, Copy, Printer,
+  CheckCircle, XCircle, Trash2, Edit, FileText, Receipt, Package, Wallet,
+  ArrowRightFromLine, Copy, Printer, RotateCcw,
 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent,
@@ -16,6 +17,9 @@ import {
 } from '@/features/sales/actions';
 import { SalesStatusBadge } from '@/features/sales/components/SalesStatusBadge';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
+import { ReturnDialog } from '@/features/sales/components/ReturnDialog';
+import { InvoiceReturnsHistory } from '@/features/sales/components/InvoiceReturnsHistory';
+import { DocumentCommissionsSection } from '@/features/agents/components/DocumentCommissionsSection';
 import type {
   SalesDocument, Customer, Warehouse, FiscalYearAccounting, Product,
 } from '@/types/api';
@@ -35,6 +39,7 @@ export function DocumentDetail({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [showReturnDialog, setShowReturnDialog] = useState(false);
 
   const fy = fiscalYears.find((f) => f.id === document.fiscal_year_id);
   const warehouse = document.warehouse_id ? warehouses.find((w) => w.id === document.warehouse_id) : null;
@@ -155,6 +160,16 @@ export function DocumentDetail({
                   <Button variant="primary" iconStart={<Wallet size={14} />}>ثبت دریافت</Button>
                 </Link>
               )}
+              {document.document_type === 'invoice' && (
+                <Button
+                  variant="outline"
+                  iconStart={<RotateCcw size={14} />}
+                  onClick={() => setShowReturnDialog(true)}
+                  disabled={pending}
+                >
+                  برگشت از فروش
+                </Button>
+              )}
               <Button variant="ghost" iconStart={<XCircle size={14} />} onClick={handleVoid} disabled={pending}>
                 ابطال
               </Button>
@@ -162,6 +177,21 @@ export function DocumentDetail({
           )}
         </div>
       </div>
+
+      {/* Return Dialog (Phase 2) */}
+      {showReturnDialog && (
+        <ReturnDialog
+          tenantId={tenantId}
+          invoiceId={document.id}
+          invoiceNumber={document.document_number}
+          productMap={productMap}
+          onClose={() => setShowReturnDialog(false)}
+          onSuccess={(returnId) => {
+            setShowReturnDialog(false);
+            router.push(`/tenants/${tenantId}/sales/documents/${returnId}`);
+          }}
+        />
+      )}
 
       {error && <Alert variant="danger">{error}</Alert>}
 
@@ -175,6 +205,16 @@ export function DocumentDetail({
             </Link>
           </div>
         </Alert>
+      )}
+
+      {/* Phase 2: Returns history for invoices */}
+      {document.document_type === 'invoice' && isConfirmed && (
+        <InvoiceReturnsHistory tenantId={tenantId} invoiceId={document.id} />
+      )}
+
+      {/* Phase 3: Commissions for invoices */}
+      {document.document_type === 'invoice' && isConfirmed && (
+        <DocumentCommissionsSection tenantId={tenantId} docId={document.id} />
       )}
 
       {/* Auto-linked documents */}

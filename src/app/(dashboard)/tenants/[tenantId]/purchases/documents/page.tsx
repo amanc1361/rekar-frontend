@@ -5,6 +5,7 @@ import { PageBackLink, TenantModulePageContainer } from '@/components/layout';
 import { listPurchaseDocsAction, listSuppliersAction } from '@/features/purchases/actions';
 import { listFiscalYearsAction, getActiveFiscalYearAction } from '@/features/accounting/actions';
 import { Alert, Button } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { DocumentsClient } from './DocumentsClient';
 
 type Props = {
@@ -46,11 +47,14 @@ export default async function PurchasesDocumentsPage({ params, searchParams }: P
           </PageBackLink>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 tracking-tight">{typeTitle}</h1>
         </div>
-        <Permitted permission="purchases:invoice:create">
-          <Link href={`/tenants/${tenantId}/purchases/documents/new${sp.type ? `?type=${sp.type}` : ''}`}>
-            <Button variant="primary" iconStart={<Plus size={14} />}>سند جدید</Button>
-          </Link>
-        </Permitted>
+        <div className="flex items-center gap-2">
+          <PrintButton filename="purchase-documents" />
+          <Permitted permission="purchases:invoice:create">
+            <Link href={`/tenants/${tenantId}/purchases/documents/new${sp.type ? `?type=${sp.type}` : ''}`}>
+              <Button variant="primary" iconStart={<Plus size={14} />}>سند جدید</Button>
+            </Link>
+          </Permitted>
+        </div>
       </div>
 
       {!activeFY ? (

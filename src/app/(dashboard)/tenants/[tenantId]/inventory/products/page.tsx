@@ -4,6 +4,7 @@ import {
   listCategoriesAction,
 } from "@/features/inventory/actions";
 import { Alert } from "@/components/ui";
+import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { ProductsClient } from "./ProductsClient";
 type Props = {
@@ -30,9 +31,12 @@ export default async function ProductsPage({ params }: Props) {
             کالاها
           </h1>{" "}
         </div>{" "}
-        <F2ShortcutLinkButton href={`/tenants/${tenantId}/inventory/products/new`}>
-          کالای جدید
-        </F2ShortcutLinkButton>{" "}
+        <div className="flex items-center gap-2">
+          <PrintButton filename="products" />
+          <F2ShortcutLinkButton href={`/tenants/${tenantId}/inventory/products/new`}>
+            کالای جدید
+          </F2ShortcutLinkButton>
+        </div>{" "}
       </div>{" "}
       {productsResult.status === "error" ? (
         <Alert variant="danger">{productsResult.message}</Alert>

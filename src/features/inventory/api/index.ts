@@ -304,3 +304,59 @@ export async function valuationApi(args: AuthArgs): Promise<InventoryValuationRo
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }
+
+// ════════════════════════════════════════════════════════════════
+// Phase 4.2: Product Image Upload
+// ════════════════════════════════════════════════════════════════
+
+export type UploadImageResponse = {
+  image_url: string;
+  key: string;
+};
+
+/**
+ * uploadProductImageApi — آپلود عکس برای یک محصول
+ * multipart/form-data با field "image"
+ *
+ * Note: این تابع از apiFetch استفاده نمی‌کند چون multipart-only است
+ * مستقیماً fetch خام را با token صدا می‌زند.
+ */
+export async function uploadProductImageApi(
+  args: AuthArgs,
+  productId: string,
+  file: File,
+): Promise<UploadImageResponse> {
+  const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL ?? '/api/v1';
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const response = await fetch(`${API_URL}/inventory/products/${productId}/image`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${args.accessToken}`,
+      'X-Tenant-ID': args.tenantId,
+      // مهم: Content-Type را خودمان set نکنیم؛ FormData boundary را تنظیم می‌کند
+    },
+    body: formData,
+  });
+
+  let payload: { success: boolean; data?: UploadImageResponse; error?: { code: string; message: string } };
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error('پاسخ نامعتبر از سرور');
+  }
+  if (!payload.success) {
+    throw new Error(payload.error?.message ?? 'خطا در آپلود');
+  }
+  return payload.data as UploadImageResponse;
+}
+
+export async function deleteProductImageApi(
+  args: AuthArgs, productId: string,
+): Promise<void> {
+  return apiFetch<void>(`/inventory/products/${productId}/image`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}

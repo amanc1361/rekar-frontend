@@ -5,6 +5,7 @@ import { FileText, Boxes } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { ExportButton } from '@/components/reports';
 import { formatNumber, toFa } from '@/lib/utils';
 import { reportMaterialConsumptionAction } from '@/features/manufacturing/actions';
@@ -42,6 +43,10 @@ export function MaterialConsumptionClient({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="material-consumption" />
+      </div>
+      <PrintHeader title="مصرف مواد در دوره" />
       <Card>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

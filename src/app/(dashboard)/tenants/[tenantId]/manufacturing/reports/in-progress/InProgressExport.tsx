@@ -1,11 +1,12 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 import type { InProgressRow } from '@/features/manufacturing/types';
 
 export function InProgressExport({ rows }: { rows: InProgressRow[] }) {
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="سفارش‌های در جریان"
       filename="in-progress-orders"
       headers={['شماره', 'کد محصول', 'محصول', 'برنامه‌ریزی', 'تولیدشده', 'ضایعات', 'درصد پیشرفت', 'شروع برنامه', 'پایان برنامه', 'روزهای فعال']}
       rows={rows.map((r) => [

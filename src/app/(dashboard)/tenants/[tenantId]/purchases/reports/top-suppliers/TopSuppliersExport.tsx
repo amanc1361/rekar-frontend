@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 
 type Row = {
   supplier_code: string;
@@ -16,7 +16,8 @@ export function TopSuppliersExport({ rows }: { rows: Row[] }) {
   ]);
   const total = rows.reduce((s, r) => s + Number(r.total_amount), 0);
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="تامین‌کنندگان برتر"
       filename="top-suppliers"
       headers={['کد', 'تأمین‌کننده', 'تعداد فاکتور', 'مجموع خرید']}
       rows={dataRows}

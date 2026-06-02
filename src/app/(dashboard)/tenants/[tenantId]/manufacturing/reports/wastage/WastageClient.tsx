@@ -5,6 +5,7 @@ import { FileText, TrendingDown } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { ExportButton } from '@/components/reports';
 import { formatNumber, toFa } from '@/lib/utils';
 import { reportWastageAction } from '@/features/manufacturing/actions';
@@ -46,6 +47,10 @@ export function WastageClient({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="wastage" />
+      </div>
+      <PrintHeader title="تحلیل ضایعات" />
       <Card>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

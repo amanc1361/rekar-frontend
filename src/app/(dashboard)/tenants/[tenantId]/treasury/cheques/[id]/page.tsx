@@ -1,32 +1,56 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
+import {
+  getChequeAction, listChequeEventsAction,
+  listBankAccountsAction, listDimensionTypesAction, listFloatingSubsAction,
+} from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
-import { getChequeAction } from '@/features/treasury/actions';
 import { ChequeDetailClient } from './ChequeDetailClient';
-import { requirePermission } from '@/features/rbac/server/guard';
 
-type Props = { params: Promise<{ tenantId: string; id: string }> };
+type Props = {
+  params: Promise<{ tenantId: string; id: string }>;
+};
+
+export const metadata = { title: 'جزئیات چک' };
 
 export default async function ChequeDetailPage({ params }: Props) {
   const { tenantId, id } = await params;
-  await requirePermission(tenantId, 'treasury:cheque:read', `/tenants/${tenantId}`);
-  const r = await getChequeAction(tenantId, id);
-  if (r.status === 'error') {
+
+  const chequeR = await getChequeAction(tenantId, id);
+  if (chequeR.status === 'error') {
     return (
       <TenantModulePageContainer>
-      <div className="space-y-6">
-        <div>
-          <RouteBreadcrumbs tenantId={tenantId} />
-          <h1 className="text-xl font-semibold mt-1">چک</h1>
-        </div>
-        <Alert variant="danger">{r.message}</Alert>
-      </div>
+        <RouteBreadcrumbs tenantId={tenantId} />
+        <Alert variant="danger">{chequeR.message}</Alert>
       </TenantModulePageContainer>
     );
   }
+
+  const [eventsR, banksR, dimsR] = await Promise.all([
+    listChequeEventsAction(tenantId, id),
+    listBankAccountsAction(tenantId),
+    listDimensionTypesAction(tenantId),
+  ]);
+
+  // لیست تامین‌کنندگان برای ظهرنویسی
+  let suppliers: any[] = [];
+  if (dimsR.status === 'success') {
+    const supplierDim = dimsR.data.find((d) => d.code === 'supplier');
+    if (supplierDim) {
+      const r = await listFloatingSubsAction(tenantId, { dimension_type_id: supplierDim.id });
+      if (r.status === 'success') suppliers = r.data;
+    }
+  }
+
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <ChequeDetailClient tenantId={tenantId} initial={r.data} />
+      <ChequeDetailClient
+        tenantId={tenantId}
+        cheque={chequeR.data}
+        initialEvents={eventsR.status === 'success' ? eventsR.data : []}
+        bankAccounts={banksR.status === 'success' ? banksR.data.filter((b) => b.is_active) : []}
+        suppliers={suppliers}
+      />
     </TenantModulePageContainer>
   );
 }

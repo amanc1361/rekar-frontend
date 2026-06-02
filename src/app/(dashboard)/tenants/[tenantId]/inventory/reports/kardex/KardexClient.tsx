@@ -5,6 +5,7 @@ import { Filter, Package } from 'lucide-react';
 import {
   Alert, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { PrintButton, PrintLayout } from '@/components/print';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { kardexAction } from '@/features/inventory/actions';
@@ -68,7 +69,7 @@ export function KardexClient({
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <Card>
+      <Card data-no-print>
         <CardContent className="p-5 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="کالا" required htmlFor="k_p">
@@ -122,7 +123,14 @@ export function KardexClient({
             </p>
           </div>
         ) : (
-          <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+          <PrintLayout
+            title="کاردکس کالا"
+            period={fromDate || toDate ? `از ${formatIsoJalali(fromDate || '')} تا ${formatIsoJalali(toDate || '')}` : undefined}
+          >
+            <div className="flex justify-end mb-3" data-no-print>
+              <PrintButton filename="kardex" />
+            </div>
+            <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                 <tr className="border-b border-[var(--border-primary)]">
@@ -157,6 +165,7 @@ export function KardexClient({
               </tbody>
             </table>
           </div>
+          </PrintLayout>
         )
       )}
     </div>

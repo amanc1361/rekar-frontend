@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Warehouse, TrendingUp } from "lucide-react";
 import { valuationAction } from "@/features/inventory/actions";
 import { Alert, Card, CardContent } from "@/components/ui";
+import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from "@/lib/utils";
 type Props = {
   params: Promise<{
@@ -30,13 +31,17 @@ export default async function ValuationReportPage({ params }: Props) {
     <TenantModulePageContainer>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
-        ارزش موجودی
-      </h1>{" "}
-      <p className="text-sm text-[var(--text-secondary)] mb-6">
-        {" "}
-        ارزش‌گذاری به تفکیک انبار بر اساس قیمت تمام‌شده‌ی فعلی{" "}
-      </p>{" "}
+      <div className="flex items-start justify-between mt-1 mb-6 gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-1">
+            ارزش موجودی
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            ارزش‌گذاری به تفکیک انبار بر اساس قیمت تمام‌شده‌ی فعلی
+          </p>
+        </div>
+        <PrintButton filename="inventory-valuation" />
+      </div>
       {/* Summary card */}{" "}
       <Card className="mb-6">
         {" "}

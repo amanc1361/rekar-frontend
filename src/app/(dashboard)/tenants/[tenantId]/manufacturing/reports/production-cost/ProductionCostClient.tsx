@@ -5,6 +5,7 @@ import { FileText, Package } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { ExportButton } from '@/components/reports';
 import { formatNumber, toFa } from '@/lib/utils';
 import { reportProductionCostAction } from '@/features/manufacturing/actions';
@@ -49,6 +50,10 @@ export function ProductionCostClient({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="production-cost" />
+      </div>
+      <PrintHeader title="بهای تمام‌شده محصولات" />
       <Card>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

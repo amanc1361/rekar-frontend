@@ -7,6 +7,7 @@ import {
   listCategoriesApi, createCategoryApi, updateCategoryApi, deleteCategoryApi,
   listProductsApi, searchProductsApi, getProductApi,
   createProductApi, updateProductApi, deleteProductApi,
+  deleteProductImageApi,
   type CreateProductInput, type UpdateProductInput,
 } from '../api';
 import type { ProductCategory, Product, InvDocType, InvDocStatus } from '@/types/api';
@@ -134,6 +135,37 @@ export async function deleteProductAction(tenantId: string, id: string): Promise
   try {
     await deleteProductApi({ accessToken, tenantId }, id);
     return { status: 'success', data: undefined };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// Phase 4.2: Image upload helpers
+// ════════════════════════════════════════════════════════════════
+
+/**
+ * getUploadCredentialsAction — token و tenantId را به client برمی‌گرداند
+ * (چون upload عکس مستقیم از browser به API می‌رود، نه از server action)
+ */
+export async function getUploadCredentialsAction(): Promise<
+  ActionResult<{ accessToken: string }>
+> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  return { status: 'success', data: { accessToken } };
+}
+
+export async function deleteProductImageAction(
+  tenantId: string, productId: string,
+): Promise<ActionResult<void>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    await deleteProductImageApi({ accessToken, tenantId }, productId);
+    return { status: 'success', data: undefined as void };
   } catch (e) {
     return errorToResult(e);
   }

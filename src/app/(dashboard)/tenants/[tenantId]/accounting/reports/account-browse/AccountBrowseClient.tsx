@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronLeft, FolderOpen, FileText } from 'lucide-react';
 import { Alert, Badge } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { accountBrowseAction } from '@/features/accounting/actions';
 import { formatNumber, cn } from '@/lib/utils';
@@ -46,6 +47,10 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
 
   return (
     <div className="space-y-4">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="account-browse" />
+      </div>
+      <PrintHeader title="مرور حساب‌ها" />
       <ReportFilterBar
         fiscalYears={fiscalYears}
         value={filter}

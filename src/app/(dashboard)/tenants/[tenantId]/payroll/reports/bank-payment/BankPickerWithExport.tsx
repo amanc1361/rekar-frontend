@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { toFa } from '@/lib/utils';
 import type { PayrollPeriod } from '@/features/payroll/types';
 
@@ -70,6 +71,7 @@ export function BankPickerWithExport({ tenantId, periods, selectedId, selectedFo
           دانلود فایل
         </Button>
       </a>
+      <PrintButton filename="payroll-bank-payment" />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
 } from "@/features/inventory/actions";
 import { Alert } from "@/components/ui";
 import { ProductForm } from "../ProductForm";
+import { ProductImageUpload } from "@/features/inventory/components/ProductImageUpload";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -26,15 +27,23 @@ export default async function EditProductPage({ params }: Props) {
   }
   return (
     <TenantModulePageContainer>
-      {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
         labels={{ [productId]: productResult.data.name }}
-      />{" "}
+      />
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
-        {" "}
-        ویرایش کالا{" "}
-      </h1>{" "}
+        ویرایش کالا
+      </h1>
+
+      {/* Phase 4.2: Image upload */}
+      <div className="mb-6 p-5 bg-[var(--bg-primary)] rounded-xl border border-[var(--border-primary)]">
+        <ProductImageUpload
+          tenantId={tenantId}
+          productId={productId}
+          initialImageUrl={productResult.data.image_url || null}
+        />
+      </div>
+
       <ProductForm
         tenantId={tenantId}
         mode="edit"
@@ -42,7 +51,7 @@ export default async function EditProductPage({ params }: Props) {
         categories={
           categoriesResult.status === "success" ? categoriesResult.data : []
         }
-      />{" "}
+      />
     </TenantModulePageContainer>
   );
 }

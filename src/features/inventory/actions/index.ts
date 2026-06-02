@@ -2,6 +2,7 @@ export {
   listCategoriesAction, createCategoryAction, updateCategoryAction, deleteCategoryAction,
   listProductsAction, searchProductsAction, getProductAction,
   createProductAction, updateProductAction, deleteProductAction,
+  getUploadCredentialsAction, deleteProductImageAction,
 } from './catalog';
 
 export {

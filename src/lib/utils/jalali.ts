@@ -144,6 +144,32 @@ export function formatIsoJalali(isoDate: string, fallback = '—'): string {
   return jalaliDate ? formatJalali(jalaliDate) : isoDate;
 }
 
+/**
+ * formatIsoDateTimeJalali — تاریخ + زمان شمسی از ISO timestamp
+ * input: "2025-08-23T14:32:15Z" → "۱۴۰۴/۰۶/۰۱ ۱۴:۳۲"
+ */
+export function formatIsoDateTimeJalali(isoTimestamp: string, fallback = '—'): string {
+  if (!isoTimestamp) return fallback;
+  try {
+    const date = new Date(isoTimestamp);
+    if (isNaN(date.getTime())) return fallback;
+    const isoDate = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-');
+    const jalali = isoToJalali(isoDate);
+    if (!jalali) return fallback;
+    const time = [
+      String(date.getHours()).padStart(2, '0'),
+      String(date.getMinutes()).padStart(2, '0'),
+    ].join(':');
+    return `${formatJalali(jalali)} ${toPersianDigits(time)}`;
+  } catch {
+    return fallback;
+  }
+}
+
 export function jalaliToIso(date: JalaliDate): string {
   const gregorian = jalaliToGregorian(date.year, date.month, date.day);
   return [

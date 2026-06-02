@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
-import { formatIsoJalali } from '@/lib/utils/jalali';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import { restoreJournalAction } from '@/features/accounting/actions';
 import type { DeletedListResult } from '@/features/accounting/api';
 
@@ -149,7 +149,7 @@ export function DeletedJournalsClient({ tenantId, initial, fyFilter }: Props) {
                         <div className="line-clamp-2">{e.delete_reason || '—'}</div>
                         {e.deleted_at && (
                           <div className="text-[var(--text-tertiary)] mt-0.5" dir="ltr">
-                            {new Date(e.deleted_at).toLocaleString('fa-IR')}
+                            {formatIsoDateTimeJalali(e.deleted_at)}
                           </div>
                         )}
                       </td>

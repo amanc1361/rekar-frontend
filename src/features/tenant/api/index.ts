@@ -55,12 +55,29 @@ export async function listMembersApi(
   });
 }
 
+// SmartInvite response: { kind: 'added'|'invited', member?, invitation?, message }
+export type SmartInviteResult = {
+  kind: 'added' | 'invited';
+  message: string;
+  member?: TenantMember;
+  invitation?: {
+    id: string;
+    tenant_id: string;
+    phone?: string;
+    email?: string;
+    full_name?: string;
+    channel: string;
+    expires_at: string;
+    created_at: string;
+  };
+};
+
 export async function inviteMemberApi(
   accessToken: string,
   tenantId: string,
-  input: { phone?: string; email?: string }
-): Promise<TenantMember> {
-  return apiFetch<TenantMember>(`/tenants/${tenantId}/members/invite`, {
+  input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email' }
+): Promise<SmartInviteResult> {
+  return apiFetch<SmartInviteResult>(`/tenants/${tenantId}/members/invite`, {
     method: 'POST',
     body: input,
     accessToken,

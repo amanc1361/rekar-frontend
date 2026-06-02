@@ -106,8 +106,8 @@ export async function listMembersAction(tenantId: string): Promise<ActionResult<
 
 export async function inviteMemberAction(
   tenantId: string,
-  input: { phone?: string; email?: string }
-): Promise<ActionResult<TenantMember>> {
+  input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email' }
+): Promise<ActionResult<import('../api').SmartInviteResult>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {

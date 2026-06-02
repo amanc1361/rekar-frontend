@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { SHELL_COPY } from '@/constants/app';
 import { Avatar } from '@/components/ui';
 import { ThemeToggle } from './ThemeToggle';
+import { NotificationBell } from '@/features/notification/components/NotificationBell';
 import { logoutAction } from '@/features/auth/actions';
 import type { User } from '@/types/api';
 
@@ -34,6 +35,7 @@ export function Topbar({ user }: TopbarProps) {
       <div className="flex-1" />
 
       <div className="flex items-center gap-1">
+        <NotificationBell />
         <ThemeToggle />
 
         <div ref={menuRef} className="relative">

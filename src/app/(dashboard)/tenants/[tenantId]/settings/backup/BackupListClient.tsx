@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, Badge, Button, Alert } from '@/components/ui';
 import { deleteBackupAction, sendEmailAction, restoreBackupAction } from '@/features/backup/actions';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import type { TenantBackup } from '@/types/api';
 
 type Props = {
@@ -139,11 +140,11 @@ export function BackupListClient({ tenantId, initialData }: Props) {
                     </td>
                     <td className="py-3 px-4 text-xs">{formatSize(b.file_size_bytes)}</td>
                     <td className="py-3 px-4 text-xs">
-                      {new Date(b.created_at).toLocaleString('fa-IR')}
+                      {formatIsoDateTimeJalali(b.created_at)}
                     </td>
                     <td className="py-3 px-4 text-xs">
                       {b.expires_at
-                        ? new Date(b.expires_at).toLocaleDateString('fa-IR')
+                        ? formatIsoJalali(b.expires_at.slice(0, 10))
                         : '—'}
                     </td>
                     <td className="py-3 px-4">

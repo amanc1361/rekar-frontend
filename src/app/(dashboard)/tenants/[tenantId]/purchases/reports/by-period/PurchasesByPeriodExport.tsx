@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 
 type Row = {
   period: string;
@@ -33,7 +33,8 @@ export function PurchasesByPeriodExport({ rows }: { rows: Row[] }) {
     balance: acc.balance + Number(r.balance),
   }), { subtotal: 0, discount: 0, tax: 0, total: 0, paid: 0, balance: 0 });
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="خرید ماهیانه"
       filename="purchases-by-period"
       headers={['دوره', 'تعداد فاکتور', 'جمع', 'تخفیف', 'مالیات', 'کل', 'پرداختی', 'مانده']}
       rows={dataRows}

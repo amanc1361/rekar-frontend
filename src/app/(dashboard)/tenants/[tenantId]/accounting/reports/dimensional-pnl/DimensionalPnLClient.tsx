@@ -6,6 +6,7 @@ import {
   ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { dimensionalPnLAction } from '@/features/accounting/actions';
@@ -57,6 +58,10 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
 
   return (
     <div className="space-y-4 mt-1">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="dimensional-pnl" />
+      </div>
+      <PrintHeader title="سود و زیان به‌تفکیک" />
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
           <BarChart3 size={22} />

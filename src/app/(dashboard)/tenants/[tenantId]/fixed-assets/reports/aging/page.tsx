@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { reportAssetAgingAction } from '@/features/fixedassets/actions';
 import { Alert, Card, CardContent } from '@/components/ui';
+import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 
 type Props = { params: Promise<{ tenantId: string }> };
@@ -42,10 +43,15 @@ export default async function AgingPage({ params }: Props) {
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold mt-1 mb-1">تحلیل سنی دارایی‌ها</h1>
-      <p className="text-sm text-[var(--text-tertiary)] mb-6">
-        گروه‌بندی دارایی‌های فعال بر اساس سن از تاریخ بهره‌برداری
-      </p>
+      <div className="flex items-start justify-between mt-1 mb-6 gap-3">
+        <div>
+          <h1 className="text-2xl font-bold mb-1">تحلیل سنی دارایی‌ها</h1>
+          <p className="text-sm text-[var(--text-tertiary)]">
+            گروه‌بندی دارایی‌های فعال بر اساس سن از تاریخ بهره‌برداری
+          </p>
+        </div>
+        <PrintButton filename="asset-aging" />
+      </div>
 
       {buckets.length === 0 ? (
         <Card>

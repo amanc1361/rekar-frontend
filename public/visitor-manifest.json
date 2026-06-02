@@ -1,0 +1,27 @@
+{
+  "name": "رکار ویزیتور",
+  "short_name": "رکار",
+  "description": "پنل ویزیتور رکار - ثبت سفارش حضوری",
+  "start_url": "/v/home",
+  "scope": "/v/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f7f5",
+  "theme_color": "#15803d",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/icons/visitor-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/visitor-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

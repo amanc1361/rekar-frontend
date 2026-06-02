@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 
 type Row = {
   customer_code: string;
@@ -18,7 +18,8 @@ export function TopCustomersExport({ rows }: { rows: Row[] }) {
   ]);
   const total = rows.reduce((s, r) => s + Number(r.total_amount), 0);
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="مشتریان برتر"
       filename="top-customers"
       headers={['کد', 'مشتری', 'تعداد فاکتور', 'مجموع فروش']}
       rows={dataRows}

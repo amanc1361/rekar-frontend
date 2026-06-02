@@ -3,6 +3,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
 import { listMyPaymentsAction } from '@/features/subscription/actions';
 import { paymentStatusLabel, paymentStatusColor, formatPriceTomanFromIRR } from '@/features/subscription/helpers';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string };
 
@@ -43,7 +44,7 @@ export default async function PaymentsHistoryPage({ params }: { params: Promise<
                   {data.map((p) => (
                     <tr key={p.id} className="border-b border-[var(--border-secondary)]">
                       <td className="py-3 px-4">
-                        {new Date(p.initiated_at).toLocaleString('fa-IR')}
+                        {formatIsoDateTimeJalali(p.initiated_at)}
                       </td>
                       <td className="py-3 px-4 font-medium">
                         {formatPriceTomanFromIRR(p.amount_irr)}

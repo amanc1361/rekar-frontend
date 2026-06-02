@@ -1728,3 +1728,652 @@ export async function getVarianceReportApi(
     },
   });
 }
+
+// ════════════════════════════════════════════════════════════════
+// Bank Reconciliation
+// ════════════════════════════════════════════════════════════════
+
+export type BankAccount = {
+  id: string;
+  ledger_account_id: string;
+  ledger_account_code: string;
+  ledger_account_name: string;
+  bank_name: string;
+  branch_name: string;
+  account_number: string;
+  iban: string;
+  card_number: string;
+  currency_code: string;
+  is_active: boolean;
+  opening_balance: string;
+  opening_date: string;
+  current_balance: string;
+  notes: string;
+  created_at: string;
+};
+
+export type CreateBankAccountRequest = {
+  ledger_account_id: string;
+  bank_name: string;
+  branch_name?: string;
+  account_number: string;
+  iban?: string;
+  card_number?: string;
+  currency_code?: string;
+  opening_balance?: string;
+  opening_date?: string;
+  notes?: string;
+};
+
+export type UpdateBankAccountRequest = {
+  bank_name: string;
+  branch_name?: string;
+  account_number: string;
+  iban?: string;
+  card_number?: string;
+  is_active: boolean;
+  notes?: string;
+};
+
+export async function listBankAccountsApi(args: AuthArgs): Promise<BankAccount[]> {
+  return apiFetch<BankAccount[]>('/accounting/bank-accounts', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function getBankAccountApi(args: AuthArgs, id: string): Promise<BankAccount> {
+  return apiFetch<BankAccount>(`/accounting/bank-accounts/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createBankAccountApi(args: AuthArgs, req: CreateBankAccountRequest): Promise<BankAccount> {
+  return apiFetch<BankAccount>('/accounting/bank-accounts', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateBankAccountApi(args: AuthArgs, id: string, req: UpdateBankAccountRequest): Promise<BankAccount> {
+  return apiFetch<BankAccount>(`/accounting/bank-accounts/${id}`, {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteBankAccountApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/bank-accounts/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Statements ──────────────────────────────────────────────────
+
+export type BankStatementStatus = 'open' | 'reconciled' | 'cancelled';
+
+export type BankStatement = {
+  id: string;
+  bank_account_id: string;
+  period_start: string;
+  period_end: string;
+  opening_balance: string;
+  closing_balance: string;
+  source: string;
+  source_file_name: string;
+  status: BankStatementStatus;
+  notes: string;
+  transaction_count: number;
+  matched_count: number;
+  unmatched_count: number;
+  created_at: string;
+};
+
+export type BankTransactionInput = {
+  transaction_date: string;
+  value_date?: string;
+  debit_amount: string;
+  credit_amount: string;
+  description?: string;
+  reference_number?: string;
+  counterparty?: string;
+  running_balance?: string;
+};
+
+export type CreateStatementRequest = {
+  bank_account_id: string;
+  period_start: string;
+  period_end: string;
+  opening_balance: string;
+  closing_balance: string;
+  source?: 'manual' | 'csv_import' | 'api';
+  source_file_name?: string;
+  notes?: string;
+  transactions: BankTransactionInput[];
+};
+
+export async function listBankStatementsApi(args: AuthArgs, bankAccountId: string): Promise<BankStatement[]> {
+  return apiFetch<BankStatement[]>('/accounting/bank-statements', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { bank_account_id: bankAccountId },
+  });
+}
+
+export async function getBankStatementApi(args: AuthArgs, id: string): Promise<BankStatement> {
+  return apiFetch<BankStatement>(`/accounting/bank-statements/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createBankStatementApi(args: AuthArgs, req: CreateStatementRequest): Promise<BankStatement> {
+  return apiFetch<BankStatement>('/accounting/bank-statements', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteBankStatementApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/bank-statements/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Transactions ────────────────────────────────────────────────
+
+export type BankMatchStatus = 'unmatched' | 'matched' | 'ignored' | 'partial';
+
+export type BankTransaction = {
+  id: string;
+  statement_id: string;
+  bank_account_id: string;
+  transaction_date: string;
+  value_date?: string;
+  debit_amount: string;
+  credit_amount: string;
+  description: string;
+  reference_number: string;
+  counterparty: string;
+  match_status: BankMatchStatus;
+  running_balance?: string;
+  notes: string;
+  created_at: string;
+};
+
+export async function listBankTransactionsApi(
+  args: AuthArgs, statementId: string, status?: BankMatchStatus,
+): Promise<BankTransaction[]> {
+  return apiFetch<BankTransaction[]>('/accounting/bank-transactions', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { statement_id: statementId, status },
+  });
+}
+
+export async function ignoreBankTransactionApi(args: AuthArgs, id: string): Promise<{ ignored: boolean }> {
+  return apiFetch<{ ignored: boolean }>(`/accounting/bank-transactions/${id}/ignore`, {
+    method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Matches ─────────────────────────────────────────────────────
+
+export type BankMatch = {
+  id: string;
+  bank_transaction_id: string;
+  journal_line_id: string;
+  journal_entry_id: string;
+  document_number: number;
+  entry_date: string;
+  line_description: string;
+  line_debit: string;
+  line_credit: string;
+  matched_amount: string;
+  match_type: 'auto' | 'manual' | 'suggested';
+  confidence_score: number;
+  matched_at: string;
+};
+
+export type CreateMatchRequest = {
+  bank_transaction_id: string;
+  journal_line_id: string;
+  matched_amount: string;
+  match_type?: 'auto' | 'manual' | 'suggested';
+};
+
+export async function listMatchesForTxApi(args: AuthArgs, txId: string): Promise<BankMatch[]> {
+  return apiFetch<BankMatch[]>(`/accounting/bank-transactions/${txId}/matches`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createMatchApi(args: AuthArgs, req: CreateMatchRequest): Promise<BankMatch> {
+  return apiFetch<BankMatch>('/accounting/bank-matches', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteMatchApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/accounting/bank-matches/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Suggestions ─────────────────────────────────────────────────
+
+export type MatchSuggestion = {
+  journal_line_id: string;
+  journal_entry_id: string;
+  document_number: number;
+  entry_date: string;
+  line_description: string;
+  line_debit: string;
+  line_credit: string;
+  confidence: number;
+  reasons: string[];
+};
+
+export async function suggestMatchesApi(args: AuthArgs, txId: string): Promise<MatchSuggestion[]> {
+  return apiFetch<MatchSuggestion[]>(`/accounting/bank-transactions/${txId}/suggestions`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export type UnmatchedLedgerLine = {
+  journal_line_id: string;
+  journal_entry_id: string;
+  document_number: number;
+  entry_date: string;
+  description: string;
+  debit: string;
+  credit: string;
+  net_amount: string;
+};
+
+export async function listUnmatchedLedgerLinesApi(
+  args: AuthArgs, bankAccountId: string, fromDate: string, toDate: string,
+): Promise<UnmatchedLedgerLine[]> {
+  return apiFetch<UnmatchedLedgerLine[]>('/accounting/bank-unmatched-ledger', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { bank_account_id: bankAccountId, from_date: fromDate, to_date: toDate },
+  });
+}
+
+// ── Reconciliations ─────────────────────────────────────────────
+
+export type BankReconciliation = {
+  id: string;
+  bank_account_id: string;
+  statement_id: string;
+  reconciliation_date: string;
+  bank_closing_balance: string;
+  ledger_closing_balance: string;
+  difference: string;
+  total_matched: string;
+  total_unmatched: string;
+  notes: string;
+  status: string;
+  created_at: string;
+};
+
+export type ReconcileRequest = {
+  statement_id: string;
+  notes?: string;
+};
+
+export async function reconcileApi(args: AuthArgs, req: ReconcileRequest): Promise<BankReconciliation> {
+  return apiFetch<BankReconciliation>('/accounting/bank-reconciliations', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function listReconciliationsApi(args: AuthArgs, bankAccountId: string): Promise<BankReconciliation[]> {
+  return apiFetch<BankReconciliation[]>('/accounting/bank-reconciliations', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { bank_account_id: bankAccountId },
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Management Dashboard
+// ════════════════════════════════════════════════════════════════
+
+export type DashboardKPIs = {
+  total_revenue_ytd: string;
+  total_expense_ytd: string;
+  net_profit_ytd: string;
+  profit_margin: string;
+  revenue_growth_pct: string;
+  expense_growth_pct: string;
+  cash_and_bank_balance: string;
+  total_receivables: string;
+  total_payables: string;
+  current_ratio: string;
+  quick_ratio: string;
+  debt_to_asset_ratio: string;
+  total_accounts_count: number;
+  open_entries_count: number;
+  unreconciled_tx_count: number;
+};
+
+export type MonthlyDataPoint = {
+  month_no: number;
+  year: number;
+  revenue: string;
+  expense: string;
+  net_flow: string;
+  balance: string;
+};
+
+export type DistributionItem = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  amount: string;
+  percentage: string;
+};
+
+export type EntityBalance = {
+  entity_id: string;
+  entity_name: string;
+  entity_type: string;
+  balance: string;
+};
+
+export type DashboardAlertSeverity = 'info' | 'warning' | 'danger';
+
+export type DashboardAlert = {
+  type: string;
+  severity: DashboardAlertSeverity;
+  title: string;
+  description: string;
+  count: number;
+  action_url: string;
+};
+
+export type DashboardSnapshot = {
+  fiscal_year_id: string;
+  fiscal_year_name: string;
+  as_of_date: string;
+  kpis: DashboardKPIs;
+  monthly_revenue_expense: MonthlyDataPoint[];
+  monthly_cash_balance: MonthlyDataPoint[];
+  expense_distribution: DistributionItem[];
+  revenue_distribution: DistributionItem[];
+  top_receivables: EntityBalance[];
+  top_payables: EntityBalance[];
+  alerts: DashboardAlert[];
+};
+
+export async function getDashboardApi(
+  args: AuthArgs, fiscalYearId: string, asOf?: string,
+): Promise<DashboardSnapshot> {
+  return apiFetch<DashboardSnapshot>('/accounting/dashboard', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fiscal_year_id: fiscalYearId, as_of: asOf },
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// Cheque Management
+// ════════════════════════════════════════════════════════════════
+
+export type ChequeDirection = 'received' | 'issued';
+export type ChequeStatus =
+  | 'in_hand' | 'deposited' | 'cleared' | 'bounced'
+  | 'endorsed' | 'returned_to_payer'
+  | 'issued' | 'cancelled';
+
+export type ChequeUrgency = 'overdue' | 'urgent' | 'soon' | 'upcoming' | 'future';
+
+export type Cheque = {
+  id: string;
+  direction: ChequeDirection;
+  cheque_number: string;
+  cheque_serial: string;
+  amount: string;
+  currency_code: string;
+  issue_date: string;
+  due_date: string;
+  bank_name: string;
+  branch_name: string;
+  bank_account_id?: string | null;
+  bank_account_name: string;
+  counterparty_id?: string | null;
+  counterparty_name: string;
+  payer_name: string;
+  status: ChequeStatus;
+  notes_account_id?: string | null;
+  description: string;
+  notes: string;
+  days_until_due: number;
+  urgency: ChequeUrgency;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateChequeRequest = {
+  direction: ChequeDirection;
+  cheque_number: string;
+  cheque_serial?: string;
+  amount: string;
+  currency_code?: string;
+  issue_date: string;
+  due_date: string;
+  bank_name: string;
+  branch_name?: string;
+  bank_account_id?: string | null;
+  counterparty_id?: string | null;
+  counterparty_name: string;
+  payer_name?: string;
+  notes_account_id?: string | null;
+  description?: string;
+  notes?: string;
+};
+
+export type UpdateChequeRequest = {
+  cheque_number: string;
+  cheque_serial?: string;
+  amount: string;
+  issue_date: string;
+  due_date: string;
+  bank_name: string;
+  branch_name?: string;
+  counterparty_name: string;
+  payer_name?: string;
+  description?: string;
+  notes?: string;
+};
+
+export type ChequeListFilters = {
+  direction?: ChequeDirection;
+  status?: ChequeStatus;
+  from?: string;
+  to?: string;
+  counterparty?: string;
+  bank_account?: string;
+  only_active?: boolean;
+  search?: string;
+};
+
+export async function listChequesApi(args: AuthArgs, filters?: ChequeListFilters): Promise<Cheque[]> {
+  return apiFetch<Cheque[]>('/treasury/cheques', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: {
+      ...filters,
+      only_active: filters?.only_active ? 'true' : undefined,
+    } as any,
+  });
+}
+
+export async function getChequeApi(args: AuthArgs, id: string): Promise<Cheque> {
+  return apiFetch<Cheque>(`/treasury/cheques/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function createChequeApi(args: AuthArgs, req: CreateChequeRequest): Promise<Cheque> {
+  return apiFetch<Cheque>('/treasury/cheques', {
+    method: 'POST', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateChequeApi(args: AuthArgs, id: string, req: UpdateChequeRequest): Promise<Cheque> {
+  return apiFetch<Cheque>(`/treasury/cheques/${id}`, {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function deleteChequeApi(args: AuthArgs, id: string): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(`/treasury/cheques/${id}`, {
+    method: 'DELETE',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Events ──────────────────────────────────────────────────────
+
+export type ChequeEventType =
+  | 'receive' | 'deposit' | 'clear_received' | 'bounce_received'
+  | 'endorse' | 'return_to_payer'
+  | 'issue' | 'clear_issued' | 'bounce_issued' | 'cancel';
+
+export type ChequeEvent = {
+  id: string;
+  event_type: ChequeEventType;
+  event_date: string;
+  related_bank_account_id?: string;
+  related_bank_account_name: string;
+  related_counterparty_id?: string;
+  related_counterparty_name: string;
+  reason: string;
+  journal_entry_id?: string;
+  document_number: number;
+  fee_amount: string;
+  description: string;
+  created_at: string;
+};
+
+export async function listChequeEventsApi(args: AuthArgs, chequeId: string): Promise<ChequeEvent[]> {
+  return apiFetch<ChequeEvent[]>(`/treasury/cheques/${chequeId}/events`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Stats + Calendar ────────────────────────────────────────────
+
+export type ChequeStats = {
+  received_in_hand: number;
+  received_in_hand_amount: string;
+  received_deposited: number;
+  received_deposited_amount: string;
+  issued_active: number;
+  issued_active_amount: string;
+  overdue_received: number;
+  overdue_issued: number;
+  overdue_amount: string;
+  upcoming_received: number;
+  upcoming_issued: number;
+  upcoming_amount: string;
+  bounced_count: number;
+  bounced_amount: string;
+};
+
+export async function getChequeStatsApi(args: AuthArgs): Promise<ChequeStats> {
+  return apiFetch<ChequeStats>('/treasury/cheques/stats', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function getChequeCalendarApi(
+  args: AuthArgs, from: string, to: string,
+): Promise<Cheque[]> {
+  return apiFetch<Cheque[]>('/treasury/cheques/calendar', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { from, to },
+  });
+}
+
+// ── Settings ────────────────────────────────────────────────────
+
+export type ChequeSettings = {
+  notes_receivable_account_id?: string | null;
+  notes_payable_account_id?: string | null;
+  notes_in_collection_account_id?: string | null;
+};
+
+export async function getChequeSettingsApi(args: AuthArgs): Promise<ChequeSettings> {
+  return apiFetch<ChequeSettings>('/treasury/cheques/settings', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function updateChequeSettingsApi(args: AuthArgs, req: ChequeSettings): Promise<ChequeSettings> {
+  return apiFetch<ChequeSettings>('/treasury/cheques/settings', {
+    method: 'PUT', body: req,
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── Operations ──────────────────────────────────────────────────
+
+export type ChequeOperationResponse = {
+  event: ChequeEvent;
+  journal_entry_id: string;
+  document_number: number;
+};
+
+export async function depositChequeApi(
+  args: AuthArgs, id: string, bankAccountId: string, eventDate: string,
+): Promise<ChequeOperationResponse> {
+  return apiFetch<ChequeOperationResponse>(`/treasury/cheques/${id}/deposit`, {
+    method: 'POST',
+    body: { bank_account_id: bankAccountId, event_date: eventDate },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function clearChequeApi(
+  args: AuthArgs, id: string, bankAccountId: string, eventDate: string,
+): Promise<ChequeOperationResponse> {
+  return apiFetch<ChequeOperationResponse>(`/treasury/cheques/${id}/clear`, {
+    method: 'POST',
+    body: { bank_account_id: bankAccountId, event_date: eventDate },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function bounceChequeApi(
+  args: AuthArgs, id: string, reason: string, feeAmount: string, eventDate: string,
+): Promise<ChequeOperationResponse> {
+  return apiFetch<ChequeOperationResponse>(`/treasury/cheques/${id}/bounce`, {
+    method: 'POST',
+    body: { reason, fee_amount: feeAmount, event_date: eventDate },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function endorseChequeApi(
+  args: AuthArgs, id: string, counterpartyId: string, eventDate: string,
+): Promise<ChequeOperationResponse> {
+  return apiFetch<ChequeOperationResponse>(`/treasury/cheques/${id}/endorse`, {
+    method: 'POST',
+    body: { counterparty_id: counterpartyId, event_date: eventDate },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function cancelChequeApi(
+  args: AuthArgs, id: string, reason: string, eventDate: string,
+): Promise<ChequeOperationResponse> {
+  return apiFetch<ChequeOperationResponse>(`/treasury/cheques/${id}/cancel`, {
+    method: 'POST',
+    body: { reason, event_date: eventDate },
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}

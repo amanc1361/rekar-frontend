@@ -7,6 +7,7 @@ import { getSubmissionAction } from '@/features/moadian/actions';
 import { moadianStatusLabel, moadianStatusColor } from '@/features/moadian/helpers';
 import { InquireButton } from './InquireButton';
 import { requirePermission } from '@/features/rbac/server/guard';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string; id: string };
 
@@ -63,15 +64,15 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
           <h2 className="font-semibold mb-2">زمان‌بندی</h2>
           <Field
             label="ساخته شده"
-            value={new Date(s.created_at).toLocaleString('fa-IR')}
+            value={formatIsoDateTimeJalali(s.created_at)}
           />
           <Field
             label="ارسال شده"
-            value={s.submitted_at ? new Date(s.submitted_at).toLocaleString('fa-IR') : '—'}
+            value={s.submitted_at ? formatIsoDateTimeJalali(s.submitted_at) : '—'}
           />
           <Field
             label="تأیید شده"
-            value={s.confirmed_at ? new Date(s.confirmed_at).toLocaleString('fa-IR') : '—'}
+            value={s.confirmed_at ? formatIsoDateTimeJalali(s.confirmed_at) : '—'}
           />
         </CardContent>
       </Card>

@@ -18,6 +18,7 @@ import {
   MinusCircle,
   Wrench,
   FileSpreadsheet,
+  FileSignature,
   CreditCard,
   Factory,
   FileCheck,
@@ -36,6 +37,8 @@ import {
   ShoppingBag,
   ShoppingCart,
   Sparkles,
+  Tags,
+  Award,
   TrendingDown,
   TrendingUp,
   Truck,
@@ -384,6 +387,12 @@ export const ACCOUNTING_HUB_COPY = {
 export function getAccountingHubSections(tenantId: string): HubSection[] {
   return [
     {
+      href: `/tenants/${tenantId}/accounting/dashboard`,
+      icon: LayoutDashboard,
+      title: 'داشبورد مدیریتی',
+      description: 'KPIs، نمودارها، هشدارها و دید کلی از وضعیت مالی',
+    },
+    {
       href: `/tenants/${tenantId}/accounting/coa`,
       icon: BookOpen,
       title: 'سرفصل های حسابداری',
@@ -430,6 +439,12 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       icon: Wallet,
       title: 'بودجه‌بندی',
       description: 'تعریف بودجه per حساب + گزارش انحراف از عملکرد واقعی',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/bank-accounts`,
+      icon: Landmark,
+      title: 'حساب‌های بانکی + مغایرت‌گیری',
+      description: 'مدیریت حساب‌های بانک، بارگذاری صورتحساب و تطبیق با دفاتر',
     },
     {
       href: `/tenants/${tenantId}/accounting/journal`,
@@ -556,6 +571,8 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
     { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور قطعی — کاهش موجودی + سند مالی' },
     { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
+    { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف' },
+    { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'agents و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم' },
     { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی' },
     { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار' },
   ];
@@ -612,9 +629,21 @@ export function getTreasuryHubSections(tenantId: string): HubSection[] {
     },
     {
       href: `/tenants/${tenantId}/treasury/cheques`,
-      icon: FileCheck,
-      title: 'چک‌ها',
-      description: 'چک‌های دریافتی و پرداختی',
+      icon: FileSignature,
+      title: 'مدیریت چک',
+      description: 'چک‌های دریافتی و پرداختی، عملیات وصول و برگشت، ظهرنویسی',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/cheques/calendar`,
+      icon: CalendarClock,
+      title: 'تقویم سررسید چک',
+      description: 'نمای تقویمی چک‌ها بر اساس تاریخ سررسید',
+    },
+    {
+      href: `/tenants/${tenantId}/treasury/pos`,
+      icon: CreditCard,
+      title: 'دستگاه‌های POS',
+      description: 'مدیریت کارت‌خوان‌ها، تراکنش‌های روزانه و تسویه با بانک',
     },
     {
       href: `/tenants/${tenantId}/treasury/transactions`,
@@ -838,20 +867,64 @@ export const LANDING_FEATURES = [
 
 export const LANDING_PRICING_PLANS = [
   {
-    name: 'پایه',
-    price: 'رایگان',
-    period: '',
-    description: 'برای آشنایی با محصول',
-    features: ['۱ شرکت', 'تا ۲ کاربر', '۱۴ روز رایگان', 'پشتیبانی پایه'],
+    name: 'شروع',
+    price: '۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب کسب‌وکار میکرو و تک‌نفره',
+    features: [
+      'یک کاربر',
+      'تا ۵۰ فاکتور در ماه',
+      'حسابداری، فروش، خرید، انبار',
+      'مدیریت چک و خزانه‌داری',
+      '۱۴ روز رایگان',
+    ],
+    highlighted: false,
+  },
+  {
+    name: 'کسب‌وکار',
+    price: '۲۴۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب کسب‌وکارهای کوچک تا متوسط',
+    features: [
+      'تا ۵ کاربر',
+      'تا ۵۰۰ فاکتور در ماه',
+      'سامانه مؤدیان مالیاتی',
+      'دستگاه POS و کارت‌خوان',
+      'دارایی‌های ثابت + حقوق و دستمزد',
+      'تولید + فرمول‌های ساخت',
+      'اسکن بارکد + کاتالوگ بصری',
+    ],
     highlighted: false,
   },
   {
     name: 'حرفه‌ای',
-    price: '—',
-    period: 'در ماه',
-    description: 'مناسب کسب‌وکارهای رشدیافته',
-    features: ['شرکت نامحدود', 'کاربر نامحدود', 'گزارش‌های پیشرفته', 'پشتیبانی اولویت‌دار'],
+    price: '۴۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'مناسب توزیع‌کنندگان و فروش حضوری',
+    features: [
+      'تا ۱۵ کاربر + ۱۰ ویزیتور',
+      'تا ۵٬۰۰۰ فاکتور در ماه',
+      'پورتال ویزیتور موبایل (PWA)',
+      'ردیابی GPS ویزیت‌ها',
+      'حالت آفلاین (offline-first)',
+      'امضای دیجیتال تحویل',
+      'کمیسیون چندعاملی + بازگشت',
+    ],
     highlighted: true,
+  },
+  {
+    name: 'سازمانی',
+    price: '۹۹۸,۰۰۰',
+    period: 'تومان / ماهانه',
+    description: 'برای شرکت‌های بزرگ بدون محدودیت',
+    features: [
+      'کاربر و ویزیتور نامحدود',
+      'فاکتور و محصول نامحدود',
+      'همه‌ی ماژول‌ها فعال',
+      'پشتیبانی اختصاصی + SLA',
+      'تنظیمات سفارشی',
+    ],
+    highlighted: false,
   },
 ] as const;
 

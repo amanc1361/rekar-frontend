@@ -271,14 +271,14 @@ function PricingSection() {
   return (
     <section id="pricing" className="relative overflow-hidden border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-28">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_24%,color-mix(in_oklch,var(--accent)_12%,transparent),transparent_28%)]" />
-      <div className="relative max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeading
           eyebrow="پلن‌ها"
           title={LANDING_PAGE_COPY.pricingTitle}
           description={LANDING_PAGE_COPY.pricingDescription}
         />
 
-        <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
           {LANDING_PRICING_PLANS.map((plan) => (
             <PricingCard key={plan.name} {...plan} />
           ))}

@@ -658,6 +658,8 @@ export type Customer = {
   floating_sub_id: string | null;
   is_active: boolean;
   notes: string;
+  latitude: string | null;
+  longitude: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -678,6 +680,11 @@ export type SalesDocLine = {
   line_subtotal: string;
   line_total: string;
   description: string;
+  // Phase 1
+  base_unit_price?: string;
+  item_discount_type?: string;
+  item_discount_value?: string;
+  item_discount_amount?: string;
 };
 
 export type SalesDocument = {
@@ -703,6 +710,14 @@ export type SalesDocument = {
   journal_entry_id: string | null;
   inventory_doc_id: string | null;
   reversal_journal_entry_id: string | null;
+  // Phase 1
+  price_list_id?: string | null;
+  doc_discount_type?: string;
+  doc_discount_value?: string;
+  doc_discount_amount?: string;
+  coupon_id?: string | null;
+  coupon_discount_amount?: string;
+  total_discount_amount?: string;
   lines: SalesDocLine[];
   created_at: string;
 };
@@ -735,6 +750,9 @@ export type SalesSettings = {
   default_tax_payable_account_id: string | null;
   default_discount_account_id: string | null;
   default_cash_account_id: string | null;
+  // Phase 3.1
+  commission_expense_account_id?: string | null;
+  commission_payable_account_id?: string | null;
   default_tax_rate: string;
   auto_post_journal: boolean;
   auto_create_inventory_doc: boolean;
@@ -1428,4 +1446,175 @@ export type RestoreResult = {
   new_tenant_name: string;
   table_counts: Record<string, number>;
   duration_sec: number;
+};
+
+// ── Phase 3: Sales Agents ──────────────────────────────────
+
+export type AgentType = 'sales_rep' | 'visitor' | 'marketer';
+export type AgentStatus = 'active' | 'inactive';
+export type CommissionType = 'percentage' | 'fixed' | 'mixed' | '';
+export type CommissionBase = 'gross' | 'net' | 'collected';
+export type RuleScope = 'all' | 'category' | 'product' | 'customer';
+export type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled';
+export type AttributionStatus = 'active' | 'expired' | 'revoked';
+export type VisitOutcome = 'order_placed' | 'no_order' | 'not_present' | 'rescheduled' | 'cancelled';
+
+export type SalesAgent = {
+  id: string;
+  user_id: string | null;
+  code: string;
+  full_name: string;
+  national_code: string;
+  phone: string;
+  email: string;
+  address: string;
+  agent_type: AgentType;
+  territory: string;
+  can_issue_invoices: boolean;
+  visit_allowance_per_day: string | null;
+  default_commission_type: CommissionType;
+  default_commission_rate: string | null;
+  default_fixed_per_invoice: string | null;
+  default_commission_base: CommissionBase;
+  marketer_validity_months: number | null;
+  status: AgentStatus;
+  hire_date: string | null;
+  notes: string;
+  created_at: string;
+};
+
+export type CommissionRule = {
+  id: string;
+  agent_id: string;
+  scope: RuleScope;
+  scope_id: string | null;
+  commission_type: CommissionType;
+  rate: string | null;
+  fixed_amount: string | null;
+  base: CommissionBase;
+  priority: number;
+  is_active: boolean;
+  notes: string;
+  created_at: string;
+};
+
+export type Commission = {
+  id: string;
+  agent_id: string;
+  sales_document_id: string;
+  agent_type_snapshot: string;
+  agent_code_snapshot: string;
+  agent_name_snapshot: string;
+  base_amount: string;
+  share_percent: string;
+  commission_type: CommissionType;
+  rate: string | null;
+  fixed_amount: string | null;
+  base: CommissionBase; // Phase 3.2
+  calculated_amount: string;
+  status: CommissionStatus;
+  approved_at: string | null;
+  approved_by: string | null;
+  paid_at: string | null;
+  paid_by: string | null;
+  payment_journal_id: string | null;
+  notes: string;
+  created_at: string;
+};
+
+export type MarketerAttribution = {
+  id: string;
+  marketer_agent_id: string;
+  marketer_name: string;
+  customer_id: string;
+  customer_name: string;
+  attributed_at: string;
+  valid_until: string;
+  status: AttributionStatus;
+  notes: string;
+  created_at: string;
+};
+
+export type VisitLog = {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  customer_id: string;
+  customer_name: string;
+  visit_date: string;
+  visit_time: string | null;
+  duration_minutes: number | null;
+  outcome: VisitOutcome;
+  related_sales_doc_id: string | null;
+  notes: string;
+  location_address: string;
+  // Phase 4.3: GPS
+  latitude: string | null;
+  longitude: string | null;
+  accuracy_meters: number | null;
+  location_recorded_at: string | null;
+  created_at: string;
+};
+
+export type AgentStats = {
+  total_visits: number;
+  with_order_visits: number;
+  conversion_percent: number;
+};
+
+// ════════════════════════════════════════════════════════════════
+// Phase 4: Visitor Portal
+// ════════════════════════════════════════════════════════════════
+
+export type AgentCredential = {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  agent_code: string;
+  agent_type: string;
+  username: string;
+  is_active: boolean;
+  is_locked: boolean;
+  last_login_at: string | null;
+  last_login_ip: string;
+  failed_attempts: number;
+  locked_until: string | null;
+  created_at: string;
+  password_changed_at: string;
+};
+
+export type AgentSession = {
+  id: string;
+  device_info: string;
+  ip_address: string;
+  expires_at: string;
+  revoked_at: string | null;
+  revoked_reason: string;
+  created_at: string;
+  last_used_at: string;
+  is_active: boolean;
+};
+
+export type CreateCredentialInput = {
+  username: string;
+  password: string;
+  is_active: boolean;
+};
+
+export type UpdateCredentialInput = {
+  username: string;
+  password?: string;
+  is_active: boolean;
+};
+
+export type VisitorLoginResponse = {
+  token: string;
+  expires_at: string;
+  agent: {
+    id: string;
+    name: string;
+    code: string;
+    agent_type: string;
+    tenant_id: string;
+  };
 };

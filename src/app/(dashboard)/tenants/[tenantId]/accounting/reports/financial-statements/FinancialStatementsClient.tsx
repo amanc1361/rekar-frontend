@@ -5,6 +5,7 @@ import { Printer, FileText } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { PrintButton, PrintHeader } from '@/components/print';
 import { formatDateTime } from '@/lib/utils';
 import { balanceSheetAction, profitLossAction } from '@/features/accounting/actions';
 import type {
@@ -83,6 +84,10 @@ export function FinancialStatementsClient({
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end" data-no-print>
+        <PrintButton filename="financial-statements" />
+      </div>
+      <PrintHeader title="صورت‌های مالی" />
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

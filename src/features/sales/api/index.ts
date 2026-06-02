@@ -92,6 +92,11 @@ export type CreateSalesDocInput = {
   parent_document_id?: string | null;
   overall_discount?: string;
   overall_discount_pct?: string;
+  // Phase 1
+  price_list_id?: string | null;
+  doc_discount_type?: 'percentage' | 'fixed' | '';
+  doc_discount_value?: string;
+  coupon_code?: string;
   lines: Array<{
     product_id: string;
     quantity: string;
@@ -100,6 +105,9 @@ export type CreateSalesDocInput = {
     discount_amount?: string;
     tax_rate?: string;
     description?: string;
+    // Phase 1
+    item_discount_type?: 'percentage' | 'fixed' | '';
+    item_discount_value?: string;
   }>;
 };
 
@@ -209,6 +217,9 @@ export type UpdateSalesSettingsInput = {
   default_tax_payable_account_id?: string;
   default_discount_account_id?: string;
   default_cash_account_id?: string;
+  // Phase 3.1
+  commission_expense_account_id?: string;
+  commission_payable_account_id?: string;
   default_tax_rate?: string;
   auto_post_journal: boolean;
   auto_create_inventory_doc: boolean;
@@ -237,6 +248,55 @@ export async function duplicateSalesDocApi(args: AuthArgs, id: string): Promise<
   return apiFetch<SalesDocument>(`/sales/documents/${id}/duplicate`, {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
   });
+}
+
+// ── Phase 2: Returns Workflow ──────────────────────────────────
+
+export type ReturnableQuantity = {
+  product_id: string;
+  original_quantity: string;
+  returned_quantity: string;
+  returnable_quantity: string;
+  unit_price: string;
+};
+
+export type CreateReturnRequest = {
+  reason: string;
+  lines: Array<{
+    product_id: string;
+    quantity: string;
+  }>;
+};
+
+export async function getReturnableQuantitiesApi(
+  args: AuthArgs, invoiceId: string,
+): Promise<ReturnableQuantity[]> {
+  return apiFetch<ReturnableQuantity[]>(
+    `/sales/documents/${invoiceId}/returnable-quantities`,
+    { accessToken: args.accessToken, tenantId: args.tenantId },
+  );
+}
+
+export async function listReturnsForInvoiceApi(
+  args: AuthArgs, invoiceId: string,
+): Promise<SalesDocument[]> {
+  return apiFetch<SalesDocument[]>(
+    `/sales/documents/${invoiceId}/returns`,
+    { accessToken: args.accessToken, tenantId: args.tenantId },
+  );
+}
+
+export async function createReturnFromInvoiceApi(
+  args: AuthArgs, invoiceId: string, req: CreateReturnRequest,
+): Promise<SalesDocument> {
+  return apiFetch<SalesDocument>(
+    `/sales/documents/${invoiceId}/create-return`,
+    {
+      method: 'POST',
+      accessToken: args.accessToken, tenantId: args.tenantId,
+      body: req,
+    },
+  );
 }
 
 export async function paymentAllocationsApi(args: AuthArgs, paymentId: string): Promise<Array<{

@@ -17,10 +17,10 @@ import { ApiError, NetworkError } from './errors';
 import type { ApiResponse, RequestOptions } from './types';
 
 
-//const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL
+const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL
 
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
+//  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
 
 /**
@@ -94,12 +94,27 @@ export async function apiFetch<T>(
     return undefined as T;
   }
 
+  // ابتدا متن خام را می‌خوانیم تا اگر JSON نبود، پیغام بهتری بدهیم
+  const rawText = await response.text();
+
   let payload: ApiResponse<T>;
   try {
-    payload = (await response.json()) as ApiResponse<T>;
+    payload = JSON.parse(rawText) as ApiResponse<T>;
   } catch {
-    // پاسخ JSON نیست
-    throw new ApiError('INVALID_RESPONSE', 'invalid response from server', response.status);
+    // پاسخ JSON نیست — این معمولاً وقتی اتفاق می‌افتد که:
+    //   - chi router مسیر را پیدا نکرده (404 با "404 page not found" متن خام)
+    //   - یا 500 panic بدون response.Error
+    //   - یا proxy/gateway در میانه intercept کرده
+    const fallbackMsg = response.status === 404
+      ? `مسیر یافت نشد — ${path}`
+      : response.status >= 500
+        ? `خطای سرور (${response.status})`
+        : `پاسخ نامعتبر از سرور (${response.status})`;
+    throw new ApiError(
+      response.status === 404 ? 'NOT_FOUND' : 'INVALID_RESPONSE',
+      fallbackMsg,
+      response.status
+    );
   }
 
   if (!payload.success) {

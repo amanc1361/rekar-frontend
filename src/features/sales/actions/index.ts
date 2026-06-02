@@ -8,6 +8,7 @@ export {
   listSalesDocsAction, getSalesDocAction, createSalesDocAction,
   updateSalesDocAction, deleteSalesDocAction,
   confirmSalesDocAction, voidSalesDocAction, convertToInvoiceAction, duplicateSalesDocAction,
+  getReturnableQuantitiesAction, listReturnsForInvoiceAction, createReturnFromInvoiceAction,
 } from './documents';
 
 export {

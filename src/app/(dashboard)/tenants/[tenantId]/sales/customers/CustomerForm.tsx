@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Trash2, Lock } from 'lucide-react';
+import { Save, Trash2, Lock, Tags } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -10,8 +10,12 @@ import { cn, toEn, toFa } from '@/lib/utils';
 import {
   createCustomerAction, updateCustomerAction, deleteCustomerAction,
 } from '@/features/sales/actions';
+import {
+  listPriceListsAction, setCustomerPriceListAction,
+} from '@/features/pricing/actions';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import type { Customer, LedgerAccount } from '@/types/api';
+import type { PriceList } from '@/features/pricing/api';
 
 type Props = {
   tenantId: string;
@@ -43,6 +47,23 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
   const [isActive, setIsActive] = useState(customer?.is_active ?? true);
   const [notes, setNotes] = useState(customer?.notes ?? '');
 
+  // Price list
+  const [priceLists, setPriceLists] = useState<PriceList[]>([]);
+  const [priceListId, setPriceListId] = useState<string>(
+    (customer as any)?.price_list_id ?? ''
+  );
+
+  // بارگذاری price lists
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const r = await listPriceListsAction(tenantId, true);  // فقط فعال‌ها
+      if (cancelled) return;
+      if (r.status === 'success') setPriceLists(r.data);
+    })();
+    return () => { cancelled = true; };
+  }, [tenantId]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -65,6 +86,10 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
           notes,
         });
         if (result.status === 'success') {
+          // اگر price list انتخاب شده بود، attach کن
+          if (priceListId) {
+            await setCustomerPriceListAction(tenantId, result.data.id, priceListId);
+          }
           router.push(`/tenants/${tenantId}/sales/customers/${result.data.id}`);
         } else {
           setError(result.message ?? 'خطا');
@@ -80,6 +105,8 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
           is_active: isActive, notes,
         });
         if (result.status === 'success') {
+          // به‌روزرسانی price list
+          await setCustomerPriceListAction(tenantId, customer!.id, priceListId || null);
           setSuccess('با موفقیت به‌روزرسانی شد');
           router.refresh();
         } else {
@@ -192,6 +219,27 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
             </select>
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">اگر خالی بگذارید، از حساب پیش‌فرض تنظیمات فروش استفاده می‌شود</p>
+          </FormField>
+
+          <FormField label="لیست قیمت" htmlFor="c_pricelist">
+            <select id="c_pricelist" value={priceListId} onChange={(e) => setPriceListId(e.target.value)}
+              className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+            >
+              <option value="">— لیست پیش‌فرض/قیمت محصول —</option>
+              {priceLists.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}{p.is_default ? ' (پیش‌فرض)' : ''}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+              <Tags size={10} className="inline me-1" />
+              قیمت محصولات از این لیست محاسبه می‌شود. برای مدیریت لیست‌ها به{' '}
+              <a href={`/tenants/${tenantId}/sales/pricing/lists`} className="text-[var(--accent,#3b82f6)] hover:underline">
+                قیمت‌گذاری
+              </a>
+              {' '}بروید
+            </p>
           </FormField>
         </CardContent>
       </Card>

@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportButton } from '@/components/reports';
+import { ReportToolbar } from "@/components/reports";
 
 type Row = {
   supplier_code: string;
@@ -28,7 +28,8 @@ export function PayablesAgingExport({ rows }: { rows: Row[] }) {
     total: acc.total + Number(r.total),
   }), { current: 0, d_30: 0, d_60: 0, d_90: 0, over_90: 0, total: 0 });
   return (
-    <ExportButton
+    <ReportToolbar
+      printTitle="تحلیل سنی پرداختنی‌ها"
       filename="payables-aging"
       headers={['کد', 'تأمین‌کننده', 'جاری', '1-30 روز', '31-60 روز', '61-90 روز', '+90 روز', 'جمع']}
       rows={dataRows}

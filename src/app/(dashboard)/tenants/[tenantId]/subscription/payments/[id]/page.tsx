@@ -3,6 +3,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
 import { getPaymentAction } from '@/features/subscription/actions';
 import { paymentStatusLabel, paymentStatusColor, formatPriceTomanFromIRR } from '@/features/subscription/helpers';
+import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string; id: string };
 
@@ -42,9 +43,9 @@ export default async function PaymentDetailPage({ params }: { params: Promise<Pa
 
       <Card>
         <CardContent className="p-5 space-y-3">
-          <Field label="زمان آغاز" value={new Date(p.initiated_at).toLocaleString('fa-IR')} />
-          <Field label="زمان پرداخت" value={p.paid_at ? new Date(p.paid_at).toLocaleString('fa-IR') : '—'} />
-          <Field label="زمان تأیید" value={p.verified_at ? new Date(p.verified_at).toLocaleString('fa-IR') : '—'} />
+          <Field label="زمان آغاز" value={formatIsoDateTimeJalali(p.initiated_at)} />
+          <Field label="زمان پرداخت" value={p.paid_at ? formatIsoDateTimeJalali(p.paid_at) : '—'} />
+          <Field label="زمان تأیید" value={p.verified_at ? formatIsoDateTimeJalali(p.verified_at) : '—'} />
         </CardContent>
       </Card>
     </div>
