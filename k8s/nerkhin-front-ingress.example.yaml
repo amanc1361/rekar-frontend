@@ -1,0 +1,57 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nerkhin-front
+  namespace: nerrkhin
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: nerkhin-front-tls
+      hosts:
+        - nerrkhin.com
+        - www.nerrkhin.com
+        - nerkhin.ir
+        - www.nerkhin.ir
+  rules:
+    - host: nerrkhin.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nerkhin-front
+                port:
+                  number: 3000
+    - host: www.nerrkhin.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nerkhin-front
+                port:
+                  number: 3000
+    - host: nerkhin.ir
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nerkhin-front
+                port:
+                  number: 3000
+    - host: www.nerkhin.ir
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nerkhin-front
+                port:
+                  number: 3000
