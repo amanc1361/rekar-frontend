@@ -1,9 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Ticket, ArrowRight, Save, X, Info, Calculator } from 'lucide-react';
+import { ArrowRight, Save, X, Info, Calculator } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createCouponAction, updateCouponAction } from '@/features/pricing/actions';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -107,8 +108,7 @@ export function CouponFormClient({ tenantId, mode, initialCoupon }: Props) {
   return (
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Ticket size={22} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           {mode === 'create' ? 'کوپن جدید' : `ویرایش: ${initialCoupon?.code}`}
         </h1>
         <Link href={`/tenants/${tenantId}/sales/pricing/coupons`}>
@@ -265,9 +265,8 @@ export function CouponFormClient({ tenantId, mode, initialCoupon }: Props) {
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 از تاریخ <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={form.valid_from} dir="ltr"
-                onChange={(e) => setForm({ ...form, valid_from: e.target.value })}
+              <JalaliDateInput value={form.valid_from}
+                onChange={(value) => setForm({ ...form, valid_from: value })}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />
@@ -276,9 +275,8 @@ export function CouponFormClient({ tenantId, mode, initialCoupon }: Props) {
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تا تاریخ <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={form.valid_to} dir="ltr"
-                onChange={(e) => setForm({ ...form, valid_to: e.target.value })}
+              <JalaliDateInput value={form.valid_to}
+                onChange={(value) => setForm({ ...form, valid_to: value })}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />

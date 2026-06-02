@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, MapPin } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createVisitAction } from '@/features/agents/actions';
 import { VISIT_OUTCOME_LABELS } from '@/features/agents/helpers';
@@ -54,14 +54,13 @@ export function NewVisitClient({ tenantId, agents, customers }: Props) {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold flex items-center gap-2">
-        <MapPin size={18} />
+      <h1 className="text-xl font-bold">
         ثبت ویزیت جدید
       </h1>
 
       {agents.length === 0 && (
         <Alert variant="warning">
-          هیچ ویزیتور فعالی ثبت نشده است. ابتدا از بخش agents یک ویزیتور ایجاد کنید.
+          هیچ ویزیتور فعالی ثبت نشده است. ابتدا از بخش ویزیتورها یک ویزیتور ایجاد کنید.
         </Alert>
       )}
 

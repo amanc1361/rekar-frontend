@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
 import Link from 'next/link';
-import { Award, CheckCircle, XCircle, Wallet, ExternalLink, X } from 'lucide-react';
+import { CheckCircle, XCircle, Wallet, ExternalLink, X } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField } from '@/components/ui';
 import {
   listCommissionsAction, approveCommissionAction, cancelCommissionAction,
@@ -125,8 +125,7 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Award size={18} />
+          <h1 className="text-xl font-bold">
             کمیسیون‌ها
           </h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-0.5">

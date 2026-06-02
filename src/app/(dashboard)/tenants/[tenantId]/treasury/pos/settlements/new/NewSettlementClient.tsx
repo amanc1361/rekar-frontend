@@ -1,12 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  CheckCircle2, ArrowRight, Save, X, AlertTriangle, Info,
-  Landmark, Receipt, Filter, Calculator,
-} from 'lucide-react';
+import { ArrowRight, Save, X, AlertTriangle, Info, Landmark, Receipt, Filter, Calculator } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { createSettlementAction } from '@/features/pos/actions';
 import { toFa, formatNumber } from '@/lib/utils';
@@ -144,8 +142,7 @@ export function NewSettlementClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <CheckCircle2 size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تسویه POS جدید
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -183,15 +180,13 @@ export function NewSettlementClient({
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
-            <input
-              type="date" value={filterFrom} dir="ltr"
-              onChange={(e) => setFilterFrom(e.target.value)}
+            <JalaliDateInput value={filterFrom}
+              onChange={(value) => setFilterFrom(value)}
               className="h-7 px-2 text-xs rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] tabular-nums"
             />
             <span className="text-xs text-[var(--text-tertiary)]">تا</span>
-            <input
-              type="date" value={filterTo} dir="ltr"
-              onChange={(e) => setFilterTo(e.target.value)}
+            <JalaliDateInput value={filterTo}
+              onChange={(value) => setFilterTo(value)}
               className="h-7 px-2 text-xs rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] tabular-nums"
             />
           </div>
@@ -287,9 +282,8 @@ export function NewSettlementClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تاریخ تسویه <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={settlementDate} dir="ltr"
-                onChange={(e) => setSettlementDate(e.target.value)}
+              <JalaliDateInput value={settlementDate}
+                onChange={(value) => setSettlementDate(value)}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />
             </div>

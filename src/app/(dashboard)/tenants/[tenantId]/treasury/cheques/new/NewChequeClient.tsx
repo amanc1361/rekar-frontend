@@ -1,12 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FileSignature, ArrowRight, Save, X, ArrowDownLeft, ArrowUpRight,
-  AlertCircle, CreditCard, Calendar, User, Building2, Banknote,
-} from 'lucide-react';
+import { ArrowRight, Save, X, ArrowDownLeft, ArrowUpRight, AlertCircle, CreditCard, User, Building2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { createChequeAction } from '@/features/accounting/actions';
@@ -102,8 +100,7 @@ export function NewChequeClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <FileSignature size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             ثبت چک جدید
           </h1>
         </div>
@@ -200,9 +197,8 @@ export function NewChequeClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تاریخ صدور <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={form.issue_date}
-                onChange={(e) => update('issue_date', e.target.value)}
+              <JalaliDateInput value={form.issue_date}
+                onChange={(value) => update('issue_date', value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />
@@ -211,9 +207,8 @@ export function NewChequeClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تاریخ سررسید <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={form.due_date}
-                onChange={(e) => update('due_date', e.target.value)}
+              <JalaliDateInput value={form.due_date}
+                onChange={(value) => update('due_date', value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />

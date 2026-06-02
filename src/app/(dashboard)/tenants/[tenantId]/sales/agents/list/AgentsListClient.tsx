@@ -3,7 +3,7 @@
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Users, Edit, Trash2, Award, Key, MapPin } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Award, Key, MapPin } from 'lucide-react';
 import { Badge, Button, Card, CardContent, Input, Alert } from '@/components/ui';
 import { listAgentsAction, deleteAgentAction } from '@/features/agents/actions';
 import { AGENT_TYPE_LABELS, AGENT_TYPE_BADGES } from '@/features/agents/helpers';
@@ -47,7 +47,7 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
   };
 
   const handleDelete = (a: SalesAgent) => {
-    if (!confirm(`حذف agent "${a.full_name}"؟ این عملیات قابل بازگشت نیست. اگر کمیسیون ثبت شده باشد، نمی‌توان حذف کرد. می‌توانید آن را غیرفعال کنید.`)) return;
+    if (!confirm(`حذف ویزیتور "${a.full_name}"؟ این عملیات قابل بازگشت نیست. اگر کمیسیون ثبت شده باشد، نمی‌توان حذف کرد. می‌توانید آن را غیرفعال کنید.`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteAgentAction(tenantId, a.id);
@@ -71,9 +71,8 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Users size={18} />
-            agents فروش
+          <h1 className="text-xl font-bold">
+            ویزیتورها و فروشندگان
           </h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-0.5">
             مجموعاً <strong>{toFa(filtered.length)}</strong> از <strong>{toFa(agents.length)}</strong>
@@ -85,7 +84,7 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
           </Link>
           <Link href={`/tenants/${tenantId}/sales/agents/new`}>
             <Button variant="primary" iconStart={<Plus size={14} />}>
-              agent جدید
+              ویزیتور جدید
             </Button>
           </Link>
         </div>
@@ -142,8 +141,8 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-[var(--text-tertiary)]">
               {agents.length === 0
-                ? 'هیچ agent ای ثبت نشده است. روی "agent جدید" کلیک کنید.'
-                : 'با این فیلترها، agent ای یافت نشد.'}
+                ? 'هیچ ویزیتوری ثبت نشده است. روی "ویزیتور جدید" کلیک کنید.'
+                : 'با این فیلترها، ویزیتوری یافت نشد.'}
             </div>
           ) : (
             <table className="w-full text-sm">

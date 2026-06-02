@@ -2,10 +2,7 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import {
-  Calendar, ArrowRight, ArrowDownLeft, ArrowUpRight,
-  AlertCircle, FileSignature,
-} from 'lucide-react';
+import { Calendar, ArrowRight, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -56,8 +53,7 @@ export function ChequeCalendarClient({ tenantId, cheques, fromDate, toDate }: Pr
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Calendar size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تقویم سررسید چک
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1" dir="ltr">

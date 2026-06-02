@@ -2,10 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import {
-  Ticket, Plus, ArrowRight, Edit2, Trash2, Calendar,
-  Percent, CheckCircle2, Clock, AlertTriangle, TrendingUp,
-} from 'lucide-react';
+import { Ticket, Plus, ArrowRight, Edit2, Trash2, Percent } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { deleteCouponAction } from '@/features/pricing/actions';
@@ -48,8 +45,7 @@ export function CouponsClient({ tenantId, initialCoupons }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Ticket size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             کوپن‌های تخفیف
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

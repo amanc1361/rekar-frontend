@@ -3,10 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Landmark, Plus, FileText, ArrowRight, CheckCircle2, AlertCircle,
-  Eye, Trash2, Calendar, TrendingUp, TrendingDown, CreditCard,
-} from 'lucide-react';
+import { Plus, FileText, ArrowRight, CheckCircle2, Eye, Trash2, CreditCard } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -43,8 +40,7 @@ export function BankAccountDetailClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Landmark size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {account.bank_name}
             {account.branch_name && (
               <span className="text-sm font-normal text-[var(--text-secondary)]">

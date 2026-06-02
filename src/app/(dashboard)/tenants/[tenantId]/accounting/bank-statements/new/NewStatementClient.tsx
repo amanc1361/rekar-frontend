@@ -1,12 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FileText, ArrowRight, Save, Plus, Trash2, X,
-  AlertCircle, Info, ClipboardPaste, Upload,
-} from 'lucide-react';
+import { FileText, ArrowRight, Save, Plus, Trash2, Info, ClipboardPaste } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { createBankStatementAction } from '@/features/accounting/actions';
@@ -215,8 +213,7 @@ export function NewStatementClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <FileText size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             بارگذاری صورتحساب بانک
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -253,9 +250,8 @@ export function NewStatementClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 از تاریخ <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={periodStart}
-                onChange={(e) => setPeriodStart(e.target.value)}
+              <JalaliDateInput value={periodStart}
+                onChange={(value) => setPeriodStart(value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />
@@ -264,9 +260,8 @@ export function NewStatementClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تا تاریخ <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={periodEnd}
-                onChange={(e) => setPeriodEnd(e.target.value)}
+              <JalaliDateInput value={periodEnd}
+                onChange={(value) => setPeriodEnd(value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />
@@ -379,9 +374,8 @@ export function NewStatementClient({
                       {toFa(i + 1)}
                     </td>
                     <td className="px-2 py-1.5">
-                      <input
-                        type="date" value={t.transaction_date}
-                        onChange={(e) => updateTx(t._key, 'transaction_date', e.target.value)}
+                      <JalaliDateInput value={t.transaction_date}
+                        onChange={(value) => updateTx(t._key, 'transaction_date', value)}
                         disabled={pending}
                         className="w-full h-8 px-2 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] text-xs"
                       />

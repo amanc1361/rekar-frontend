@@ -3,12 +3,7 @@
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FileSignature, Plus, ArrowRight, Calendar, Settings, Search,
-  ChevronDown, AlertCircle, Clock, AlertTriangle, CheckCircle2,
-  XCircle, ArrowDownLeft, ArrowUpRight, MoreHorizontal,
-  Banknote, Trash2, Edit2, Eye,
-} from 'lucide-react';
+import { FileSignature, Plus, Calendar, Settings, Search, AlertCircle, ArrowDownLeft, ArrowUpRight, Banknote, Eye } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -50,8 +45,7 @@ export function ChequesListClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <FileSignature size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             مدیریت چک
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

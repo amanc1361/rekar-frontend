@@ -48,8 +48,7 @@ export default async function SettlementsPage({ params, searchParams }: Props) {
 
       <div className="flex items-center justify-between flex-wrap gap-3 mt-1 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <CheckCircle2 size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تسویه‌های POS
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

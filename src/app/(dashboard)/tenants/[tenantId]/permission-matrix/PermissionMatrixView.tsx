@@ -15,6 +15,8 @@ import type { PermissionMatrixRow } from '@/features/rbac/api';
 import type { Permission } from '@/types/api';
 
 type ModuleInfo = { label: string; icon: typeof BookOpen; color: string };
+type PermStatus = 'owner' | 'grant' | 'deny' | 'role' | 'none';
+
 const MODULES: Record<string, ModuleInfo> = {
   acc:    { label: 'حسابداری', icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
   inv:    { label: 'انبار',     icon: Package,  color: 'text-amber-600 bg-amber-50' },
@@ -42,7 +44,14 @@ Object.assign(MODULES, {
   manufacturing: { label: 'تولید', icon: Factory, color: neutralModuleColor },
   pay: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: neutralModuleColor },
   payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: neutralModuleColor },
+  fa: { label: 'دارایی ثابت', icon: BadgeDollarSign, color: neutralModuleColor },
+  fixed_assets: { label: 'دارایی ثابت', icon: BadgeDollarSign, color: neutralModuleColor },
+  fixedAssets: { label: 'دارایی ثابت', icon: BadgeDollarSign, color: neutralModuleColor },
   moadian: { label: 'مودیان', icon: Receipt, color: neutralModuleColor },
+  backup: { label: 'پشتیبان‌گیری', icon: Settings, color: neutralModuleColor },
+  notif: { label: 'اعلان‌ها', icon: ListChecks, color: neutralModuleColor },
+  notification: { label: 'اعلان‌ها', icon: ListChecks, color: neutralModuleColor },
+  notifications: { label: 'اعلان‌ها', icon: ListChecks, color: neutralModuleColor },
   subscription: { label: 'اشتراک', icon: Settings, color: neutralModuleColor },
   tenant: { label: 'شرکت', icon: Settings, color: neutralModuleColor },
   user: { label: 'کاربر', icon: UsersIcon, color: neutralModuleColor },
@@ -51,7 +60,7 @@ Object.assign(MODULES, {
 } satisfies Record<string, ModuleInfo>);
 
 function getModuleInfo(code: string): ModuleInfo {
-  return MODULES[code] ?? { label: code, icon: ListChecks, color: 'text-[var(--text-secondary)] bg-[var(--bg-tertiary)]' };
+  return MODULES[code] ?? { label: 'سایر', icon: ListChecks, color: 'text-[var(--text-secondary)] bg-[var(--bg-tertiary)]' };
 }
 
 type Props = {
@@ -89,7 +98,7 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
     );
   }, [matrix, search]);
 
-  const getPermStatus = (row: PermissionMatrixRow, code: string): 'owner' | 'grant' | 'deny' | 'role' | 'none' => {
+  const getPermStatus = (row: PermissionMatrixRow, code: string): PermStatus => {
     if (row.is_owner) return 'owner';
     if (row.direct_denies.includes(code)) return 'deny';
     if (row.direct_grants.includes(code)) return 'grant';
@@ -105,10 +114,10 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
     <div className="space-y-4 animate-in">
       {/* Stats row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard label="مالکان" value={ownerCount} icon={Shield} color="text-[var(--color-brand-600)]" bgColor="bg-[var(--color-brand-50)]" />
-        <StatCard label="اعضا" value={memberCount} icon={UsersIcon} color="text-[var(--text-secondary)]" bgColor="bg-[var(--bg-tertiary)]" />
-        <StatCard label="دسترسی‌های سیستم" value={permissions.length} icon={ListChecks} color="text-emerald-600" bgColor="bg-emerald-50" />
-        <StatCard label="ماژول‌ها" value={modules.length} icon={Package} color="text-amber-600" bgColor="bg-amber-50" />
+        <StatCard label="مالکان" value={ownerCount} icon={Shield} />
+        <StatCard label="اعضا" value={memberCount} icon={UsersIcon} />
+        <StatCard label="دسترسی‌های سیستم" value={permissions.length} icon={ListChecks} />
+        <StatCard label="ماژول‌ها" value={modules.length} icon={Package} />
       </div>
 
       {/* Filters */}
@@ -176,71 +185,57 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
       </Card>
 
       {/* Matrix */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-[var(--bg-secondary)] sticky top-0 z-10">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="text-start px-4 py-3 sticky start-0 bg-[var(--bg-secondary)] border-e border-[var(--border-primary)] z-10 min-w-[240px]">
-                  <span className="text-xs font-semibold text-[var(--text-secondary)]">کاربر</span>
-                </th>
+      <div className="space-y-3">
+        {filteredMembers.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center text-sm text-[var(--text-secondary)]">
+              کاربری پیدا نشد
+            </CardContent>
+          </Card>
+        ) : filteredMembers.map((row) => (
+          <Card key={row.tenant_member_id} className="overflow-hidden">
+            <CardContent className="p-0">
+              <Link
+                href={`/tenants/${tenantId}/members/${row.tenant_member_id}`}
+                className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:bg-[var(--interactive-hover)] transition-colors group"
+              >
+                <Avatar name={row.user_name} size={40} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{row.user_name}</p>
+                    {row.is_owner && <Badge variant="brand" size="sm">مالک</Badge>}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-tertiary)] tabular-nums mt-0.5" dir="ltr">{formatPhone(row.user_phone)}</p>
+                  {row.roles.length > 0 && !row.is_owner && (
+                    <div className="flex items-center gap-1 mt-1 flex-wrap">
+                      {row.roles.slice(0, 3).map((r) => (
+                        <span key={r.id} className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">{r.name}</span>
+                      ))}
+                      {row.roles.length > 3 && <span className="text-[10px] text-[var(--text-tertiary)]">+{row.roles.length - 3}</span>}
+                    </div>
+                  )}
+                </div>
+                <ChevronLeft size={16} className="text-[var(--text-tertiary)] shrink-0 group-hover:text-[var(--text-primary)] transition-colors" />
+              </Link>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 bg-[var(--bg-primary)]">
                 {filteredPermissions.map((p) => {
+                  const title = permissionDisplay(p);
+                  const status = getPermStatus(row, p.code);
                   return (
-                    <th key={p.id} className="text-center px-2 py-3 min-w-[90px] max-w-[120px]">
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] text-[var(--text-secondary)] line-clamp-1">
-                          {permissionDisplay(p)}
-                        </span>
-                      </div>
-                    </th>
+                    <PermissionListItem
+                      key={p.id}
+                      status={status}
+                      title={title}
+                      moduleLabel={getModuleInfo(p.module_code?.toLowerCase() || 'other').label}
+                    />
                   );
                 })}
-              </tr>
-            </thead>
-            <tbody>
-              {filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={filteredPermissions.length + 1} className="text-center py-12 text-sm text-[var(--text-secondary)]">
-                    کاربری پیدا نشد
-                  </td>
-                </tr>
-              ) : filteredMembers.map((row) => (
-                <tr key={row.tenant_member_id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)] group">
-                  <td className="px-2 py-2 sticky start-0 bg-[var(--bg-primary)] group-hover:bg-[var(--interactive-hover)] border-e border-[var(--border-primary)] transition-colors">
-                    <Link href={`/tenants/${tenantId}/members/${row.tenant_member_id}`} className="flex items-center gap-3 -mx-2 px-2 py-1.5 rounded-md hover:bg-[var(--bg-secondary)] transition-colors">
-                      <Avatar name={row.user_name} size={36} />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{row.user_name}</p>
-                          {row.is_owner && <Badge variant="brand" size="sm">مالک</Badge>}
-                        </div>
-                        <p className="text-[10px] text-[var(--text-tertiary)] tabular-nums" dir="ltr">{formatPhone(row.user_phone)}</p>
-                        {row.roles.length > 0 && !row.is_owner && (
-                          <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                            {row.roles.slice(0, 3).map((r) => (
-                              <span key={r.id} className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">{r.name}</span>
-                            ))}
-                            {row.roles.length > 3 && <span className="text-[10px] text-[var(--text-tertiary)]">+{row.roles.length - 3}</span>}
-                          </div>
-                        )}
-                      </div>
-                      <ChevronLeft size={14} className="text-[var(--text-tertiary)] shrink-0 group-hover:text-[var(--text-primary)] transition-colors" />
-                    </Link>
-                  </td>
-                  {filteredPermissions.map((p) => {
-                    const status = getPermStatus(row, p.code);
-                    return (
-                      <td key={p.id} className="text-center px-1 py-2">
-                        <PermCell status={status} title={permissionDisplay(p)} />
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       <p className="text-xs text-[var(--text-tertiary)] text-center">
         {filteredMembers.length} کاربر × {filteredPermissions.length} دسترسی نمایش داده شده.
@@ -256,13 +251,11 @@ function StatCard({
   label: string;
   value: number;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  color?: string;
-  bgColor?: string;
 }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">
+        <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-tertiary)] text-[var(--text-primary)]">
           <Icon size={18} />
         </div>
         <div>
@@ -274,40 +267,57 @@ function StatCard({
   );
 }
 
-function PermCell({ status, title }: { status: 'owner' | 'grant' | 'deny' | 'role' | 'none'; title: string }) {
-  const variants: Record<typeof status, string> = {
+function PermissionListItem({
+  status,
+  title,
+  moduleLabel,
+}: {
+  status: PermStatus;
+  title: string;
+  moduleLabel: string;
+}) {
+  const variants: Record<PermStatus, string> = {
     owner: 'bg-[var(--color-brand-500)] text-white shadow-sm',
     grant: 'bg-[var(--color-brand-100)] text-[var(--color-brand-700)] border border-[var(--color-brand-300)]',
-    role:  'bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)]',
-    deny:  'bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)]',
-    none:  'text-[var(--text-tertiary)]',
+    role: 'bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)]',
+    deny: 'bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger-border)]',
+    none: 'text-[var(--text-tertiary)] bg-[var(--bg-secondary)]',
   };
 
-  const labels: Record<typeof status, string> = {
-    owner: 'مالک — دسترسی کامل',
-    grant: 'اعطای مستقیم',
+  const labels: Record<PermStatus, string> = {
+    owner: 'مالک',
+    grant: 'مستقیم',
     role: 'از نقش',
-    deny: 'محدودیت صریح',
-    none: 'بدون دسترسی',
+    deny: 'محدود',
+    none: 'ندارد',
   };
 
-  const icons: Record<typeof status, React.ReactNode> = {
+  const icons: Record<PermStatus, React.ReactNode> = {
     owner: <CheckSquare size={12} />,
     grant: <Plus size={12} />,
-    role:  <CheckSquare size={12} />,
-    deny:  <Minus size={12} />,
-    none:  <X size={11} className="opacity-25" />,
+    role: <CheckSquare size={12} />,
+    deny: <Minus size={12} />,
+    none: <X size={11} className="opacity-45" />,
   };
 
   return (
-    <div
-      className={cn(
-        'w-7 h-7 mx-auto rounded-md flex items-center justify-center transition-transform hover:scale-110',
-        variants[status]
-      )}
-      title={`${title} — ${labels[status]}`}
-    >
-      {icons[status]}
+    <div className="min-h-12 bg-[var(--bg-primary)] px-3 py-2 flex items-center gap-3 border-b border-[var(--border-primary)] md:border-s last:border-b-0">
+      <span
+        className={cn(
+          'w-7 h-7 rounded-md flex items-center justify-center shrink-0',
+          variants[status]
+        )}
+        title={`${title} — ${labels[status]}`}
+      >
+        {icons[status]}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium text-[var(--text-primary)] truncate">{title}</p>
+        <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">{moduleLabel}</p>
+      </div>
+      <span className="shrink-0 text-[10px] text-[var(--text-secondary)] bg-[var(--bg-tertiary)] rounded px-1.5 py-0.5">
+        {labels[status]}
+      </span>
     </div>
   );
 }

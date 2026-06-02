@@ -1,11 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  CalendarClock, Save, X, ArrowRight, Info, Sparkles,
-} from 'lucide-react';
+import { Save, X, ArrowRight, Info, Sparkles } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createAdjustingAction } from '@/features/accounting/actions';
 import type { AdjustmentType, CreateAdjustingRequest } from '@/features/accounting/api';
@@ -137,8 +136,7 @@ export function NewAdjustingClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <CalendarClock size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تعدیل پایان دوره جدید
           </h1>
         </div>
@@ -242,8 +240,7 @@ export function NewAdjustingClient({
             </div>
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ سند تعدیل</label>
-              <input
-                type="date" value={adjustmentDate} onChange={(e) => setAdjustmentDate(e.target.value)}
+              <JalaliDateInput value={adjustmentDate} onChange={(value) => setAdjustmentDate(value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />
@@ -328,8 +325,7 @@ export function NewAdjustingClient({
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">
                 تاریخ سند معکوس <span className="text-[var(--danger)]">*</span>
               </label>
-              <input
-                type="date" value={reverseDate} onChange={(e) => setReverseDate(e.target.value)}
+              <JalaliDateInput value={reverseDate} onChange={(value) => setReverseDate(value)}
                 disabled={pending}
                 className="w-full max-w-xs h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Users, ListChecks, Award, MapPin, Heart } from 'lucide-react';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
 
 type Props = {
@@ -15,7 +16,7 @@ export default async function AgentsHubPage({ params }: Props) {
       href: `${base}/agents/list`,
       icon: Users,
       title: 'فروشندگان، ویزیتورها و بازاریاب‌ها',
-      desc: 'مدیریت لیست agents و تنظیمات کمیسیون پیش‌فرض',
+      desc: 'مدیریت لیست ویزیتورها و تنظیمات کمیسیون پیش‌فرض',
       color: 'text-[var(--primary)]',
     },
     {
@@ -42,15 +43,18 @@ export default async function AgentsHubPage({ params }: Props) {
   ];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold">مدیریت فروش و کمیسیون</h1>
-        <p className="text-sm text-[var(--text-tertiary)] mt-1">
+    <TenantModulePageContainer>
+      <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">
+          مدیریت فروش و کمیسیون
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           سیستم یکپارچه فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((it) => {
           const Icon = it.icon;
           return (
@@ -85,8 +89,8 @@ export default async function AgentsHubPage({ params }: Props) {
         <p>• <strong>فروشنده (sales_rep)</strong>: می‌تواند مستقیم فاکتور صادر کند و کمیسیون می‌گیرد.</p>
         <p>• <strong>ویزیتور (visitor)</strong>: می‌تواند سفارش بگیرد؛ فلگ "اجازه صدور فاکتور" قابل تنظیم است.</p>
         <p>• <strong>بازاریاب (marketer)</strong>: فقط مشتری معرفی می‌کند؛ کمیسیون lifetime در دوره اعتبار.</p>
-        <p>• قواعد کمیسیون با scope <em>محصول/دسته/مشتری</em> می‌توانند default agent را override کنند.</p>
+        <p>• قواعد کمیسیون با دامنه <em>محصول/دسته/مشتری</em> می‌توانند ویزیتور پیش‌فرض را جایگزین کنند.</p>
       </div>
-    </div>
+    </TenantModulePageContainer>
   );
 }

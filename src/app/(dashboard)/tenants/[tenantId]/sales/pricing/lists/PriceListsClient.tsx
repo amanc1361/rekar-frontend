@@ -2,10 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import {
-  Tags, Plus, ArrowRight, Edit2, Trash2, Package,
-  Calendar, Star, Power,
-} from 'lucide-react';
+import { Tags, Plus, ArrowRight, Edit2, Trash2, Package, Calendar, Star } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { deletePriceListAction } from '@/features/pricing/actions';
@@ -37,8 +34,7 @@ export function PriceListsClient({ tenantId, initialLists }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Tags size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             لیست‌های قیمت
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

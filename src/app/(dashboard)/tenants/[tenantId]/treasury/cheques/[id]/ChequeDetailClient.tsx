@@ -1,14 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FileSignature, ArrowRight, Banknote, CheckCircle2, XCircle,
-  Share2, Ban, Trash2, AlertCircle, Calendar, CreditCard, User,
-  Building2, Clock, FileText, ArrowDownLeft, ArrowUpRight,
-  ChevronRight, X, Receipt, RefreshCw,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, XCircle, Share2, Ban, Trash2, AlertCircle, Building2, Clock, FileText, ArrowDownLeft, ArrowUpRight, ChevronRight, X, Receipt, RefreshCw } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -76,8 +72,7 @@ export function ChequeDetailClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <FileSignature size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             چک شماره <span className="font-mono tabular-nums">{toFa(cheque.cheque_number)}</span>
             <StatusBadge status={cheque.status} />
           </h1>
@@ -524,8 +519,7 @@ function DepositDialog({
           </div>
           <div>
             <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ واگذاری</label>
-            <input
-              type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+            <JalaliDateInput value={eventDate} onChange={(value) => setEventDate(value)}
               disabled={pending}
               className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
             />
@@ -593,8 +587,7 @@ function ClearDialog({
         </div>
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ {isReceived ? 'وصول' : 'پرداخت'}</label>
-          <input
-            type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+          <JalaliDateInput value={eventDate} onChange={(value) => setEventDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />
@@ -662,8 +655,7 @@ function BounceDialog({
         </div>
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ برگشت</label>
-          <input
-            type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+          <JalaliDateInput value={eventDate} onChange={(value) => setEventDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />
@@ -724,8 +716,7 @@ function EndorseDialog({
           </div>
           <div>
             <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ ظهرنویسی</label>
-            <input
-              type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+            <JalaliDateInput value={eventDate} onChange={(value) => setEventDate(value)}
               disabled={pending}
               className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
             />
@@ -779,8 +770,7 @@ function CancelDialog({
         </div>
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ ابطال</label>
-          <input
-            type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+          <JalaliDateInput value={eventDate} onChange={(value) => setEventDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />

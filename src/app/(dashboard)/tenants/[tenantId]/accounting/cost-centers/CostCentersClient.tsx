@@ -67,8 +67,7 @@ export function CostCentersClient({ tenantId, initial }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Building2 size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             مراکز هزینه
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

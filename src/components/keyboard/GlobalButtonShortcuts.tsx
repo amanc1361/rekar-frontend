@@ -6,11 +6,29 @@ type ShortcutRule = {
   key: string;
   shortcut: string;
   labels: string[];
+  action?: 'create' | 'default';
 };
 
 const SHORTCUT_RULES: ShortcutRule[] = [
   { key: 'F1', shortcut: 'F1', labels: ['چاپ', 'پرینت', 'print'] },
-  { key: 'F2', shortcut: 'F2', labels: ['+افزودن ردیف', 'افزودن ردیف'] },
+  {
+    key: 'F2',
+    shortcut: 'F2',
+    action: 'create',
+    labels: [
+      '+افزودن ردیف',
+      'افزودن ردیف',
+      'افزودن',
+      'جدید',
+      'ثبت',
+      'ایجاد',
+      'تعریف',
+      'ساخت',
+      'new',
+      'create',
+      'add',
+    ],
+  },
   { key: 'F3', shortcut: 'F3', labels: ['ذخیره'] },
   { key: 'F4', shortcut: 'F4', labels: ['حذف'] },
   { key: 'F5', shortcut: 'F5', labels: ['کپی', 'رونوشت', 'تکثیر', 'duplicate', 'copy'] },
@@ -49,6 +67,20 @@ function getShortcutLabel(element: Element) {
 function matchesRule(element: Element, rule: ShortcutRule) {
   const label = getShortcutLabel(element);
   if (!label) return false;
+
+  if (rule.action === 'create') {
+    if (element.closest('aside, nav')) return false;
+
+    return (
+      /(^|\s|\+)افزودن(\s|$)/u.test(label) ||
+      /(^|\s)جدید(\s|$)/u.test(label) ||
+      /(^|\s)ثبت(\s|$)/u.test(label) ||
+      /(^|\s)ایجاد(\s|$)/u.test(label) ||
+      /(^|\s)تعریف(\s|$)/u.test(label) ||
+      /(^|\s)ساخت(\s|$)/u.test(label) ||
+      /\b(new|create|add)\b/.test(label)
+    );
+  }
 
   return rule.labels.some((item) => label.includes(item.toLocaleLowerCase('fa-IR')));
 }
