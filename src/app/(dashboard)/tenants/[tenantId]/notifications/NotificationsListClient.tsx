@@ -210,10 +210,10 @@ function CategoryFilter({
   return (
     <button
       type="button" onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition-colors ${
+      className={`rounded-md border-2 px-3 py-1.5 text-xs flex items-center gap-1.5 transition-all ${
         active
-          ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-semibold'
-          : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+          ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+          : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--interactive-hover)]'
       }`}
     >
       {icon}

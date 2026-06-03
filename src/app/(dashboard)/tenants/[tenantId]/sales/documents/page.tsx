@@ -9,6 +9,13 @@ import { Alert } from "@/components/ui";
 import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { DocumentsClient } from "./DocumentsClient";
+
+const pageTitleByType: Record<string, string> = {
+  invoice: "فاکتورهای فروش",
+  order: "سفارش‌های فروش",
+  quote: "پیش‌فاکتورها",
+};
+
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -33,6 +40,7 @@ export default async function SalesDocumentsPage({
   const activeFY =
     activeFYResult.status === "success" ? activeFYResult.data : null;
   const fiscalYears = fyResult.status === "success" ? fyResult.data : [];
+  const pageTitle = sp.type ? pageTitleByType[sp.type] ?? "اسناد فروش" : "اسناد فروش";
   const docsResult = activeFY
     ? await listSalesDocsAction(tenantId, {
         fiscal_year_id: activeFY.id,
@@ -47,15 +55,18 @@ export default async function SalesDocumentsPage({
         {" "}
         <div>
           {" "}
-          <RouteBreadcrumbs tenantId={tenantId} />{" "}
+          <RouteBreadcrumbs
+            tenantId={tenantId}
+            labels={{ [`/tenants/${tenantId}/sales/documents`]: pageTitle }}
+          />{" "}
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">
-            اسناد فروش
+            {pageTitle}
           </h1>{" "}
         </div>{" "}
         <div className="flex items-center gap-2">
           <PrintButton filename="sales-documents" />
           <F2ShortcutLinkButton href={`/tenants/${tenantId}/sales/documents/new${sp.type ? `?type=${sp.type}` : ""}`}>
-            سند جدید
+            فاکتور جدید
           </F2ShortcutLinkButton>
         </div>{" "}
       </div>{" "}

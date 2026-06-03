@@ -2,10 +2,10 @@
 
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, AlertCircle, TrendingUp, TrendingDown } from 'lucide-react';
+import { Save, AlertCircle, TrendingUp, TrendingDown, CheckCircle2 } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createDisposalAction } from '@/features/fixedassets/actions';
-import { formatNumber } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { Asset, DisposalType } from '@/features/fixedassets/types';
 
 type Props = {
@@ -102,11 +102,16 @@ export function CreateDisposalForm({ tenantId, assets }: Props) {
           <FormField label="نوع واگذاری" required>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {TYPE_OPTIONS.map((t) => (
-                <label key={t.value} className={`block p-3 rounded-md border-2 cursor-pointer transition-colors ${
-                  type === t.value
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/5'
-                    : 'border-[var(--border-secondary)] hover:border-[var(--border-primary)]'
-                }`}>
+                <label
+                  key={t.value}
+                  className={cn(
+                    'relative block min-h-[5rem] overflow-hidden rounded-md border-2 p-3 pe-9 cursor-pointer transition-all',
+                    'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
+                    type === t.value
+                      ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                      : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+                  )}
+                >
                   <input
                     type="radio"
                     name="type"
@@ -115,8 +120,16 @@ export function CreateDisposalForm({ tenantId, assets }: Props) {
                     onChange={() => setType(t.value)}
                     className="sr-only"
                   />
-                  <div className="font-medium text-sm">{t.label}</div>
-                  <div className="text-xs text-[var(--text-tertiary)] mt-1">{t.hint}</div>
+                  {type === t.value && (
+                    <>
+                      <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                      <CheckCircle2 size={17} className="absolute end-2.5 top-3 text-[var(--color-brand-500)]" aria-hidden="true" />
+                    </>
+                  )}
+                  <div className="font-semibold text-sm">{t.label}</div>
+                  <div className={cn('text-xs mt-1', type === t.value ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]')}>
+                    {t.hint}
+                  </div>
                 </label>
               ))}
             </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
 import { Plus, X, UserPlus } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import {
@@ -80,9 +79,6 @@ export function AttributionsClient({ tenantId, initialList, marketers, customers
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/tenants/${tenantId}/sales/agents`}>
-            <Button variant="ghost" size="sm">بازگشت به Hub</Button>
-          </Link>
           <Button
             variant="primary"
             iconStart={<Plus size={14} />}

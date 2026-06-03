@@ -86,16 +86,18 @@ export function DocumentsClient({
             type="button"
             onClick={() => setQuickFilter(chip.key)}
             className={cn(
-              'h-8 px-3 rounded-md text-xs font-medium transition-colors flex items-center gap-2',
+              'h-8 px-3 rounded-md border-2 text-xs font-medium transition-all flex items-center gap-2',
               quickFilter === chip.key
-                ? 'bg-[var(--text-primary)] text-[var(--bg-primary)]'
-                : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border-primary)] hover:border-[var(--text-primary)]'
+                ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] shadow-sm'
+                : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)]'
             )}
           >
             {chip.label}
             <span className={cn(
               'tabular-nums text-[10px] rounded px-1.5',
-              quickFilter === chip.key ? 'bg-white/20' : 'bg-[var(--bg-tertiary)]'
+              quickFilter === chip.key
+                ? 'bg-[color-mix(in_oklch,var(--color-brand-500)_16%,var(--bg-elevated))] text-[var(--color-brand-600)]'
+                : 'bg-[var(--bg-tertiary)]'
             )}>{toFa(chip.count)}</span>
           </button>
         ))}

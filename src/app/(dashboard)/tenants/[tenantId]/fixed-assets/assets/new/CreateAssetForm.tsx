@@ -2,10 +2,10 @@
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Info } from 'lucide-react';
+import { Save, Info, CheckCircle2 } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createAssetAction } from '@/features/fixedassets/actions';
-import { formatNumber } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { AssetCategory, DepreciationMethod } from '@/features/fixedassets/types';
 import type { Employee } from '@/features/payroll/types';
 
@@ -222,11 +222,16 @@ export function CreateAssetForm({ tenantId, categories, employees }: Props) {
           <FormField label="روش استهلاک" required>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               {METHOD_OPTIONS.map((m) => (
-                <label key={m.value} className={`block p-3 rounded-md border-2 cursor-pointer transition-colors ${
-                  method === m.value
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/5'
-                    : 'border-[var(--border-secondary)] hover:border-[var(--border-primary)]'
-                }`}>
+                <label
+                  key={m.value}
+                  className={cn(
+                    'relative block min-h-[5.5rem] overflow-hidden rounded-md border-2 p-3 pe-10 text-start cursor-pointer transition-all',
+                    'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
+                    method === m.value
+                      ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] shadow-sm'
+                      : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+                  )}
+                >
                   <input
                     type="radio"
                     name="method"
@@ -235,8 +240,25 @@ export function CreateAssetForm({ tenantId, categories, employees }: Props) {
                     onChange={() => setMethod(m.value)}
                     className="sr-only"
                   />
-                  <div className="font-medium">{m.label}</div>
-                  <div className="text-xs text-[var(--text-tertiary)] mt-1">{m.hint}</div>
+                  {method === m.value && (
+                    <>
+                      <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                      <CheckCircle2
+                        size={18}
+                        className="absolute end-3 top-3 text-[var(--color-brand-500)]"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                  <div className="font-semibold">{m.label}</div>
+                  <div
+                    className={cn(
+                      'text-xs mt-1',
+                      method === m.value ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]',
+                    )}
+                  >
+                    {m.hint}
+                  </div>
                 </label>
               ))}
             </div>

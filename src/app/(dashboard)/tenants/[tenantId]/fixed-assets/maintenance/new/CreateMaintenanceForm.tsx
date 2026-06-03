@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Info } from 'lucide-react';
+import { Save, Info, CheckCircle2 } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createMaintenanceAction } from '@/features/fixedassets/actions';
+import { cn } from '@/lib/utils';
 import type { Asset, MaintenanceType } from '@/features/fixedassets/types';
 import type { Employee } from '@/features/payroll/types';
 
@@ -138,11 +139,15 @@ export function CreateMaintenanceForm({ tenantId, assets, employees }: Props) {
           </div>
 
           <FormField label="نحوه ثبت در حسابداری">
-            <label className={`block p-4 rounded-md border-2 cursor-pointer transition-colors mb-2 ${
-              !capitalize
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/5'
-                : 'border-[var(--border-secondary)] hover:border-[var(--border-primary)]'
-            }`}>
+            <label
+              className={cn(
+                'relative block overflow-hidden rounded-md border-2 p-4 pe-10 cursor-pointer transition-all mb-2',
+                'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
+                !capitalize
+                  ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                  : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+              )}
+            >
               <input
                 type="radio"
                 name="capitalize"
@@ -150,16 +155,26 @@ export function CreateMaintenanceForm({ tenantId, assets, employees }: Props) {
                 onChange={() => setCapitalize(false)}
                 className="sr-only"
               />
-              <div className="font-medium text-sm">هزینه عادی</div>
-              <div className="text-xs text-[var(--text-tertiary)] mt-1">
+              {!capitalize && (
+                <>
+                  <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                  <CheckCircle2 size={18} className="absolute end-3 top-4 text-[var(--color-brand-500)]" aria-hidden="true" />
+                </>
+              )}
+              <div className="font-semibold text-sm">هزینه عادی</div>
+              <div className={cn('text-xs mt-1', !capitalize ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]')}>
                 مبلغ به حساب «هزینه تعمیرات» منظور می‌شود (Dr 513x)
               </div>
             </label>
-            <label className={`block p-4 rounded-md border-2 cursor-pointer transition-colors ${
-              capitalize
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/5'
-                : 'border-[var(--border-secondary)] hover:border-[var(--border-primary)]'
-            }`}>
+            <label
+              className={cn(
+                'relative block overflow-hidden rounded-md border-2 p-4 pe-10 cursor-pointer transition-all',
+                'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
+                capitalize
+                  ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                  : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+              )}
+            >
               <input
                 type="radio"
                 name="capitalize"
@@ -167,10 +182,16 @@ export function CreateMaintenanceForm({ tenantId, assets, employees }: Props) {
                 onChange={() => setCapitalize(true)}
                 className="sr-only"
               />
-              <div className="font-medium text-sm flex items-center gap-2">
+              {capitalize && (
+                <>
+                  <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                  <CheckCircle2 size={18} className="absolute end-3 top-4 text-[var(--color-brand-500)]" aria-hidden="true" />
+                </>
+              )}
+              <div className="font-semibold text-sm flex items-center gap-2">
                 تعمیر سرمایه‌ای (capitalize)
               </div>
-              <div className="text-xs text-[var(--text-tertiary)] mt-1">
+              <div className={cn('text-xs mt-1', capitalize ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]')}>
                 مبلغ به بهای تمام‌شده دارایی اضافه می‌شود و در آینده مستهلک می‌گردد (Dr 111x)
               </div>
             </label>

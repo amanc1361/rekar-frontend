@@ -69,7 +69,7 @@ export default async function EmployeeDetailPage({ params }: Props) {
             <Badge variant="default" size="sm">{e.personnel_code}</Badge>
           </div>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">
-            کد ملی: <span className="tabular-nums">{toFa(e.national_id)}</span>
+            کد ملی: <span dir="ltr" className="tabular-nums">{toFa(e.national_id)}</span>
             {e.position_title && <> • {e.position_title}</>}
             {e.department_name && <> • {e.department_name}</>}
           </p>
@@ -237,8 +237,8 @@ export default async function EmployeeDetailPage({ params }: Props) {
               <Phone size={15} /> راه‌های ارتباطی
             </h2>
             <dl className="space-y-2 text-sm">
-              <Row label="موبایل" value={e.phone ? toFa(e.phone) : '—'} />
-              <Row label="ایمیل" value={e.email || '—'} />
+              <Row label="موبایل" value={e.phone ? toFa(e.phone) : '—'} ltr />
+              <Row label="ایمیل" value={e.email || '—'} ltr={!!e.email} />
               <Row label="آدرس" value={e.address || '—'} />
             </dl>
           </CardContent>
@@ -252,8 +252,8 @@ export default async function EmployeeDetailPage({ params }: Props) {
             </h2>
             <dl className="space-y-2 text-sm">
               <Row label="نام بانک" value={e.bank_name || '—'} />
-              <Row label="شماره حساب" value={e.bank_account_no ? toFa(e.bank_account_no) : '—'} />
-              <Row label="شماره شبا" value={e.bank_sheba ? toFa(e.bank_sheba) : '—'} />
+              <Row label="شماره حساب" value={e.bank_account_no ? toFa(e.bank_account_no) : '—'} ltr />
+              <Row label="شماره شبا" value={e.bank_sheba ? toFa(e.bank_sheba) : '—'} ltr />
             </dl>
           </CardContent>
         </Card>
@@ -265,8 +265,8 @@ export default async function EmployeeDetailPage({ params }: Props) {
               <Shield size={15} /> بیمه و مالیات
             </h2>
             <dl className="space-y-2 text-sm">
-              <Row label="شماره بیمه تأمین اجتماعی" value={e.insurance_no ? toFa(e.insurance_no) : '—'} />
-              <Row label="شماره پرونده مالیاتی" value={e.tax_file_no ? toFa(e.tax_file_no) : '—'} />
+              <Row label="شماره بیمه تأمین اجتماعی" value={e.insurance_no ? toFa(e.insurance_no) : '—'} ltr />
+              <Row label="شماره پرونده مالیاتی" value={e.tax_file_no ? toFa(e.tax_file_no) : '—'} ltr />
             </dl>
           </CardContent>
         </Card>
@@ -294,11 +294,11 @@ export default async function EmployeeDetailPage({ params }: Props) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, ltr = false }: { label: string; value: string; ltr?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border-secondary)] pb-1.5 last:border-0">
       <dt className="text-[var(--text-tertiary)] text-xs">{label}</dt>
-      <dd className="font-medium text-end">{value}</dd>
+      <dd dir={ltr ? 'ltr' : undefined} className={`font-medium text-end${ltr ? ' tabular-nums' : ''}`}>{value}</dd>
     </div>
   );
 }

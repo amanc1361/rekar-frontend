@@ -1,3 +1,4 @@
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listAgentsAction } from '@/features/agents/actions';
 import { listCustomersAction } from '@/features/sales/actions';
 import { NewVisitClient } from './NewVisitClient';
@@ -13,10 +14,13 @@ export default async function NewVisitPage({ params }: Props) {
     listCustomersAction(tenantId),
   ]);
   return (
-    <NewVisitClient
-      tenantId={tenantId}
-      agents={agentsR.status === 'success' ? agentsR.data : []}
-      customers={customersR.status === 'success' ? customersR.data : []}
-    />
+    <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <NewVisitClient
+        tenantId={tenantId}
+        agents={agentsR.status === 'success' ? agentsR.data : []}
+        customers={customersR.status === 'success' ? customersR.data : []}
+      />
+    </TenantModulePageContainer>
   );
 }

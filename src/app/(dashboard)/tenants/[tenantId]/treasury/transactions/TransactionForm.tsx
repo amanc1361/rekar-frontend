@@ -7,6 +7,7 @@ import { Alert, Button, Card, CardContent, Input, Label } from '@/components/ui'
 import { createTransactionAction } from '@/features/treasury/actions';
 import { CashBoxPicker } from '@/features/treasury/components/CashBoxPicker';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
+import { cn } from '@/lib/utils';
 import type { CashBox, BankAccount, TreasuryAccountType, TreasuryDirection, TreasuryMethod } from '@/types/api';
 
 type Props = {
@@ -118,13 +119,21 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
             <Label required>حساب</Label>
             <div className="flex gap-2 mb-2">
               <button type="button" onClick={() => { setAccountType('cash_box'); setBank(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs font-medium transition-colors ${
-                  accountType === 'cash_box' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'
-                }`}>صندوق</button>
+                aria-pressed={accountType === 'cash_box'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs font-medium transition-all',
+                  accountType === 'cash_box'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>صندوق</button>
               <button type="button" onClick={() => { setAccountType('bank_account'); setCashBox(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs font-medium transition-colors ${
-                  accountType === 'bank_account' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'
-                }`}>بانک</button>
+                aria-pressed={accountType === 'bank_account'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs font-medium transition-all',
+                  accountType === 'bank_account'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>بانک</button>
             </div>
             {accountType === 'cash_box'
               ? <CashBoxPicker tenantId={tenantId} value={cashBox} onChange={setCashBox} />

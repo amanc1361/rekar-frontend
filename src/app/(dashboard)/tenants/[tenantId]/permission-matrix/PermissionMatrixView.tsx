@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
-  Search, CheckSquare, X, Minus, Plus, ChevronLeft,
+  Search, CheckSquare, X, Minus, Plus, ChevronLeft, CheckCircle2,
   BookOpen, Package, Receipt, Users as UsersIcon, Settings, Shield, ListChecks, Factory, BadgeDollarSign,
 } from 'lucide-react';
 import {
@@ -139,12 +139,13 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
                 type="button"
                 onClick={() => setModuleFilter('all')}
                 className={cn(
-                  'shrink-0 h-9 px-3 text-xs rounded-md border transition-all flex items-center gap-1.5',
+                  'shrink-0 h-9 px-3 text-xs rounded-md border-2 transition-all flex items-center gap-1.5',
                   moduleFilter === 'all'
-                    ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)] font-medium'
-                    : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)]'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)]'
                 )}
               >
+                {moduleFilter === 'all' && <CheckCircle2 size={13} className="text-[var(--color-brand-500)]" aria-hidden="true" />}
                 همه ({permissions.length})
               </button>
               {modules.map(([mod, perms]) => {
@@ -156,12 +157,13 @@ export function PermissionMatrixView({ tenantId, matrix, permissions }: Props) {
                     type="button"
                     onClick={() => setModuleFilter(mod)}
                     className={cn(
-                      'shrink-0 h-9 px-3 text-xs rounded-md border transition-all flex items-center gap-1.5',
+                      'shrink-0 h-9 px-3 text-xs rounded-md border-2 transition-all flex items-center gap-1.5',
                       moduleFilter === mod
-                        ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)] font-medium'
-                        : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)]'
+                        ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+                        : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)]'
                     )}
                   >
+                    {moduleFilter === mod && <CheckCircle2 size={13} className="text-[var(--color-brand-500)]" aria-hidden="true" />}
                     <Icon size={12} />
                     {info.label} ({perms.length})
                   </button>

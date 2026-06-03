@@ -78,7 +78,7 @@ export function ResetPasswordForm({ phone }: Props) {
           <p className="text-sm text-[var(--text-secondary)]">
             کد ۶ رقمی ارسال‌شده به شماره
           </p>
-          <p className="text-sm font-medium text-[var(--text-primary)] mt-1 ltr-content tabular-nums">
+          <p dir="ltr" className="text-sm font-medium text-[var(--text-primary)] mt-1 ltr-content tabular-nums">
             {formatPhone(phone)}
           </p>
         </div>

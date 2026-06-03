@@ -227,17 +227,19 @@ function CategorySticker({
       type="button"
       onClick={onClick}
       className={[
-        'inline-flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors',
+        'inline-flex h-8 items-center gap-2 rounded-md border-2 px-3 text-xs font-medium transition-all',
         selected
-          ? 'border-[var(--border-strong)] bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-sm'
-          : 'border-[var(--border-primary)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)] hover:text-[var(--text-primary)]',
+          ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] shadow-sm'
+          : 'border-[var(--border-primary)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)] hover:text-[var(--text-primary)]',
       ].join(' ')}
     >
       <span>{label}</span>
       <span
         className={[
           'rounded-sm px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-          selected ? 'bg-[var(--bg-primary)]/15' : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)]',
+          selected
+            ? 'bg-[color-mix(in_oklch,var(--color-brand-500)_16%,var(--bg-elevated))] text-[var(--color-brand-600)]'
+            : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)]',
         ].join(' ')}
       >
         {toFa(count)}

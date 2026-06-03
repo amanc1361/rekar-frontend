@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Briefcase, Percent, MapPin, Users as UsersIcon } from 'lucide-react';
+import { Save, Briefcase, Percent, MapPin, Users as UsersIcon, CheckCircle2 } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { createAgentAction, updateAgentAction } from '@/features/agents/actions';
@@ -125,15 +125,32 @@ export function AgentForm({ tenantId, mode, initial }: Props) {
                 type="button"
                 onClick={() => setAgentType(t)}
                 disabled={mode === 'edit'}
+                aria-pressed={agentType === t}
                 className={cn(
-                  'p-3 rounded-md border text-sm transition-colors text-start disabled:opacity-60',
+                  'relative min-h-20 overflow-hidden rounded-md border-2 p-3 pe-10 text-sm text-start transition-all disabled:opacity-60',
+                  'focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]/20',
                   agentType === t
-                    ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-semibold'
-                    : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/40',
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
                 )}
               >
-                <div className="font-medium">{AGENT_TYPE_LABELS[t]}</div>
-                <div className="text-xs text-[var(--text-tertiary)] mt-1">
+                {agentType === t && (
+                  <>
+                    <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                    <CheckCircle2
+                      size={18}
+                      className="absolute end-3 top-3 text-[var(--color-brand-500)]"
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+                <div className="font-semibold">{AGENT_TYPE_LABELS[t]}</div>
+                <div
+                  className={cn(
+                    'text-xs mt-1',
+                    agentType === t ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]',
+                  )}
+                >
                   {t === 'sales_rep' && 'فاکتور صادر می‌کند و کمیسیون می‌گیرد'}
                   {t === 'visitor' && 'سفارش می‌گیرد یا فاکتور صادر می‌کند'}
                   {t === 'marketer' && 'مشتری معرفی می‌کند'}

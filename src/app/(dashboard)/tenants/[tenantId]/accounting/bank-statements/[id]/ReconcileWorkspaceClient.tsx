@@ -264,10 +264,10 @@ function FilterBtn({
   return (
     <button
       type="button" onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
+      className={`rounded-md border-2 px-3 py-1.5 text-sm transition-all ${
         active
-          ? 'bg-[var(--text-primary)] text-[var(--bg-primary)]'
-          : 'bg-[var(--bg-secondary)] hover:bg-[var(--interactive-hover)]'
+          ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+          : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--interactive-hover)]'
       }`}
     >
       {children}

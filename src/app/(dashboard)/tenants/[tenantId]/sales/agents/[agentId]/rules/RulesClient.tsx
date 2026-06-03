@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, X, Save, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, X, Save, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { upsertRuleAction, deleteRuleAction } from '@/features/agents/actions';
@@ -161,13 +161,22 @@ export function RulesClient({ tenantId, agent, initialRules }: Props) {
                     <label
                       key={s}
                       className={cn(
-                        'flex items-center gap-2 p-2 rounded-md border cursor-pointer text-sm transition-colors',
+                        'relative flex items-center gap-2 rounded-md border-2 p-2 pe-9 cursor-pointer text-sm transition-all',
+                        'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
                         scope === s
-                          ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-medium'
-                          : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/30',
+                          ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                          : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
                       )}
                     >
-                      <input type="radio" checked={scope === s} onChange={() => setScope(s)} />
+                      <input
+                        type="radio"
+                        checked={scope === s}
+                        onChange={() => setScope(s)}
+                        className="accent-[var(--color-brand-500)]"
+                      />
+                      {scope === s && (
+                        <CheckCircle2 size={16} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--color-brand-500)]" aria-hidden="true" />
+                      )}
                       {RULE_SCOPE_LABELS[s]}
                     </label>
                   ))}

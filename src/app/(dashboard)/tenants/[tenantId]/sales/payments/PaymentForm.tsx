@@ -192,15 +192,21 @@ export function PaymentForm({
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">تخصیص به فاکتورها</h2>
               <div className="flex gap-1">
                 <button type="button" onClick={() => setAllocMode('single')}
+                  aria-pressed={allocMode === 'single'}
                   className={cn(
-                    'px-3 py-1 text-xs rounded-md border',
-                    allocMode === 'single' ? 'border-[var(--text-primary)] bg-[var(--bg-tertiary)]' : 'border-[var(--border-primary)] text-[var(--text-secondary)]'
+                    'px-3 py-1 text-xs rounded-md border-2 transition-all',
+                    allocMode === 'single'
+                      ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                      : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)]'
                   )}
                 >تک فاکتور</button>
                 <button type="button" onClick={() => setAllocMode('multi')}
+                  aria-pressed={allocMode === 'multi'}
                   className={cn(
-                    'px-3 py-1 text-xs rounded-md border',
-                    allocMode === 'multi' ? 'border-[var(--text-primary)] bg-[var(--bg-tertiary)]' : 'border-[var(--border-primary)] text-[var(--text-secondary)]'
+                    'px-3 py-1 text-xs rounded-md border-2 transition-all',
+                    allocMode === 'multi'
+                      ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                      : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--color-brand-300)]'
                   )}
                 >چند فاکتور</button>
               </div>

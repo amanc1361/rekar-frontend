@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { RouteBreadcrumbs } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
 import { ExternalLink } from 'lucide-react';
 import { getSubmissionAction } from '@/features/moadian/actions';
@@ -21,74 +21,76 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
   const s = result.data;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <RouteBreadcrumbs tenantId={tenantId} />
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h1 className="text-2xl font-bold">جزئیات ارسال</h1>
-          <Badge variant={moadianStatusColor(s.status)} size="md">
-            {moadianStatusLabel(s.status)}
-          </Badge>
+    <TenantModulePageContainer>
+      <div className="space-y-6">
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h1 className="text-2xl font-bold">جزئیات ارسال</h1>
+            <Badge variant={moadianStatusColor(s.status)} size="md">
+              {moadianStatusLabel(s.status)}
+            </Badge>
+          </div>
         </div>
-      </div>
 
-      {s.error_message && (
-        <Alert variant="danger">
-          <p className="font-semibold">{s.error_code || 'خطا'}</p>
-          <p className="text-sm mt-1">{s.error_message}</p>
-        </Alert>
-      )}
+        {s.error_message && (
+          <Alert variant="danger">
+            <p className="font-semibold">{s.error_code || 'خطا'}</p>
+            <p className="text-sm mt-1">{s.error_message}</p>
+          </Alert>
+        )}
 
-      <Card>
-        <CardContent className="p-5 space-y-3">
-          <h2 className="font-semibold mb-2">اطلاعات شناسایی</h2>
-          <Field label="INO (شناسه تولید شده)" value={s.ino} mono />
-          <Field label="شماره مرجع (Reference Number)" value={s.reference_number || '—'} mono />
-          <Field label="IRTAXID (شناسه یکتای سامانه)" value={s.irtaxid || '—'} mono />
-          <Field
-            label="صورتحساب فروش"
-            value={
-              <Link
-                href={`/tenants/${tenantId}/sales/documents/${s.sales_document_id}`}
-                className="text-[var(--brand-primary)] hover:underline flex items-center gap-1"
-              >
-                <ExternalLink size={12} /> مشاهده سند فروش
-              </Link>
-            }
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="p-5 space-y-3">
-          <h2 className="font-semibold mb-2">زمان‌بندی</h2>
-          <Field
-            label="ساخته شده"
-            value={formatIsoDateTimeJalali(s.created_at)}
-          />
-          <Field
-            label="ارسال شده"
-            value={s.submitted_at ? formatIsoDateTimeJalali(s.submitted_at) : '—'}
-          />
-          <Field
-            label="تأیید شده"
-            value={s.confirmed_at ? formatIsoDateTimeJalali(s.confirmed_at) : '—'}
-          />
-        </CardContent>
-      </Card>
-
-      {(s.status === 'submitted' || s.status === 'pending') && s.reference_number && (
         <Card>
-          <CardContent className="p-5">
-            <h2 className="font-semibold mb-2">استعلام وضعیت</h2>
-            <p className="text-sm text-[var(--text-muted)] mb-3">
-              برای دریافت وضعیت نهایی این صورتحساب از سامانه، بر روی دکمه زیر کلیک کنید.
-            </p>
-            <InquireButton tenantId={tenantId} submissionId={s.id} />
+          <CardContent className="p-5 space-y-3">
+            <h2 className="font-semibold mb-2">اطلاعات شناسایی</h2>
+            <Field label="INO (شناسه تولید شده)" value={s.ino} mono />
+            <Field label="شماره مرجع (Reference Number)" value={s.reference_number || '—'} mono />
+            <Field label="IRTAXID (شناسه یکتای سامانه)" value={s.irtaxid || '—'} mono />
+            <Field
+              label="صورتحساب فروش"
+              value={
+                <Link
+                  href={`/tenants/${tenantId}/sales/documents/${s.sales_document_id}`}
+                  className="text-[var(--brand-primary)] hover:underline flex items-center gap-1"
+                >
+                  <ExternalLink size={12} /> مشاهده سند فروش
+                </Link>
+              }
+            />
           </CardContent>
         </Card>
-      )}
-    </div>
+
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <h2 className="font-semibold mb-2">زمان‌بندی</h2>
+            <Field
+              label="ساخته شده"
+              value={formatIsoDateTimeJalali(s.created_at)}
+            />
+            <Field
+              label="ارسال شده"
+              value={s.submitted_at ? formatIsoDateTimeJalali(s.submitted_at) : '—'}
+            />
+            <Field
+              label="تأیید شده"
+              value={s.confirmed_at ? formatIsoDateTimeJalali(s.confirmed_at) : '—'}
+            />
+          </CardContent>
+        </Card>
+
+        {(s.status === 'submitted' || s.status === 'pending') && s.reference_number && (
+          <Card>
+            <CardContent className="p-5">
+              <h2 className="font-semibold mb-2">استعلام وضعیت</h2>
+              <p className="text-sm text-[var(--text-muted)] mb-3">
+                برای دریافت وضعیت نهایی این صورتحساب از سامانه، بر روی دکمه زیر کلیک کنید.
+              </p>
+              <InquireButton tenantId={tenantId} submissionId={s.id} />
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </TenantModulePageContainer>
   );
 }
 

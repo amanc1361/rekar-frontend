@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save } from 'lucide-react';
+import { CheckCircle2, Save } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createVisitAction } from '@/features/agents/actions';
 import { VISIT_OUTCOME_LABELS } from '@/features/agents/helpers';
+import { cn } from '@/lib/utils';
 import type { SalesAgent, Customer, VisitOutcome } from '@/types/api';
 
 type Props = {
@@ -131,11 +132,13 @@ export function NewVisitClient({ tenantId, agents, customers }: Props) {
                 {(Object.keys(VISIT_OUTCOME_LABELS) as VisitOutcome[]).map((o) => (
                   <label
                     key={o}
-                    className={`flex items-center gap-2 p-2 rounded-md border cursor-pointer transition-colors text-sm ${
+                    className={cn(
+                      'relative flex items-center gap-2 rounded-md border-2 p-2 pe-9 cursor-pointer transition-all text-sm',
+                      'focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/20',
                       outcome === o
-                        ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-medium'
-                        : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/30'
-                    }`}
+                        ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                        : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+                    )}
                   >
                     <input
                       type="radio"
@@ -143,7 +146,11 @@ export function NewVisitClient({ tenantId, agents, customers }: Props) {
                       value={o}
                       checked={outcome === o}
                       onChange={() => setOutcome(o)}
+                      className="accent-[var(--color-brand-500)]"
                     />
+                    {outcome === o && (
+                      <CheckCircle2 size={16} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--color-brand-500)]" aria-hidden="true" />
+                    )}
                     {VISIT_OUTCOME_LABELS[o]}
                   </label>
                 ))}
