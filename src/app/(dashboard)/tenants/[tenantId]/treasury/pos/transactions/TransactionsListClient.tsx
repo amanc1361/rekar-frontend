@@ -1,3 +1,4 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useRef } from 'react';
@@ -83,8 +84,7 @@ export function TransactionsListClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Receipt size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تراکنش‌های POS
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -150,15 +150,13 @@ export function TransactionsListClient({
               <option value="cancelled">ابطال شده</option>
             </select>
 
-            <input
-              type="date" value={filterFrom || ''} dir="ltr"
-              onChange={(e) => applyFilter({ from: e.target.value || undefined })}
+            <JalaliDateInput value={filterFrom || ''}
+              onChange={(value) => applyFilter({ from: value || undefined })}
               className="h-8 px-2 text-xs rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] tabular-nums"
             />
             <span className="text-xs text-[var(--text-tertiary)]">تا</span>
-            <input
-              type="date" value={filterTo || ''} dir="ltr"
-              onChange={(e) => applyFilter({ to: e.target.value || undefined })}
+            <JalaliDateInput value={filterTo || ''}
+              onChange={(value) => applyFilter({ to: value || undefined })}
               className="h-8 px-2 text-xs rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] tabular-nums"
             />
 
@@ -362,9 +360,8 @@ function NewTransactionDialog({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ</label>
-              <input
-                type="date" value={form.transaction_date} dir="ltr"
-                onChange={(e) => setForm({ ...form, transaction_date: e.target.value })}
+              <JalaliDateInput value={form.transaction_date}
+                onChange={(value) => setForm({ ...form, transaction_date: value })}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />

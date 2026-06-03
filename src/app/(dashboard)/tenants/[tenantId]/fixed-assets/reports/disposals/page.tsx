@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { MinusCircle, TrendingUp, TrendingDown, Filter } from 'lucide-react';
+import { MinusCircle, TrendingUp, TrendingDown } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { reportDisposalSummaryAction } from '@/features/fixedassets/actions';
-import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import { Alert, Badge, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { formatNumber, formatDate } from '@/lib/utils';
+import { DisposalDateFilterForm } from './DisposalDateFilterForm';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -54,34 +55,7 @@ export default async function DisposalSummaryReportPage({ params, searchParams }
         <PrintButton filename="asset-disposals" />
       </div>
 
-      {/* فیلتر تاریخ — فرم GET ساده */}
-      <Card className="mb-5">
-        <CardContent className="p-4">
-          <form className="flex items-end gap-3 flex-wrap" action="">
-            <div className="flex-1 min-w-[180px]">
-              <label className="text-xs text-[var(--text-tertiary)] block mb-1">از تاریخ</label>
-              <input
-                type="date"
-                name="start_date"
-                defaultValue={sp.start_date ?? ''}
-                dir="ltr"
-                className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm"
-              />
-            </div>
-            <div className="flex-1 min-w-[180px]">
-              <label className="text-xs text-[var(--text-tertiary)] block mb-1">تا تاریخ</label>
-              <input
-                type="date"
-                name="end_date"
-                defaultValue={sp.end_date ?? ''}
-                dir="ltr"
-                className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm"
-              />
-            </div>
-            <Button type="submit" iconStart={<Filter size={13} />}>اعمال فیلتر</Button>
-          </form>
-        </CardContent>
-      </Card>
+      <DisposalDateFilterForm startDate={sp.start_date} endDate={sp.end_date} />
 
       {/* آمار */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">

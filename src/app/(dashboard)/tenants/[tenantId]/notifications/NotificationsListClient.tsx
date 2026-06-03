@@ -3,11 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Bell, Settings, AlertCircle, AlertTriangle, CheckCircle2, Info,
-  Trash2, Check, ChevronRight, RefreshCw, FileSignature, Wallet,
-  Landmark, FileText, Calendar, Cog,
-} from 'lucide-react';
+import { Bell, AlertCircle, AlertTriangle, CheckCircle2, Info, Trash2, Check, ChevronRight, RefreshCw, FileSignature, Wallet, Landmark, FileText, Cog } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { toFa } from '@/lib/utils';
@@ -77,8 +73,7 @@ export function NotificationsListClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Bell size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             اعلانات
             {unreadCount > 0 && (
               <Badge variant="warning">{toFa(unreadCount)} خوانده‌نشده</Badge>

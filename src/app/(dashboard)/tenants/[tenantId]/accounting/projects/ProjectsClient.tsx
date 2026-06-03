@@ -1,12 +1,11 @@
 'use client';
 
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Plus, Edit, Trash2, X, Save, Briefcase, ChevronDown,
-  Calendar, TrendingUp, AlertCircle, CheckCircle2, Pause, XCircle, ClipboardList,
-} from 'lucide-react';
+import { Plus, Edit, Trash2, X, Save, Briefcase, Calendar, TrendingUp, CheckCircle2, Pause, XCircle, ClipboardList } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -66,8 +65,7 @@ export function ProjectsClient({ tenantId, initial, statusFilter }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Briefcase size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             پروژه‌ها
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -360,16 +358,14 @@ function ProjectForm({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ شروع</label>
-          <input
-            type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+          <JalaliDateInput value={startDate} onChange={(value) => setStartDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />
         </div>
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ پایان</label>
-          <input
-            type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
+          <JalaliDateInput value={endDate} onChange={(value) => setEndDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />

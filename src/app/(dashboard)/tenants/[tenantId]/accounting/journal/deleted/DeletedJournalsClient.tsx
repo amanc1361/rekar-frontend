@@ -3,9 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Trash2, RotateCcw, FileText, ArrowRight, AlertCircle, Eye,
-} from 'lucide-react';
+import { Trash2, RotateCcw, ArrowRight, AlertCircle, Eye } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
@@ -54,8 +52,7 @@ export function DeletedJournalsClient({ tenantId, initial, fyFilter }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Trash2 size={22} className="text-[var(--danger)]" />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             اسناد حذف‌شده
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

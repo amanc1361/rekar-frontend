@@ -1,12 +1,11 @@
 'use client';
 
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Coins, Plus, Save, X, Trash2, Calendar, ArrowRightLeft,
-  TrendingUp, Globe, Settings,
-} from 'lucide-react';
+import { Plus, Save, X, Trash2, ArrowRightLeft, TrendingUp, Globe } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -53,8 +52,7 @@ export function CurrenciesClient({ tenantId, currencies, initialRates }: Props) 
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Coins size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             ارزها و نرخ تبدیل
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -273,8 +271,7 @@ function UpsertRateForm({
         </div>
         <div>
           <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ</label>
-          <input
-            type="date" value={rateDate} onChange={(e) => setRateDate(e.target.value)}
+          <JalaliDateInput value={rateDate} onChange={(value) => setRateDate(value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />

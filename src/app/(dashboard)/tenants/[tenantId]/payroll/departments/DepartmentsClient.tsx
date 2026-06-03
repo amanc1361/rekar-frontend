@@ -96,7 +96,10 @@ export function DepartmentsClient({ tenantId, initialItems }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button size="sm" onClick={() => setShowNew((v) => !v)} iconStart={<Plus size={13} />}>
+        <Button
+          onClick={() => setShowNew((v) => !v)}
+          iconStart={showNew ? undefined : <Plus size={14} />}
+        >
           {showNew ? 'بستن' : 'دپارتمان جدید'}
         </Button>
       </div>
@@ -117,8 +120,8 @@ export function DepartmentsClient({ tenantId, initialItems }: Props) {
               </FormField>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setShowNew(false)} disabled={pending}>انصراف</Button>
-              <Button size="sm" onClick={onCreate} loading={pending} iconStart={<Save size={13} />}>ذخیره</Button>
+              <Button variant="ghost" onClick={() => setShowNew(false)} disabled={pending}>انصراف</Button>
+              <Button onClick={onCreate} loading={pending} iconStart={<Save size={14} />}>ذخیره</Button>
             </div>
           </CardContent>
         </Card>
@@ -169,10 +172,10 @@ export function DepartmentsClient({ tenantId, initialItems }: Props) {
                     </td>
                     <td className="px-4 py-2 text-end">
                       <div className="flex gap-1 justify-end">
-                        <Button size="sm" onClick={() => onUpdate(d.id)} loading={pending} iconStart={<Save size={11} />}>
+                        <Button onClick={() => onUpdate(d.id)} loading={pending} iconStart={<Save size={14} />}>
                           ذخیره
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setEditingId(null)} iconStart={<XIcon size={11} />}>
+                        <Button variant="ghost" onClick={() => setEditingId(null)} iconStart={<XIcon size={14} />}>
                           انصراف
                         </Button>
                       </div>

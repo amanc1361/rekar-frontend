@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Plus, Award, Trash2, X, Save, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, X, Save, ArrowRight } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { upsertRuleAction, deleteRuleAction } from '@/features/agents/actions';
@@ -104,11 +104,10 @@ export function RulesClient({ tenantId, agent, initialRules }: Props) {
               className="text-sm text-[var(--text-tertiary)] hover:text-[var(--text-primary)] flex items-center gap-1"
             >
               <ArrowRight size={12} />
-              فهرست agents
+              فهرست ویزیتورها
             </Link>
           </div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Award size={18} />
+          <h1 className="text-xl font-bold">
             قواعد کمیسیون
           </h1>
           <div className="flex items-center gap-2 mt-1">
@@ -124,10 +123,10 @@ export function RulesClient({ tenantId, agent, initialRules }: Props) {
         </Button>
       </div>
 
-      {/* خلاصه default agent */}
+      {/* خلاصه ویزیتور پیش‌فرض */}
       <Card className="bg-[var(--bg-secondary)]/30">
         <CardContent className="p-3 text-xs space-y-1">
-          <p className="font-semibold text-[var(--text-secondary)]">پیش‌فرض agent:</p>
+          <p className="font-semibold text-[var(--text-secondary)]">پیش‌فرض ویزیتور:</p>
           {agent.default_commission_type ? (
             <p>
               {COMMISSION_TYPE_LABELS[agent.default_commission_type] ?? '—'}
@@ -282,7 +281,7 @@ export function RulesClient({ tenantId, agent, initialRules }: Props) {
         <CardContent className="p-0">
           {rules.length === 0 ? (
             <div className="p-8 text-center text-sm text-[var(--text-tertiary)]">
-              قاعده‌ای تعریف نشده — برای این agent از تنظیمات پیش‌فرض استفاده می‌شود.
+              قاعده‌ای تعریف نشده — برای این ویزیتور از تنظیمات پیش‌فرض استفاده می‌شود.
             </div>
           ) : (
             <table className="w-full text-sm">

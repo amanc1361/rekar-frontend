@@ -13,7 +13,7 @@ export default async function EditAgentPage({ params }: Props) {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">ویرایش agent: {result.data.full_name}</h1>
+      <h1 className="text-xl font-bold">ویرایش ویزیتور: {result.data.full_name}</h1>
       <AgentForm tenantId={tenantId} mode="edit" initial={result.data} />
     </div>
   );

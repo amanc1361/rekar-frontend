@@ -2,10 +2,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { listPriceListsAction, listCouponsAction } from '@/features/pricing/actions';
 import { Alert, Card, CardContent, Button, Badge } from '@/components/ui';
 import Link from 'next/link';
-import {
-  Tags, Ticket, ArrowRight, Plus, ListChecks,
-  Percent, CheckCircle2, XCircle, Clock,
-} from 'lucide-react';
+import { Tags, Ticket, ArrowRight, Plus, ListChecks, Percent, Clock } from 'lucide-react';
 import { toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 
@@ -46,8 +43,7 @@ export default async function PricingHubPage({ params }: Props) {
 
       <div className="flex items-start justify-between mt-1 mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Tags size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             قیمت‌گذاری و تخفیف
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

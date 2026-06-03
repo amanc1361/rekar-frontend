@@ -167,7 +167,7 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
                             key={child.href}
                             href={child.href}
                             className={cn(
-                              'flex items-center gap-2 h-8 rounded-md px-2 text-xs transition-colors',
+                              'flex items-center gap-2 h-8 rounded-md px-3 text-xs transition-colors',
                               childActive
                                 ? 'bg-[var(--interactive-hover)] text-[var(--text-primary)] font-medium'
                                 : 'text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]'

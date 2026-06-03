@@ -202,7 +202,12 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
               حواله‌های مصرف
             </h2>
             {canEdit && bom && (
-              <Button size="sm" variant="outline" onClick={() => setShowIssueForm((v) => !v)} iconStart={<Plus size={13} />}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowIssueForm((v) => !v)}
+                iconStart={showIssueForm ? undefined : <Plus size={13} />}
+              >
                 {showIssueForm ? 'بستن' : 'حواله جدید'}
               </Button>
             )}
@@ -250,7 +255,12 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
               رسیدهای تولید
             </h2>
             {canEdit && (
-              <Button size="sm" variant="outline" onClick={() => setShowReceiptForm((v) => !v)} iconStart={<Plus size={13} />}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowReceiptForm((v) => !v)}
+                iconStart={showReceiptForm ? undefined : <Plus size={13} />}
+              >
                 {showReceiptForm ? 'بستن' : 'رسید جدید'}
               </Button>
             )}

@@ -1,40 +1,37 @@
 'use client';
 
-import { Printer, FileDown } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { usePrint } from './usePrint';
 
 type PrintButtonProps = {
-  /** Optional document title for the PDF filename */
+  /** Optional document title for the print dialog */
   filename?: string;
   /** Optional label override */
   label?: string;
-  /** Show as 'pdf' style (with FileDown icon) or 'print' (with Printer icon) */
+  /** Only the real print variant renders a button. PDF variants are intentionally hidden. */
   variant?: 'print' | 'pdf' | 'ghost-pdf';
 };
 
 /**
- * PrintButton — دکمه قابل re-use برای چاپ/خروجی PDF
- *
- * Trigger می‌کند window.print() که در مرورگر کاربر "Save as PDF" را به‌عنوان
- * یکی از گزینه‌ها نمایش می‌دهد.
+ * PrintButton — دکمه قابل استفاده مجدد برای چاپ.
+ * PDF export buttons are intentionally disabled project-wide.
  */
 export function PrintButton({
   filename, label, variant = 'pdf',
 }: PrintButtonProps) {
   const print = usePrint({ documentTitle: filename });
 
-  const defaultLabel = variant === 'print' ? 'چاپ' : 'خروجی PDF';
-  const Icon = variant === 'print' ? Printer : FileDown;
+  if (variant !== 'print') return null;
 
   return (
     <Button
-      variant={variant === 'ghost-pdf' ? 'ghost' : 'ghost'}
+      variant="ghost"
       onClick={print}
-      iconStart={<Icon size={14} />}
+      iconStart={<Printer size={14} />}
       data-no-print
     >
-      {label || defaultLabel}
+      {label || 'چاپ'}
     </Button>
   );
 }

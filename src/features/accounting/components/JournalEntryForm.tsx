@@ -12,10 +12,11 @@ import { DimensionPicker, type DimensionValue } from './DimensionPicker';
 import { MoneyInput } from './MoneyInput';
 import { createJournalAction, updateJournalAction } from '../actions';
 import type {
-  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant,
+  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant, JournalLine,
 } from '@/types/api';
 import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+import { paginateJournalVoucher } from '@/lib/print/journalVoucherPagination';
 
 type LineRow = {
   // local state
@@ -133,6 +134,29 @@ export function JournalEntryForm({
     const jalaliDate = isoToJalali(entryDate);
     return jalaliDate ? formatJalali(jalaliDate) : toFa(entryDate || '—');
   })();
+  const printLines: JournalLine[] = rows.map((row, idx) => ({
+    id: row.rowKey,
+    line_no: idx + 1,
+    account_id: row.account?.id ?? row.rowKey,
+    description: row.description,
+    debit: row.debit || '0',
+    credit: row.credit || '0',
+    currency_code: 'IRR',
+    fc_amount: '0',
+    exchange_rate: '1',
+    dimensions: row.dimensions.map((dimension) => ({
+      dimension_type_id: dimension.dimension_type_id,
+      dimension_type_code: dimension.dimension_type_code,
+      floating_sub_id: dimension.floating_sub_id,
+      floating_sub_code: dimension.floating_sub_code,
+      floating_sub_name: dimension.floating_sub_name,
+    })),
+  }));
+  const printPages = paginateJournalVoucher(printLines, {
+    firstPageCapacity: 11,
+    middlePageCapacity: 13,
+    lastPageCapacity: 11,
+  });
 
   const updateRow = (idx: number, patch: Partial<LineRow>) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -415,13 +439,23 @@ export function JournalEntryForm({
 
         .print-sheet {
           width: 210mm;
-          min-height: 297mm;
+          height: 297mm;
           margin: 0;
           padding: 14mm 12mm 12mm;
-          display: flex;
-          flex-direction: column;
+          display: grid;
+          grid-template-rows: auto auto 1fr auto auto;
           background: #fff;
+          page-break-after: always;
+          break-after: page;
+          box-sizing: border-box;
+          overflow: hidden;
         }
+        .print-sheet:last-child { page-break-after: auto; break-after: auto; }
+        .print-head { grid-row: 1; }
+        .print-top-extras { grid-row: 2; }
+        .print-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; }
+        .print-bottom-block { grid-row: 4; padding-top: 14px; }
+        .print-foot-wrap { grid-row: 5; }
 
         .print-head {
           display: grid;
@@ -453,9 +487,9 @@ export function JournalEntryForm({
         .print-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
 
         .print-meta {
-          margin-top: 16px;
           display: grid;
           grid-template-columns: repeat(3, 1fr);
+          padding-top: 16px;
         }
         .print-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
         .print-meta-cell:last-child { border-left: none; padding-left: 0; }
@@ -485,14 +519,10 @@ export function JournalEntryForm({
         .print-narration .v { font-size: 12.5px; color: var(--ink); line-height: 1.7; }
 
         .print-entries {
-          margin-top: 14px;
           width: 100%;
           border-collapse: collapse;
           font-size: 12px;
-          page-break-inside: auto;
         }
-        .print-entries thead { display: table-header-group; }
-        .print-entries tfoot { display: table-footer-group; }
         .print-entries tr { page-break-inside: avoid; break-inside: avoid; }
         .print-entries th {
           background: var(--soft);
@@ -519,7 +549,36 @@ export function JournalEntryForm({
         .print-entries .amt.d { color: var(--debit); }
         .print-entries .amt.c { color: var(--credit); }
         .print-entries .amt.zero { color: var(--ink3); font-weight: 400; }
-        .print-entries tfoot td {
+        .print-entries .carry-from td {
+          background: #fff7ed;
+          border-top: 1px solid var(--ink2);
+          border-bottom: 1px dashed var(--line);
+          padding: 8px 8px;
+          font-weight: 700;
+          font-size: 11.5px;
+          color: var(--ink);
+        }
+        .print-entries .carry-from .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
+        .print-entries .page-subtotal td {
+          background: var(--soft);
+          border-top: 1px dashed var(--ink2);
+          padding: 8px 8px;
+          font-weight: 700;
+          font-size: 11.5px;
+          color: var(--ink2);
+        }
+        .print-entries .page-subtotal .lbl { text-align: right; padding-right: 12px; }
+        .print-entries .carry-to td {
+          background: #f0f9ff;
+          border-top: 1px dashed var(--line);
+          border-bottom: 1px solid var(--ink2);
+          padding: 8px 8px;
+          font-weight: 800;
+          font-size: 12px;
+          color: var(--ink);
+        }
+        .print-entries .carry-to .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
+        .print-entries .grand-total td {
           border-top: 1px solid var(--ink);
           border-bottom: 1px solid var(--ink);
           background: var(--soft);
@@ -527,7 +586,7 @@ export function JournalEntryForm({
           font-weight: 800;
           font-size: 13px;
         }
-        .print-entries tfoot .lbl { text-align: right; padding-right: 12px; }
+        .print-entries .grand-total .lbl { text-align: right; padding-right: 12px; }
 
         .print-words {
           margin-top: 14px;
@@ -547,7 +606,6 @@ export function JournalEntryForm({
           flex: 1;
         }
 
-        .print-spacer { flex: 1; min-height: 24px; }
         .print-signatures {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -561,7 +619,6 @@ export function JournalEntryForm({
         .print-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
         .print-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink3); font-weight: 500; }
         .print-foot {
-          margin-top: 14px;
           padding-top: 10px;
           border-top: 1px solid var(--line);
           display: flex;
@@ -573,6 +630,17 @@ export function JournalEntryForm({
         }
         .print-foot .left { display: flex; gap: 14px; }
         .print-foot b { color: var(--ink2); font-weight: 700; }
+        .print-cont-note {
+          margin-top: 10px;
+          margin-bottom: 12px;
+          font-size: 11px;
+          color: var(--ink3);
+          font-weight: 700;
+          text-align: center;
+          padding: 6px;
+          border: 1px dashed var(--line);
+          border-radius: 6px;
+        }
       }
     `}</style>
 
@@ -839,131 +907,182 @@ export function JournalEntryForm({
     </form>
 
     <section className="journal-entry-print" aria-hidden="true">
-      <div className="print-sheet">
-        <div className="print-head">
-          <div className="print-brand">
-            <div className="print-logo">{tenantInitial}</div>
-            <div>
-              <div className="print-brand-name">{tenantName}</div>
-              <div className="print-brand-sub">
-                {tenantOfficialName}
-                {tenantIdentifiers ? ` · ${tenantIdentifiers}` : ''}
+      {printPages.map((page, pageIdx) => {
+        const totalPages = printPages.length;
+        return (
+          <div className="print-sheet" key={`journal-entry-print-page-${page.startIndex}`}>
+            <div className="print-head">
+              <div className="print-brand">
+                <div className="print-logo">{tenantInitial}</div>
+                <div>
+                  <div className="print-brand-name">{tenantName}</div>
+                  <div className="print-brand-sub">
+                    {tenantOfficialName}
+                    {tenantIdentifiers ? ` · ${tenantIdentifiers}` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div className="print-title">
+                <h1>سند حسابداری</h1>
+              </div>
+
+              <div className="print-corner">
+                <div className="lbl">شماره سند</div>
+                <div className="val">{printDocumentNumber}</div>
+              </div>
+            </div>
+
+            <div className="print-top-extras">
+              {page.isFirst && (
+                <>
+                  <div className="print-meta">
+                    <div className="print-meta-cell">
+                      <div className="k">تاریخ ثبت</div>
+                      <div className="v">{printEntryDate}</div>
+                    </div>
+                    <div className="print-meta-cell">
+                      <div className="k">شماره عطف</div>
+                      <div className="v">{referenceNumber.trim() || '—'}</div>
+                    </div>
+                    <div className="print-meta-cell">
+                      <div className="k">وضعیت سند</div>
+                      <div className="v"><span className="print-pill">{isBalanced ? 'موازن' : 'نامتوازن'}</span></div>
+                    </div>
+                  </div>
+
+                  <div className="print-narration">
+                    <span className="k">شرح کلی:</span>
+                    <span className="v">{description.trim() || '—'}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="print-body">
+              <table className="print-entries">
+                <colgroup>
+                  <col style={{ width: '4%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '24%' }} />
+                  <col style={{ width: '27%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '18%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>ردیف</th>
+                    <th>کد حساب</th>
+                    <th>نام حساب</th>
+                    <th>شرح ردیف</th>
+                    <th>بدهکار (ریال)</th>
+                    <th>بستانکار (ریال)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!page.isFirst && (
+                    <tr className="carry-from">
+                      <td colSpan={4} className="lbl">نقل از صفحه قبل</td>
+                      <td className="amt d">{formatNumber(page.carryFromPrev.debit)}</td>
+                      <td className="amt c">{formatNumber(page.carryFromPrev.credit)}</td>
+                    </tr>
+                  )}
+
+                  {page.rows.map((line) => {
+                    const row = rows[line.line_no - 1];
+                    return (
+                      <tr key={line.id}>
+                        <td className="num">{toFa(line.line_no)}</td>
+                        <td className="code">{row?.account ? toFa(row.account.code) : '—'}</td>
+                        <td className="acc">
+                          {row?.account?.name ?? '—'}
+                          {row && renderPrintDimensionSubtitle(row) && (
+                            <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
+                          )}
+                        </td>
+                        <td className="desc">{line.description.trim() || '—'}</td>
+                        <td className={Number(line.debit) > 0 ? 'amt d' : 'amt zero'}>
+                          {Number(line.debit) > 0 ? formatNumber(line.debit) : '—'}
+                        </td>
+                        <td className={Number(line.credit) > 0 ? 'amt c' : 'amt zero'}>
+                          {Number(line.credit) > 0 ? formatNumber(line.credit) : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {!page.isLast && (
+                    <>
+                      <tr className="page-subtotal">
+                        <td colSpan={4} className="lbl">جمع این صفحه</td>
+                        <td className="amt d">{formatNumber(page.pageTotals.debit)}</td>
+                        <td className="amt c">{formatNumber(page.pageTotals.credit)}</td>
+                      </tr>
+                      <tr className="carry-to">
+                        <td colSpan={4} className="lbl">نقل به صفحه بعد</td>
+                        <td className="amt d">{formatNumber(page.carryToNext.debit)}</td>
+                        <td className="amt c">{formatNumber(page.carryToNext.credit)}</td>
+                      </tr>
+                    </>
+                  )}
+
+                  {page.isLast && (
+                    <tr className="grand-total">
+                      <td colSpan={4} className="lbl">جمع کل سند</td>
+                      <td className="amt d">{totalDebit > 0 ? formatNumber(totalDebit) : '—'}</td>
+                      <td className="amt c">{totalCredit > 0 ? formatNumber(totalCredit) : '—'}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+
+              {!page.isLast && (
+                <div className="print-cont-note">ادامه دارد ←</div>
+              )}
+
+              {page.isLast && (
+                <div className="print-words">
+                  <span className="k">مبلغ به حروف:</span>
+                  <span className="v">{amountToPersianWords(totalDebit)}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="print-bottom-block">
+              <div className="print-signatures">
+                <div className="print-sig">
+                  <div className="role">تنظیم کننده</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
+                </div>
+                <div className="print-sig">
+                  <div className="role">مدیر مالی</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
+                </div>
+                <div className="print-sig">
+                  <div className="role">مدیرعامل</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="print-foot-wrap">
+              <div className="print-foot">
+                <div className="left">
+                  <span><b>شماره سند:</b> {printDocumentNumber}</span>
+                  <span><b>چاپ:</b> {toFa(printDate || '—')}</span>
+                  {totalPages > 1 && (
+                    <span><b>صفحه:</b> {toFa(pageIdx + 1)} از {toFa(totalPages)}</span>
+                  )}
+                </div>
+                <div>ریکار · نرم افزار جامع حسابداری</div>
               </div>
             </div>
           </div>
-
-          <div className="print-title">
-            <h1>سند حسابداری</h1>
-          </div>
-
-          <div className="print-corner">
-            <div className="lbl">شماره سند</div>
-            <div className="val">{printDocumentNumber}</div>
-          </div>
-        </div>
-
-        <div className="print-meta">
-          <div className="print-meta-cell">
-            <div className="k">تاریخ ثبت</div>
-            <div className="v">{printEntryDate}</div>
-          </div>
-          <div className="print-meta-cell">
-            <div className="k">شماره عطف</div>
-            <div className="v">{referenceNumber.trim() || '—'}</div>
-          </div>
-          <div className="print-meta-cell">
-            <div className="k">وضعیت سند</div>
-            <div className="v"><span className="print-pill">{isBalanced ? 'موازن' : 'نامتوازن'}</span></div>
-          </div>
-        </div>
-
-        <div className="print-narration">
-          <span className="k">شرح کلی:</span>
-          <span className="v">{description.trim() || '—'}</span>
-        </div>
-
-        <table className="print-entries">
-          <colgroup>
-            <col style={{ width: '4%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '24%' }} />
-            <col style={{ width: '27%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '18%' }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>ردیف</th>
-              <th>کد حساب</th>
-              <th>نام حساب</th>
-              <th>شرح ردیف</th>
-              <th>بدهکار (ریال)</th>
-              <th>بستانکار (ریال)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, idx) => (
-              <tr key={row.rowKey}>
-                <td className="num">{toFa(idx + 1)}</td>
-                <td className="code">{row.account ? toFa(row.account.code) : '—'}</td>
-                <td className="acc">
-                  {row.account?.name ?? '—'}
-                  {renderPrintDimensionSubtitle(row) && (
-                    <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
-                  )}
-                </td>
-                <td className="desc">{row.description.trim() || '—'}</td>
-                <td className={Number(row.debit) > 0 ? 'amt d' : 'amt zero'}>
-                  {Number(row.debit) > 0 ? formatNumber(row.debit) : '—'}
-                </td>
-                <td className={Number(row.credit) > 0 ? 'amt c' : 'amt zero'}>
-                  {Number(row.credit) > 0 ? formatNumber(row.credit) : '—'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4} className="lbl">جمع کل سند</td>
-              <td className="amt d">{totalDebit > 0 ? formatNumber(totalDebit) : '—'}</td>
-              <td className="amt c">{totalCredit > 0 ? formatNumber(totalCredit) : '—'}</td>
-            </tr>
-          </tfoot>
-        </table>
-
-        <div className="print-words">
-          <span className="k">مبلغ به حروف:</span>
-          <span className="v">{amountToPersianWords(totalDebit)}</span>
-        </div>
-
-        <div className="print-spacer"></div>
-
-        <div className="print-signatures">
-          <div className="print-sig">
-            <div className="role">تنظیم کننده</div>
-            <div className="name">&nbsp;</div>
-            <div className="line">امضاء و تاریخ</div>
-          </div>
-          <div className="print-sig">
-            <div className="role">مدیر مالی</div>
-            <div className="name">&nbsp;</div>
-            <div className="line">امضاء و تاریخ</div>
-          </div>
-          <div className="print-sig">
-            <div className="role">مدیرعامل</div>
-            <div className="name">&nbsp;</div>
-            <div className="line">امضاء و تاریخ</div>
-          </div>
-        </div>
-
-        <div className="print-foot">
-          <div className="left">
-            <span><b>شماره سند:</b> {printDocumentNumber}</span>
-            <span><b>چاپ:</b> {toFa(printDate || '—')}</span>
-          </div>
-          <div>ریکار · نرم افزار جامع حسابداری</div>
-        </div>
-      </div>
+        );
+      })}
     </section>
     </>
   );

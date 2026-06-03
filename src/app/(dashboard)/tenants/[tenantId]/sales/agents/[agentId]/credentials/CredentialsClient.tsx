@@ -2,10 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Key, Lock, Unlock, Trash2, Save, AlertCircle, ShieldCheck, Eye, EyeOff,
-  Smartphone, LogOut, Plus, Copy, Check,
-} from 'lucide-react';
+import { Lock, Trash2, Save, AlertCircle, ShieldCheck, Eye, EyeOff, Smartphone, LogOut, Copy, Check } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import {
   createCredentialAction, updateCredentialAction, deleteCredentialAction,
@@ -131,8 +128,7 @@ export function CredentialsClient({
     return (
       <div className="space-y-5">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Key size={18} />
+          <h1 className="text-xl font-bold">
             اعتبار ورود
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{agent.full_name}</p>
@@ -149,8 +145,7 @@ export function CredentialsClient({
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Key size={18} />
+          <h1 className="text-xl font-bold">
             اعتبار ورود به PWA
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

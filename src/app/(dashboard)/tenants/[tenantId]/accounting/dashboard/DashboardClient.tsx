@@ -3,13 +3,7 @@
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  LayoutDashboard, TrendingUp, TrendingDown, DollarSign, Wallet,
-  ArrowUpRight, ArrowDownRight, Calendar, ChevronDown, RefreshCw,
-  Users, Building2, Banknote, FileText, AlertCircle, AlertTriangle,
-  CheckCircle2, Info, Target, Activity, PieChart as PieIcon,
-  BarChart3,
-} from 'lucide-react';
+import { LayoutDashboard, TrendingUp, TrendingDown, DollarSign, Wallet, ArrowUpRight, ArrowDownRight, RefreshCw, Users, Building2, Banknote, FileText, AlertCircle, AlertTriangle, Info, Target, Activity, PieChart as PieIcon, BarChart3 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -66,8 +60,7 @@ export function DashboardClient({
   if (!snapshot) {
     return (
       <div className="space-y-4 mt-1">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <LayoutDashboard size={22} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           داشبورد مدیریتی
         </h1>
         {error && <Alert variant="danger">{error}</Alert>}
@@ -86,8 +79,7 @@ export function DashboardClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <LayoutDashboard size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             داشبورد مدیریتی
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -126,14 +118,12 @@ export function DashboardClient({
           value={snapshot.kpis.total_revenue_ytd}
           growth={snapshot.kpis.revenue_growth_pct}
           icon={<TrendingUp size={18} />}
-          color="success"
         />
         <KPICard
           label="هزینه YTD"
           value={snapshot.kpis.total_expense_ytd}
           growth={snapshot.kpis.expense_growth_pct}
           icon={<TrendingDown size={18} />}
-          color="danger"
           invertGrowth={true}
         />
         <KPICard
@@ -145,13 +135,11 @@ export function DashboardClient({
               : undefined
           }
           icon={<DollarSign size={18} />}
-          color={parseFloat(snapshot.kpis.net_profit_ytd) >= 0 ? 'success' : 'danger'}
         />
         <KPICard
           label="نقد و بانک"
           value={snapshot.kpis.cash_and_bank_balance}
           icon={<Wallet size={18} />}
-          color="default"
         />
       </div>
 
@@ -263,22 +251,15 @@ export function DashboardClient({
 // ════════════════════════════════════════════════════════════════
 
 function KPICard({
-  label, value, growth, subValue, icon, color, invertGrowth,
+  label, value, growth, subValue, icon, invertGrowth,
 }: {
   label: string;
   value: string;
   growth?: string;
   subValue?: string;
   icon: React.ReactNode;
-  color: 'success' | 'danger' | 'default';
   invertGrowth?: boolean;
 }) {
-  const colorClasses = {
-    success: 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]',
-    danger:  'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)]',
-    default: 'bg-[var(--bg-secondary)] text-[var(--text-primary)]',
-  };
-
   const growthNum = growth ? parseFloat(growth) : 0;
   const isGrowthUp = growthNum > 0;
   // برای expense، رشد مثبت = منفی (بد)
@@ -288,7 +269,7 @@ function KPICard({
     <Card>
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-2">
-          <div className={`p-2 rounded-lg ${colorClasses[color]}`}>
+          <div className="p-2 rounded-lg bg-[var(--bg-tertiary)] text-[var(--text-primary)]">
             {icon}
           </div>
           {growth !== undefined && growthNum !== 0 && (

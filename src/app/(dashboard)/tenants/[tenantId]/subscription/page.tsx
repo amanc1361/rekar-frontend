@@ -2,9 +2,7 @@ import Link from 'next/link';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Badge, Alert } from '@/components/ui';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
-import {
-  Crown, Calendar, CheckCircle2, AlertCircle, History, Sparkles,
-} from 'lucide-react';
+import { Calendar, CheckCircle2, AlertCircle, History, Sparkles } from 'lucide-react';
 import {
   getMySubscriptionAction, listPlansAction, listMyPaymentsAction,
 } from '@/features/subscription/actions';
@@ -40,8 +38,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
     <div className="space-y-6">
       <div>
         <RouteBreadcrumbs tenantId={tenantId} />
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Crown size={22} className="text-[var(--color-brand-500)]" />
+        <h1 className="text-2xl font-bold">
           اشتراک
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">

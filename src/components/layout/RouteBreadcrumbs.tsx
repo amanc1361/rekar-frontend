@@ -27,15 +27,28 @@ const rootLabels: Record<string, string> = {
   subscription: "اشتراک",
   settings: "تنظیمات",
   "permission-matrix": "ماتریس دسترسی",
+  notifications: "اعلان‌ها",
 };
 
 const labelsBySection: Record<string, Record<string, string>> = {
   accounting: {
+    "adjusting-entries": "تعدیلات پایان دوره",
+    "bank-accounts": "حساب‌های بانکی",
+    "bank-statements": "صورت‌حساب‌های بانکی",
+    budgets: "بودجه‌بندی",
     coa: "سرفصل های حسابداری",
+    "cost-centers": "مراکز هزینه",
+    currencies: "ارزها و نرخ تبدیل",
+    dashboard: "داشبورد مدیریتی",
+    deleted: "اسناد حذف‌شده",
     "fiscal-years": "سال‌های مالی",
     "floating-subs": "تفصیلی شناور",
+    fx: "تجدید ارزیابی ارز",
     journal: "اسناد حسابداری",
+    numbering: "قالب‌های سند",
+    projects: "پروژه‌ها",
     recurring: "اسناد دوره‌ای",
+    revaluations: "تجدید ارزیابی",
     reports: "گزارش‌های مالی",
     templates: "قالب‌های سند",
   },
@@ -49,12 +62,18 @@ const labelsBySection: Record<string, Record<string, string>> = {
     warehouses: "انبارها",
   },
   sales: {
+    agents: "ویزیتورها",
+    attributions: "ارجاع فروش",
+    commissions: "پورسانت‌ها",
     customers: "مشتریان",
     documents: "اسناد فروش",
+    list: "لیست ویزیتورها",
     moadian: "مودیان",
     payments: "دریافت‌ها",
+    pricing: "قیمت‌گذاری",
     reports: "گزارش‌های فروش",
     settings: "تنظیمات فروش",
+    visits: "ویزیت‌ها",
   },
   purchases: {
     suppliers: "تأمین‌کنندگان",
@@ -67,6 +86,9 @@ const labelsBySection: Record<string, Record<string, string>> = {
     "cash-boxes": "صندوق‌ها",
     "bank-accounts": "حساب‌های بانکی",
     cheques: "چک‌ها",
+    devices: "دستگاه‌ها",
+    pos: "پایانه‌های فروش",
+    settlements: "تسویه‌ها",
     transactions: "تراکنش‌ها",
     transfers: "انتقال داخلی",
     reconciliation: "تطبیق بانکی",
@@ -95,6 +117,9 @@ const labelsBySection: Record<string, Record<string, string>> = {
     payments: "پرداخت‌ها",
     callback: "نتیجه پرداخت",
   },
+  notifications: {
+    rules: "قوانین اعلان",
+  },
   settings: {
     backup: "پشتیبان‌گیری",
   },
@@ -112,11 +137,15 @@ const labelsBySection: Record<string, Record<string, string>> = {
 const reportLabels: Record<string, string> = {
   "account-browse": "مرور حساب‌ها",
   "balance-sheet": "ترازنامه",
+  "cash-flow": "جریان وجوه نقد",
+  "dimensional-pnl": "سود و زیان ابعادی",
+  "financial-statements": "صورت‌های مالی",
   "general-ledger": "دفتر کل",
   "journal-ledger": "دفتر روزنامه",
   "profit-loss": "صورت سود و زیان",
   "subsidiary-ledger": "دفتر معین",
   "trial-balance": "تراز آزمایشی",
+  variance: "گزارش انحراف",
   kardex: "کاردکس کالا",
   "low-stock": "هشدار کمبود موجودی",
   valuation: "ارزش موجودی",
@@ -155,8 +184,17 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
 };
 
 const segmentLabels: Record<string, string> = {
+  calendar: "تقویم",
   callback: "نتیجه پرداخت",
+  close: "بستن دوره",
+  credentials: "اطلاعات ورود",
+  coupons: "کدهای تخفیف",
+  edit: "ویرایش",
+  lists: "لیست‌های قیمت",
+  print: "چاپ",
+  rules: "قوانین",
   statement: "صورت‌حساب",
+  "visits-map": "نقشه ویزیت‌ها",
 };
 
 function isLikelyDynamicSegment(segment: string) {

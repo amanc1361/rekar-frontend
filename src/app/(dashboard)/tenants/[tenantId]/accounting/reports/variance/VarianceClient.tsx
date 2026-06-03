@@ -1,11 +1,8 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
-import {
-  BarChart3, TrendingUp, TrendingDown, Target, AlertTriangle,
-  Calendar, Search, ChevronDown, ChevronRight,
-  CheckCircle2, AlertCircle,
-} from 'lucide-react';
+import { TrendingUp, TrendingDown, Target, Search, ChevronDown, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { PrintButton, PrintHeader } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -69,8 +66,7 @@ export function VarianceClient({ tenantId, fiscalYears, defaultFyId, defaultType
       </div>
       <PrintHeader title="گزارش انحراف بودجه" />
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <BarChart3 size={22} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           گزارش انحراف بودجه
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -108,8 +104,7 @@ export function VarianceClient({ tenantId, fiscalYears, defaultFyId, defaultType
             </div>
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">تا تاریخ</label>
-              <input
-                type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)}
+              <JalaliDateInput value={asOf} onChange={(value) => setAsOf(value)}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               />

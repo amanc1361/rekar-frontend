@@ -1,3 +1,4 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -114,8 +115,7 @@ export function VisitsMapClient({
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <MapPin size={18} />
+          <h1 className="text-xl font-bold">
             نقشه ویزیت‌های {agent.full_name}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -135,22 +135,18 @@ export function VisitsMapClient({
           <div className="flex items-end gap-3 flex-wrap">
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">از تاریخ</label>
-              <input
-                type="date"
+              <JalaliDateInput
                 value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
+                onChange={(value) => setFromDate(value)}
                 className="h-9 px-3 rounded-lg border border-[var(--border-primary)] text-sm"
-                dir="ltr"
               />
             </div>
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">تا تاریخ</label>
-              <input
-                type="date"
+              <JalaliDateInput
                 value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
+                onChange={(value) => setToDate(value)}
                 className="h-9 px-3 rounded-lg border border-[var(--border-primary)] text-sm"
-                dir="ltr"
               />
             </div>
             <Button variant="primary" onClick={handleRefresh} loading={loading}>

@@ -1,12 +1,10 @@
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
 import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Tags, ArrowRight, Save, X, Plus, Trash2, Search,
-  Info, Calculator, Package, Edit2,
-} from 'lucide-react';
+import { ArrowRight, Save, X, Plus, Trash2, Search, Package } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import {
   createPriceListAction, updatePriceListAction,
@@ -92,8 +90,7 @@ export function PriceListFormClient({ tenantId, mode, initialList, initialItems 
   return (
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Tags size={22} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           {mode === 'create' ? 'لیست قیمت جدید' : `ویرایش: ${initialList?.name}`}
         </h1>
         <Link href={`/tenants/${tenantId}/sales/pricing/lists`}>
@@ -170,18 +167,16 @@ export function PriceListFormClient({ tenantId, mode, initialList, initialItems 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">از تاریخ (اختیاری)</label>
-              <input
-                type="date" value={form.valid_from || ''} dir="ltr"
-                onChange={(e) => setForm({ ...form, valid_from: e.target.value })}
+              <JalaliDateInput value={form.valid_from || ''}
+                onChange={(value) => setForm({ ...form, valid_from: value })}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs text-[var(--text-tertiary)] mb-1">تا تاریخ (اختیاری)</label>
-              <input
-                type="date" value={form.valid_to || ''} dir="ltr"
-                onChange={(e) => setForm({ ...form, valid_to: e.target.value })}
+              <JalaliDateInput value={form.valid_to || ''}
+                onChange={(value) => setForm({ ...form, valid_to: value })}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
               />

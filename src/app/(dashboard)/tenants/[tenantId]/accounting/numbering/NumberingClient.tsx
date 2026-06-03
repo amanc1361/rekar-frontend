@@ -81,8 +81,7 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Hash size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             مدیریت شماره‌گذاری اسناد
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

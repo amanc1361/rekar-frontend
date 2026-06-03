@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Plus, Heart, X, UserPlus } from 'lucide-react';
+import { Plus, X, UserPlus } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import {
   createAttributionAction, revokeAttributionAction,
@@ -72,8 +72,7 @@ export function AttributionsClient({ tenantId, initialList, marketers, customers
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Heart size={18} />
+          <h1 className="text-xl font-bold">
             ارجاع‌های بازاریاب
           </h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-0.5">

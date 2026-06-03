@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
-import { Plus, MapPin, Trash2, ExternalLink, Clock } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Clock } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { listVisitsAction, deleteVisitAction } from '@/features/agents/actions';
 import { VISIT_OUTCOME_LABELS, VISIT_OUTCOME_BADGES } from '@/features/agents/helpers';
@@ -54,8 +54,7 @@ export function VisitsListClient({ tenantId, initialList }: Props) {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <MapPin size={18} />
+          <h1 className="text-xl font-bold">
             گزارش ویزیت
           </h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-0.5">

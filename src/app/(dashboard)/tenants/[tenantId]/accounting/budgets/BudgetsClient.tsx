@@ -86,8 +86,7 @@ export function BudgetsClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Wallet size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             بودجه‌ها
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -134,19 +133,16 @@ export function BudgetsClient({
           label="بودجه درآمد"
           value={formatNumber(totals.revenue)}
           icon={<TrendingUp size={18} />}
-          color="success"
         />
         <SummaryCard
           label="بودجه هزینه"
           value={formatNumber(totals.expense)}
           icon={<TrendingDown size={18} />}
-          color="danger"
         />
         <SummaryCard
           label="سود پیش‌بینی‌شده"
           value={formatNumber(totals.net)}
           icon={<Calculator size={18} />}
-          color={totals.net >= 0 ? 'success' : 'danger'}
         />
       </div>
 
@@ -270,20 +266,15 @@ export function BudgetsClient({
 // ── Summary Card ─────────────────────────────────────────────
 
 function SummaryCard({
-  label, value, icon, color,
+  label, value, icon,
 }: {
-  label: string; value: string; icon: React.ReactNode; color: 'success' | 'danger' | 'default';
+  label: string; value: string; icon: React.ReactNode;
 }) {
-  const colorMap = {
-    success: 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]',
-    danger:  'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)]',
-    default: 'bg-[var(--bg-secondary)] text-[var(--text-primary)]',
-  };
   return (
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg shrink-0 ${colorMap[color]}`}>{icon}</div>
+          <div className="p-2 rounded-lg shrink-0 bg-[var(--bg-tertiary)] text-[var(--text-primary)]">{icon}</div>
           <div className="min-w-0">
             <div className="text-xs text-[var(--text-tertiary)] truncate">{label}</div>
             <div className="text-base font-bold tabular-nums mt-0.5">{value}</div>

@@ -3,10 +3,7 @@ import { getStatsAction, getDailySummaryAction } from '@/features/pos/actions';
 import { Alert, Card, CardContent, Button, Badge } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import Link from 'next/link';
-import {
-  CreditCard, ArrowRight, Plus, Cog, Receipt, FileText,
-  TrendingUp, Clock, AlertTriangle, CheckCircle2,
-} from 'lucide-react';
+import { CreditCard, ArrowRight, Plus, Cog, Receipt, TrendingUp, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 
@@ -51,8 +48,7 @@ export default async function POSHubPage({ params }: Props) {
       {/* Header */}
       <div className="flex items-start justify-between mt-1 mb-6 gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <CreditCard size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             دستگاه‌های POS
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { CreditCard, ArrowRight, Save, X, Info } from 'lucide-react';
+import { ArrowRight, Save, X, Info } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createDeviceAction, updateDeviceAction } from '@/features/pos/actions';
 import type { POSDevice, CreateDeviceRequest } from '@/features/pos/api';
@@ -69,8 +69,7 @@ export function DeviceFormClient({
   return (
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <CreditCard size={22} />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           {mode === 'create' ? 'دستگاه POS جدید' : 'ویرایش دستگاه POS'}
         </h1>
         <Link href={`/tenants/${tenantId}/treasury/pos/devices`}>

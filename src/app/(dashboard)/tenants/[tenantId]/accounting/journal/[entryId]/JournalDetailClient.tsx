@@ -179,8 +179,8 @@ export function JournalDetailClient({
 
         .voucher-head { grid-row: 1; }
         .voucher-top-extras { grid-row: 2; }
-        .voucher-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; }
-        .voucher-bottom-block { grid-row: 4; padding-top: 6px; }
+        .voucher-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; }
+        .voucher-bottom-block { grid-row: 4; padding-top: 14px; }
         .voucher-foot-wrap { grid-row: 5; }
         .voucher-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
         .voucher-brand { display: flex; align-items: center; gap: 12px; }
@@ -238,7 +238,7 @@ export function JournalDetailClient({
         .voucher-foot { padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--ink3); font-weight: 500; }
         .voucher-foot .left { display: flex; gap: 14px; }
         .voucher-foot b { color: var(--ink2); font-weight: 700; }
-        .voucher-cont-note { margin-top: 8px; font-size: 11px; color: var(--ink3); font-weight: 700; text-align: center; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; }
+        .voucher-cont-note { margin-top: 10px; margin-bottom: 12px; font-size: 11px; color: var(--ink3); font-weight: 700; text-align: center; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; }
       }
     `}</style>
     <AccountingPageContainer>
@@ -622,7 +622,11 @@ export function JournalDetailClient({
     </AccountingPageContainer>
     <section className="journal-detail-print" aria-hidden="true">
       {(() => {
-        const voucherPages = paginateJournalVoucher(entry.lines);
+        const voucherPages = paginateJournalVoucher(entry.lines, {
+          firstPageCapacity: 11,
+          middlePageCapacity: 13,
+          lastPageCapacity: 11,
+        });
         const totalPages = voucherPages.length;
         return voucherPages.map((page, pageIdx) => (
           <div className="voucher-sheet" key={`voucher-page-${page.startIndex}`}>
@@ -778,25 +782,23 @@ export function JournalDetailClient({
 
             {/* ─── Row 4: Signatures (always anchored to bottom of sheet) ─── */}
             <div className="voucher-bottom-block">
-              {page.isLast ? (
-                <div className="voucher-signatures">
-                  <div className="voucher-sig">
-                    <div className="role">تنظیم کننده</div>
-                    <div className="name">&nbsp;</div>
-                    <div className="line">امضاء و تاریخ</div>
-                  </div>
-                  <div className="voucher-sig">
-                    <div className="role">مدیر مالی</div>
-                    <div className="name">&nbsp;</div>
-                    <div className="line">امضاء و تاریخ</div>
-                  </div>
-                  <div className="voucher-sig">
-                    <div className="role">مدیرعامل</div>
-                    <div className="name">&nbsp;</div>
-                    <div className="line">امضاء و تاریخ</div>
-                  </div>
+              <div className="voucher-signatures">
+                <div className="voucher-sig">
+                  <div className="role">تنظیم کننده</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
                 </div>
-              ) : null}
+                <div className="voucher-sig">
+                  <div className="role">مدیر مالی</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
+                </div>
+                <div className="voucher-sig">
+                  <div className="role">مدیرعامل</div>
+                  <div className="name">&nbsp;</div>
+                  <div className="line">امضاء و تاریخ</div>
+                </div>
+              </div>
             </div>
 
             {/* ─── Row 5: Footer ─── */}

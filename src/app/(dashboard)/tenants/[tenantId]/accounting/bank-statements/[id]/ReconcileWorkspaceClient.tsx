@@ -3,11 +3,7 @@
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FileText, ArrowRight, Link2, Unlink, EyeOff, CheckCircle2,
-  TrendingUp, TrendingDown, AlertCircle, Sparkles, Search,
-  Banknote, X, Check, Loader2, Calendar, Hash,
-} from 'lucide-react';
+import { ArrowRight, Link2, Unlink, EyeOff, CheckCircle2, TrendingUp, TrendingDown, AlertCircle, Sparkles, Search, Banknote, X, Check, Loader2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -113,8 +109,7 @@ export function ReconcileWorkspaceClient({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <FileText size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تطبیق صورتحساب
             {isReconciled && <Badge variant="success">قفل شده</Badge>}
           </h1>

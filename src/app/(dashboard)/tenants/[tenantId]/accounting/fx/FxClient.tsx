@@ -3,11 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  TrendingUp, TrendingDown, Globe, Wallet, Settings, Plus,
-  ChevronDown, Calendar, Eye, AlertCircle, CheckCircle2, XCircle, X, Save,
-  Layers, Calculator,
-} from 'lucide-react';
+import { Wallet, Settings, Plus, ChevronDown, Eye, AlertCircle, CheckCircle2, XCircle, X, Save, Layers, Calculator } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -52,8 +48,7 @@ export function FxClient({
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Globe size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             تجدید ارزیابی ارز (FX Revaluation)
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

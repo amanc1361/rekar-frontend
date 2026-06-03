@@ -3,10 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Cog, ArrowRight, Save, X, AlertCircle, FileSignature,
-  Wallet, Landmark, FileText, RefreshCw, Info,
-} from 'lucide-react';
+import { ArrowRight, Save, X, FileSignature, Wallet, Landmark, FileText, RefreshCw, Info } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import {
@@ -173,8 +170,7 @@ export function RuleFormClient({ tenantId, mode, initialRule }: Props) {
     <div className="space-y-4 mt-1">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Cog size={22} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {mode === 'create' ? 'قانون جدید' : 'ویرایش قانون'}
           </h1>
         </div>
