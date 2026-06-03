@@ -1,3 +1,4 @@
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listAttributionsAction, listAgentsAction } from '@/features/agents/actions';
 import { listCustomersAction } from '@/features/sales/actions';
 import { AttributionsClient } from './AttributionsClient';
@@ -14,11 +15,14 @@ export default async function AttributionsPage({ params }: Props) {
     listCustomersAction(tenantId),
   ]);
   return (
-    <AttributionsClient
-      tenantId={tenantId}
-      initialList={listR.status === 'success' ? listR.data : []}
-      marketers={agentsR.status === 'success' ? agentsR.data : []}
-      customers={customersR.status === 'success' ? customersR.data : []}
-    />
+    <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <AttributionsClient
+        tenantId={tenantId}
+        initialList={listR.status === 'success' ? listR.data : []}
+        marketers={agentsR.status === 'success' ? agentsR.data : []}
+        customers={customersR.status === 'success' ? customersR.data : []}
+      />
+    </TenantModulePageContainer>
   );
 }

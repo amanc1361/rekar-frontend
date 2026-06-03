@@ -121,7 +121,7 @@ export default async function TaxReportPage({ params, searchParams }: Props) {
                   <td className="px-3 py-2.5 tabular-nums">{toFa(idx + 1)}</td>
                   <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{r.personnel_code}</td>
                   <td className="px-3 py-2.5 font-medium">{r.employee_name}</td>
-                  <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{toFa(r.national_id)}</td>
+                  <td dir="ltr" className="px-3 py-2.5 font-mono text-xs tabular-nums">{toFa(r.national_id)}</td>
                   <td className="px-3 py-2.5 text-center tabular-nums">{toFa(r.working_days)}</td>
                   <td className="px-3 py-2.5 text-end tabular-nums">{formatNumber(r.total_earnings)}</td>
                   <td className="px-3 py-2.5 text-end tabular-nums">{formatNumber(r.taxable_income)}</td>

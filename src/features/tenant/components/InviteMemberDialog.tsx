@@ -124,20 +124,22 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setMethod('phone')}
                 className={cn(
-                  'flex items-center justify-center gap-2 h-10 rounded-md border-2 transition-all text-sm',
+                  'relative flex items-center justify-center gap-2 h-10 rounded-md border-2 px-3 transition-all text-sm',
                   method === 'phone'
-                    ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)] font-medium'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
                     : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)]'
                 )}>
+                {method === 'phone' && <CheckCircle2 size={14} className="absolute end-2.5 text-[var(--color-brand-500)]" aria-hidden="true" />}
                 <Phone size={14} />با موبایل
               </button>
               <button type="button" onClick={() => setMethod('email')}
                 className={cn(
-                  'flex items-center justify-center gap-2 h-10 rounded-md border-2 transition-all text-sm',
+                  'relative flex items-center justify-center gap-2 h-10 rounded-md border-2 px-3 transition-all text-sm',
                   method === 'email'
-                    ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)] font-medium'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
                     : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)]'
                 )}>
+                {method === 'email' && <CheckCircle2 size={14} className="absolute end-2.5 text-[var(--color-brand-500)]" aria-hidden="true" />}
                 <Mail size={14} />با ایمیل
               </button>
             </div>

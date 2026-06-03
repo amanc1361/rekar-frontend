@@ -124,7 +124,7 @@ function NewVisitForm() {
                 className={cn(
                   'w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg border text-sm transition-all',
                   outcome === o.value
-                    ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-medium'
+                    ? 'border-[var(--primary)] bg-[var(--primary)]/10 font-semibold shadow-sm ring-1 ring-[var(--primary)]/20'
                     : 'border-[var(--border-primary)] bg-[var(--bg-primary)]',
                 )}
               >

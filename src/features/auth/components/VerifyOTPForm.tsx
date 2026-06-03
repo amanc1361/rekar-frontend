@@ -82,7 +82,7 @@ export function VerifyOTPForm({
       <div className="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
         <Phone size={16} className="text-[var(--text-tertiary)]" />
         <span className="text-sm text-[var(--text-secondary)]">کد به شماره</span>
-        <span className="text-sm font-medium text-[var(--text-primary)] ltr-content tabular-nums">
+        <span dir="ltr" className="text-sm font-medium text-[var(--text-primary)] ltr-content tabular-nums">
           {formatPhone(phone)}
         </span>
         <span className="text-sm text-[var(--text-secondary)]">ارسال شد</span>

@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, ExternalLink, Clock } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Clock, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { listVisitsAction, deleteVisitAction } from '@/features/agents/actions';
 import { VISIT_OUTCOME_LABELS, VISIT_OUTCOME_BADGES } from '@/features/agents/helpers';
@@ -62,9 +62,6 @@ export function VisitsListClient({ tenantId, initialList }: Props) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/tenants/${tenantId}/sales/agents`}>
-            <Button variant="ghost" size="sm">بازگشت به Hub</Button>
-          </Link>
           <Link href={`/tenants/${tenantId}/sales/visits/new`}>
             <Button variant="primary" iconStart={<Plus size={14} />}>
               ثبت ویزیت جدید
@@ -78,12 +75,13 @@ export function VisitsListClient({ tenantId, initialList }: Props) {
         <button
           onClick={() => setOutcomeFilter('all')}
           className={cn(
-            'p-2.5 rounded-md border text-xs text-start transition-colors',
+            'relative p-2.5 pe-8 rounded-md border-2 text-xs text-start transition-all',
             outcomeFilter === 'all'
-              ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-semibold'
-              : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/40',
+              ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+              : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
           )}
         >
+          {outcomeFilter === 'all' && <CheckCircle2 size={15} className="absolute end-2 top-2 text-[var(--color-brand-500)]" aria-hidden="true" />}
           <div>همه</div>
           <div className="text-base font-bold tabular-nums mt-0.5">{toFa(list.length)}</div>
         </button>
@@ -92,12 +90,13 @@ export function VisitsListClient({ tenantId, initialList }: Props) {
             key={o}
             onClick={() => setOutcomeFilter(outcomeFilter === o ? 'all' : o)}
             className={cn(
-              'p-2.5 rounded-md border text-xs text-start transition-colors',
+              'relative p-2.5 pe-8 rounded-md border-2 text-xs text-start transition-all',
               outcomeFilter === o
-                ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-semibold'
-                : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/40',
+                ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
             )}
           >
+            {outcomeFilter === o && <CheckCircle2 size={15} className="absolute end-2 top-2 text-[var(--color-brand-500)]" aria-hidden="true" />}
             <div className="truncate">{VISIT_OUTCOME_LABELS[o]}</div>
             <div className="text-base font-bold tabular-nums mt-0.5">{toFa(counts[o])}</div>
           </button>

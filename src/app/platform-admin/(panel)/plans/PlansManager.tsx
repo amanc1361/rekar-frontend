@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Plus, Pencil, Trash2, X, Package, Percent, Users as UsersIcon, Tag,
+  Plus, Pencil, Trash2, X, Package, Percent, Users as UsersIcon, Tag, CheckCircle2,
 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
@@ -11,7 +11,7 @@ import {
 import {
   createAdminPlanAction, updateAdminPlanAction, deleteAdminPlanAction,
 } from '@/features/platform-admin/actions';
-import { toFa } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import type { AdminModule, PlanItem, PlanInput } from '@/features/platform-admin/types';
 
 type Props = {
@@ -236,18 +236,22 @@ export function PlansManager({ initialPlans, modules }: Props) {
                     return (
                       <label
                         key={m.code}
-                        className={`flex items-center gap-2 rounded-lg border p-2.5 cursor-pointer transition-colors ${
+                        className={cn(
+                          'relative flex items-center gap-2 rounded-md border-2 p-2.5 pe-9 cursor-pointer transition-all',
                           selected
-                            ? 'border-[var(--brand-primary)] bg-[var(--bg-secondary)]'
-                            : 'border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]'
-                        }`}
+                            ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                            : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--interactive-hover)]',
+                        )}
                       >
                         <input
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleModule(m.code)}
-                          className="h-4 w-4 accent-[var(--brand-primary)] cursor-pointer"
+                          className="h-4 w-4 accent-[var(--color-brand-500)] cursor-pointer"
                         />
+                        {selected && (
+                          <CheckCircle2 size={16} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--color-brand-500)]" aria-hidden="true" />
+                        )}
                         <span className="text-sm select-none">{m.name}</span>
                       </label>
                     );

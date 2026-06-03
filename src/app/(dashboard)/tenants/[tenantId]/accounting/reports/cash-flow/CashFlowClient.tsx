@@ -106,10 +106,10 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
                     type="button"
                     onClick={() => setMethod('indirect')}
                     className={cn(
-                      "flex-1 h-10 px-3 rounded-md border text-sm transition",
+                      "flex-1 h-10 px-3 rounded-md border-2 text-sm transition-all",
                       method === 'indirect'
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-primary)] bg-[var(--bg-primary)]"
+                        ? "border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm"
+                        : "border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--color-brand-300)]"
                     )}
                   >
                     غیرمستقیم
@@ -118,10 +118,10 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
                     type="button"
                     onClick={() => setMethod('direct')}
                     className={cn(
-                      "flex-1 h-10 px-3 rounded-md border text-sm transition",
+                      "flex-1 h-10 px-3 rounded-md border-2 text-sm transition-all",
                       method === 'direct'
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-primary)] bg-[var(--bg-primary)]"
+                        ? "border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm"
+                        : "border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--color-brand-300)]"
                     )}
                   >
                     مستقیم

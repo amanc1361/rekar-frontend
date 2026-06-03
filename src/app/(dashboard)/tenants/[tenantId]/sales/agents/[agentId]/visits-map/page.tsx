@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { getAgentAction, listVisitsAction } from '@/features/agents/actions';
 import { VisitsMapClient } from './VisitsMapClient';
 
@@ -19,12 +20,15 @@ export default async function AgentVisitsMapPage({ params }: Props) {
   if (agentR.status === 'error') notFound();
 
   return (
-    <VisitsMapClient
-      tenantId={tenantId}
-      agent={agentR.data}
-      initialVisits={visitsR.status === 'success' ? visitsR.data : []}
-      initialFrom={fromD}
-      initialTo={to}
-    />
+    <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <VisitsMapClient
+        tenantId={tenantId}
+        agent={agentR.data}
+        initialVisits={visitsR.status === 'success' ? visitsR.data : []}
+        initialFrom={fromD}
+        initialTo={to}
+      />
+    </TenantModulePageContainer>
   );
 }

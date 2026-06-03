@@ -1,6 +1,6 @@
-import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';

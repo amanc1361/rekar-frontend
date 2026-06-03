@@ -7,6 +7,7 @@ import { Alert, Button, Card, CardContent, Input, Label } from '@/components/ui'
 import { createTransferAction } from '@/features/treasury/actions';
 import { CashBoxPicker } from '@/features/treasury/components/CashBoxPicker';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
+import { cn } from '@/lib/utils';
 import type { CashBox, BankAccount, TreasuryAccountType, TreasuryMethod } from '@/types/api';
 
 type Props = { tenantId: string; fiscalYearId: string };
@@ -100,9 +101,21 @@ export function TransferForm({ tenantId, fiscalYearId }: Props) {
             <Label required>از حساب</Label>
             <div className="flex gap-1 mb-2">
               <button type="button" onClick={() => { setFromType('cash_box'); setFromBank(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs ${fromType === 'cash_box' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'}`}>صندوق</button>
+                aria-pressed={fromType === 'cash_box'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs transition-all',
+                  fromType === 'cash_box'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>صندوق</button>
               <button type="button" onClick={() => { setFromType('bank_account'); setFromCashBox(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs ${fromType === 'bank_account' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'}`}>بانک</button>
+                aria-pressed={fromType === 'bank_account'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs transition-all',
+                  fromType === 'bank_account'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>بانک</button>
             </div>
             {fromType === 'cash_box'
               ? <CashBoxPicker tenantId={tenantId} value={fromCashBox} onChange={setFromCashBox} />
@@ -115,9 +128,21 @@ export function TransferForm({ tenantId, fiscalYearId }: Props) {
             <Label required>به حساب</Label>
             <div className="flex gap-1 mb-2">
               <button type="button" onClick={() => { setToType('cash_box'); setToBank(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs ${toType === 'cash_box' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'}`}>صندوق</button>
+                aria-pressed={toType === 'cash_box'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs transition-all',
+                  toType === 'cash_box'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>صندوق</button>
               <button type="button" onClick={() => { setToType('bank_account'); setToCashBox(null); }}
-                className={`flex-1 h-9 rounded-md border text-xs ${toType === 'bank_account' ? 'bg-[var(--interactive-active)] border-[var(--text-primary)]' : 'border-[var(--border-primary)]'}`}>بانک</button>
+                aria-pressed={toType === 'bank_account'}
+                className={cn(
+                  'flex-1 h-9 rounded-md border-2 text-xs transition-all',
+                  toType === 'bank_account'
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                    : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)]',
+                )}>بانک</button>
             </div>
             {toType === 'cash_box'
               ? <CashBoxPicker tenantId={tenantId} value={toCashBox} onChange={setToCashBox} />

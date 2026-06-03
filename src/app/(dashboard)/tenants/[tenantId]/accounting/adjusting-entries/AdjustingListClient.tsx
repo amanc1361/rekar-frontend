@@ -354,16 +354,14 @@ function FilterChip({
   label: string;
   variant?: 'default' | 'success' | 'warning' | 'danger';
 }) {
+  void variant;
   const cls = active
-    ? variant === 'success' ? 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)] border-[var(--success,#15803d)]'
-    : variant === 'warning' ? 'bg-[var(--warning-bg,#fef3c7)] text-[var(--warning,#92400e)] border-[var(--warning,#92400e)]'
-    : variant === 'danger' ? 'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)] border-[var(--danger,#991b1b)]'
-    : 'bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]'
-    : 'bg-[var(--bg-primary)] text-[var(--text-secondary)] border-[var(--border-primary)]';
+    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+    : 'bg-[var(--bg-primary)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:border-[var(--color-brand-300)]';
   return (
     <button
       type="button" onClick={onClick}
-      className={`px-3 h-7 rounded-full border text-xs font-medium transition-colors ${cls}`}
+      className={`h-8 rounded-md border-2 px-3 text-xs font-medium transition-all ${cls}`}
     >
       {label}
     </button>

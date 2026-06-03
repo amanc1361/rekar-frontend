@@ -3,7 +3,7 @@
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Edit, Trash2, Award, Key, MapPin } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Award, Key, MapPin, CheckCircle2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent, Input, Alert } from '@/components/ui';
 import { listAgentsAction, deleteAgentAction } from '@/features/agents/actions';
 import { AGENT_TYPE_LABELS, AGENT_TYPE_BADGES } from '@/features/agents/helpers';
@@ -79,9 +79,6 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/tenants/${tenantId}/sales/agents`}>
-            <Button variant="ghost" size="sm">بازگشت به Hub</Button>
-          </Link>
           <Link href={`/tenants/${tenantId}/sales/agents/new`}>
             <Button variant="primary" iconStart={<Plus size={14} />}>
               ویزیتور جدید
@@ -100,12 +97,13 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
               key={k || 'all'}
               onClick={() => setTypeFilter(k as AgentType | '')}
               className={cn(
-                'p-3 rounded-md border text-sm transition-colors',
+                'relative p-3 pe-9 rounded-md border-2 text-sm transition-all',
                 active
-                  ? 'border-[var(--primary)] bg-[var(--primary)]/5 font-semibold'
-                  : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/40',
+                  ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] font-semibold shadow-sm'
+                  : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
               )}
             >
+              {active && <CheckCircle2 size={16} className="absolute end-2.5 top-3 text-[var(--color-brand-500)]" aria-hidden="true" />}
               <div>{lbl}</div>
               <div className="text-xs text-[var(--text-tertiary)] mt-0.5 tabular-nums">{toFa(count)}</div>
             </button>

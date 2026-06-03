@@ -1,3 +1,4 @@
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listAgentsAction } from '@/features/agents/actions';
 import { AgentsListClient } from './AgentsListClient';
 
@@ -10,5 +11,10 @@ export default async function AgentsListPage({ params }: Props) {
   const result = await listAgentsAction(tenantId);
   const agents = result.status === 'success' ? result.data : [];
 
-  return <AgentsListClient tenantId={tenantId} initialAgents={agents} />;
+  return (
+    <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <AgentsListClient tenantId={tenantId} initialAgents={agents} />
+    </TenantModulePageContainer>
+  );
 }

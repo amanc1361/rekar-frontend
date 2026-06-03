@@ -4,9 +4,10 @@ import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Save, X, ArrowRight, Info, Sparkles } from 'lucide-react';
+import { Save, X, ArrowRight, Info, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createAdjustingAction } from '@/features/accounting/actions';
+import { cn } from '@/lib/utils';
 import type { AdjustmentType, CreateAdjustingRequest } from '@/features/accounting/api';
 import type { FiscalYearAccounting, LedgerAccount } from '@/types/api';
 
@@ -156,12 +157,21 @@ export function NewAdjustingClient({
                 type="button"
                 onClick={() => setAdjustmentType(opt.value)}
                 disabled={pending}
-                className={`text-start p-3 rounded-md border-2 transition-colors ${
+                aria-pressed={adjustmentType === opt.value}
+                className={cn(
+                  'relative min-h-16 overflow-hidden rounded-md border-2 p-3 pe-9 text-start transition-all',
+                  'focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]/20',
                   adjustmentType === opt.value
-                    ? 'border-[var(--text-primary)] bg-[var(--bg-secondary)]'
-                    : 'border-[var(--border-primary)] hover:border-[var(--border-secondary)]'
-                }`}
+                    ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                    : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+                )}
               >
+                {adjustmentType === opt.value && (
+                  <>
+                    <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                    <CheckCircle2 size={17} className="absolute end-2.5 top-3 text-[var(--color-brand-500)]" aria-hidden="true" />
+                  </>
+                )}
                 <div className="text-sm font-semibold">{opt.label}</div>
               </button>
             ))}

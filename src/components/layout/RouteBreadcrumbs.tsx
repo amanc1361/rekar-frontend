@@ -213,6 +213,14 @@ function getNewLabel(previous: string, section: string) {
       return "سند جدید";
     case "documents":
       return "سند جدید";
+    case "agents":
+      return "ویزیتور جدید";
+    case "visits":
+      return "ویزیت جدید";
+    case "coupons":
+      return "کد تخفیف جدید";
+    case "lists":
+      return "لیست قیمت جدید";
     case "products":
       return "کالای جدید";
     case "payments":
@@ -246,6 +254,9 @@ function getEditLabel(previous: string, beforePrevious: string) {
   if (beforePrevious === "coa") return "ویرایش سرفصل";
   if (beforePrevious === "journal") return "ویرایش سند حسابداری";
   if (beforePrevious === "documents") return "ویرایش سند";
+  if (beforePrevious === "agents") return "ویرایش ویزیتور";
+  if (beforePrevious === "coupons") return "ویرایش کد تخفیف";
+  if (beforePrevious === "lists") return "ویرایش لیست قیمت";
   if (beforePrevious === "products") return "ویرایش کالا";
   if (previous) return "ویرایش";
 
@@ -263,6 +274,12 @@ function getDetailLabel(previous: string, section: string) {
       return "جزئیات سند حسابداری";
     case "documents":
       return "جزئیات سند";
+    case "agents":
+      return "جزئیات ویزیتور";
+    case "coupons":
+      return "جزئیات کد تخفیف";
+    case "lists":
+      return "جزئیات لیست قیمت";
     case "products":
       return "جزئیات کالا";
     case "payments":
@@ -280,7 +297,7 @@ function getDetailLabel(previous: string, section: string) {
     case "reconciliation":
       return "جزئیات تطبیق";
     case "moadian":
-      return "جزئیات صورتحساب";
+      return "جزئیات ارسال مودیان";
     case "roles":
       return "جزئیات نقش";
     default:

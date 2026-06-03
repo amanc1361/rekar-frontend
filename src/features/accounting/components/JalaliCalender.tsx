@@ -44,6 +44,69 @@ function isIsoAllowed(iso: string, min?: string, max?: string): boolean {
   return true;
 }
 
+function countDigits(value: string): number {
+  return toEnglishDigits(value).replace(/\D/g, '').length;
+}
+
+function caretPositionAfterDigit(value: string, digitCount: number): number {
+  if (digitCount <= 0) return 0;
+
+  let seen = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    if (/\d/.test(toEnglishDigits(value[index]))) {
+      seen += 1;
+      if (seen === digitCount) {
+        let nextIndex = index + 1;
+        while (nextIndex < value.length && !/\d/.test(toEnglishDigits(value[nextIndex]))) {
+          nextIndex += 1;
+        }
+        return nextIndex;
+      }
+    }
+  }
+
+  return value.length;
+}
+
+function formatSeparatedJalaliInput(value: string): string {
+  const normalized = toEnglishDigits(value)
+    .replace(/[.\-\s]+/g, '/')
+    .replace(/[^\d/]/g, '');
+
+  if (!normalized.includes('/')) return formatJalaliInput(value);
+
+  const parts = normalized.split('/').slice(0, 3);
+  const year = (parts[0] ?? '').replace(/\D/g, '').slice(0, 4);
+  const monthAndMaybeDay = (parts[1] ?? '').replace(/\D/g, '');
+  const month = monthAndMaybeDay.slice(0, 2);
+  const overflowDay = monthAndMaybeDay.slice(2, 4);
+  const explicitDay = (parts[2] ?? '').replace(/\D/g, '').slice(0, 2);
+  const day = explicitDay || overflowDay;
+  const formattedParts = [year];
+
+  if (parts.length > 1) formattedParts.push(month);
+  if (parts.length > 2 || overflowDay) formattedParts.push(day);
+
+  return toPersianDigits(formattedParts.join('/'));
+}
+
+function parseFlexibleJalaliInput(value: string): JalaliDate | null {
+  return parseJalaliInput(value) ?? parseJalaliInput(formatJalaliInput(value));
+}
+
+function addJalaliDays(date: JalaliDate, amount: number): JalaliDate {
+  const iso = jalaliToIso(date);
+  const gregorian = new Date(`${iso}T00:00:00`);
+  gregorian.setDate(gregorian.getDate() + amount);
+  const nextIso = [
+    gregorian.getFullYear(),
+    String(gregorian.getMonth() + 1).padStart(2, '0'),
+    String(gregorian.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return isoToJalali(nextIso) ?? date;
+}
+
 export function JalaliDateInput({
   id,
   name,
@@ -70,7 +133,10 @@ export function JalaliDateInput({
   ));
   const [localError, setLocalError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dayButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const singleDayCommitTimeoutRef = useRef<number | null>(null);
+  const shouldFocusCalendarDateRef = useRef(false);
 
   useEffect(() => {
     setTextValue(selectedDate ? formatJalali(selectedDate) : '');
@@ -101,6 +167,13 @@ export function JalaliDateInput({
     setYearText(toPersianDigits(viewDate.year));
   }, [viewDate.year]);
 
+  useEffect(() => {
+    if (!isOpen || !shouldFocusCalendarDateRef.current) return;
+
+    dayButtonRefs.current.get(jalaliToIso(viewDate))?.focus();
+    shouldFocusCalendarDateRef.current = false;
+  }, [isOpen, viewDate]);
+
   const minJalali = min ? isoToJalali(min) : null;
   const maxJalali = max ? isoToJalali(max) : null;
 
@@ -110,6 +183,10 @@ export function JalaliDateInput({
       singleDayCommitTimeoutRef.current = null;
     }
 
+    applyDate(date, { close: true });
+  }
+
+  function applyDate(date: JalaliDate, { close = false }: { close?: boolean } = {}) {
     const iso = jalaliToIso(date);
     if (!isIsoAllowed(iso, min, max)) {
       setLocalError('تاریخ خارج از بازه مجاز است');
@@ -120,7 +197,7 @@ export function JalaliDateInput({
     setTextValue(formatJalali(date));
     setViewDate(date);
     onChange(iso);
-    setIsOpen(false);
+    if (close) setIsOpen(false);
   }
 
   function commitText({ closeOnSuccess = false }: { closeOnSuccess?: boolean } = {}): boolean {
@@ -135,7 +212,7 @@ export function JalaliDateInput({
       return !required;
     }
 
-    const parsed = parseJalaliInput(textValue);
+    const parsed = parseFlexibleJalaliInput(textValue);
     if (!parsed) {
       setLocalError('تاریخ شمسی معتبر نیست');
       return false;
@@ -155,18 +232,25 @@ export function JalaliDateInput({
     return true;
   }
 
-  function handleTextChange(nextValue: string) {
-    const formatted = formatJalaliInput(nextValue);
-    const digitCount = formatted.replace(/\D/g, '').length;
+  function handleTextChange(input: HTMLInputElement) {
+    const nextValue = input.value;
+    const digitPosition = countDigits(nextValue.slice(0, input.selectionStart ?? nextValue.length));
+    const formatted = formatSeparatedJalaliInput(nextValue);
+    const digitCount = countDigits(formatted);
+    const nextCaret = caretPositionAfterDigit(formatted, digitPosition);
+
     setTextValue(formatted);
     setLocalError(null);
+    window.requestAnimationFrame(() => {
+      inputRef.current?.setSelectionRange(nextCaret, nextCaret);
+    });
 
     if (singleDayCommitTimeoutRef.current) {
       window.clearTimeout(singleDayCommitTimeoutRef.current);
       singleDayCommitTimeoutRef.current = null;
     }
 
-    const parsed = parseJalaliInput(formatted);
+    const parsed = parseFlexibleJalaliInput(formatted);
     if (!parsed) return;
 
     const iso = jalaliToIso(parsed);
@@ -205,7 +289,61 @@ export function JalaliDateInput({
       if (!committed) event.preventDefault();
     }
     if (event.key === 'Escape') setIsOpen(false);
-    if (event.key === 'ArrowDown') setIsOpen(true);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setIsOpen(true);
+      shouldFocusCalendarDateRef.current = true;
+      if (selectedDate) setViewDate(selectedDate);
+    }
+  }
+
+  function moveCalendarFocus(nextDate: JalaliDate) {
+    const iso = jalaliToIso(nextDate);
+    if (!isIsoAllowed(iso, min, max)) return;
+
+    shouldFocusCalendarDateRef.current = true;
+    setViewDate(nextDate);
+  }
+
+  function handleCalendarDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: JalaliDate) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      commitDate(date);
+      return;
+    }
+
+    const navigationKeys = [
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+      'PageUp',
+      'PageDown',
+      'Escape',
+    ];
+
+    if (!navigationKeys.includes(event.key)) return;
+    event.preventDefault();
+
+    if (event.key === 'Escape') {
+      setIsOpen(false);
+      inputRef.current?.focus();
+      return;
+    }
+
+    if (event.key === 'ArrowLeft') moveCalendarFocus(addJalaliDays(date, 1));
+    if (event.key === 'ArrowRight') moveCalendarFocus(addJalaliDays(date, -1));
+    if (event.key === 'ArrowUp') moveCalendarFocus(addJalaliDays(date, -7));
+    if (event.key === 'ArrowDown') moveCalendarFocus(addJalaliDays(date, 7));
+    if (event.key === 'Home') moveCalendarFocus({ ...date, day: 1 });
+    if (event.key === 'End') moveCalendarFocus({
+      ...date,
+      day: getJalaliMonthLength(date.year, date.month),
+    });
+    if (event.key === 'PageUp') moveCalendarFocus(addJalaliMonths(date, event.shiftKey ? -12 : -1));
+    if (event.key === 'PageDown') moveCalendarFocus(addJalaliMonths(date, event.shiftKey ? 12 : 1));
   }
 
   function setToday() {
@@ -236,12 +374,23 @@ export function JalaliDateInput({
       return;
     }
 
-    setLocalError(null);
-    setViewDate({
+    const nextDate = {
       ...viewDate,
       year: nextYear,
       day: Math.min(viewDate.day, getJalaliMonthLength(nextYear, viewDate.month)),
-    });
+    };
+
+    applyDate(nextDate);
+  }
+
+  function commitMonth(nextMonth: number) {
+    const nextDate = {
+      ...viewDate,
+      month: nextMonth,
+      day: Math.min(viewDate.day, getJalaliMonthLength(viewDate.year, nextMonth)),
+    };
+
+    applyDate(nextDate);
   }
 
   function handleYearTextChange(nextValue: string) {
@@ -263,9 +412,10 @@ export function JalaliDateInput({
           className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
         />
         <input
+          ref={inputRef}
           id={id}
           value={textValue}
-          onChange={(event) => handleTextChange(event.target.value)}
+          onChange={(event) => handleTextChange(event.target)}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
@@ -299,7 +449,8 @@ export function JalaliDateInput({
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setViewDate(addJalaliMonths(viewDate, -1))}className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+              onClick={() => setViewDate(addJalaliMonths(viewDate, -1))}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
               aria-label="ماه قبل"
             >
               <ChevronRight size={16} />
@@ -307,11 +458,7 @@ export function JalaliDateInput({
 
             <select
               value={viewDate.month}
-              onChange={(event) => setViewDate({
-                ...viewDate,
-                month: Number(event.target.value),
-                day: 1,
-              })}
+              onChange={(event) => commitMonth(Number(event.target.value))}
               className="h-8 min-w-28 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm"
             >
               {JALALI_MONTH_NAMES.map((monthName, index) => (
@@ -365,14 +512,21 @@ export function JalaliDateInput({
               return (
                 <button
                   key={iso}
+                  ref={(node) => {
+                    if (node) dayButtonRefs.current.set(iso, node);
+                    else dayButtonRefs.current.delete(iso);
+                  }}
                   type="button"
                   disabled={isDisabled}
+                  tabIndex={sameDate(date, viewDate) ? 0 : -1}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => commitDate(date)}
+                  onKeyDown={(event) => handleCalendarDayKeyDown(event, date)}
                   className={cn(
                     'flex h-9 items-center justify-center rounded-md text-sm tabular-nums transition-colors',
                     'hover:bg-[var(--interactive-hover)] disabled:pointer-events-none disabled:opacity-30',
-                    isSelected && 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--text-primary)]',
+                    isSelected &&
+                      'border-2 border-[var(--color-brand-500)] bg-[color-mix(in_srgb,var(--color-brand-500)_12%,transparent)] font-semibold text-[var(--color-brand-700)] hover:bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)]',
                     !isSelected && isToday && 'border border-[var(--border-strong)] text-[var(--text-primary)]'
                   )}
                 >
@@ -396,7 +550,7 @@ export function JalaliDateInput({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setMonthEdge(1)}
-              className="h-8 rounded-md px-3 text-xs font-mediumtext-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+              className="h-8 rounded-md px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
             >
               اول ماه
             </button>

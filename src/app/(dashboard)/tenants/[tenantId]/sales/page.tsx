@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { RouteBreadcrumbs } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
   Users, FileText, Receipt, Wallet, BarChart3, Settings, ChevronLeft, ShoppingCart,
   TrendingUp, AlertCircle, DollarSign, Building2} from 'lucide-react';
@@ -42,7 +42,7 @@ export default async function SalesHubPage({ params }: Props) {
   const summary = summaryResult.status === 'success' ? summaryResult.data : null;
 
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4">
+    <TenantModulePageContainer>
       <div className="mb-6">
         <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">فروش</h1>
@@ -166,6 +166,6 @@ export default async function SalesHubPage({ params }: Props) {
           </Link>
         ))}
       </div>
-    </div>
+    </TenantModulePageContainer>
   );
 }

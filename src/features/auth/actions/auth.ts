@@ -29,19 +29,21 @@ import type { FormState } from "./types";
 
 
 /** کمکی — تبدیل خطا به FormState */
-function errorToFormState(e: unknown): FormState {
+function errorToFormState(e: unknown, values?: Record<string, string>): FormState {
   if (e instanceof ApiError && e.isValidation) {
+    const fieldErrors = e.details ?? {};
     return {
       ok: false,
       message: getErrorMessage(e),
-      fieldErrors: e.details,
+      fieldErrors,
+      data: values ? { values: keepValidValues(values, fieldErrors) } : undefined,
     };
   }
-  return { ok: false, message: getErrorMessage(e) };
+  return { ok: false, message: getErrorMessage(e), data: values ? { values } : undefined };
 }
 
 /** کمکی — تبدیل خطای Zod به FormState */
-function zodErrorToFormState(error: import('zod').ZodError): FormState {
+function zodErrorToFormState(error: import('zod').ZodError, values?: Record<string, string>): FormState {
   const fieldErrors: Record<string, string> = {};
   for (const issue of error.issues) {
     const path = issue.path.join('.');
@@ -53,7 +55,14 @@ function zodErrorToFormState(error: import('zod').ZodError): FormState {
     ok: false,
     message: 'لطفاً موارد قرمز را اصلاح کنید',
     fieldErrors,
+    data: values ? { values: keepValidValues(values, fieldErrors) } : undefined,
   };
+}
+
+function keepValidValues(values: Record<string, string>, fieldErrors: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, fieldErrors[key] ? '' : value])
+  );
 }
 
 // ── Register ───────────────────────────────────────────────────────
@@ -62,14 +71,20 @@ export async function registerAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
+  const rawValues = {
+    full_name: String(formData.get('full_name') ?? ''),
+    phone: String(formData.get('phone') ?? ''),
+    email: String(formData.get('email') ?? ''),
+    password: String(formData.get('password') ?? ''),
+  };
   const parsed = registerSchema.safeParse({
-    full_name: formData.get('full_name'),
-    phone: formData.get('phone'),
-    email: formData.get('email') || undefined,
-    password: formData.get('password'),
+    full_name: rawValues.full_name,
+    phone: rawValues.phone,
+    email: rawValues.email || undefined,
+    password: rawValues.password,
   });
 
-  if (!parsed.success) return zodErrorToFormState(parsed.error);
+  if (!parsed.success) return zodErrorToFormState(parsed.error, rawValues);
 
   try {
     const out = await registerApi(parsed.data);
@@ -79,7 +94,7 @@ export async function registerAction(
       data: { phone: out.phone, expiresIn: out.expires_in },
     };
   } catch (e) {
-    return errorToFormState(e);
+    return errorToFormState(e, rawValues);
   }
 }
 

@@ -248,6 +248,15 @@ pre {
   color: var(--text-primary);
 }
 
+.ltr-content {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="ltr"] {
+  unicode-bidi: isolate;
+}
+
 /* Tabular numerals for Persian/Arabic digits in tables, money, OTP */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

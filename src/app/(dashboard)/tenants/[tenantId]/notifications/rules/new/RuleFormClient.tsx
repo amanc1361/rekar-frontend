@@ -3,9 +3,9 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Save, X, FileSignature, Wallet, Landmark, FileText, RefreshCw, Info } from 'lucide-react';
+import { ArrowRight, Save, X, FileSignature, Wallet, Landmark, FileText, RefreshCw, Info, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
-import { toFa } from '@/lib/utils';
+import { cn, toFa } from '@/lib/utils';
 import {
   createRuleAction, updateRuleAction,
 } from '@/features/notification/actions';
@@ -192,17 +192,28 @@ export function RuleFormClient({ tenantId, mode, initialRule }: Props) {
                   <button
                     key={opt.value} type="button"
                     onClick={() => handleRuleTypeChange(opt.value)}
-                    className={`p-3 rounded-md border text-start transition-colors ${
+                    aria-pressed={active}
+                    className={cn(
+                      'relative overflow-hidden rounded-md border-2 p-3 pe-10 text-start transition-all',
+                      'focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]/20',
                       active
-                        ? 'border-[var(--text-primary)] bg-[var(--bg-secondary)]/40'
-                        : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/30'
-                    }`}
+                        ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                        : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
+                    )}
                   >
+                    {active && (
+                      <>
+                        <span className="absolute inset-y-0 end-0 w-1 bg-[var(--color-brand-500)]" />
+                        <CheckCircle2 size={18} className="absolute end-3 top-3 text-[var(--color-brand-500)]" aria-hidden="true" />
+                      </>
+                    )}
                     <div className="flex items-center gap-2 mb-1">
-                      <Icon size={14} className={active ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary)]'} />
+                      <Icon size={14} className={active ? 'text-[var(--color-brand-500)]' : 'text-[var(--text-tertiary)]'} />
                       <span className="font-semibold text-sm">{opt.label}</span>
                     </div>
-                    <p className="text-xs text-[var(--text-tertiary)]">{opt.description}</p>
+                    <p className={cn('text-xs', active ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]')}>
+                      {opt.description}
+                    </p>
                   </button>
                 );
               })}

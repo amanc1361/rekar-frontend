@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
 import Link from 'next/link';
-import { CheckCircle, XCircle, Wallet, ExternalLink, X } from 'lucide-react';
+import { CheckCircle, XCircle, Wallet, ExternalLink, X, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField } from '@/components/ui';
 import {
   listCommissionsAction, approveCommissionAction, cancelCommissionAction,
@@ -132,9 +132,6 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
             مجموعاً {toFa(filtered.length)} از {toFa(list.length)} رکورد
           </p>
         </div>
-        <Link href={`/tenants/${tenantId}/sales/agents`}>
-          <Button variant="ghost" size="sm">بازگشت به Hub</Button>
-        </Link>
       </div>
 
       {/* Status totals */}
@@ -144,12 +141,13 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
             key={s}
             onClick={() => setStatusFilter(statusFilter === s ? 'all' : s)}
             className={cn(
-              'p-3 rounded-md border text-start transition-colors',
+              'relative p-3 pe-9 rounded-md border-2 text-start transition-all',
               statusFilter === s
-                ? 'border-[var(--primary)] bg-[var(--primary)]/5'
-                : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/40',
+                ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] shadow-sm'
+                : 'border-[var(--border-primary)] hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
             )}
           >
+            {statusFilter === s && <CheckCircle2 size={16} className="absolute end-2.5 top-3 text-[var(--color-brand-500)]" aria-hidden="true" />}
             <div className="text-xs text-[var(--text-tertiary)]">
               {COMMISSION_STATUS_LABELS[s]}
             </div>
@@ -168,8 +166,10 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
         <button
           onClick={() => setStatusFilter('all')}
           className={cn(
-            'px-2 py-1 rounded-md text-xs',
-            statusFilter === 'all' ? 'bg-[var(--primary)] text-white' : 'hover:bg-[var(--bg-secondary)]',
+            'rounded-md border-2 px-2 py-1 text-xs transition-all',
+            statusFilter === 'all'
+              ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+              : 'border-transparent hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
           )}
         >
           همه ({toFa(list.length)})
@@ -187,8 +187,10 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
               key={b}
               onClick={() => setBaseFilter(b)}
               className={cn(
-                'px-2 py-1 rounded-md text-xs',
-                active ? 'bg-[var(--primary)] text-white' : 'hover:bg-[var(--bg-secondary)]',
+                'rounded-md border-2 px-2 py-1 text-xs transition-all',
+                active
+                  ? 'border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm'
+                  : 'border-transparent hover:border-[var(--color-brand-300)] hover:bg-[var(--bg-secondary)]',
               )}
             >
               {lbl}

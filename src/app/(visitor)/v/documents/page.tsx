@@ -133,10 +133,10 @@ function FilterChip({
     <button
       onClick={onClick}
       className={cn(
-        'px-3 py-1.5 rounded-lg',
+        'h-8 rounded-md border-2 px-3 text-xs transition-all',
         active
-          ? 'bg-[var(--primary)] text-white font-medium'
-          : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]',
+          ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)] font-semibold shadow-sm'
+          : 'border-transparent bg-[var(--bg-secondary)] text-[var(--text-secondary)]',
       )}
     >
       {children}

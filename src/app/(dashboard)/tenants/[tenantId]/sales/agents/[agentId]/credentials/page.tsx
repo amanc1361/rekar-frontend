@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
   getAgentAction,
   getCredentialByAgentAction,
@@ -20,11 +21,14 @@ export default async function AgentCredentialsPage({ params }: Props) {
   if (agentR.status === 'error') notFound();
 
   return (
-    <CredentialsClient
-      tenantId={tenantId}
-      agent={agentR.data}
-      initialCredential={credR.status === 'success' ? credR.data : null}
-      initialSessions={sessR.status === 'success' ? sessR.data : []}
-    />
+    <TenantModulePageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <CredentialsClient
+        tenantId={tenantId}
+        agent={agentR.data}
+        initialCredential={credR.status === 'success' ? credR.data : null}
+        initialSessions={sessR.status === 'success' ? sessR.data : []}
+      />
+    </TenantModulePageContainer>
   );
 }
