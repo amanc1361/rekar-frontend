@@ -1,6 +1,6 @@
-import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Target, Search, ChevronDown, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';

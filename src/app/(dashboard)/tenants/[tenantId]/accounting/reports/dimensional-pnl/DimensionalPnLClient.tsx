@@ -1,6 +1,6 @@
-import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 'use client';
 
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition } from 'react';
 import {
   TrendingUp, TrendingDown, BarChart3, Calendar, Search,
