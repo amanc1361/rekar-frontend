@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Package, ClipboardList, ArrowLeftRight, PackageCheck, BarChart3 } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
+import { ProductionDashboardSummary } from '@/features/manufacturing/components/ProductionDashboardSummary';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -51,6 +52,8 @@ export default async function ManufacturingHub({ params }: Props) {
       <p className="text-sm text-[var(--text-tertiary)] mb-6">
         مدیریت فرمول ساخت، سفارش تولید، حواله مصرف و رسید تولید
       </p>
+
+      <ProductionDashboardSummary tenantId={tenantId} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {links.map((l) => {

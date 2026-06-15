@@ -12,11 +12,12 @@ import {
   createAdminPlanAction, updateAdminPlanAction, deleteAdminPlanAction,
 } from '@/features/platform-admin/actions';
 import { cn, toFa } from '@/lib/utils';
-import type { AdminModule, PlanItem, PlanInput } from '@/features/platform-admin/types';
+import type { AdminModule, PlanItem, PlanInput, ModuleFeature } from '@/features/platform-admin/types';
 
 type Props = {
   initialPlans: PlanItem[];
   modules: AdminModule[];
+  features?: ModuleFeature[];
 };
 
 const EMPTY_FORM: PlanInput = {
@@ -28,6 +29,7 @@ const EMPTY_FORM: PlanInput = {
   discount_percent: 0,
   is_active: true,
   modules: [],
+  features: [],
   max_users: 5,
   display_order: 0,
 };
@@ -36,7 +38,7 @@ function toToman(irr: number): string {
   return toFa(Math.round(irr / 10).toLocaleString('en-US'));
 }
 
-export function PlansManager({ initialPlans, modules }: Props) {
+export function PlansManager({ initialPlans, modules, features = [] }: Props) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export function PlansManager({ initialPlans, modules }: Props) {
       discount_percent: p.discount_percent,
       is_active: p.is_active,
       modules: [...(p.modules ?? [])],
+      features: [...(p.features ?? [])],
       max_users: p.max_users,
       display_order: p.display_order,
     });
@@ -70,11 +73,25 @@ export function PlansManager({ initialPlans, modules }: Props) {
   }
 
   function toggleModule(code: string) {
+    setForm((f) => {
+      const removing = f.modules.includes(code);
+      return {
+        ...f,
+        modules: removing ? f.modules.filter((m) => m !== code) : [...f.modules, code],
+        // اگر ماژول حذف شد، زیرمجموعه‌هایش هم از لیست features خارج شوند
+        features: removing
+          ? f.features.filter((fc) => !features.some((mf) => mf.module_code === code && mf.feature_code === fc))
+          : f.features,
+      };
+    });
+  }
+
+  function toggleFeature(featureCode: string) {
     setForm((f) => ({
       ...f,
-      modules: f.modules.includes(code)
-        ? f.modules.filter((m) => m !== code)
-        : [...f.modules, code],
+      features: f.features.includes(featureCode)
+        ? f.features.filter((x) => x !== featureCode)
+        : [...f.features, featureCode],
     }));
   }
 
@@ -263,6 +280,48 @@ export function PlansManager({ initialPlans, modules }: Props) {
                   )}
                 </div>
               </div>
+
+              {/* انتخاب زیرمجموعه‌ها (اختیاری) — فقط برای ماژول‌های انتخاب‌شده */}
+              {form.modules.length > 0 && features.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">زیرمجموعه‌های شامل پلن (اختیاری)</label>
+                  <p className="text-xs text-[var(--text-tertiary)] mb-3">
+                    اگر برای یک ماژول هیچ زیرمجموعه‌ای انتخاب نکنید، همه‌ی زیرمجموعه‌های آن ماژول در دسترس خواهند بود.
+                    با انتخاب، فقط موارد انتخاب‌شده در دسترس قرار می‌گیرند.
+                  </p>
+                  <div className="space-y-3">
+                    {form.modules.map((mc) => {
+                      const modFeatures = features.filter((f) => f.module_code === mc);
+                      if (modFeatures.length === 0) return null;
+                      const modName = modules.find((m) => m.code === mc)?.name ?? mc;
+                      return (
+                        <div key={mc} className="rounded-md border border-[var(--border-primary)] p-3">
+                          <p className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{modName}</p>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                            {modFeatures.map((f) => {
+                              const checked = form.features.includes(f.feature_code);
+                              return (
+                                <label
+                                  key={f.feature_code}
+                                  className="flex items-center gap-2 text-sm cursor-pointer"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleFeature(f.feature_code)}
+                                    className="h-4 w-4 accent-[var(--color-brand-500)] cursor-pointer"
+                                  />
+                                  <span className="select-none">{f.name}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* فعال بودن */}
               <label className="flex items-center gap-2 cursor-pointer">

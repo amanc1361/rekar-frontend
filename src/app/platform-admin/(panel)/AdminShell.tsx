@@ -1,18 +1,21 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Users, CreditCard, Package, MessageSquare, Settings, LogOut, ShieldCheck,
+  LayoutDashboard, Users, CreditCard, Package, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Boxes,
+  Menu, X,
 } from 'lucide-react';
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
 const NAV = [
   { href: '/platform-admin/dashboard', label: 'داشبورد', icon: LayoutDashboard },
+  { href: '/platform-admin/tenants', label: 'شرکت‌ها', icon: Building2 },
   { href: '/platform-admin/users', label: 'کاربران', icon: Users },
   { href: '/platform-admin/plans', label: 'پلن‌ها و ماژول‌ها', icon: Package },
+  { href: '/platform-admin/modules', label: 'کنترل سراسری ماژول‌ها', icon: Boxes },
   { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },
   { href: '/platform-admin/contacts', label: 'پیام‌های تماس', icon: MessageSquare },
   { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
@@ -21,19 +24,44 @@ const NAV = [
 export function AdminShell({ adminName, children }: { adminName: string; children: ReactNode }) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-secondary)]" dir="rtl">
-      {/* Sidebar */}
-      <aside className="w-64 shrink-0 border-l border-[var(--border-primary)] bg-[var(--bg-elevated)] flex flex-col">
-        <div className="p-5 border-b border-[var(--border-primary)]">
+      {/* backdrop موبایل */}
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="بستن منو"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Sidebar — روی دسکتاپ ثابت، روی موبایل کشویی */}
+      <aside
+        className={[
+          'w-64 shrink-0 border-l border-[var(--border-primary)] bg-[var(--bg-elevated)] flex flex-col',
+          'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:transition-transform max-lg:duration-200',
+          mobileOpen ? 'max-lg:translate-x-0' : 'max-lg:translate-x-[100%]',
+        ].join(' ')}
+      >
+        <div className="p-5 border-b border-[var(--border-primary)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck size={20} className="text-[var(--brand-primary)]" />
             <span className="font-bold text-[var(--text-primary)]">پنل پلتفرم</span>
           </div>
+          <button
+            type="button"
+            aria-label="بستن منو"
+            className="lg:hidden p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -41,6 +69,7 @@ export function AdminShell({ adminName, children }: { adminName: string; childre
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
                   active
                     ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-medium'
@@ -70,9 +99,27 @@ export function AdminShell({ adminName, children }: { adminName: string; childre
       </aside>
 
       {/* Content */}
-      <main className="flex-1 overflow-auto">
-        <div className="max-w-6xl mx-auto p-6">{children}</div>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* نوار بالای موبایل با دکمه‌ی منو */}
+        <header className="lg:hidden flex items-center gap-3 border-b border-[var(--border-primary)] bg-[var(--bg-elevated)] px-4 py-3">
+          <button
+            type="button"
+            aria-label="باز کردن منو"
+            className="p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={18} className="text-[var(--brand-primary)]" />
+            <span className="font-bold text-[var(--text-primary)] text-sm">پنل پلتفرم</span>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-auto overflow-x-hidden">
+          <div className="max-w-6xl mx-auto p-4 sm:p-6">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

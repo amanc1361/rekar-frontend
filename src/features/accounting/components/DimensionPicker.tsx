@@ -1,9 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, Plus, X } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, Plus, X, Settings2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { listFloatingSubsAction, listDimensionTypesAction } from '../actions';
+import {
+  listFloatingSubsAction, listDimensionTypesAction,
+  searchPartiesAction, ensureCustomerSubAction, ensureSupplierSubAction,
+  createFloatingSubDirectAction,
+  type PartyHit,
+} from '../actions';
 import type { DimensionType, FloatingSub } from '@/types/api';
 
 export type DimensionValue = {
@@ -32,6 +38,18 @@ type DropdownPosition = {
   maxHeight: number;
 };
 
+// برچسب فارسی انواع تفصیلی سیستمی — fallback وقتی dimTypes هنوز لود نشده
+const FA_DIM_LABELS: Record<string, string> = {
+  customer: 'مشتری',
+  supplier: 'تأمین‌کننده',
+  employee: 'پرسنل',
+  bank_account: 'حساب بانکی',
+  cost_center: 'مرکز هزینه',
+  project: 'پروژه',
+  shareholder: 'سهامدار',
+  warehouse: 'انبار',
+};
+
 /**
  * DimensionPicker — انتخاب چند بُعدی روی ردیف
  *
@@ -52,6 +70,11 @@ export function DimensionPicker({
   const [selectedTypeId, setSelectedTypeId] = useState<string>('');
   const [subs, setSubs] = useState<FloatingSub[]>([]);
   const [loadingSubs, setLoadingSubs] = useState(false);
+  // حالت «طرف حساب» — برای انواع مشتری/تأمین‌کننده مستقیماً از لیست
+  // مشتریان/تأمین‌کنندگان جستجو می‌شود (حتی آن‌هایی که هنوز تفصیلی ندارند)
+  const [partyHits, setPartyHits] = useState<PartyHit[]>([]);
+  const [ensuring, setEnsuring] = useState(false);
+  const [inlineCreating, setInlineCreating] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -156,27 +179,42 @@ export function DimensionPicker({
     };
   }, [globalSearch, selectedTypeId, tenantId]);
 
+  const selectedTypeCode = dimTypes.find((d) => d.id === selectedTypeId)?.code ?? '';
+  const partyKind: 'customer' | 'supplier' | null =
+    selectedTypeCode === 'customer' ? 'customer'
+      : selectedTypeCode === 'supplier' ? 'supplier' : null;
+
   useEffect(() => {
     if (!selectedTypeId) {
       setSubs([]);
+      setPartyHits([]);
       setSubSearch('');
       return;
     }
     setLoadingSubs(true);
     if (subSearchDebounce.current) window.clearTimeout(subSearchDebounce.current);
     subSearchDebounce.current = window.setTimeout(() => {
-      listFloatingSubsAction(tenantId, {
-        dimension_type_id: selectedTypeId,
-        q: subSearch || undefined,
-      }).then((r) => {
-        if (r.status === 'success') setSubs(r.data);
-        setLoadingSubs(false);
-      });
+      if (partyKind) {
+        // حالت طرف حساب: جستجو در خود مشتریان/تأمین‌کنندگان —
+        // تفصیلی در لحظه‌ی انتخاب ensure می‌شود
+        searchPartiesAction(tenantId, partyKind, subSearch || '').then((r) => {
+          if (r.status === 'success') setPartyHits(r.data);
+          setLoadingSubs(false);
+        });
+      } else {
+        listFloatingSubsAction(tenantId, {
+          dimension_type_id: selectedTypeId,
+          q: subSearch || undefined,
+        }).then((r) => {
+          if (r.status === 'success') setSubs(r.data);
+          setLoadingSubs(false);
+        });
+      }
     }, 150);
     return () => {
       if (subSearchDebounce.current) window.clearTimeout(subSearchDebounce.current);
     };
-  }, [selectedTypeId, tenantId, subSearch]);
+  }, [selectedTypeId, tenantId, subSearch, partyKind]);
 
   const handleAddGlobal = (sub: FloatingSub) => {
     // Lookup the dimension type from sub.dimension_type_id
@@ -227,6 +265,62 @@ export function DimensionPicker({
     window.setTimeout(() => onSelectComplete?.(), 0);
   };
 
+  // انتخاب طرف حساب: تفصیلی‌اش را ensure کن (می‌سازد اگر ندارد) سپس اضافه کن
+  const handleAddParty = async (hit: PartyHit) => {
+    if (!partyKind) return;
+    const dt = dimTypes.find((d) => d.id === selectedTypeId);
+    if (!dt || ensuring) return;
+    setEnsuring(true);
+    const r = partyKind === 'customer'
+      ? await ensureCustomerSubAction(tenantId, hit.id)
+      : await ensureSupplierSubAction(tenantId, hit.id);
+    setEnsuring(false);
+    if (r.status !== 'success') return;
+    onChange([
+      ...value,
+      {
+        dimension_type_id: dt.id,
+        dimension_type_code: dt.code,
+        dimension_type_name: dt.name,
+        floating_sub_id: r.data.id,
+        floating_sub_code: r.data.code,
+        floating_sub_name: r.data.name,
+      },
+    ]);
+    setIsOpen(false);
+    setSelectedTypeId('');
+    window.setTimeout(() => onSelectComplete?.(), 0);
+  };
+
+  // ساخت تفصیلی جدید inline (پروژه، مرکز هزینه، سهامدار و...)
+  const handleInlineCreate = async () => {
+    const name = subSearch.trim();
+    if (!name || !selectedTypeId || inlineCreating) return;
+    setInlineCreating(true);
+    const r = await createFloatingSubDirectAction(tenantId, {
+      dimension_type_id: selectedTypeId,
+      name,
+    });
+    setInlineCreating(false);
+    if (r.status !== 'success') return;
+    const dt = dimTypes.find((d) => d.id === selectedTypeId);
+    if (!dt) return;
+    onChange([
+      ...value,
+      {
+        dimension_type_id: dt.id,
+        dimension_type_code: dt.code,
+        dimension_type_name: dt.name,
+        floating_sub_id: r.data.id,
+        floating_sub_code: r.data.code,
+        floating_sub_name: r.data.name,
+      },
+    ]);
+    setIsOpen(false);
+    setSelectedTypeId('');
+    window.setTimeout(() => onSelectComplete?.(), 0);
+  };
+
   const handleRemove = (idx: number) => {
     onChange(value.filter((_, i) => i !== idx));
   };
@@ -244,14 +338,18 @@ export function DimensionPicker({
   const missingRequired = requiredDimensionCodes.filter((code) => !usedCodes.has(code));
   const canOpen = value.length > 0 || availableTypes.length > 0;
   const selectedTypeName = dimTypes.find((d) => d.id === selectedTypeId)?.name;
+  const requiredNames = missingRequired
+    .map((c) => dimTypes.find((d) => d.code === c)?.name ?? FA_DIM_LABELS[c] ?? c);
   const triggerLabel = value.length > 0
     ? value.map((dim) => dim.floating_sub_name).join('، ')
-    : '+ افزودن تفصیلی';
-  const activeOptions = selectedTypeId ? subs : availableTypes;
+    : missingRequired.length > 0
+      ? `انتخاب ${requiredNames.join(' و ')} (الزامی)`
+      : '+ افزودن تفصیلی';
+  const activeOptions = selectedTypeId ? (partyKind ? partyHits : subs) : availableTypes;
 
   useEffect(() => {
     setHighlightedIndex(0);
-  }, [selectedTypeId, subs.length, availableTypes.length]);
+  }, [selectedTypeId, subs.length, availableTypes.length, partyHits.length]);
 
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
@@ -285,6 +383,11 @@ export function DimensionPicker({
     if (event.key === 'Enter') {
       event.preventDefault();
       if (selectedTypeId) {
+        if (partyKind) {
+          const hit = partyHits[highlightedIndex];
+          if (hit) void handleAddParty(hit);
+          return;
+        }
         const sub = subs[highlightedIndex];
         if (sub) handleAdd(sub);
         return;
@@ -303,7 +406,7 @@ export function DimensionPicker({
         onKeyDown={handleTriggerKeyDown}
         disabled={!canOpen}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-md border bg-[var(--bg-primary)] px-2 text-xs outline-none transition-colors',
+          'flex h-10 w-full items-center gap-2 rounded-md border bg-[var(--bg-primary)] px-2 text-xs outline-none transition-colors',
           'hover:border-[var(--border-secondary)] disabled:cursor-not-allowed disabled:opacity-50',
           missingRequired.length > 0 ? 'border-[var(--danger)]' : 'border-[var(--border-primary)]'
         )}
@@ -423,20 +526,30 @@ export function DimensionPicker({
                       همه تفصیلی‌های مجاز اضافه شده‌اند
                     </div>
                   ) : (
-                    availableTypes.map((dt, index) => (
-                      <button
-                        key={dt.id}
-                        type="button"
-                        onClick={() => setSelectedTypeId(dt.id)}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        className={cn(
-                          'flex h-9 w-full items-center rounded px-2 text-start text-xs text-[var(--text-primary)]',
-                          highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
-                        )}
+                    <>
+                      {availableTypes.map((dt, index) => (
+                        <button
+                          key={dt.id}
+                          type="button"
+                          onClick={() => setSelectedTypeId(dt.id)}
+                          onMouseEnter={() => setHighlightedIndex(index)}
+                          className={cn(
+                            'flex h-9 w-full items-center rounded px-2 text-start text-xs text-[var(--text-primary)]',
+                            highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
+                          )}
+                        >
+                          {dt.name}
+                        </button>
+                      ))}
+                      <Link
+                        href={`/tenants/${tenantId}/accounting/floating-subs`}
+                        target="_blank"
+                        className="mt-1 flex items-center gap-1.5 rounded border-t border-[var(--border-primary)] px-2 pt-2 text-xs font-medium text-[var(--brand-primary)] hover:bg-[var(--interactive-hover)]"
                       >
-                        {dt.name}
-                      </button>
-                    ))
+                        <Settings2 size={12} />
+                        مدیریت انواع تفصیلی
+                      </Link>
+                    </>
                   )
                 )}
               </div>
@@ -468,9 +581,56 @@ export function DimensionPicker({
                   <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
                     در حال بارگذاری...
                   </div>
+                ) : partyKind ? (
+                  /* حالت طرف حساب: مستقیم از مشتریان/تأمین‌کنندگان —
+                     حتی آن‌هایی که هنوز تفصیلی ندارند (در لحظه ساخته می‌شود) */
+                  partyHits.length === 0 ? (
+                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                      {subSearch
+                        ? 'موردی یافت نشد'
+                        : (partyKind === 'customer' ? 'مشتری‌ای ثبت نشده' : 'تأمین‌کننده‌ای ثبت نشده')}
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      {partyHits.map((hit, index) => (
+                        <button
+                          key={hit.id}
+                          type="button"
+                          disabled={ensuring}
+                          onClick={() => handleAddParty(hit)}
+                          onMouseEnter={() => setHighlightedIndex(index)}
+                          className={cn(
+                            'flex h-9 w-full items-center gap-2 rounded px-2 text-start text-xs disabled:opacity-60',
+                            highlightedIndex === index ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]'
+                          )}
+                        >
+                          <span className="shrink-0 font-mono text-[var(--text-tertiary)] tabular-nums">
+                            {hit.code}
+                          </span>
+                          <span className="min-w-0 truncate text-[var(--text-primary)]">
+                            {hit.name}
+                          </span>
+                          {ensuring && highlightedIndex === index && (
+                            <span className="ms-auto shrink-0 text-[10px] text-[var(--text-tertiary)]">
+                              در حال آماده‌سازی...
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )
                 ) : subs.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
-                    {subSearch ? 'موردی یافت نشد' : 'تفصیلی موجود نیست'}
+                  <div className="space-y-1">
+                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                      {subSearch ? 'موردی یافت نشد' : 'تفصیلی موجود نیست'}
+                    </div>
+                    {subSearch.trim() && (
+                      <InlineCreateButton
+                        name={subSearch.trim()}
+                        loading={inlineCreating}
+                        onClick={handleInlineCreate}
+                      />
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -493,6 +653,15 @@ export function DimensionPicker({
                         </span>
                       </button>
                     ))}
+                    {subSearch.trim()
+                      && !subs.some((sub) => sub.name === subSearch.trim())
+                      && (
+                        <InlineCreateButton
+                          name={subSearch.trim()}
+                          loading={inlineCreating}
+                          onClick={handleInlineCreate}
+                        />
+                      )}
                   </div>
                 )}
               </div>
@@ -501,6 +670,28 @@ export function DimensionPicker({
         </div>
       )}
     </div>
+  );
+}
+
+function InlineCreateButton({
+  name, loading, onClick,
+}: { name: string; loading: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={loading}
+      onClick={onClick}
+      className={cn(
+        'flex h-9 w-full items-center gap-2 rounded border border-dashed px-2 text-start text-xs transition-colors',
+        'border-[var(--border-secondary)] text-[var(--text-secondary)]',
+        'hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-60'
+      )}
+    >
+      <Plus size={12} className="shrink-0" />
+      <span className="min-w-0 truncate">
+        {loading ? 'در حال ساخت...' : `ساخت تفصیلی «${name}»`}
+      </span>
+    </button>
   );
 }
 

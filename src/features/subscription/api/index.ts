@@ -20,6 +20,15 @@ export async function getMySubscriptionApi(args: AuthArgs & { tenantId: string }
   });
 }
 
+export type EntitlementFeature = { feature_code: string; name: string; enabled: boolean; source: string };
+export type EntitlementModule = { code: string; name: string; enabled: boolean; source: string; features: EntitlementFeature[] };
+
+export async function getMyEntitlementsApi(args: AuthArgs & { tenantId: string }): Promise<EntitlementModule[]> {
+  return apiFetch<EntitlementModule[]>('/subscription/entitlements', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
 export async function cancelSubscriptionApi(args: AuthArgs & { tenantId: string }, reason: string): Promise<void> {
   await apiFetch<void>('/subscription/cancel', {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,

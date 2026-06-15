@@ -1,9 +1,11 @@
 'use client';
 
+import { useMemo, useEffect, useRef } from 'react';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { CustomerStatement, Tenant } from '@/types/api';
-import { paginateStatement } from '@/lib/print/statementPagination';
+import { buildStatementPagesFromRanges } from '@/lib/print/statementPagination';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
 type Props = {
   statement: CustomerStatement;
@@ -28,10 +30,51 @@ export function StatementPrintView({ statement, tenant = null, printDate }: Prop
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(' · ');
 
-  const pages = paginateStatement(statement.entries, Number(statement.opening_balance));
+  const entries = statement.entries;
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(entries.length, {
+    firstBodyHeight: 560,
+    middleBodyHeight: 880,
+    lastBodyHeight: 430,
+    carryRowHeight: 32,
+    footerRowsHeight: 64,
+  });
+  const pages = useMemo(
+    () => buildStatementPagesFromRanges(entries, Number(statement.opening_balance), ranges),
+    [entries, statement.opening_balance, ranges],
+  );
   const totalPages = pages.length;
 
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
+
   return (
+    <>
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '11px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <tbody ref={measureRef}>
+          {entries.map((e, i) => (
+            <tr key={`m-stm-${e.entry_type}-${e.document_id}-${i}`} data-measure-row>
+              <td style={{ padding: '8px 6px', lineHeight: 1.5 }}>
+                {formatIsoJalali(e.date, DASH)} — {ENTRY_TYPE_LABEL[e.entry_type] || e.entry_type} #{toFa(e.document_num)} — {e.description || DASH}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
     <section className="statement-print" aria-hidden="true">
       <style>{`
         .statement-print { display: none; }
@@ -302,5 +345,6 @@ export function StatementPrintView({ statement, tenant = null, printDate }: Prop
         </div>
       ))}
     </section>
+    </>
   );
 }

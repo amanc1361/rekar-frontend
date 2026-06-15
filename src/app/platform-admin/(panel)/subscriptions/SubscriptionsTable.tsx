@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { Badge } from '@/components/ui';
 import { listAdminSubscriptionsAction } from '@/features/platform-admin/actions';
 import { formatDate, toFa } from '@/lib/utils';
@@ -72,12 +73,13 @@ export function SubscriptionsTable({
               <th className="text-center font-medium px-4 py-3">وضعیت</th>
               <th className="text-right font-medium px-4 py-3">انقضا</th>
               <th className="text-right font-medium px-4 py-3">تاریخ</th>
+              <th className="text-center font-medium px-4 py-3">دسترسی‌ها</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-10 text-[var(--text-tertiary)]">
+                <td colSpan={7} className="text-center py-10 text-[var(--text-tertiary)]">
                   {pending ? 'در حال بارگذاری...' : 'اشتراکی یافت نشد'}
                 </td>
               </tr>
@@ -98,6 +100,14 @@ export function SubscriptionsTable({
                       {it.expires_at ? formatDate(it.expires_at) : '—'}
                     </td>
                     <td className="px-4 py-3 text-[var(--text-tertiary)]">{formatDate(it.created_at)}</td>
+                    <td className="px-4 py-3 text-center">
+                      <Link
+                        href={`/platform-admin/subscriptions/${it.tenant_id}/access`}
+                        className="text-xs text-[var(--color-brand-500,#6366f1)] hover:underline"
+                      >
+                        مدیریت دسترسی
+                      </Link>
+                    </td>
                   </tr>
                 );
               })

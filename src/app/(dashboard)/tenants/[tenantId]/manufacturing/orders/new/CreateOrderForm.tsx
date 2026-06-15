@@ -22,6 +22,8 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
   const [plannedStart, setPlannedStart] = useState('');
   const [plannedEnd, setPlannedEnd] = useState('');
   const [notes, setNotes] = useState('');
+  const [costAllocMethod, setCostAllocMethod] = useState('by_actual_materials');
+  const [scrapMethod, setScrapMethod] = useState('absorb');
 
   const [bomsLoading, setBomsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +74,8 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
         planned_quantity: plannedQuantity.trim(),
         planned_start_date: plannedStart || undefined,
         planned_end_date: plannedEnd || undefined,
+        cost_alloc_method: costAllocMethod,
+        scrap_method: scrapMethod,
         notes: notes.trim() || undefined,
       });
       if (r.status === 'error') {
@@ -169,6 +173,29 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
                 onChange={(e) => setPlannedEnd(e.target.value)}
                 dir="ltr"
               />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField label="روش محاسبه بهای تمام‌شده">
+              <select
+                value={costAllocMethod}
+                onChange={(e) => setCostAllocMethod(e.target.value)}
+                className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]"
+              >
+                <option value="by_actual_materials">بر اساس مواد واقعی مصرف‌شده (دقیق)</option>
+                <option value="by_quantity">بر اساس تعداد تولیدشده (ساده)</option>
+              </select>
+            </FormField>
+            <FormField label="نحوه‌ی لحاظ ضایعات">
+              <select
+                value={scrapMethod}
+                onChange={(e) => setScrapMethod(e.target.value)}
+                className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]"
+              >
+                <option value="absorb">سرشکن روی محصول سالم</option>
+                <option value="separate">انتقال به حساب ضایعات</option>
+              </select>
             </FormField>
           </div>
 

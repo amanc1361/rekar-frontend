@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import { formatDateTime, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
@@ -8,10 +8,12 @@ import type {
 } from '@/types/api';
 import {
   getTrialBalanceReportTotals,
-  paginateTrialBalanceForPrint,
+  buildTrialBalancePrintItems,
+  buildTrialBalancePagesFromItemRanges,
   type TrialBalanceNumericTotals,
   type TrialBalancePrintItem,
 } from './trialBalancePrint';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 
 type Props = {
@@ -156,7 +158,29 @@ function TrialBalancePrintTable({
 export function TrialBalancePrintView({
   report, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
-  const pages = useMemo(() => paginateTrialBalanceForPrint(report.rows), [report.rows]);
+  const tbItems = useMemo(() => buildTrialBalancePrintItems(report.rows), [report.rows]);
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(tbItems.length, {
+    firstBodyHeight: 700,
+    middleBodyHeight: 960,
+    lastBodyHeight: 600,
+    carryRowHeight: 26,
+    footerRowsHeight: 52,
+  });
+  const pages = useMemo(() => buildTrialBalancePagesFromItemRanges(tbItems, ranges), [tbItems, ranges]);
+
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
   const totals = useMemo(() => getTrialBalanceReportTotals(report), [report]);
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId) ?? null;
   const tenantName = tenant?.name?.trim() || 'ریکار';
@@ -171,6 +195,24 @@ export function TrialBalancePrintView({
   const printedAt = printDateTime || formatDateTime(new Date());
 
   return (
+    <>
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <tbody ref={measureRef}>
+          {tbItems.map((it, i) => (
+            <tr key={`m-tb-${i}`} data-measure-row>
+              <td style={it.kind === 'group'
+                ? { padding: '8px 8px', fontWeight: 800, lineHeight: 1.5 }
+                : { padding: '6px 8px', lineHeight: 1.5 }}>
+                {it.kind === 'group' ? it.label : `${toFa(it.row.account_code)} ${it.row.account_name}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
     <section className="trial-balance-print" aria-hidden="true">
       <style>{`
         .trial-balance-print { display: none; }
@@ -209,6 +251,8 @@ export function TrialBalancePrintView({
           .trial-print-page {
             width: 210mm;
             min-height: 297mm;
+            height: 297mm;
+            overflow: hidden;
             padding: 12mm 12mm 10mm;
             background: #fff;
             display: flex;
@@ -527,5 +571,6 @@ export function TrialBalancePrintView({
         </div>
       ))}
     </section>
+    </>
   );
 }

@@ -234,8 +234,8 @@ function sumRows(rows: BalanceSheetPrintRow[]): number {
 
 export function paginateBalanceSheetForPrint(
   report: BalanceSheetReport,
-  firstPageCapacity = 22,
-  otherPageCapacity = 21
+  firstPageCapacity = 20,
+  otherPageCapacity = 19
 ): BalanceSheetPrintPage[] {
   const { assetRows, liabilityEquityRows } = buildBalanceSheetPrintRows(report);
   const pages: BalanceSheetPrintPage[] = [];

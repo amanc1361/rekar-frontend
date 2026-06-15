@@ -126,3 +126,34 @@ export function paginateSubsidiaryLedgerForPrint(
 
   return pages;
 }
+
+// buildSubsidiaryLedgerPagesFromRanges — ساخت صفحات از محدوده‌های اندازه‌گیری‌شده
+export function buildSubsidiaryLedgerPagesFromRanges(
+  report: SLReport,
+  ranges: { start: number; end: number }[],
+): SubsidiaryLedgerPrintPage[] {
+  const rows = normalizeSubsidiaryLedgerRows(report);
+  if (rows.length === 0) {
+    return [{ rows: [], carryForward: ZERO_TOTALS, pageTotals: ZERO_TOTALS, carryToNext: ZERO_TOTALS }];
+  }
+  if (ranges.length === 0) {
+    const pageTotals = getSubsidiaryLedgerRowsTotals(rows);
+    return [{ rows, carryForward: ZERO_TOTALS, pageTotals, carryToNext: pageTotals }];
+  }
+  const pages: SubsidiaryLedgerPrintPage[] = [];
+  let carryForward = ZERO_TOTALS;
+  for (const r of ranges) {
+    const pageRows = rows.slice(r.start, r.end);
+    if (pageRows.length === 0) continue;
+    const pageTotals = getSubsidiaryLedgerRowsTotals(pageRows);
+    const carryToNext: SubsidiaryLedgerPrintTotals = {
+      openingBalance: carryForward.openingBalance + pageTotals.openingBalance,
+      debit: carryForward.debit + pageTotals.debit,
+      credit: carryForward.credit + pageTotals.credit,
+      closingBalance: carryForward.closingBalance + pageTotals.closingBalance,
+    };
+    pages.push({ rows: pageRows, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
+  }
+  return pages;
+}

@@ -15,13 +15,19 @@ export type ShellTenant = {
 type TenantShellContextValue = {
   tenant: ShellTenant | null;
   setTenant: (tenant: ShellTenant | null) => void;
+  mobileNavOpen: boolean;
+  setMobileNavOpen: (open: boolean) => void;
 };
 
 const TenantShellContext = createContext<TenantShellContextValue | null>(null);
 
 export function TenantShellProvider({ children }: { children: ReactNode }) {
   const [tenant, setTenant] = useState<ShellTenant | null>(null);
-  const value = useMemo(() => ({ tenant, setTenant }), [tenant]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const value = useMemo(
+    () => ({ tenant, setTenant, mobileNavOpen, setMobileNavOpen }),
+    [tenant, mobileNavOpen],
+  );
 
   return (
     <TenantShellContext.Provider value={value}>

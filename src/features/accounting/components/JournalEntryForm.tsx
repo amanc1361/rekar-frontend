@@ -16,6 +16,18 @@ import type {
 } from '@/types/api';
 import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+
+
+const DIM_FA_LABELS: Record<string, string> = {
+  customer: 'مشتری',
+  supplier: 'تأمین‌کننده',
+  employee: 'پرسنل',
+  bank_account: 'حساب بانکی',
+  cost_center: 'مرکز هزینه',
+  project: 'پروژه',
+  shareholder: 'سهامدار',
+  warehouse: 'انبار',
+};
 import { paginateJournalVoucher } from '@/lib/print/journalVoucherPagination';
 
 type LineRow = {
@@ -358,7 +370,10 @@ export function JournalEntryForm({
       const usedCodes = new Set(r.dimensions.map((d) => d.dimension_type_code));
       const missing = reqs.filter((c) => !usedCodes.has(c));
       if (missing.length > 0) {
-        showValidationError(`ردیف ${toFa(idx + 1)}: تفصیلی الزامی ندارد (${missing.join(', ')})`);
+        const faNames = missing.map((c) => DIM_FA_LABELS[c] ?? c).join('، ');
+        showValidationError(
+          `ردیف ${toFa(idx + 1)}: انتخاب تفصیلی ${faNames} برای حساب «${r.account.name}» الزامی است`
+        );
         return;
       }
     }
@@ -647,8 +662,7 @@ export function JournalEntryForm({
     <form
       onSubmit={handleSubmit}
       onKeyDown={handleFormKeyDown}
-      className="flex flex-col gap-6 overflow-visible pb-36"
-      style={{ height: 'min(960px, calc(100dvh - 8rem))' }}
+      className="flex flex-col gap-6 overflow-visible pb-44"
     >
       {/* Header fields */}
       <div className="grid shrink-0 grid-cols-1 md:grid-cols-4 gap-4">
@@ -682,7 +696,7 @@ export function JournalEntryForm({
       </div>
 
       {/* Lines table */}
-      <div className="flex min-h-0 flex-1 flex-col space-y-2">
+      <div className="flex flex-col space-y-2">
         <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-medium text-[var(--text-primary)]">
             ردیف‌های سند
@@ -693,31 +707,55 @@ export function JournalEntryForm({
         </div>
 
         <div
-          className="min-h-0 flex-1 overflow-auto rounded-md border border-[var(--border-primary)]"
+          className="overflow-x-auto rounded-lg border border-[var(--border-primary)]"
           data-journal-lines-scroll
         >
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-2 py-2 text-start w-10">#</th>
-                <th className="px-2 py-2 text-start w-[30%]">سرفصل</th>
-                <th className="px-2 py-2 text-start w-[16%]">تفصیلی</th>
-                <th className="px-2 py-2 text-start">شرح ردیف</th>
-                <th className="px-2 py-2 text-end w-32">بدهکار</th>
-                <th className="px-2 py-2 text-end w-32">بستانکار</th>
-                <th className="px-2 py-2 w-20"></th>
+          <table className="w-full border-separate border-spacing-0 text-sm">
+            <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs font-medium text-[var(--text-secondary)]">
+              <tr>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-center w-12">ردیف</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[28%]">سرفصل حساب</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[18%]">تفصیلی</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start">شرح ردیف</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-end w-36">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                    بدهکار
+                  </span>
+                </th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-end w-36">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                    بستانکار
+                  </span>
+                </th>
+                <th className="border-b border-[var(--border-primary)] px-2 py-2.5 w-20"></th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, idx) => (
+              {rows.map((row, idx) => {
+                const isDebit = Number(row.debit) > 0;
+                const isCredit = Number(row.credit) > 0;
+                return (
                 <tr
                   key={row.rowKey}
-                  className="border-b border-[var(--border-primary)] last:border-0"
+                  className={cn(
+                    'group transition-colors',
+                    idx % 2 === 1 && 'bg-[var(--bg-secondary)]/40',
+                    'hover:bg-[var(--interactive-hover)]/60 focus-within:bg-[var(--interactive-hover)]/70'
+                  )}
                 >
-                  <td className="px-2 py-2 align-top text-xs text-[var(--text-tertiary)] tabular-nums pt-3.5">
-                    {toFa(idx + 1)}
+                  <td className="border-b border-[var(--border-primary)]/60 px-3 py-2.5 align-middle text-center">
+                    <span className={cn(
+                      'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium tabular-nums',
+                      isDebit && 'bg-[var(--success)]/15 text-[var(--success)]',
+                      isCredit && 'bg-[var(--brand-primary)]/15 text-[var(--brand-primary)]',
+                      !isDebit && !isCredit && 'bg-[var(--bg-tertiary)] text-[var(--text-tertiary)]'
+                    )}>
+                      {toFa(idx + 1)}
+                    </span>
                   </td>
-                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={0}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={0}>
                     <AccountPicker
                       tenantId={tenantId}
                       value={row.account}
@@ -739,7 +777,7 @@ export function JournalEntryForm({
                       }}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={1}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={1}>
                     <DimensionPicker
                       tenantId={tenantId}
                       value={row.dimensions}
@@ -753,33 +791,32 @@ export function JournalEntryForm({
                       allowedDimensionCodes={row.account?.allowed_dimensions}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={2}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={2}>
                     <Input
                       value={row.description}
                       onChange={(e) => updateRow(idx, { description: e.target.value })}
                       placeholder="شرح..."
-                      className="h-9"
                       data-journal-row-description={idx}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={3}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>
                     <MoneyInput
                       value={row.debit}
                       onChange={(v) => updateRow(idx, { debit: v, credit: v ? '' : row.credit })}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top" data-journal-row={idx} data-journal-col={4}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={4}>
                     <MoneyInput
                       value={row.credit}
                       onChange={(v) => updateRow(idx, { credit: v, debit: v ? '' : row.debit })}
                     />
                   </td>
-                  <td className="px-2 py-2 align-top">
-                    <div className="flex items-center justify-end gap-1">
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle">
+                    <div className="flex items-center justify-end gap-0.5 opacity-50 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                       <button
                         type="button"
                         onClick={() => handleDuplicateRow(idx)}
-                        className="w-9 h-9 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
+                        className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
                         aria-label="کپی ردیف"
                         title="کپی ردیف"
                       >
@@ -789,7 +826,7 @@ export function JournalEntryForm({
                         type="button"
                         onClick={() => handleDeleteRow(idx)}
                         disabled={rows.length <= 2}
-                        className="w-9 h-9 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)] disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--danger)] disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label="حذف ردیف"
                         title="حذف ردیف"
                       >
@@ -798,45 +835,30 @@ export function JournalEntryForm({
                     </div>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-
-            {/* Totals row */}
-            <tfoot className="sticky bottom-0 z-10 bg-[var(--bg-secondary)] font-medium shadow-[0_-1px_0_var(--border-primary)]">
+                );
+              })}
+              {/* ردیف افزودن سریع */}
               <tr>
-                <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
-                  جمع
+                <td colSpan={7} className="px-2 py-2">
+                  <button
+                    type="button"
+                    onClick={handleAddRow}
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] py-2.5 text-xs font-medium text-[var(--text-tertiary)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+                  >
+                    <Plus size={14} />
+                    افزودن ردیف جدید
+                    <kbd className="rounded bg-[var(--bg-tertiary)] px-1.5 py-0.5 text-[10px] text-[var(--text-tertiary)]">F2</kbd>
+                  </button>
                 </td>
-                <td className="px-2 py-2 text-end tabular-nums">
-                  {totalDebit > 0 ? formatNumber(totalDebit) : '—'}
-                </td>
-                <td className="px-2 py-2 text-end tabular-nums">
-                  {totalCredit > 0 ? formatNumber(totalCredit) : '—'}
-                </td>
-                <td></td>
               </tr>
-              {totalDebit > 0 && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-2 text-end text-xs text-[var(--text-tertiary)]">
-                    {isBalanced ? 'موازنه ✓' : 'مغایرت'}
-                  </td>
-                  <td colSpan={2} className={cn(
-                    'px-2 py-2 text-end tabular-nums text-xs',
-                    isBalanced ? 'text-[var(--success)]' : 'text-[var(--danger)]'
-                  )}>
-                    {isBalanced ? '— ۰ —' : formatNumber(Math.abs(diff))}
-                  </td>
-                  <td></td>
-                </tr>
-              )}
-            </tfoot>
+            </tbody>
           </table>
         </div>
 
       </div>
 
-      {(error || hasBalanceWarning) && !isBannerDismissed && (
-        <div className="fixed bottom-32 left-0 right-64 z-50">
+      {error && !isBannerDismissed && (
+        <div className="fixed bottom-24 left-0 right-64 z-50">
           <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -847,14 +869,6 @@ export function JournalEntryForm({
             >
               <X size={14} />
             </button>
-            {hasBalanceWarning && (
-              <Alert variant="warning" className="shadow-lg">
-                <span className="text-sm">
-                  مجموع بدهکار با بستانکار برابر نیست. اختلاف:{' '}
-                  <span className="tabular-nums font-medium">{formatNumber(Math.abs(diff))}</span>
-                </span>
-              </Alert>
-            )}
 
             {error && (
             <Alert variant="danger" title="خطا" className="shadow-lg">
@@ -866,18 +880,65 @@ export function JournalEntryForm({
       )}
 
       <div className="fixed bottom-0 left-0 right-64 z-40 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              iconStart={<Plus size={14} />}
-              onClick={handleAddRow}
-              title="F2"
-            >
-              افزودن ردیف
-            </Button>
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* ردیف جمع و موازنه */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--border-primary)] py-2.5">
+            <div className="flex items-center gap-5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[var(--text-tertiary)]">جمع بدهکار</span>
+                <span className="font-semibold tabular-nums text-[var(--success)]">
+                  {totalDebit > 0 ? formatNumber(totalDebit) : '۰'}
+                </span>
+              </div>
+              <div className="h-6 w-px bg-[var(--border-primary)]" />
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[var(--text-tertiary)]">جمع بستانکار</span>
+                <span className="font-semibold tabular-nums text-[var(--brand-primary)]">
+                  {totalCredit > 0 ? formatNumber(totalCredit) : '۰'}
+                </span>
+              </div>
+              {isBalanced && totalDebit > 0 && (
+                <>
+                  <div className="hidden h-6 w-px bg-[var(--border-primary)] lg:block" />
+                  <div className="hidden items-center gap-2 lg:flex">
+                    <span className="text-xs text-[var(--text-tertiary)]">به حروف:</span>
+                    <span className="max-w-md truncate text-xs font-medium text-[var(--text-primary)]" title={amountToPersianWords(totalDebit)}>
+                      {amountToPersianWords(totalDebit)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div>
+              {totalDebit === 0 && totalCredit === 0 ? (
+                <span className="text-xs text-[var(--text-tertiary)]">مبلغی وارد نشده</span>
+              ) : isBalanced ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--success)]/15 px-3 py-1 text-xs font-medium text-[var(--success)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                  سند موازنه است
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--danger)]/15 px-3 py-1 text-xs font-medium text-[var(--danger)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--danger)]" />
+                  اختلاف: <span className="tabular-nums">{formatNumber(Math.abs(diff))}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* مبلغ به حروف برای صفحه‌های کوچک */}
+          {isBalanced && totalDebit > 0 && (
+            <div className="flex items-start gap-2 border-b border-[var(--border-primary)] py-2 lg:hidden">
+              <span className="shrink-0 text-[11px] text-[var(--text-tertiary)]">به حروف:</span>
+              <span className="text-xs font-medium leading-5 text-[var(--text-primary)]">
+                {amountToPersianWords(totalDebit)}
+              </span>
+            </div>
+          )}
+
+          {/* دکمه‌ها */}
+          <div className="flex items-center justify-between gap-3 py-3">
             <Button
               type="button"
               variant="outline"
@@ -887,20 +948,20 @@ export function JournalEntryForm({
             >
               چاپ
             </Button>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => router.back()}
-              disabled={pending}
-            >
-              انصراف
-            </Button>
-            <Button type="submit" variant="primary" loading={pending}>
-              {pending ? 'در حال ذخیره...' : isEdit ? 'به‌روزرسانی سند' : 'ذخیره به عنوان پیش‌نویس'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => router.back()}
+                disabled={pending}
+              >
+                انصراف
+              </Button>
+              <Button type="submit" variant="primary" loading={pending}>
+                {pending ? 'در حال ذخیره...' : isEdit ? 'به‌روزرسانی سند' : 'ذخیره به عنوان پیش‌نویس'}
+              </Button>
+            </div>
           </div>
         </div>
       </div>

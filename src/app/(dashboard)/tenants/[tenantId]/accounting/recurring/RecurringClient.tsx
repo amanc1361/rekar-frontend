@@ -277,7 +277,7 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
           </p>
         </div>
       ) : (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">

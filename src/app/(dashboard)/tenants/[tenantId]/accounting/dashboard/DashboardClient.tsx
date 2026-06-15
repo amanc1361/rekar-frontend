@@ -11,7 +11,7 @@ import { formatIsoJalali } from '@/lib/utils/jalali';
 import { getDashboardAction } from '@/features/accounting/actions';
 import type {
   DashboardSnapshot, DashboardKPIs, MonthlyDataPoint,
-  DistributionItem, EntityBalance, DashboardAlert,
+  DistributionItem, EntityBalance, DashboardAlert, Cheque,
 } from '@/features/accounting/api';
 import type { FiscalYearAccounting } from '@/types/api';
 import { LineChart } from './LineChart';
@@ -23,6 +23,7 @@ type Props = {
   selectedFyId: string;
   initialSnapshot: DashboardSnapshot | null;
   initialError: string | null;
+  upcomingCheques?: Cheque[];
 };
 
 const MONTH_LABELS = [
@@ -37,7 +38,7 @@ const CHART_COLORS = [
 ];
 
 export function DashboardClient({
-  tenantId, fiscalYears, selectedFyId, initialSnapshot, initialError,
+  tenantId, fiscalYears, selectedFyId, initialSnapshot, initialError, upcomingCheques = [],
 }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
@@ -172,6 +173,9 @@ export function DashboardClient({
           variant="ratio"
         />
       </div>
+
+      {/* ویجت چک‌های سررسید (نقدینگی پیش‌رو) */}
+      <UpcomingChequesWidget tenantId={tenantId} cheques={upcomingCheques} />
 
       {/* Charts Row 1 — Revenue/Expense trend */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -498,5 +502,70 @@ function AlertRow({ tenantId, alert }: { tenantId: string; alert: DashboardAlert
         <Button variant="ghost" size="sm">رسیدگی</Button>
       </Link>
     </div>
+  );
+}
+
+function UpcomingChequesWidget({ tenantId, cheques }: { tenantId: string; cheques: Cheque[] }) {
+  // فقط چک‌های فعال (نه وصول/برگشت/ابطال شده)
+  const active = cheques.filter((c) =>
+    ['in_hand', 'deposited', 'issued', 'endorsed'].includes(c.status)
+  );
+  const received = active.filter((c) => c.direction === 'received');
+  const issued = active.filter((c) => c.direction === 'issued');
+  const sum = (list: Cheque[]) => list.reduce((s, c) => s + Number(c.amount || 0), 0);
+
+  const sorted = [...active].sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 6);
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold flex items-center gap-2">
+            <Wallet size={16} />
+            چک‌های سررسید (۳۰ روز آینده)
+          </h3>
+          <Link href={`/tenants/${tenantId}/treasury/cheques/calendar`}>
+            <Button variant="ghost" size="sm">تقویم کامل</Button>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="p-3 rounded-lg bg-[var(--bg-secondary)]">
+            <p className="text-xs text-[var(--text-muted)] mb-1 flex items-center gap-1">
+              <ArrowDownRight size={13} className="text-[var(--success)]" /> دریافتنی ({toFa(received.length)} فقره)
+            </p>
+            <p className="text-base font-bold tabular-nums text-[var(--success)]">{formatNumber(sum(received))}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-[var(--bg-secondary)]">
+            <p className="text-xs text-[var(--text-muted)] mb-1 flex items-center gap-1">
+              <ArrowUpRight size={13} className="text-[var(--danger)]" /> پرداختنی ({toFa(issued.length)} فقره)
+            </p>
+            <p className="text-base font-bold tabular-nums text-[var(--danger)]">{formatNumber(sum(issued))}</p>
+          </div>
+        </div>
+
+        {sorted.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)] text-center py-3">چکی در ۳۰ روز آینده سررسید نمی‌شود</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <tbody>
+                {sorted.map((c) => (
+                  <tr key={c.id} className="border-t border-[var(--border-primary)]">
+                    <td className="py-2">
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full me-2 ${c.direction === 'received' ? 'bg-[var(--success)]' : 'bg-[var(--danger)]'}`} />
+                      {c.direction === 'received' ? (c.payer_name || c.counterparty_name) : c.counterparty_name || '—'}
+                    </td>
+                    <td className="py-2 text-[var(--text-muted)] text-xs font-mono" dir="ltr">{c.cheque_number}</td>
+                    <td className="py-2 text-center text-xs tabular-nums" dir="ltr">{formatIsoJalali(c.due_date)}</td>
+                    <td className="py-2 text-end tabular-nums font-medium">{formatNumber(Number(c.amount))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

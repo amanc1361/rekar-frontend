@@ -214,6 +214,8 @@ export function BalanceSheetPrintView({
           .bs-print-page {
             width: 210mm;
             min-height: 297mm;
+            height: 297mm;
+            overflow: hidden;
             padding: 12mm 13mm 10mm;
             background: #fff;
             display: flex;

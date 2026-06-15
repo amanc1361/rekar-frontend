@@ -1,12 +1,13 @@
 'use client';
 
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
-import { useState, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { FileText, ArrowRight, Save, Plus, Trash2, Info, ClipboardPaste } from 'lucide-react';
+import { FileText, ArrowRight, Save, Plus, Trash2, Info, ClipboardPaste, Upload } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
+import { parseJalaliInput, jalaliToIso } from '@/lib/utils/jalali';
 import { createBankStatementAction } from '@/features/accounting/actions';
 import type {
   BankAccount, BankTransactionInput, CreateStatementRequest,
@@ -49,6 +50,8 @@ export function NewStatementClient({
   const [showCsvPaste, setShowCsvPaste] = useState(false);
   const [csvText, setCsvText] = useState('');
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [success, setSuccess] = useState<{ id: string; count: number } | null>(null);
@@ -84,60 +87,91 @@ export function NewStatementClient({
     setTransactions((cur) => (cur.length === 1 ? cur : cur.filter((t) => t._key !== key)));
   };
 
-  // CSV paste — فرمت: تاریخ,توضیحات,بدهکار,بستانکار,شماره_پیگیری
-  const handleCsvParse = () => {
-    setCsvError(null);
-    if (!csvText.trim()) {
-      setCsvError('متن CSV خالی است');
-      return;
+  // نرمال‌سازی تاریخ: شمسی یا میلادی → ISO میلادی
+  const normalizeDate = (raw: string): string | null => {
+    let s = (raw || '').trim().replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    if (!s) return null;
+    // فرمت با / یا - یا .
+    const m = s.match(/^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/);
+    if (!m) return null;
+    const year = parseInt(m[1], 10);
+    // شمسی (سال < ۱۵۰۰) → تبدیل به میلادی
+    if (year < 1500) {
+      const jd = parseJalaliInput(`${m[1]}/${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}`);
+      if (!jd) return null;
+      return jalaliToIso(jd);
     }
-    const lines = csvText.split('\n').map((l) => l.trim()).filter(Boolean);
+    // میلادی
+    return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  };
+
+  const cleanNumber = (s: string) =>
+    (s || '').replace(/[,،\s﷼ریال]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))) || '0';
+
+  // تبدیل آرایه‌ی ردیف‌ها (هر ردیف آرایه‌ای از ستون) به تراکنش
+  const rowsToTx = (rows: string[][]): { txs: EditableTx[]; error: string | null } => {
     const parsed: EditableTx[] = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      // تشخیص جداکننده
-      const sep = line.includes('\t') ? '\t' : ',';
-      const cols = line.split(sep).map((c) => c.trim());
-      // فرض: اولین خط می‌تواند header باشد
+    for (let i = 0; i < rows.length; i++) {
+      const cols = rows[i].map((c) => String(c ?? '').trim());
+      if (cols.every((c) => c === '')) continue;
+      // header
       if (i === 0 && (cols[0].toLowerCase().includes('date') || cols[0].includes('تاریخ'))) continue;
       if (cols.length < 4) {
-        setCsvError(`خط ${i + 1}: تعداد ستون‌ها کافی نیست (حداقل ۴: تاریخ، توضیح، بدهکار، بستانکار)`);
-        return;
+        return { txs: [], error: `ردیف ${toFa(i + 1)}: حداقل ۴ ستون لازم است (تاریخ، شرح، بدهکار، بستانکار)` };
       }
-      // تاریخ
-      let dateStr = cols[0];
-      // اگر فرمت شمسی است، تبدیل به میلادی (ساده)
-      if (dateStr.match(/^\d{4}\/\d{2}\/\d{2}$/) && parseInt(dateStr.slice(0, 4)) < 1500) {
-        // jalali — ساده: بگذار کاربر تصحیح کند
-        setCsvError(`خط ${i + 1}: تاریخ شمسی پشتیبانی نمی‌شود (از فرمت YYYY-MM-DD میلادی استفاده کنید)`);
-        return;
+      const iso = normalizeDate(cols[0]);
+      if (!iso) {
+        return { txs: [], error: `ردیف ${toFa(i + 1)}: تاریخ نامعتبر «${cols[0]}»` };
       }
-      // تبدیل YYYY/MM/DD به YYYY-MM-DD
-      dateStr = dateStr.replace(/\//g, '-');
-      if (!dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-        setCsvError(`خط ${i + 1}: تاریخ نامعتبر "${dateStr}". از فرمت YYYY-MM-DD استفاده کنید`);
-        return;
-      }
-      // مبالغ - حذف کاما و فاصله
-      const cleanNumber = (s: string) => s.replace(/[,،\s﷼ریال]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
-
       parsed.push({
         _key: crypto.randomUUID(),
-        transaction_date: dateStr,
+        transaction_date: iso,
         description: cols[1] || '',
-        debit_amount: cleanNumber(cols[2] || '0') || '0',
-        credit_amount: cleanNumber(cols[3] || '0') || '0',
+        debit_amount: cleanNumber(cols[2]),
+        credit_amount: cleanNumber(cols[3]),
         reference_number: cols[4] || '',
         counterparty: cols[5] || '',
       });
     }
-    if (parsed.length === 0) {
-      setCsvError('هیچ ردیف معتبری یافت نشد');
+    if (parsed.length === 0) return { txs: [], error: 'هیچ ردیف معتبری یافت نشد' };
+    return { txs: parsed, error: null };
+  };
+
+  // CSV/متن چسبانده‌شده — حالا شمسی هم پشتیبانی می‌شود
+  const handleCsvParse = () => {
+    setCsvError(null);
+    if (!csvText.trim()) {
+      setCsvError('متن خالی است');
       return;
     }
-    setTransactions(parsed);
+    const lines = csvText.split('\n').map((l) => l.trim()).filter(Boolean);
+    const rows = lines.map((line) => line.split(line.includes('\t') ? '\t' : ',').map((c) => c.trim()));
+    const { txs, error } = rowsToTx(rows);
+    if (error) { setCsvError(error); return; }
+    setTransactions(txs);
     setShowCsvPaste(false);
     setCsvText('');
+  };
+
+  // آپلود فایل Excel/CSV — خواندن مستقیم با SheetJS
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const XLSX = await import('xlsx');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: '' });
+      const { txs, error } = rowsToTx(rows.map((r) => (Array.isArray(r) ? r.map(String) : [])));
+      if (error) { setFileError(error); return; }
+      setTransactions(txs);
+    } catch {
+      setFileError('خطا در خواندن فایل. مطمئن شوید فایل Excel یا CSV معتبر است.');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const handleSubmit = () => {
@@ -314,13 +348,28 @@ export function NewStatementClient({
               <Badge variant="default">{toFa(transactions.length)}</Badge>
             </h3>
             <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <Button
+                variant="ghost" size="sm"
+                iconStart={<Upload size={12} />}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={pending}
+              >
+                آپلود Excel/CSV
+              </Button>
               <Button
                 variant="ghost" size="sm"
                 iconStart={<ClipboardPaste size={12} />}
                 onClick={() => setShowCsvPaste(!showCsvPaste)}
                 disabled={pending}
               >
-                چسباندن CSV
+                چسباندن متن
               </Button>
               <Button
                 variant="ghost" size="sm" iconStart={<Plus size={12} />}
@@ -331,13 +380,19 @@ export function NewStatementClient({
             </div>
           </div>
 
+          {fileError && (
+            <div className="px-4 py-2 border-b border-[var(--border-primary)]">
+              <Alert variant="danger">{fileError}</Alert>
+            </div>
+          )}
+
           {showCsvPaste && (
             <div className="p-4 border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]/30">
               <div className="flex items-start gap-2 mb-2 text-xs">
                 <Info size={13} className="mt-0.5 shrink-0 text-[var(--text-tertiary)]" />
                 <div className="text-[var(--text-secondary)]">
                   فرمت هر خط: <code className="bg-[var(--bg-primary)] px-1 rounded">تاریخ,توضیحات,بدهکار,بستانکار,شماره_پیگیری,طرف_معامله</code><br />
-                  تاریخ: <code>YYYY-MM-DD</code> یا <code>YYYY/MM/DD</code> میلادی. جداکننده: کاما یا Tab.
+                  تاریخ: شمسی (<code>۱۴۰۴/۰۳/۱۵</code>) یا میلادی (<code>YYYY-MM-DD</code>). جداکننده: کاما یا Tab.
                 </div>
               </div>
               <textarea

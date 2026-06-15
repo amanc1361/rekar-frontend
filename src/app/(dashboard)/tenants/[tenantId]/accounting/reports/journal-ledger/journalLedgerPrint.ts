@@ -117,3 +117,32 @@ export function paginateJournalLedgerForPrint(
 
   return pages;
 }
+
+// buildJournalLedgerPagesFromRanges — ساخت صفحات از روی محدوده‌های اندازه‌گیری‌شده
+// (start/end به ازای هر صفحه که با useMeasuredPagination محاسبه شده‌اند).
+// این تابع همان شکل JournalLedgerPrintPage را با جمع‌های نقل/انتقال درست برمی‌گرداند.
+export function buildJournalLedgerPagesFromRanges(
+  rows: JournalLedgerPrintLine[],
+  ranges: { start: number; end: number }[],
+): JournalLedgerPrintPage[] {
+  if (rows.length === 0) {
+    return [{ rows: [], carryForward: ZERO_CARRY, pageTotals: ZERO_CARRY, carryToNext: ZERO_CARRY }];
+  }
+  if (ranges.length === 0) {
+    const pageTotals = sumRows(rows);
+    return [{ rows, carryForward: ZERO_CARRY, pageTotals, carryToNext: pageTotals }];
+  }
+  const pages: JournalLedgerPrintPage[] = [];
+  let carryForward = ZERO_CARRY;
+  for (const r of ranges) {
+    const pageRows = rows.slice(r.start, r.end);
+    const pageTotals = sumRows(pageRows);
+    const carryToNext: JournalLedgerPrintCarry = {
+      debit: carryForward.debit + pageTotals.debit,
+      credit: carryForward.credit + pageTotals.credit,
+    };
+    pages.push({ rows: pageRows, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
+  }
+  return pages;
+}

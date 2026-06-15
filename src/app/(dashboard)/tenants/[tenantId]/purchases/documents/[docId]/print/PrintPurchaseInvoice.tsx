@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Printer, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { amountToPersianWords, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { PURCHASE_DOC_TYPE_LABELS } from '@/features/purchases/helpers';
 import type { PurchaseDocument, Supplier, Product } from '@/types/api';
-import { paginateInvoice } from '@/lib/print/invoicePagination';
+import { type InvoicePage, type InvoiceLineTotals, INVOICE_TOTALS_ZERO } from '@/lib/print/invoicePagination';
+import { useMeasuredPagination, type MeasuredPageRange } from '@/lib/print/useMeasuredPagination';
 
 type Props = {
   document: PurchaseDocument;
@@ -18,18 +19,34 @@ type Props = {
 
 const DASH = '—';
 
+const FIRST_BODY_H = 560;
+const MIDDLE_BODY_H = 880;
+const LAST_BODY_H = 470;
+
 export function PrintPurchaseInvoice({ document, supplier, products, tenantName }: Props) {
   const productMap = new Map(products.map((p) => [p.id, p]));
   const [printedAt, setPrintedAt] = useState('');
 
+  const lines = document.lines;
+
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(lines.length, {
+    firstBodyHeight: FIRST_BODY_H,
+    middleBodyHeight: MIDDLE_BODY_H,
+    lastBodyHeight: LAST_BODY_H,
+    carryRowHeight: 32,
+    footerRowsHeight: 64,
+  });
+
+  const pages = useMemo(() => buildPurchasePages(lines, ranges), [lines, ranges]);
+  const totalPages = pages.length;
+
   useEffect(() => {
     setPrintedAt(new Date().toLocaleDateString('fa-IR'));
-    const timer = setTimeout(() => window.print(), 300);
+    if (!ready) return;
+    const timer = setTimeout(() => window.print(), 350);
     return () => clearTimeout(timer);
-  }, []);
+  }, [ready]);
 
-  const pages = paginateInvoice(document.lines);
-  const totalPages = pages.length;
   const balance = Number(document.total_amount) - Number(document.paid_amount);
   const docTypeLabel = PURCHASE_DOC_TYPE_LABELS[document.document_type] || 'فاکتور خرید';
   const tenantInitial = (tenantName || 'ر').charAt(0);
@@ -151,6 +168,49 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
           چاپ مجدد
         </Button>
       </div>
+
+      {/* پاس اندازه‌گیری: همه‌ی سطرها یک‌بار نامرئی رندر می‌شوند */}
+      <table
+        aria-hidden="true"
+        className="inv-table"
+        style={{ position: 'absolute', visibility: 'hidden', width: '186mm', top: 0, left: '-9999px', pointerEvents: 'none' }}
+      >
+        <colgroup>
+          <col style={{ width: '6%' }} />
+          <col style={{ width: '32%' }} />
+          <col style={{ width: '10%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '14%' }} />
+        </colgroup>
+        <tbody ref={measureRef}>
+          {lines.map((l) => {
+            const product = productMap.get(l.product_id);
+            return (
+              <tr key={`measure-${l.id}`} data-measure-row>
+                <td className="num">{toFa(l.line_no)}</td>
+                <td className="prod">
+                  {product ? (
+                    <>
+                      <div>{product.name}</div>
+                      <div className="code">{product.code} • {product.base_unit}</div>
+                    </>
+                  ) : (
+                    <div>{l.product_id.slice(0, 8)}</div>
+                  )}
+                  {l.description && <div className="desc">{l.description}</div>}
+                </td>
+                <td className="qty">{formatNumber(l.quantity)}</td>
+                <td className="amt">{formatNumber(l.unit_price)}</td>
+                <td className="amt">{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
+                <td className="amt">{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
+                <td className="amt total">{formatNumber(l.line_total)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       <div className="invoice-print-root">
         {pages.map((page, pageIdx) => (
@@ -367,4 +427,56 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
       </div>
     </>
   );
+}
+
+function buildPurchasePages(
+  lines: PurchaseDocument['lines'],
+  ranges: MeasuredPageRange[],
+): InvoicePage<PurchaseDocument['lines'][number]>[] {
+  const num = (v: string | number) => {
+    const x = Number(v);
+    return Number.isFinite(x) ? x : 0;
+  };
+  const sum = (rows: PurchaseDocument['lines']): InvoiceLineTotals =>
+    rows.reduce<InvoiceLineTotals>(
+      (acc, l) => ({
+        quantity: acc.quantity + num(l.quantity),
+        subtotal: acc.subtotal + num(l.quantity) * num(l.unit_price),
+        discount: acc.discount + num(l.discount_amount),
+        tax: acc.tax + num(l.tax_amount),
+        total: acc.total + num(l.line_total),
+      }),
+      { ...INVOICE_TOTALS_ZERO },
+    );
+
+  if (ranges.length === 0) {
+    return [{
+      rows: lines,
+      startIndex: 0,
+      carryFromPrev: { ...INVOICE_TOTALS_ZERO },
+      pageTotals: sum(lines),
+      carryToNext: sum(lines),
+      isFirst: true,
+      isLast: true,
+    }];
+  }
+
+  let carry: InvoiceLineTotals = { ...INVOICE_TOTALS_ZERO };
+  return ranges.map((r) => {
+    const rows = lines.slice(r.start, r.end);
+    const pageTotals = sum(rows);
+    const carryFromPrev = carry;
+    const carryToNext: InvoiceLineTotals = {
+      quantity: carryFromPrev.quantity + pageTotals.quantity,
+      subtotal: carryFromPrev.subtotal + pageTotals.subtotal,
+      discount: carryFromPrev.discount + pageTotals.discount,
+      tax: carryFromPrev.tax + pageTotals.tax,
+      total: carryFromPrev.total + pageTotals.total,
+    };
+    carry = carryToNext;
+    return {
+      rows, startIndex: r.start, carryFromPrev, pageTotals, carryToNext,
+      isFirst: r.isFirst, isLast: r.isLast,
+    };
+  });
 }

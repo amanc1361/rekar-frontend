@@ -88,6 +88,29 @@ export async function getCustomerBalanceAction(tenantId: string, id: string): Pr
   }
 }
 
+export type CreditCheck = {
+  credit_limit: string;
+  current_balance: string;
+  new_invoice_total: string;
+  projected_balance: string;
+  has_limit: boolean;
+  exceeded: boolean;
+  available_credit: string;
+};
+
+export async function checkCreditLimitAction(
+  tenantId: string, customerId: string, amount: string
+): Promise<ActionResult<CreditCheck>> {
+  try {
+    const data = await apiAuthed<CreditCheck>(`/sales/customers/${customerId}/credit-check`, {
+      tenantId, query: { amount },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
 export async function customerStatementAction(
   tenantId: string, customerId: string,
   from?: string, to?: string

@@ -1,13 +1,14 @@
-import { listAdminPlansAction, listAdminModulesAction } from '@/features/platform-admin/actions';
+import { listAdminPlansAction, listAdminModulesAction, listFeaturesAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
 import { PlansManager } from './PlansManager';
 
 export const metadata = { title: 'پلن‌ها و ماژول‌ها' };
 
 export default async function AdminPlansPage() {
-  const [plansR, modulesR] = await Promise.all([
+  const [plansR, modulesR, featuresR] = await Promise.all([
     listAdminPlansAction(),
     listAdminModulesAction(),
+    listFeaturesAction(),
   ]);
 
   if (plansR.status === 'error') {
@@ -28,6 +29,7 @@ export default async function AdminPlansPage() {
       <PlansManager
         initialPlans={plansR.data ?? []}
         modules={modulesR.data ?? []}
+        features={featuresR.status === 'success' ? featuresR.data : []}
       />
     </div>
   );

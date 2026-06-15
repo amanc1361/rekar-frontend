@@ -27,7 +27,8 @@ export type Notification = {
 
 export type RuleType =
   | 'cheque_due_soon' | 'cheque_overdue' | 'budget_overrun'
-  | 'unreconciled_bank' | 'open_entries_aged' | 'pending_adjustments';
+  | 'unreconciled_bank' | 'open_entries_aged' | 'pending_adjustments'
+  | 'invoice_overdue' | 'low_stock';
 
 export type ScheduleType = 'daily' | 'weekly' | 'on_event';
 

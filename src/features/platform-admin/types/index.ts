@@ -13,6 +13,11 @@ export type DashboardStats = {
   new_contact_messages: number;
   users_this_month: number;
   revenue_this_month: number;
+  trial_subscriptions: number;
+  expired_subscriptions: number;
+  expiring_soon: number;
+  tenants_this_month: number;
+  revenue_trend: { month: string; revenue: number }[];
 };
 
 export type AdminUserListItem = {
@@ -55,8 +60,78 @@ export type ContactMessage = {
 
 export type ListResult<T> = { data: T[]; total: number };
 
+export type AdminTenantListItem = {
+  id: string;
+  name: string;
+  subdomain: string;
+  owner_name: string;
+  owner_phone: string;
+  is_active: boolean;
+  user_count: number;
+  plan_name: string;
+  sub_status: string;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export type AdminTenantDetail = {
+  id: string;
+  name: string;
+  legal_name: string;
+  national_id: string;
+  tax_id: string;
+  subdomain: string;
+  is_active: boolean;
+  owner_name: string;
+  owner_phone: string;
+  owner_email: string;
+  user_count: number;
+  plan_name: string;
+  sub_status: string;
+  expires_at: string | null;
+  created_at: string;
+  invoice_count: number;
+  product_count: number;
+  customer_count: number;
+};
+
 export type AdminModule = {
   code: string;
+  name: string;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+};
+
+// ── کنترل نمایش ماژول/زیرمجموعه per-tenant ──
+export type EffectiveFeature = {
+  feature_code: string;
+  name: string;
+  enabled: boolean;
+  source: 'plan' | 'override' | 'default_off';
+};
+
+export type EffectiveModule = {
+  code: string;
+  name: string;
+  enabled: boolean;
+  source: 'plan' | 'override' | 'default_off';
+  features: EffectiveFeature[];
+};
+
+export type TenantOverride = {
+  id: string;
+  tenant_id: string;
+  module_code: string;
+  feature_code: string;
+  is_enabled: boolean;
+  note: string;
+};
+
+export type ModuleFeature = {
+  id: string;
+  module_code: string;
+  feature_code: string;
   name: string;
   description: string;
   sort_order: number;
@@ -74,6 +149,7 @@ export type PlanItem = {
   final_price: number;
   is_active: boolean;
   modules: string[];
+  features: string[];
   max_users: number;
   limits: Record<string, unknown>;
   display_order: number;
@@ -89,6 +165,7 @@ export type PlanInput = {
   discount_percent: number;
   is_active: boolean;
   modules: string[];
+  features: string[];
   max_users: number;
   display_order: number;
 };

@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import {
   getProductAction,
   listCategoriesAction,
+  listWarehousesAction,
 } from "@/features/inventory/actions";
 import { Alert } from "@/components/ui";
 import { ProductForm } from "../ProductForm";
 import { ProductImageUpload } from "@/features/inventory/components/ProductImageUpload";
+import { ProductTrackingPanel } from "@/features/inventory/components/ProductTrackingPanel";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -17,9 +19,10 @@ type Props = {
 export const metadata = { title: "ویرایش کالا" };
 export default async function EditProductPage({ params }: Props) {
   const { tenantId, productId } = await params;
-  const [productResult, categoriesResult] = await Promise.all([
+  const [productResult, categoriesResult, warehousesResult] = await Promise.all([
     getProductAction(tenantId, productId),
     listCategoriesAction(tenantId),
+    listWarehousesAction(tenantId),
   ]);
   if (productResult.status === "error") {
     if (productResult.message?.includes("not found")) notFound();
@@ -51,6 +54,12 @@ export default async function EditProductPage({ params }: Props) {
         categories={
           categoriesResult.status === "success" ? categoriesResult.data : []
         }
+      />
+
+      <ProductTrackingPanel
+        tenantId={tenantId}
+        product={productResult.data}
+        warehouses={warehousesResult.status === "success" ? warehousesResult.data : []}
       />
     </TenantModulePageContainer>
   );

@@ -5,6 +5,8 @@ import { getBOMAction } from '@/features/manufacturing/actions';
 import { Alert, Badge, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { DeleteBOMButton } from './DeleteBOMButton';
+import { BOMExplodeViewer } from '@/features/manufacturing/components/BOMExplodeViewer';
+import { MaterialAvailabilityChecker } from '@/features/manufacturing/components/MaterialAvailabilityChecker';
 
 type Props = {
   params: Promise<{ tenantId: string; id: string }>;
@@ -129,6 +131,14 @@ export default async function BOMDetailPage({ params }: Props) {
           </CardContent>
         </Card>
       )}
+
+      <div className="mt-6">
+        <BOMExplodeViewer tenantId={tenantId} bomId={b.id} />
+      </div>
+
+      <div className="mt-6">
+        <MaterialAvailabilityChecker tenantId={tenantId} bomId={b.id} />
+      </div>
 
       <div className="mt-6 flex items-center gap-3">
         <Link

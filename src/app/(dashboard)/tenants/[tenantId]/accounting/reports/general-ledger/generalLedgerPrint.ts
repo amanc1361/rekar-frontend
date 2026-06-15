@@ -84,3 +84,41 @@ export function paginateGeneralLedgerForPrint(
 
   return pages;
 }
+
+// buildGeneralLedgerPagesFromRanges — ساخت صفحات از محدوده‌های اندازه‌گیری‌شده
+export function buildGeneralLedgerPagesFromRanges(
+  report: GLReport,
+  ranges: { start: number; end: number }[],
+): GeneralLedgerPrintPage[] {
+  const openingBalance = toNumber(report.opening_balance);
+  const openingCarry: GeneralLedgerPrintCarry = { debit: 0, credit: 0, balance: openingBalance };
+
+  if (report.rows.length === 0) {
+    return [{ rows: [], carryForward: openingCarry, pageTotals: ZERO_CARRY, carryToNext: openingCarry }];
+  }
+  if (ranges.length === 0) {
+    const pageSum = sumPageRows(report.rows);
+    const lastRow = report.rows[report.rows.length - 1];
+    const carryToNext: GeneralLedgerPrintCarry = {
+      debit: pageSum.debit, credit: pageSum.credit, balance: toNumber(lastRow.running_balance),
+    };
+    return [{ rows: report.rows, carryForward: openingCarry, pageTotals: { ...pageSum, balance: 0 }, carryToNext }];
+  }
+
+  const pages: GeneralLedgerPrintPage[] = [];
+  let carryForward = openingCarry;
+  for (const r of ranges) {
+    const rows = report.rows.slice(r.start, r.end);
+    if (rows.length === 0) continue;
+    const pageSum = sumPageRows(rows);
+    const lastRow = rows[rows.length - 1];
+    const carryToNext: GeneralLedgerPrintCarry = {
+      debit: carryForward.debit + pageSum.debit,
+      credit: carryForward.credit + pageSum.credit,
+      balance: toNumber(lastRow.running_balance),
+    };
+    pages.push({ rows, carryForward, pageTotals: { ...pageSum, balance: 0 }, carryToNext });
+    carryForward = carryToNext;
+  }
+  return pages;
+}

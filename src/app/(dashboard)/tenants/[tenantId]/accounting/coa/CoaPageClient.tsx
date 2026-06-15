@@ -27,7 +27,7 @@ const MAIN_ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
  *
  * ویژگی‌ها:
  *  - نمایش درخت از داده‌های اولیه (server-rendered)
- *  - دکمه "افزودن ۲۱۲ سرفصل پیش‌فرض" اگر درخت خالی باشد
+ *  - دکمه "افزودن ۲۳۰ سرفصل استاندارد" اگر درخت خالی باشد
  *  - جستجو در درخت (سمت کلاینت، با filter on path)
  */
 export function CoaPageClient({ tenantId, initialTree }: Props) {
@@ -46,7 +46,7 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
     startTransition(async () => {
       const result = await seedDefaultAccountsAction(tenantId);
       if (result.status === 'success') {
-        setSuccess('۲۱۲ سرفصل پیش‌فرض با موفقیت اضافه شد');
+        setSuccess('۲۳۰ سرفصل استاندارد با موفقیت اضافه شد');
         router.refresh();
       } else {
         setError(result.message ?? 'خطا در افزودن سرفصل‌ها');
@@ -92,7 +92,7 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
           هنوز سرفصلی تعریف نشده
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">
-          می‌توانید با یک کلیک، ۲۱۲ سرفصل پیش‌فرض ایرانی استاندارد را اضافه کنید
+          می‌توانید با یک کلیک، ۲۳۰ سرفصل استاندارد ایران (گروه ← کل ← معین) را اضافه کنید
           یا سرفصل‌های خود را تک‌تک بسازید.
         </p>
 
@@ -109,7 +109,7 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
             onClick={handleSeed}
             loading={pending}
           >
-            افزودن ۲۱۲ سرفصل پیش‌فرض
+            افزودن ۲۳۰ سرفصل استاندارد
           </Button>
           <Button
             variant="outline"
@@ -142,6 +142,18 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
           label="فعال"
           value={activeAccounts}
         />
+      </div>
+
+      {/* راهنمای سطوح کدینگ استاندارد */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-2.5 text-xs">
+        <span className="font-bold text-[var(--text-primary)]">ساختار کدینگ:</span>
+        <LevelChip color="#7c3aed" label="گروه" sample="۱۰" desc="۲ رقم" />
+        <ChevronLegend />
+        <LevelChip color="#2563eb" label="کل" sample="۱۰۱" desc="۳ رقم" />
+        <ChevronLegend />
+        <LevelChip color="#059669" label="معین" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
+        <ChevronLegend />
+        <LevelChip color="#d97706" label="تفصیلی" sample="شناور" desc="مشتری، پروژه و..." />
       </div>
 
       <div className="overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-xs">
@@ -308,4 +320,23 @@ function countByAccountType(nodes: AccountTreeNode[]): Partial<Record<AccountTyp
     }
   }
   return counts;
+}
+
+function LevelChip({ color, label, sample, desc }: { color: string; label: string; sample: string; desc: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        className="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold text-white font-mono"
+        style={{ background: color }}
+      >
+        {sample}
+      </span>
+      <span className="text-[var(--text-primary)] font-medium">{label}</span>
+      <span className="text-[var(--text-tertiary)]">({desc})</span>
+    </span>
+  );
+}
+
+function ChevronLegend() {
+  return <span className="text-[var(--text-tertiary)]">←</span>;
 }

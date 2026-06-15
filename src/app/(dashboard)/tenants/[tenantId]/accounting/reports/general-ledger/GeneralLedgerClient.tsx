@@ -98,7 +98,7 @@ export function GeneralLedgerClient({
     }
 
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   return (
@@ -165,7 +165,7 @@ export function GeneralLedgerClient({
             </div>
           </div>
 
-          <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+          <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                 <tr className="border-b border-[var(--border-primary)]">

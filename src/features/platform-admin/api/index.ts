@@ -6,6 +6,7 @@ import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
+  AdminTenantListItem, AdminTenantDetail,
 } from '../types';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
@@ -141,4 +142,75 @@ export const adminSetUserActiveApi = (token: string, id: string, isActive: boole
   adminFetch<{ is_active: boolean }>(`/platform-admin/users/${id}/active`, token, {
     method: 'PUT',
     body: { is_active: isActive },
+  });
+
+// ── کنترل نمایش ماژول/زیرمجموعه per-tenant (000059) ──────────────
+
+export const adminListFeaturesApi = (token: string) =>
+  adminFetch<import('../types').ModuleFeature[]>('/platform-admin/features', token);
+
+export const adminGetTenantEntitlementsApi = (token: string, tenantId: string) =>
+  adminFetch<import('../types').EffectiveModule[]>(
+    `/platform-admin/tenants/${tenantId}/entitlements`, token);
+
+export const adminSetTenantOverrideApi = (
+  token: string,
+  tenantId: string,
+  body: { module_code: string; feature_code?: string; is_enabled: boolean; note?: string },
+) =>
+  adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/overrides`, token, {
+    method: 'PUT', body,
+  });
+
+// ── کنترل سراسری ماژول/زیرمجموعه (برای همه‌ی شرکت‌ها) ────────────
+
+export const adminSetModuleActiveApi = (token: string, code: string, isActive: boolean) =>
+  adminFetch<{ ok: boolean; is_active: boolean }>(
+    `/platform-admin/modules/${code}/active`, token, {
+      method: 'PUT', body: { is_active: isActive },
+    });
+
+export const adminSetFeatureActiveApi = (token: string, id: string, isActive: boolean) =>
+  adminFetch<{ ok: boolean; is_active: boolean }>(
+    `/platform-admin/features/${id}/active`, token, {
+      method: 'PUT', body: { is_active: isActive },
+    });
+
+export const adminDeleteTenantOverrideApi = (
+  token: string,
+  tenantId: string,
+  moduleCode: string,
+  featureCode?: string,
+) =>
+  adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/overrides`, token, {
+    method: 'DELETE',
+    query: { module_code: moduleCode, feature_code: featureCode },
+  });
+
+// ── Tenant management ──
+export const adminListTenantsApi = (token: string, search?: string, page = 1) =>
+  adminFetch<ListResult<AdminTenantListItem>>('/platform-admin/tenants', token, {
+    query: { search, page: String(page) },
+  });
+
+export const adminGetTenantDetailApi = (token: string, tenantId: string) =>
+  adminFetch<AdminTenantDetail>(`/platform-admin/tenants/${tenantId}/detail`, token);
+
+export const adminSetTenantActiveApi = (token: string, tenantId: string, isActive: boolean) =>
+  adminFetch<{ is_active: boolean }>(`/platform-admin/tenants/${tenantId}/active`, token, {
+    method: 'PUT',
+    body: { is_active: isActive },
+  });
+
+// ── Manual subscription management ──
+export const adminManualSubscriptionApi = (token: string, tenantId: string, planId: string, durationDays: number) =>
+  adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/subscription`, token, {
+    method: 'POST',
+    body: { plan_id: planId, duration_days: durationDays },
+  });
+
+export const adminCancelSubscriptionApi = (token: string, tenantId: string, reason: string) =>
+  adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/subscription/cancel`, token, {
+    method: 'POST',
+    body: { reason },
   });

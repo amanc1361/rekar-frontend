@@ -1,7 +1,7 @@
 export {
   listCustomersAction, searchCustomersAction, getCustomerAction,
   createCustomerAction, updateCustomerAction, deleteCustomerAction,
-  getCustomerBalanceAction, customerStatementAction,
+  getCustomerBalanceAction, customerStatementAction, checkCreditLimitAction,
 } from './customers';
 
 export {

@@ -119,6 +119,7 @@ export async function createAccountAction(
     description: formData.get('description'),
     account_type: formData.get('account_type'),
     is_postable: formData.get('is_postable') === 'on',
+    required_dimensions: formData.getAll('required_dimensions').map(String),
   });
 
   if (!parsed.success) return zodErrorToFormState(parsed.error);
@@ -136,6 +137,7 @@ export async function createAccountAction(
         description: parsed.data.description ?? '',
         account_type: parsed.data.account_type,
         is_postable: parsed.data.is_postable,
+        required_dimensions: parsed.data.required_dimensions ?? [],
       }
     );
     return {
@@ -207,4 +209,31 @@ export async function nextAccountCodeAction(
     const r = await nextAccountCodeApi({ accessToken, tenantId }, { parent_id: parentId });
     return { status: 'success', data: r.code };
   } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
+}
+
+// ── createAccountDirectAction ─────────────────────────────────────
+// نسخه‌ی غیر-FormData برای ویزارد ساخت حساب (گروه ← کل ← معین).
+// همان createAccountApi را با ورودی typed صدا می‌زند.
+
+export async function createAccountDirectAction(
+  tenantId: string,
+  input: {
+    parent_id?: string | null;
+    code: string;
+    name: string;
+    description?: string;
+    account_type: AccountType;
+    nature?: 'debit' | 'credit';
+    is_postable: boolean;
+    required_dimensions?: string[];
+  },
+): Promise<ActionResult<LedgerAccount>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const created = await createAccountApi({ accessToken, tenantId }, input);
+    return { status: 'success', data: created };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
 }

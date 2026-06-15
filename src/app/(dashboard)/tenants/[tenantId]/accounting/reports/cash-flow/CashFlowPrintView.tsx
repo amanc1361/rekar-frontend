@@ -44,7 +44,7 @@ export function CashFlowPrintView({ report, tenant, fiscalYearName, printDateTim
         }
 
         .cf-sheet {
-          width: 210mm; min-height: 297mm; padding: 18mm 14mm 14mm;
+          width: 210mm; min-height: 297mm; height: 297mm; overflow: hidden; padding: 18mm 14mm 14mm;
           display: grid; grid-template-rows: auto auto 1fr auto auto;
           box-sizing: border-box;
         }

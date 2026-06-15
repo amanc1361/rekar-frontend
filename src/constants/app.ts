@@ -14,6 +14,8 @@ import {
   Calculator,
   Calendar,
   ClipboardList,
+  History,
+  ClipboardCheck,
   LineChart,
   MinusCircle,
   Wrench,
@@ -39,6 +41,7 @@ import {
   Sparkles,
   Tags,
   Award,
+  AlertTriangle,
   TrendingDown,
   TrendingUp,
   Truck,
@@ -56,6 +59,7 @@ export type AppNavItem = {
   icon: LucideIcon;
   badge?: string;
   children?: AppNavItem[];
+  moduleCode?: string; // کد ماژول برای فیلتر دسترسی
 };
 
 export type AppNavSection = {
@@ -69,6 +73,7 @@ export type HubSection = {
   title: string;
   description: string;
   variant?: 'default' | 'muted';
+  moduleCode?: string; // کد ماژول برای فیلتر دسترسی (entitlements)
 };
 
 export const APP_BRAND = {
@@ -110,6 +115,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/accounting`,
           label: 'حسابداری',
+          moduleCode: 'ACC',
           icon: BookOpen,
           children: getAccountingHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -120,6 +126,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/inventory`,
           label: 'انبار',
+          moduleCode: 'INV',
           icon: Package,
           children: getInventoryHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -130,6 +137,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/sales`,
           label: 'فروش',
+          moduleCode: 'SAL',
           icon: Receipt,
           children: getSalesHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -140,6 +148,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/purchases`,
           label: 'خرید',
+          moduleCode: 'PURCHASES',
           icon: ShoppingBag,
           children: getPurchasesHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -150,6 +159,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/treasury`,
           label: 'خزانه‌داری',
+          moduleCode: 'TREASURY',
           icon: Wallet,
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -160,6 +170,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/manufacturing`,
           label: 'تولید',
+          moduleCode: 'PRD',
           icon: Factory,
           children: getManufacturingHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -170,6 +181,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/payroll`,
           label: 'حقوق و دستمزد',
+          moduleCode: 'PAY',
           icon: BadgeDollarSign,
           children: getPayrollHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
@@ -180,12 +192,45 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/fixed-assets`,
           label: 'دارایی‌های ثابت',
+          moduleCode: 'FA',
           icon: Building,
           children: getFixedAssetsHubSections(tenantId).map(({ href, icon, title }) => ({
             href,
             icon,
             label: title,
           })),
+        },
+        {
+          href: `/tenants/${tenantId}/storefront`,
+          label: 'فروشگاه آنلاین',
+          icon: Globe,
+          children: [
+            {
+              href: `/tenants/${tenantId}/storefront`,
+              icon: Globe,
+              label: 'تنظیمات',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/orders`,
+              icon: ClipboardList,
+              label: 'سفارش‌ها',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/registers`,
+              icon: Wallet,
+              label: 'صندوق‌های فروشگاه',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/shipping`,
+              icon: Truck,
+              label: 'روش‌های ارسال',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/payment-gateways`,
+              icon: CreditCard,
+              label: 'درگاه‌های پرداخت',
+            },
+          ],
         },
       ],
     },
@@ -194,6 +239,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       items: [
         { href: `/tenants/${tenantId}/members`, label: 'اعضا', icon: Users },
         { href: `/tenants/${tenantId}/roles`, label: 'نقش‌ها', icon: Shield },
+        { href: `/tenants/${tenantId}/activity-log`, label: 'گزارش فعالیت', icon: History },
         { href: `/tenants/${tenantId}/subscription`, label: 'اشتراک', icon: CreditCard },
         { href: `/tenants/${tenantId}/settings`, label: 'تنظیمات', icon: Settings },
       ],
@@ -307,48 +353,56 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       icon: BookOpen,
       title: 'حسابداری',
       description: 'سرفصل‌ها، اسناد، گزارش‌ها',
+      moduleCode: 'ACC',
     },
     {
       href: `/tenants/${tenantId}/inventory`,
       icon: Package,
       title: 'انبار',
       description: 'کالاها، رسید و حواله، موجودی',
+      moduleCode: 'INV',
     },
     {
       href: `/tenants/${tenantId}/sales`,
       icon: Receipt,
       title: 'فروش',
       description: 'مشتریان، فاکتورها، دریافت‌ها',
+      moduleCode: 'SAL',
     },
     {
       href: `/tenants/${tenantId}/purchases`,
       icon: ShoppingBag,
       title: 'خرید',
       description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
+      moduleCode: 'PURCHASES',
     },
     {
       href: `/tenants/${tenantId}/treasury`,
       icon: Wallet,
       title: 'خزانه‌داری',
       description: 'صندوق، بانک، چک و تراکنش‌ها',
+      moduleCode: 'TREASURY',
     },
     {
       href: `/tenants/${tenantId}/manufacturing`,
       icon: Factory,
       title: 'تولید',
       description: 'فرمول ساخت، سفارش تولید، حواله مصرف و رسید تولید',
+      moduleCode: 'PRD',
     },
     {
       href: `/tenants/${tenantId}/payroll`,
       icon: BadgeDollarSign,
       title: 'حقوق و دستمزد',
       description: 'پرسنل، احکام، فیش حقوقی، بیمه و مالیات',
+      moduleCode: 'PAY',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets`,
       icon: Building,
       title: 'دارایی‌های ثابت',
       description: 'مدیریت دارایی، استهلاک، تعمیرات و واگذاری',
+      moduleCode: 'FA',
     },
   ];
 }
@@ -487,6 +541,12 @@ export const INVENTORY_HUB_COPY = {
 export function getInventoryHubSections(tenantId: string): HubSection[] {
   return [
     {
+      href: `/tenants/${tenantId}/inventory/alerts`,
+      icon: AlertTriangle,
+      title: 'هشدارهای موجودی',
+      description: 'موجودی صفر، بحرانی، و کالاهایی که نیاز به سفارش مجدد دارند',
+    },
+    {
       href: `/tenants/${tenantId}/inventory/products`,
       icon: Package,
       title: 'کالاها',
@@ -515,6 +575,12 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       icon: ListChecks,
       title: 'موجودی فعلی',
       description: 'مشاهده موجودی همه کالاها در همه انبارها',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/stock-counts`,
+      icon: ClipboardCheck,
+      title: 'انبارگردانی',
+      description: 'شمارش فیزیکی موجودی و ثبت خودکار سند تعدیل',
     },
     {
       href: `/tenants/${tenantId}/inventory/reports/kardex`,
@@ -566,6 +632,7 @@ export const SALES_HUB_COPY = {
 
 export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
+    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'داشبورد فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه' },
     { href: `/tenants/${tenantId}/sales/customers`, icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
     { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
     { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
@@ -703,6 +770,12 @@ export function getManufacturingHubSections(tenantId: string): HubSection[] {
       icon: BarChart3,
       title: 'گزارش‌های تولید',
       description: 'بهای تمام‌شده، تحلیل ضایعات، مصرف مواد، پیشرفت سفارش‌ها',
+    },
+    {
+      href: `/tenants/${tenantId}/manufacturing/settings`,
+      icon: Settings,
+      title: 'تنظیمات تولید',
+      description: 'نرخ پیش‌فرض سربار و دستمزد برای محاسبه‌ی بهای تمام‌شده',
     },
   ];
 }

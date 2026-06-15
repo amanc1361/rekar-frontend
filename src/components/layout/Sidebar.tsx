@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useParams } from 'next/navigation';
-import { useMemo } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import {
-  ChevronLeft, ArrowLeft,
+  ChevronLeft, ArrowLeft, X,
 } from 'lucide-react';
 import {
   APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, TENANT_DETAIL_COPY, getTenantNavSections,
 } from '@/constants/app';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
 import { useTenantShell, type ShellTenant } from './TenantShellContext';
@@ -16,7 +17,7 @@ import { useTenantShell, type ShellTenant } from './TenantShellContext';
 export function Sidebar() {
   const pathname = usePathname();
   const params = useParams();
-  const { tenant } = useTenantShell();
+  const { tenant, mobileNavOpen, setMobileNavOpen } = useTenantShell();
 
   // Detect if we're inside a tenant
   const tenantId = useMemo(() => {
@@ -27,28 +28,59 @@ export function Sidebar() {
 
   const isInTenantContext = Boolean(tenantId);
 
+  // بستن خودکار منوی موبایل هنگام تغییر مسیر
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname, setMobileNavOpen]);
+
   return (
-    <aside className="w-64 shrink-0 border-l border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] flex flex-col">
-      <div className="h-16 px-5 flex items-center border-b border-[var(--sidebar-border)]">
-        <Logo size="md" />
-      </div>
-
-      <nav className="flex-1 p-3 overflow-y-auto">
-        {isInTenantContext && tenantId ? (
-          <TenantNav tenantId={tenantId} pathname={pathname} />
-        ) : (
-          <GlobalNav pathname={pathname} />
-        )}
-      </nav>
-
-      {isInTenantContext && tenant ? (
-        <TenantSidebarFooter tenant={tenant} />
-      ) : (
-        <div className="p-3 border-t border-[var(--sidebar-border)] text-xs text-[var(--text-tertiary)] text-center">
-          {APP_BRAND.name} — {APP_BRAND.tagline}
-        </div>
+    <>
+      {/* پوشش تیره پشت کشوی موبایل */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
       )}
-    </aside>
+
+      <aside
+        className={cn(
+          'w-64 shrink-0 border-l border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] flex flex-col',
+          // دسکتاپ: ستون ثابت | موبایل: کشوی لغزنده
+          'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:transition-transform max-lg:duration-200',
+          mobileNavOpen ? 'max-lg:translate-x-0' : 'max-lg:translate-x-[100%]',
+        )}
+      >
+        <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--sidebar-border)]">
+          <Logo size="md" />
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+            aria-label="بستن منو"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className="flex-1 p-3 overflow-y-auto">
+          {isInTenantContext && tenantId ? (
+            <TenantNav tenantId={tenantId} pathname={pathname} />
+          ) : (
+            <GlobalNav pathname={pathname} />
+          )}
+        </nav>
+
+        {isInTenantContext && tenant ? (
+          <TenantSidebarFooter tenant={tenant} />
+        ) : (
+          <div className="p-3 border-t border-[var(--sidebar-border)] text-xs text-[var(--text-tertiary)] text-center">
+            {APP_BRAND.name} — {APP_BRAND.tagline}
+          </div>
+        )}
+      </aside>
+    </>
   );
 }
 
@@ -109,7 +141,35 @@ function GlobalNav({ pathname }: { pathname: string }) {
 }
 
 function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string }) {
-  const sections = getTenantNavSections(tenantId);
+  const allSections = useMemo(() => getTenantNavSections(tenantId), [tenantId]);
+  const [enabled, setEnabled] = useState<Map<string, boolean> | null>(null);
+
+  // واکشی وضعیت دسترسی ماژول‌ها برای این شرکت (یک‌بار)
+  useEffect(() => {
+    let active = true;
+    getMyEntitlementsAction(tenantId).then((r) => {
+      if (!active) return;
+      if (r.status === 'success') {
+        setEnabled(new Map(r.data.map((m) => [m.code, m.enabled])));
+      } else {
+        setEnabled(new Map()); // خطا → فیلتر نکن (همه نمایش)
+      }
+    }).catch(() => active && setEnabled(new Map()));
+    return () => { active = false; };
+  }, [tenantId]);
+
+  // حذف ماژول‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده (جلوگیری از پرش).
+  const sections = useMemo(() => {
+    if (!enabled || enabled.size === 0) return allSections;
+    return allSections.map((sec) => ({
+      ...sec,
+      items: sec.items.filter((it) => {
+        if (!it.moduleCode) return true;
+        const e = enabled.get(it.moduleCode);
+        return e === undefined ? true : e;
+      }),
+    })).filter((sec) => sec.items.length > 0);
+  }, [allSections, enabled]);
 
   return (
     <div className="space-y-6">

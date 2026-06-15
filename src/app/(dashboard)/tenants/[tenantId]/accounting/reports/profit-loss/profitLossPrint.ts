@@ -130,8 +130,8 @@ function sumCarryRows(rows: ProfitLossPrintRow[]): number {
 
 export function paginateProfitLossForPrint(
   report: PnLReport,
-  firstPageCapacity = 24,
-  otherPageCapacity = 23
+  firstPageCapacity = 22,
+  otherPageCapacity = 21
 ): ProfitLossPrintPage[] {
   const rows = buildProfitLossPrintRows(report);
   if (rows.length === 0) {

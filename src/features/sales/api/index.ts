@@ -118,10 +118,12 @@ export async function listSalesDocsApi(args: AuthArgs, opts: {
   customer_id?: string;
   from_date?: string;
   to_date?: string;
+  limit?: number;
+  offset?: number;
 } = {}): Promise<SalesDocument[]> {
   return apiFetch<SalesDocument[]>('/sales/documents', {
     accessToken: args.accessToken, tenantId: args.tenantId,
-    query: opts as Record<string, string | undefined>,
+    query: opts as Record<string, string | number | undefined>,
   });
 }
 

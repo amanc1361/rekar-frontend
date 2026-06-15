@@ -39,6 +39,10 @@ export function ProfitLossClient({
   const [fromDate, setFromDate] = useState<string>(monthAgo.toISOString().slice(0, 10));
   const [toDate, setToDate] = useState<string>(today);
   const [includeNonFinal, setIncludeNonFinal] = useState(false);
+  // مقایسه‌ای
+  const [compareEnabled, setCompareEnabled] = useState(false);
+  const [compareFrom, setCompareFrom] = useState<string>('');
+  const [compareTo, setCompareTo] = useState<string>('');
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -48,8 +52,15 @@ export function ProfitLossClient({
 
   const apply = () => {
     setError(null);
+    if (compareEnabled && (!compareFrom || !compareTo)) {
+      setError('برای مقایسه، تاریخ شروع و پایان دوره‌ی مقایسه را وارد کنید');
+      return;
+    }
     startTransition(async () => {
-      const result = await profitLossAction(tenantId, fyId, fromDate, toDate, includeNonFinal);
+      const result = await profitLossAction(
+        tenantId, fyId, fromDate, toDate, includeNonFinal,
+        compareEnabled ? { fromDate: compareFrom, toDate: compareTo } : undefined,
+      );
       if (result.status === 'success') {
         setReport(result.data);
         setAppliedFilter({
@@ -113,6 +124,24 @@ export function ProfitLossClient({
           <input type="checkbox" checked={includeNonFinal} onChange={(e) => setIncludeNonFinal(e.target.checked)} className="w-4 h-4" />
           شامل اسناد موقت
         </label>
+
+        {/* مقایسه‌ی دوره‌به‌دوره */}
+        <div className="pt-3 border-t border-[var(--border-primary)] space-y-3">
+          <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
+            <input type="checkbox" checked={compareEnabled} onChange={(e) => setCompareEnabled(e.target.checked)} className="w-4 h-4" />
+            مقایسه با دوره‌ی دیگر
+          </label>
+          {compareEnabled && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <FormField label="مقایسه — از تاریخ" htmlFor="pl_cmp_from">
+                <Input id="pl_cmp_from" type="date" dir="ltr" value={compareFrom} onChange={(e) => setCompareFrom(e.target.value)} />
+              </FormField>
+              <FormField label="مقایسه — تا تاریخ" htmlFor="pl_cmp_to">
+                <Input id="pl_cmp_to" type="date" dir="ltr" value={compareTo} onChange={(e) => setCompareTo(e.target.value)} />
+              </FormField>
+            </div>
+          )}
+        </div>
       </div>
 
       {error && <Alert variant="danger">{error}</Alert>}
@@ -123,19 +152,32 @@ export function ProfitLossClient({
             <CardContent className="p-6 space-y-6">
               {/* Revenues */}
               <div>
-                <h2 className="text-base font-bold text-[var(--text-primary)] mb-3 pb-2 border-b border-[var(--border-primary)]">
-                  درآمدها
-                </h2>
+                <div className="flex items-center justify-between mb-3 pb-2 border-b border-[var(--border-primary)] gap-3">
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">درآمدها</h2>
+                  {report.is_comparative && (
+                    <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)] shrink-0">
+                      <span className="w-28 text-end">دوره جاری</span>
+                      <span className="w-28 text-end">دوره مقایسه</span>
+                      <span className="w-24 text-end">تغییر</span>
+                    </div>
+                  )}
+                </div>
                 <ul className="space-y-1">
                   {report.revenues.length === 0 ? (
                     <li className="text-xs text-[var(--text-tertiary)]">درآمدی ثبت نشده</li>
                   ) : report.revenues.map((item) => (
-                    <PnLItemRow key={item.account_code} item={item} depth={0} />
+                    <PnLItemRow key={item.account_code} item={item} depth={0} comparative={report.is_comparative} />
                   ))}
                 </ul>
-                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
-                  <span className="text-sm text-[var(--text-secondary)]">جمع درآمدها</span>
-                  <span className="tabular-nums text-[var(--success)]">{formatNumber(report.total_revenue)}</span>
+                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium gap-3">
+                  <span className="text-sm text-[var(--text-secondary)] flex-1">جمع درآمدها</span>
+                  <span className="tabular-nums text-[var(--success)] w-28 text-end shrink-0">{formatNumber(report.total_revenue)}</span>
+                  {report.is_comparative && (
+                    <>
+                      <span className="tabular-nums text-[var(--text-tertiary)] w-28 text-end shrink-0">{formatNumber(report.compare_total_revenue ?? '0')}</span>
+                      <span className="w-24 shrink-0" />
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -148,19 +190,25 @@ export function ProfitLossClient({
                   {report.expenses.length === 0 ? (
                     <li className="text-xs text-[var(--text-tertiary)]">هزینه‌ای ثبت نشده</li>
                   ) : report.expenses.map((item) => (
-                    <PnLItemRow key={item.account_code} item={item} depth={0} />
+                    <PnLItemRow key={item.account_code} item={item} depth={0} comparative={report.is_comparative} />
                   ))}
                 </ul>
-                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium">
-                  <span className="text-sm text-[var(--text-secondary)]">جمع هزینه‌ها</span>
-                  <span className="tabular-nums text-[var(--danger)]">({formatNumber(report.total_expense)})</span>
+                <div className="mt-3 pt-2 border-t border-[var(--border-primary)] flex items-center justify-between font-medium gap-3">
+                  <span className="text-sm text-[var(--text-secondary)] flex-1">جمع هزینه‌ها</span>
+                  <span className="tabular-nums text-[var(--danger)] w-28 text-end shrink-0">({formatNumber(report.total_expense)})</span>
+                  {report.is_comparative && (
+                    <>
+                      <span className="tabular-nums text-[var(--text-tertiary)] w-28 text-end shrink-0">({formatNumber(report.compare_total_expense ?? '0')})</span>
+                      <span className="w-24 shrink-0" />
+                    </>
+                  )}
                 </div>
               </div>
 
               {/* Net Income */}
               <div className="pt-4 border-t-2 border-[var(--border-primary)]">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
                     {isProfit ? (
                       <TrendingUp size={20} className="text-[var(--success)]" />
                     ) : (
@@ -171,12 +219,25 @@ export function ProfitLossClient({
                     </span>
                   </div>
                   <span className={cn(
-                    'text-xl font-bold tabular-nums',
+                    'text-xl font-bold tabular-nums w-28 text-end shrink-0',
                     isProfit ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                   )}>
                     {formatNumber(Math.abs(netIncome))}
                   </span>
+                  {report.is_comparative && (
+                    <>
+                      <span className="text-base font-bold tabular-nums text-[var(--text-tertiary)] w-28 text-end shrink-0">
+                        {formatNumber(Math.abs(Number(report.compare_net_income ?? 0)))}
+                      </span>
+                      <span className="w-24 shrink-0" />
+                    </>
+                  )}
                 </div>
+                {report.is_comparative && (
+                  <p className="mt-2 text-xs text-[var(--text-tertiary)]">
+                    دوره‌ی مقایسه: {report.compare_from_date} تا {report.compare_to_date}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -198,24 +259,42 @@ export function ProfitLossClient({
   );
 }
 
-function PnLItemRow({ item, depth }: { item: PnLItem; depth: number }) {
+function PnLItemRow({ item, depth, comparative }: { item: PnLItem; depth: number; comparative?: boolean }) {
   const amount = Number(item.amount);
-  if (amount === 0 && item.children.length === 0) return null;
+  const compareAmount = Number(item.compare_amount ?? 0);
+  if (amount === 0 && compareAmount === 0 && item.children.length === 0) return null;
+
+  const variance = Number(item.variance ?? 0);
+  const varPositive = variance >= 0;
 
   return (
     <>
-      <li className="flex items-center justify-between text-sm py-1" style={{ paddingInlineStart: depth * 12 }}>
+      <li className="flex items-center justify-between text-sm py-1 gap-3" style={{ paddingInlineStart: depth * 12 }}>
         <span className={cn(
+          'flex-1 min-w-0 truncate',
           item.children.length > 0 ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
         )}>
           {item.account_name}
         </span>
-        <span className="tabular-nums text-[var(--text-secondary)]">
+        <span className="tabular-nums text-[var(--text-secondary)] w-28 text-end shrink-0">
           {formatNumber(item.amount)}
         </span>
+        {comparative && (
+          <>
+            <span className="tabular-nums text-[var(--text-tertiary)] w-28 text-end shrink-0">
+              {formatNumber(item.compare_amount ?? '0')}
+            </span>
+            <span className={cn(
+              'tabular-nums w-24 text-end shrink-0 text-xs',
+              varPositive ? 'text-[var(--success)]' : 'text-[var(--danger)]',
+            )}>
+              {varPositive ? '+' : ''}{formatNumber(item.variance ?? '0')}
+            </span>
+          </>
+        )}
       </li>
       {item.children.map((c) => (
-        <PnLItemRow key={c.account_code} item={c} depth={depth + 1} />
+        <PnLItemRow key={c.account_code} item={c} depth={depth + 1} comparative={comparative} />
       ))}
     </>
   );

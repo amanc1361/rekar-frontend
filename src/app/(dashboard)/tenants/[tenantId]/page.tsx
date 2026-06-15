@@ -7,12 +7,28 @@ import {
   TENANT_DETAIL_COPY,
   getTenantManagementSections,
   getTenantModuleSections,
+  type HubSection,
 } from '@/constants/app';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { getTenantAction } from '@/features/tenant/actions';
 import { Card, CardContent, Alert } from '@/components/ui';
+import { ManagementOverview } from '@/features/tenant/components/ManagementOverview';
 import { formatDate } from '@/lib/utils';
 
 export const metadata: Metadata = { title: TENANT_DETAIL_COPY.metadataTitle };
+
+// filterByEntitlements — حذف ماژول‌هایی که برای این شرکت خاموش‌اند.
+// اگر entitlements بارگیری نشود (خطا)، همه نمایش داده می‌شوند (تخریب آرام).
+async function filterByEntitlements(tenantId: string, sections: HubSection[]): Promise<HubSection[]> {
+  const result = await getMyEntitlementsAction(tenantId);
+  if (result.status === 'error') return sections;
+  const enabled = new Map(result.data.map((m) => [m.code, m.enabled]));
+  return sections.filter((s) => {
+    if (!s.moduleCode) return true; // بخش‌های بدون کد همیشه نمایش داده می‌شوند
+    const e = enabled.get(s.moduleCode);
+    return e === undefined ? true : e; // اگر کد در entitlements نبود، نمایش بده
+  });
+}
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -102,12 +118,17 @@ export default async function TenantDetailPage({ params }: Props) {
         </Card>
       )}
 
+      {/* خلاصه‌ی مدیریتی — فقط وقتی سال مالی فعال هست */}
+      {active_fiscal_year && (
+        <ManagementOverview tenantId={tenantId} fiscalYearId={active_fiscal_year.id} />
+      )}
+
       {/* Modules */}
       <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
         {TENANT_DETAIL_COPY.modulesTitle}
       </h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
-        {getTenantModuleSections(tenantId).map((section) => (
+        {(await filterByEntitlements(tenantId, getTenantModuleSections(tenantId))).map((section) => (
           <ModuleCard key={section.href} {...section} />
         ))}
       </div>

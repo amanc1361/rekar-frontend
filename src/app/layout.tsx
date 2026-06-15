@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { APP_METADATA } from '@/constants/app';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
+import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister';
 import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
 import { GlobalButtonShortcuts } from '@/components/keyboard/GlobalButtonShortcuts';
 import './globals.css';
@@ -11,9 +12,27 @@ export const metadata: Metadata = {
     template: APP_METADATA.title.template,
   },
   description: APP_METADATA.description,
+  manifest: '/manifest.webmanifest',
+  applicationName: 'ریکار',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'ریکار',
+  },
   icons: {
     icon: '/favicon.ico',
+    apple: '/icons/apple-touch-icon.png',
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
+  ],
 };
 
 export default function RootLayout({
@@ -41,6 +60,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <ThemeProvider>
+          <ServiceWorkerRegister />
           <GlobalButtonShortcuts />
           <FormKeyboardNavigation />
           {children}

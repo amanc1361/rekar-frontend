@@ -1,5 +1,5 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { listFiscalYearsAction, getDashboardAction } from '@/features/accounting/actions';
+import { listFiscalYearsAction, getDashboardAction, getChequeCalendarAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { DashboardClient } from './DashboardClient';
 
@@ -41,6 +41,12 @@ export default async function DashboardPage({ params, searchParams }: Props) {
 
   const snapR = await getDashboardAction(tenantId, selectedFy);
 
+  // چک‌های سررسید ۳۰ روز آینده برای ویجت نقدینگی
+  const today = new Date();
+  const in30 = new Date(today.getTime() + 30 * 24 * 3600 * 1000);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const chequesR = await getChequeCalendarAction(tenantId, iso(today), iso(in30));
+
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
@@ -50,6 +56,7 @@ export default async function DashboardPage({ params, searchParams }: Props) {
         selectedFyId={selectedFy}
         initialSnapshot={snapR.status === 'success' ? snapR.data : null}
         initialError={snapR.status === 'error' ? snapR.message : null}
+        upcomingCheques={chequesR.status === 'success' ? chequesR.data : []}
       />
     </TenantModulePageContainer>
   );

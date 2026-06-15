@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { LogOut, ChevronDown, User as UserIcon, Settings } from 'lucide-react';
+import { LogOut, ChevronDown, User as UserIcon, Settings, Search, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { SHELL_COPY } from '@/constants/app';
 import { Avatar } from '@/components/ui';
 import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from '@/features/notification/components/NotificationBell';
+import { useTenantShell } from './TenantShellContext';
 import { logoutAction } from '@/features/auth/actions';
 import type { User } from '@/types/api';
 
@@ -17,6 +18,7 @@ type TopbarProps = {
 export function Topbar({ user }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const { setMobileNavOpen } = useTenantShell();
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -31,10 +33,29 @@ export function Topbar({ user }: TopbarProps) {
   }, [menuOpen]);
 
   return (
-    <header className="h-16 shrink-0 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-6 flex items-center justify-between">
-      <div className="flex-1" />
+    <header className="h-16 shrink-0 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-4 sm:px-6 flex items-center justify-between gap-2">
+      {/* دکمه منوی موبایل */}
+      <button
+        type="button"
+        onClick={() => setMobileNavOpen(true)}
+        className="lg:hidden p-2 -ms-1 rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] shrink-0"
+        aria-label="باز کردن منو"
+      >
+        <Menu size={20} />
+      </button>
 
-      <div className="flex items-center gap-1">
+      <div className="flex-1 min-w-0">
+        <button
+          onClick={() => window.dispatchEvent(new Event('rekar:open-search'))}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-primary)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors max-w-xs w-full"
+        >
+          <Search size={15} className="shrink-0" />
+          <span className="flex-1 text-start truncate">جستجو...</span>
+          <kbd className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-primary)]">Ctrl K</kbd>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
         <NotificationBell />
         <ThemeToggle />
 
@@ -45,14 +66,14 @@ export function Topbar({ user }: TopbarProps) {
             className="flex items-center gap-2 ps-1 pe-2.5 h-9 rounded-md hover:bg-[var(--interactive-hover)] transition-colors"
           >
             <Avatar src={user.avatar_url} name={user.full_name} size={28} />
-            <div className="text-end leading-tight">
+            <div className="text-end leading-tight hidden sm:block">
               <p className="text-sm font-medium text-[var(--text-primary)]">
                 {user.full_name}
               </p>
             </div>
             <ChevronDown
               size={14}
-              className={`text-[var(--text-tertiary)] transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+              className={`text-[var(--text-tertiary)] transition-transform hidden sm:block ${menuOpen ? 'rotate-180' : ''}`}
             />
           </button>
 

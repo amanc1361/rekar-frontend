@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Trash2, Lock } from 'lucide-react';
+import { Save, Trash2, Lock, ArrowLeft, Check } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import {
   createProductAction, updateProductAction, deleteProductAction,
 } from '@/features/inventory/actions';
+import { ProductImageUpload } from '@/features/inventory/components/ProductImageUpload';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { PRODUCT_TYPE_LABELS, VALUATION_LABELS } from '@/features/inventory/helpers';
 import type { Product, ProductCategory } from '@/types/api';
@@ -31,6 +32,8 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // پس از ساخت موفق در حالت create: شناسه کالای ساخته‌شده برای مرحله‌ی عکس
+  const [createdProductId, setCreatedProductId] = useState<string | null>(null);
 
   // Fields
   const [code, setCode] = useState(product?.code ?? '');
@@ -41,6 +44,7 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const [baseUnit, setBaseUnit] = useState(product?.base_unit ?? 'عدد');
   const [valuationMethod, setValuationMethod] = useState(product?.valuation_method ?? 'weighted_average');
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
+  const [trackingMode, setTrackingMode] = useState(product?.tracking_mode ?? 'none');
   const [minStock, setMinStock] = useState(product?.min_stock_level ?? '0');
   const [reorderPoint, setReorderPoint] = useState(product?.reorder_point ?? '');
   const [barcode, setBarcode] = useState(product?.barcode ?? '');
@@ -66,12 +70,15 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           base_unit: baseUnit,
           valuation_method: valuationMethod,
           track_stock: trackStock,
+          tracking_mode: trackingMode,
           min_stock_level: minStock,
           reorder_point: reorderPoint || null,
           barcode, sku, tax_rate: taxRate,
         });
         if (result.status === 'success') {
-          router.push(`/tenants/${tenantId}/inventory/products/${result.data.id}`);
+          // به‌جای redirect فوری، مرحله‌ی افزودن عکس را نمایش می‌دهیم
+          setCreatedProductId(result.data.id);
+          setSuccess('کالا با موفقیت ساخته شد. اکنون می‌توانید عکس اضافه کنید.');
         } else {
           setError(result.message ?? 'خطا در ساخت کالا');
         }
@@ -80,6 +87,7 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           name: name.trim(), description,
           category_id: categoryId || null,
           base_unit: baseUnit,
+          tracking_mode: trackingMode,
           min_stock_level: minStock,
           reorder_point: reorderPoint || null,
           barcode, sku, tax_rate: taxRate,
@@ -108,6 +116,60 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
       }
     });
   };
+
+  // مرحله‌ی افزودن عکس پس از ساخت موفق کالا (فقط در حالت create)
+  if (createdProductId) {
+    return (
+      <div className="space-y-5">
+        <Alert variant="success">
+          کالای «{name}» ساخته شد. در صورت تمایل عکس کالا را اضافه کنید یا این مرحله را رد کنید.
+        </Alert>
+
+        <Card>
+          <CardContent className="p-5">
+            <ProductImageUpload
+              tenantId={tenantId}
+              productId={createdProductId}
+            />
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            iconStart={<Check size={16} />}
+            onClick={() => router.push(`/tenants/${tenantId}/inventory/products/${createdProductId}`)}
+          >
+            پایان و مشاهده کالا
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            iconStart={<Save size={16} />}
+            onClick={() => {
+              // ساخت کالای دیگر: ریست فرم
+              setCreatedProductId(null);
+              setSuccess(null);
+              setError(null);
+              setCode(''); setName(''); setDescription('');
+              setCategoryId(''); setBarcode(''); setSku('');
+              setMinStock('0'); setReorderPoint(''); setTaxRate('0');
+            }}
+          >
+            افزودن کالای دیگر
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            iconStart={<ArrowLeft size={16} />}
+            onClick={() => router.push(`/tenants/${tenantId}/inventory/products`)}
+          >
+            بازگشت به فهرست کالاها
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -203,6 +265,20 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
               <MoneyInput value={reorderPoint} onChange={setReorderPoint} />
             </FormField>
           </div>
+
+          <FormField label="نوع ردیابی کالا" htmlFor="p_track">
+            <select
+              id="p_track" value={trackingMode} onChange={(e) => setTrackingMode(e.target.value as 'none' | 'batch' | 'serial')}
+              className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]"
+            >
+              <option value="none">بدون ردیابی</option>
+              <option value="batch">بچ / سری ساخت (با تاریخ انقضا)</option>
+              <option value="serial">شماره سریال (هر واحد یکتا)</option>
+            </select>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+              برای دارو و مواد غذایی «بچ»، برای کالاهای گارانتی‌دار «شماره سریال» را انتخاب کنید
+            </p>
+          </FormField>
         </CardContent>
       </Card>
 

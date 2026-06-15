@@ -53,7 +53,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
         onChange(cleaned);
       }}
       className={cn(
-        'h-9 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm tabular-nums text-end',
+        'h-10 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm tabular-nums text-end',
         'transition-colors',
         'focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-offset-[var(--bg-primary)]',
         error

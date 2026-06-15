@@ -18,6 +18,8 @@ export function ConfigForm({ tenantId, initial }: Props) {
   const [memoryId, setMemoryId] = useState(initial.memory_id);
   const [clientId, setClientId] = useState(initial.client_id);
   const [privateKey, setPrivateKey] = useState('');
+  const [orgPublicKey, setOrgPublicKey] = useState('');
+  const [orgKeyId, setOrgKeyId] = useState(initial.org_key_id ?? '');
   const [environment, setEnvironment] = useState<'sandbox' | 'production'>(initial.environment);
   const [baseURL, setBaseURL] = useState(initial.base_url);
   const [isActive, setIsActive] = useState(initial.is_active);
@@ -32,6 +34,8 @@ export function ConfigForm({ tenantId, initial }: Props) {
         memory_id: memoryId,
         client_id: clientId,
         private_key_pem: privateKey,
+        org_public_key_pem: orgPublicKey,
+        org_key_id: orgKeyId,
         environment,
         base_url: baseURL,
         is_active: isActive,
@@ -40,6 +44,7 @@ export function ConfigForm({ tenantId, initial }: Props) {
       else {
         setSuccess('تنظیمات با موفقیت ذخیره شد');
         setPrivateKey(''); // پاک کردن فیلد کلید پس از ارسال
+        setOrgPublicKey('');
       }
     });
   }
@@ -118,6 +123,31 @@ export function ConfigForm({ tenantId, initial }: Props) {
           rows={6}
           className="w-full font-mono text-xs px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--brand-primary)]"
         />
+      </div>
+
+      <div>
+        <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
+          <KeyRound size={16} /> کلید عمومی سازمان امور مالیاتی
+          {initial.has_org_public_key && (
+            <Badge variant="success" size="sm">قبلاً ذخیره شده</Badge>
+          )}
+        </h3>
+        <p className="text-xs text-[var(--text-muted)] mb-2">
+          کلید عمومی سازمان (در فرایند pairing پایانه دریافت می‌شود) برای رمزنگاری
+          صورتحساب در محیط واقعی لازم است. اگر خالی بگذارید، کلید قبلی حفظ می‌شود.
+        </p>
+        <textarea
+          value={orgPublicKey}
+          onChange={(e) => setOrgPublicKey(e.target.value)}
+          placeholder="-----BEGIN PUBLIC KEY-----&#10;...&#10;-----END PUBLIC KEY-----"
+          dir="ltr"
+          rows={5}
+          className="w-full font-mono text-xs px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--brand-primary)]"
+        />
+        <div className="mt-2">
+          <label className="text-xs mb-1 block text-[var(--text-muted)]">شناسه کلید سازمان (Key ID)</label>
+          <Input value={orgKeyId} onChange={(e) => setOrgKeyId(e.target.value)} dir="ltr" placeholder="اختیاری" />
+        </div>
       </div>
 
       <div>

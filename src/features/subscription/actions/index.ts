@@ -7,6 +7,7 @@ import {
   listPlansApi, getMySubscriptionApi, cancelSubscriptionApi,
   initiatePaymentApi, verifyPaymentApi, getPaymentApi, listMyPaymentsApi,
   getZarinpalConfigApi, saveZarinpalConfigApi,
+  getMyEntitlementsApi, type EntitlementModule,
 } from '../api';
 import type {
   Plan, Subscription, SubscriptionPayment, InitiatePaymentResult,
@@ -36,6 +37,10 @@ export async function listPlansAction(): Promise<ActionResult<Plan[]>> {
 
 export async function getMySubscriptionAction(tenantId: string): Promise<ActionResult<Subscription>> {
   return withAuth((token) => getMySubscriptionApi({ accessToken: token, tenantId }));
+}
+
+export async function getMyEntitlementsAction(tenantId: string): Promise<ActionResult<EntitlementModule[]>> {
+  return withAuth((token) => getMyEntitlementsApi({ accessToken: token, tenantId }));
 }
 
 export async function cancelSubscriptionAction(

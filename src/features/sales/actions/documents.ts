@@ -22,11 +22,13 @@ export async function listSalesDocsAction(
     customer_id?: string;
     from_date?: string;
     to_date?: string;
+    limit?: number;
+    offset?: number;
   } = {}
 ): Promise<ActionResult<SalesDocument[]>> {
   try {
     const data = await apiAuthed<SalesDocument[]>('/sales/documents', {
-      tenantId, query: opts as Record<string, string | undefined>,
+      tenantId, query: opts as Record<string, string | number | undefined>,
     });
     return { status: 'success', data };
   } catch (e) {

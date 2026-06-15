@@ -79,7 +79,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
     flushSync(() => {
       setPrintDateTime(formatDateTime(new Date()));
     });
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   const selectedDimensionType = dimensionTypes.find(

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Save, X, FileSignature, Wallet, Landmark, FileText, RefreshCw, Info, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Save, X, FileSignature, Wallet, Landmark, FileText, RefreshCw, Info, CheckCircle2, Receipt, PackageX } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { cn, toFa } from '@/lib/utils';
 import {
@@ -95,6 +95,22 @@ const RULE_TYPE_OPTIONS: {
     icon: RefreshCw,
     defaultParams: {},
     defaultSeverity: 'info',
+  },
+  {
+    value: 'invoice_overdue',
+    label: 'فاکتور فروش معوق',
+    description: 'هشدار برای فاکتورهای تأییدشده‌ای که سررسید آن‌ها گذشته و کامل پرداخت نشده‌اند',
+    icon: Receipt,
+    defaultParams: { grace_days: 0 },
+    defaultSeverity: 'warning',
+  },
+  {
+    value: 'low_stock',
+    label: 'کم‌موجودی کالا',
+    description: 'هشدار برای کالاهایی که موجودی آن‌ها به نقطه‌ی سفارش رسیده یا کمتر شده است',
+    icon: PackageX,
+    defaultParams: { max_items: 100 },
+    defaultSeverity: 'warning',
   },
 ];
 
@@ -398,6 +414,44 @@ function ParamsForm({
           />
           <p className="text-xs text-[var(--text-tertiary)] mt-1">
             اسنادی که بیش از این مدت در پیش‌نویس مانده‌اند
+          </p>
+        </div>
+      );
+
+    case 'invoice_overdue':
+      return (
+        <div>
+          <label className="block text-xs text-[var(--text-tertiary)] mb-1">
+            چند روز مهلت پس از سررسید قبل از هشدار؟
+          </label>
+          <input
+            type="number" min={0} max={90}
+            value={params.grace_days ?? 0}
+            onChange={(e) => onChange({ grace_days: parseInt(e.target.value) || 0 })}
+            disabled={disabled}
+            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
+          />
+          <p className="text-xs text-[var(--text-tertiary)] mt-1">
+            ۰ یعنی همان روز سررسید. مثلاً ۳ یعنی ۳ روز پس از سررسید هشدار بده
+          </p>
+        </div>
+      );
+
+    case 'low_stock':
+      return (
+        <div>
+          <label className="block text-xs text-[var(--text-tertiary)] mb-1">
+            حداکثر تعداد کالا در هر بار هشدار
+          </label>
+          <input
+            type="number" min={1} max={200}
+            value={params.max_items || 100}
+            onChange={(e) => onChange({ max_items: parseInt(e.target.value) || 100 })}
+            disabled={disabled}
+            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
+          />
+          <p className="text-xs text-[var(--text-tertiary)] mt-1">
+            آستانه از «نقطه‌ی سفارش» هر کالا خوانده می‌شود؛ این فقط سقف تعداد اعلان است
           </p>
         </div>
       );

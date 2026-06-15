@@ -151,3 +151,34 @@ export function paginateTrialBalanceForPrint(
 
   return pages;
 }
+
+// buildTrialBalancePagesFromItemRanges — ساخت صفحات از محدوده‌های اندازه‌گیری‌شده‌ی items
+export function buildTrialBalancePagesFromItemRanges(
+  items: TrialBalancePrintItem[],
+  ranges: { start: number; end: number }[],
+): TrialBalancePrintPage[] {
+  if (items.length === 0) {
+    return [{ items: [], carryForward: ZERO_TOTALS, pageTotals: ZERO_TOTALS, carryToNext: ZERO_TOTALS }];
+  }
+  if (ranges.length === 0) {
+    let pageTotals: TrialBalanceNumericTotals = { ...ZERO_TOTALS };
+    for (const it of items) {
+      if (it.kind === 'row') pageTotals = addTrialBalanceTotals(pageTotals, getTrialBalanceRowTotals(it.row));
+    }
+    return [{ items, carryForward: ZERO_TOTALS, pageTotals, carryToNext: pageTotals }];
+  }
+  const pages: TrialBalancePrintPage[] = [];
+  let carryForward = ZERO_TOTALS;
+  for (const r of ranges) {
+    const pageItems = items.slice(r.start, r.end);
+    if (pageItems.length === 0) continue;
+    let pageTotals: TrialBalanceNumericTotals = { ...ZERO_TOTALS };
+    for (const it of pageItems) {
+      if (it.kind === 'row') pageTotals = addTrialBalanceTotals(pageTotals, getTrialBalanceRowTotals(it.row));
+    }
+    const carryToNext = addTrialBalanceTotals(carryForward, pageTotals);
+    pages.push({ items: pageItems, carryForward, pageTotals, carryToNext });
+    carryForward = carryToNext;
+  }
+  return pages;
+}

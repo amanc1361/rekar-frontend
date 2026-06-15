@@ -107,7 +107,7 @@ export default async function EmployeeDetailPage({ params }: Props) {
               هنوز حکمی برای این پرسنل صادر نشده است
             </p>
           ) : contractsR.status === 'success' ? (
-            <div className="rounded-md border border-[var(--border-secondary)] overflow-hidden">
+            <div className="rounded-md border border-[var(--border-secondary)] overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-[var(--bg-secondary)] text-[var(--text-tertiary)] text-xs">
                   <tr>
@@ -160,7 +160,7 @@ export default async function EmployeeDetailPage({ params }: Props) {
                 <Button size="sm" variant="outline" iconStart={<Plus size={13} />}>وام جدید</Button>
               </Link>
             </div>
-            <div className="rounded-md border border-[var(--border-secondary)] overflow-hidden">
+            <div className="rounded-md border border-[var(--border-secondary)] overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-[var(--bg-secondary)] text-[var(--text-tertiary)] text-xs">
                   <tr>

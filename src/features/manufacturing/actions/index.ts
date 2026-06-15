@@ -5,6 +5,8 @@ import { getErrorMessage } from '@/lib/api';
 import type {
   BillOfMaterials, CreateBOMInput, UpdateBOMInput, ProductionOrder, ListResult,
   MaterialIssue, CreateIssueInput, ProductionReceipt, CreateReceiptInput,
+  ProductionOrderCost, ManufacturingSettings, ExplodedBOM, ProductionVariance,
+  MaterialAvailability, ProductionDashboard,
 } from '../types';
 import {
   listBOMsApi, getBOMApi, createBOMApi, updateBOMApi, deleteBOMApi,
@@ -14,6 +16,10 @@ import {
   listReceiptsByOrderApi, listReceiptsApi, getReceiptApi, createReceiptApi,
   postReceiptApi, cancelReceiptApi,
   completeOrderApi,
+  listProductionCostsApi, addProductionCostApi, deleteProductionCostApi,
+  applyDefaultRatesApi, getManufacturingSettingsApi, updateManufacturingSettingsApi,
+  explodeBOMApi, orderVarianceApi,
+  checkAvailabilityApi, manufacturingDashboardApi,
 } from '../api';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
@@ -78,6 +84,8 @@ export async function createOrderAction(
     planned_start_date?: string;
     planned_end_date?: string;
     fiscal_year_id?: string;
+    cost_alloc_method?: string;
+    scrap_method?: string;
     notes?: string;
   },
 ): Promise<R<ProductionOrder>> {
@@ -190,4 +198,58 @@ export async function reportInProgressAction(
   tenantId: string,
 ): Promise<R<InProgressRow[]>> {
   return withAuth((t) => reportInProgressApi(t, tenantId));
+}
+
+// ── Costing: سربار/دستمزد و تنظیمات ──────────────────────────────
+
+export async function listProductionCostsAction(tenantId: string, orderId: string): Promise<R<ProductionOrderCost[]>> {
+  return withAuth((t) => listProductionCostsApi(t, tenantId, orderId));
+}
+
+export async function addProductionCostAction(
+  tenantId: string, orderId: string,
+  input: { cost_type: string; description?: string; amount: string; source_account_id?: string },
+): Promise<R<ProductionOrderCost>> {
+  return withAuth((t) => addProductionCostApi(t, tenantId, orderId, input));
+}
+
+export async function deleteProductionCostAction(tenantId: string, costId: string): Promise<R<{ success: boolean }>> {
+  return withAuth((t) => deleteProductionCostApi(t, tenantId, costId));
+}
+
+export async function applyDefaultRatesAction(tenantId: string, orderId: string): Promise<R<ProductionOrderCost[]>> {
+  return withAuth((t) => applyDefaultRatesApi(t, tenantId, orderId));
+}
+
+export async function getManufacturingSettingsAction(tenantId: string): Promise<R<ManufacturingSettings>> {
+  return withAuth((t) => getManufacturingSettingsApi(t, tenantId));
+}
+
+export async function updateManufacturingSettingsAction(
+  tenantId: string,
+  input: { default_overhead_percent: string; default_labor_per_unit: string; overhead_account_id?: string; labor_account_id?: string; auto_apply_defaults: boolean },
+): Promise<R<ManufacturingSettings>> {
+  return withAuth((t) => updateManufacturingSettingsApi(t, tenantId, input));
+}
+
+// ── BOM چندسطحی (explode) ────────────────────────────────────────
+
+export async function explodeBOMAction(tenantId: string, bomId: string, quantity: string): Promise<R<ExplodedBOM>> {
+  return withAuth((t) => explodeBOMApi(t, tenantId, bomId, quantity));
+}
+
+export async function checkAvailabilityAction(
+  tenantId: string, bomId: string, quantity: string, warehouseId?: string,
+): Promise<R<MaterialAvailability>> {
+  return withAuth((t) => checkAvailabilityApi(t, tenantId, bomId, quantity, warehouseId));
+}
+
+export async function manufacturingDashboardAction(tenantId: string): Promise<R<ProductionDashboard>> {
+  return withAuth((t) => manufacturingDashboardApi(t, tenantId));
+}
+
+// ── تحلیل انحراف ──────────────────────────────────────────────────
+
+export async function orderVarianceAction(tenantId: string, orderId: string): Promise<R<ProductionVariance>> {
+  return withAuth((t) => orderVarianceApi(t, tenantId, orderId));
 }

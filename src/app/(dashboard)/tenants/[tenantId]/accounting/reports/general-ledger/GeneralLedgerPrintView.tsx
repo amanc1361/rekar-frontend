@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, GLReport, GLRow, LedgerAccount, Tenant, User } from '@/types/api';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 import {
   getGeneralLedgerReportTotals,
-  paginateGeneralLedgerForPrint,
+  buildGeneralLedgerPagesFromRanges,
   type GeneralLedgerPrintCarry,
 } from './generalLedgerPrint';
 
@@ -81,8 +82,31 @@ function LedgerRow({ row, index }: { row: GLRow; index: number }) {
 export function GeneralLedgerPrintView({
   report, account, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
-  const pages = useMemo(() => paginateGeneralLedgerForPrint(report), [report]);
+  // صفحه‌بندی اندازه‌گیری‌شده بر اساس ارتفاع واقعی سطرها
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(report.rows.length, {
+    firstBodyHeight: 700,
+    middleBodyHeight: 960,
+    lastBodyHeight: 600,
+    carryRowHeight: 26,
+    footerRowsHeight: 52,
+  });
+  const pages = useMemo(() => buildGeneralLedgerPagesFromRanges(report, ranges), [report, ranges]);
   const totals = useMemo(() => getGeneralLedgerReportTotals(report), [report]);
+
+  // چاپ پس از آماده‌شدن صفحه‌بندی
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId) ?? null;
   const tenantName = tenant?.name?.trim() || 'ریکار';
   const tenantInitial = tenantName.charAt(0);
@@ -96,6 +120,26 @@ export function GeneralLedgerPrintView({
   const printedAt = printDateTime || formatDateTime(new Date());
 
   return (
+    <>
+      {/* پاس اندازه‌گیری: خارج از کانتینر display:none */}
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <tbody ref={measureRef}>
+          {report.rows.map((row, i) => {
+            const description = [row.entry_description, row.line_description].filter(Boolean).join('، ');
+            return (
+              <tr key={`m-gl-${i}`} data-measure-row>
+                <td style={{ padding: '6px 8px', lineHeight: 1.55 }}>
+                  {toFa(row.document_number)} — {description || DASH}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
     <section className="general-ledger-print" aria-hidden="true">
       <style>{`
         .general-ledger-print { display: none; }
@@ -134,6 +178,8 @@ export function GeneralLedgerPrintView({
           .gl-print-page {
             width: 210mm;
             min-height: 297mm;
+            height: 297mm;
+            overflow: hidden;
             padding: 12mm 12mm 10mm;
             background: #fff;
             display: flex;
@@ -454,5 +500,6 @@ export function GeneralLedgerPrintView({
         );
       })}
     </section>
+    </>
   );
 }

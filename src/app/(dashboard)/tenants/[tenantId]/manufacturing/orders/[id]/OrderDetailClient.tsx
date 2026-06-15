@@ -18,6 +18,8 @@ import type {
   ProductionOrder, MaterialIssue, ProductionReceipt,
   BillOfMaterials, ProductionOrderStatus, MaterialIssueStatus, ProductionReceiptStatus,
 } from '@/features/manufacturing/types';
+import { OrderCostingPanel } from '@/features/manufacturing/components/OrderCostingPanel';
+import { OrderVariancePanel } from '@/features/manufacturing/components/OrderVariancePanel';
 
 type Props = {
   tenantId: string;
@@ -168,6 +170,12 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
           </CardContent>
         </Card>
       </div>
+
+      {/* بهای تمام‌شده: مواد + سربار + دستمزد */}
+      <OrderCostingPanel tenantId={tenantId} order={order} />
+
+      {/* تحلیل انحراف: برنامه‌ریزی در برابر واقعی */}
+      <OrderVariancePanel tenantId={tenantId} orderId={order.id} />
 
       {/* Dates */}
       {(order.planned_start_date || order.actual_start_date) && (

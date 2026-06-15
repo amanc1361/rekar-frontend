@@ -63,7 +63,8 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Pro
     }
 
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    // چاپ پس از آماده‌شدن صفحه‌بندی اندازه‌گیری‌شده توسط PrintView انجام می‌شود
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   return (

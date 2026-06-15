@@ -14,6 +14,7 @@ type Filter = {
   from_date?: string;
   to_date?: string;
   include_non_final?: boolean;
+  level?: number;
 };
 
 function filterQuery(filter: Filter): Record<string, string | undefined> {
@@ -22,6 +23,7 @@ function filterQuery(filter: Filter): Record<string, string | undefined> {
     from_date: filter.from_date,
     to_date: filter.to_date,
     include_non_final: filter.include_non_final ? 'true' : undefined,
+    level: filter.level && filter.level > 0 ? String(filter.level) : undefined,
   };
 }
 
@@ -117,7 +119,8 @@ export async function profitLossAction(
   fiscalYearId: string,
   fromDate: string,
   toDate: string,
-  includeNonFinal = false
+  includeNonFinal = false,
+  compare?: { fromDate: string; toDate: string; fiscalYearId?: string }
 ): Promise<ActionResult<PnLReport>> {
   try {
     const data = await apiAuthed<PnLReport>(
@@ -129,6 +132,9 @@ export async function profitLossAction(
           from_date: fromDate,
           to_date: toDate,
           include_non_final: includeNonFinal ? 'true' : undefined,
+          compare_from_date: compare?.fromDate || undefined,
+          compare_to_date: compare?.toDate || undefined,
+          compare_fiscal_year_id: compare?.fiscalYearId || undefined,
         },
       }
     );

@@ -7,8 +7,12 @@ import {
   getMoadianConfigApi, saveMoadianConfigApi,
   submitSalesDocApi, getSubmissionBySalesDocApi,
   listSubmissionsApi, getSubmissionApi, inquireSubmissionApi,
+  getSeasonalReportApi, getVATReturnApi,
 } from '../api';
-import type { MoadianConfig, MoadianSubmission, MoadianSubmissionStatus } from '@/types/api';
+import type {
+  MoadianConfig, MoadianSubmission, MoadianSubmissionStatus,
+  MoadianSeasonalReport, MoadianVATReturn,
+} from '@/types/api';
 
 export type ActionResult<T> =
   | { status: 'success'; data: T }
@@ -73,4 +77,16 @@ export async function inquireSubmissionAction(tenantId: string, id: string): Pro
   const result = await withAuth(tenantId, (a) => inquireSubmissionApi(a, id));
   if (result.status === 'success') revalidatePath(`/tenants/${tenantId}/sales/moadian`);
   return result;
+}
+
+export async function getSeasonalReportAction(
+  tenantId: string, year: number, quarter: number
+): Promise<ActionResult<MoadianSeasonalReport>> {
+  return withAuth(tenantId, (a) => getSeasonalReportApi(a, year, quarter));
+}
+
+export async function getVATReturnAction(
+  tenantId: string, year: number, quarter: number
+): Promise<ActionResult<MoadianVATReturn>> {
+  return withAuth(tenantId, (a) => getVATReturnApi(a, year, quarter));
 }

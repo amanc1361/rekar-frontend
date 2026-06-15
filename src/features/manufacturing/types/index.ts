@@ -55,6 +55,91 @@ export type CreateBOMInput = {
 
 export type UpdateBOMInput = Omit<CreateBOMInput, 'product_id' | 'code'>;
 
+export type CostAllocMethod = 'by_quantity' | 'by_actual_materials';
+export type ScrapCostMethod = 'absorb' | 'separate';
+export type ProdCostType = 'overhead' | 'labor';
+
+export type ProductionOrderCost = {
+  id: string;
+  production_order_id: string;
+  cost_type: ProdCostType;
+  description: string;
+  amount: string;
+  source_account_id: string | null;
+};
+
+export type ManufacturingSettings = {
+  default_overhead_percent: string;
+  default_labor_per_unit: string;
+  overhead_account_id: string | null;
+  labor_account_id: string | null;
+  auto_apply_defaults: boolean;
+};
+
+export type ExplodedNode = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  product_type: string;
+  quantity: string;
+  unit: string;
+  wastage_percent: string;
+  level: number;
+  is_manufactured: boolean;
+  bom_id?: string;
+  children?: ExplodedNode[];
+};
+
+export type FlatRequirement = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  product_type: string;
+  total_quantity: string;
+  unit: string;
+};
+
+export type ExplodedBOM = {
+  bom_id: string;
+  product_id: string;
+  product_name: string;
+  output_quantity: string;
+  max_depth: number;
+  tree: ExplodedNode[];
+  raw_materials: FlatRequirement[];
+};
+
+export type MaterialVarianceRow = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  unit: string;
+  standard_qty: string;
+  actual_qty: string;
+  qty_variance: string;
+  standard_cost: string;
+  actual_cost: string;
+  cost_variance: string;
+};
+
+export type ProductionVariance = {
+  order_id: string;
+  order_no: string;
+  product_name: string;
+  status: string;
+  planned_quantity: string;
+  produced_quantity: string;
+  wasted_quantity: string;
+  quantity_variance: string;
+  materials: MaterialVarianceRow[];
+  standard_material_cost: string;
+  actual_material_cost: string;
+  material_cost_variance: string;
+  overhead_cost: string;
+  labor_cost: string;
+  total_actual_cost: string;
+};
+
 export type ProductionOrder = {
   id: string;
   order_no: string;
@@ -76,6 +161,11 @@ export type ProductionOrder = {
   actual_start_date: string | null;
   actual_end_date: string | null;
   total_material_cost: string;
+  overhead_cost: string;
+  labor_cost: string;
+  total_cost: string;
+  cost_alloc_method: CostAllocMethod;
+  scrap_method: ScrapCostMethod;
   unit_cost: string;
   notes: string;
   created_at: string;
@@ -215,4 +305,54 @@ export type InProgressRow = {
   planned_start: string | null;
   planned_end: string | null;
   days_in_progress: number;
+};
+
+// ─── تحلیل کفایت مواد ──────────────────────────────────────────────
+export type MaterialAvailabilityRow = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  unit: string;
+  required: string;
+  available: string;
+  shortage: string;
+  sufficient: boolean;
+};
+
+export type MaterialAvailability = {
+  bom_id: string;
+  product_id: string;
+  product_name: string;
+  target_quantity: string;
+  can_produce: string;
+  all_sufficient: boolean;
+  rows: MaterialAvailabilityRow[];
+  warehouse_id?: string | null;
+};
+
+// ─── داشبورد تولید ─────────────────────────────────────────────────
+export type DashboardOrderRow = {
+  id: string;
+  order_no: string;
+  product_name: string;
+  planned_quantity: string;
+  produced_quantity: string;
+  status: string;
+  planned_end_date?: string | null;
+};
+
+export type ProductionDashboard = {
+  draft_orders: number;
+  in_progress_orders: number;
+  completed_orders: number;
+  cancelled_orders: number;
+  total_orders: number;
+  completed_this_month: number;
+  produced_this_month: string;
+  wasted_this_month: string;
+  cost_this_month: string;
+  total_boms: number;
+  total_produced: string;
+  total_cost: string;
+  active_orders: DashboardOrderRow[];
 };

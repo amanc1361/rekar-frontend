@@ -4,6 +4,8 @@ import type {
   ProductionOrder, ListResult,
   MaterialIssue, CreateIssueInput,
   ProductionReceipt, CreateReceiptInput,
+  ProductionOrderCost, ManufacturingSettings, ExplodedBOM, ProductionVariance,
+  MaterialAvailability, ProductionDashboard,
 } from '../types';
 
 // ── BOMs ─────────────────────────────────────────────────────────
@@ -75,6 +77,8 @@ export function createOrderApi(
     planned_start_date?: string;
     planned_end_date?: string;
     fiscal_year_id?: string;
+    cost_alloc_method?: string;
+    scrap_method?: string;
     notes?: string;
   },
 ) {
@@ -226,4 +230,68 @@ export function reportInProgressApi(accessToken: string, tenantId: string) {
   return apiFetch<InProgressRow[]>('/manufacturing/reports/in-progress', {
     accessToken, tenantId,
   });
+}
+
+// ── Costing: سربار/دستمزد و تنظیمات ──────────────────────────────
+
+export function listProductionCostsApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<ProductionOrderCost[]>(`/manufacturing/orders/${orderId}/costs`, { accessToken, tenantId });
+}
+
+export function addProductionCostApi(
+  accessToken: string, tenantId: string, orderId: string,
+  input: { cost_type: string; description?: string; amount: string; source_account_id?: string },
+) {
+  return apiFetch<ProductionOrderCost>(`/manufacturing/orders/${orderId}/costs`, {
+    accessToken, tenantId, method: 'POST', body: input,
+  });
+}
+
+export function deleteProductionCostApi(accessToken: string, tenantId: string, costId: string) {
+  return apiFetch<{ success: boolean }>(`/manufacturing/costs/${costId}`, {
+    accessToken, tenantId, method: 'DELETE',
+  });
+}
+
+export function applyDefaultRatesApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<ProductionOrderCost[]>(`/manufacturing/orders/${orderId}/apply-default-rates`, {
+    accessToken, tenantId, method: 'POST',
+  });
+}
+
+export function getManufacturingSettingsApi(accessToken: string, tenantId: string) {
+  return apiFetch<ManufacturingSettings>('/manufacturing/settings', { accessToken, tenantId });
+}
+
+export function updateManufacturingSettingsApi(
+  accessToken: string, tenantId: string,
+  input: { default_overhead_percent: string; default_labor_per_unit: string; overhead_account_id?: string; labor_account_id?: string; auto_apply_defaults: boolean },
+) {
+  return apiFetch<ManufacturingSettings>('/manufacturing/settings', {
+    accessToken, tenantId, method: 'PUT', body: input,
+  });
+}
+
+export function explodeBOMApi(accessToken: string, tenantId: string, bomId: string, quantity: string) {
+  return apiFetch<ExplodedBOM>(`/manufacturing/boms/${bomId}/explode`, {
+    accessToken, tenantId, query: { quantity },
+  });
+}
+
+export function checkAvailabilityApi(
+  accessToken: string, tenantId: string, bomId: string, quantity: string, warehouseId?: string,
+) {
+  const query: Record<string, string> = { quantity };
+  if (warehouseId) query.warehouse_id = warehouseId;
+  return apiFetch<MaterialAvailability>(`/manufacturing/boms/${bomId}/availability`, {
+    accessToken, tenantId, query,
+  });
+}
+
+export function manufacturingDashboardApi(accessToken: string, tenantId: string) {
+  return apiFetch<ProductionDashboard>('/manufacturing/dashboard', { accessToken, tenantId });
+}
+
+export function orderVarianceApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<ProductionVariance>(`/manufacturing/orders/${orderId}/variance`, { accessToken, tenantId });
 }

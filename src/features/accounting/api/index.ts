@@ -635,6 +635,7 @@ type ReportFilter = {
   from_date?: string;
   to_date?: string;
   include_non_final?: boolean;
+  level?: number;
 };
 
 export async function trialBalanceApi(
@@ -649,6 +650,7 @@ export async function trialBalanceApi(
       from_date: filter.from_date,
       to_date: filter.to_date,
       include_non_final: filter.include_non_final ? 'true' : undefined,
+      level: filter.level && filter.level > 0 ? String(filter.level) : undefined,
     },
   });
 }
@@ -822,6 +824,7 @@ export function trialBalanceXlsxUrl(filter: ReportFilter): string {
   if (filter.from_date) qs.set('from_date', filter.from_date);
   if (filter.to_date) qs.set('to_date', filter.to_date);
   if (filter.include_non_final) qs.set('include_non_final', 'true');
+  if (filter.level && filter.level > 0) qs.set('level', String(filter.level));
   return `/api/v1/accounting/reports/trial-balance?${qs.toString()}`;
 }
 

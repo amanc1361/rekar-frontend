@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api/client';
 type AuthArgs = { accessToken: string; tenantId: string };
 import type {
   MoadianConfig, MoadianSubmission, MoadianSubmissionStatus,
+  MoadianSeasonalReport, MoadianVATReturn,
 } from '@/types/api';
 
 export async function getMoadianConfigApi(args: AuthArgs): Promise<MoadianConfig> {
@@ -14,6 +15,7 @@ export async function getMoadianConfigApi(args: AuthArgs): Promise<MoadianConfig
 export async function saveMoadianConfigApi(args: AuthArgs, input: {
   economic_code: string; taxpayer_id: string; memory_id: string;
   client_id: string; private_key_pem: string;
+  org_public_key_pem: string; org_key_id: string;
   environment: 'sandbox' | 'production'; base_url: string; is_active: boolean;
 }): Promise<MoadianConfig> {
   return apiFetch<MoadianConfig>('/moadian/config', {
@@ -56,5 +58,23 @@ export async function getSubmissionApi(args: AuthArgs, id: string): Promise<Moad
 export async function inquireSubmissionApi(args: AuthArgs, id: string): Promise<MoadianSubmission> {
   return apiFetch<MoadianSubmission>(`/moadian/submissions/${id}/inquire`, {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function getSeasonalReportApi(
+  args: AuthArgs, year: number, quarter: number
+): Promise<MoadianSeasonalReport> {
+  return apiFetch<MoadianSeasonalReport>('/moadian/seasonal-report', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { year: String(year), quarter: String(quarter) },
+  });
+}
+
+export async function getVATReturnApi(
+  args: AuthArgs, year: number, quarter: number
+): Promise<MoadianVATReturn> {
+  return apiFetch<MoadianVATReturn>('/moadian/vat-return', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { year: String(year), quarter: String(quarter) },
   });
 }

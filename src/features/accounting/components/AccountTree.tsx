@@ -115,6 +115,7 @@ function AccountTreeNodeView({
           >
             {node.name}
           </span>
+          <LevelBadge level={node.level} />
           {node.is_postable && (
             <Badge variant={typeLabel.variant} className="ms-auto hidden shrink-0 sm:inline-flex">
               {typeLabel.label}
@@ -153,4 +154,24 @@ function getHierarchyTone(depth: number): string {
   if (depth === 2) return 'text-[var(--color-brand-500)]';
   if (depth === 3) return 'text-[var(--color-brand-300)]';
   return 'text-[var(--color-brand-200)]';
+}
+
+// نمایش سطح حساب در کدینگ استاندارد ایران
+const LEVEL_META: Record<number, { label: string; color: string }> = {
+  0: { label: 'طبقه', color: '#6b7280' },
+  1: { label: 'گروه', color: '#7c3aed' },
+  2: { label: 'کل', color: '#2563eb' },
+  3: { label: 'معین', color: '#059669' },
+};
+
+function LevelBadge({ level }: { level: number }) {
+  const meta = LEVEL_META[level] ?? { label: 'معین', color: '#059669' };
+  return (
+    <span
+      className="hidden shrink-0 md:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium text-white"
+      style={{ background: meta.color }}
+    >
+      {meta.label}
+    </span>
+  );
 }

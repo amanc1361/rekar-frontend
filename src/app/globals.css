@@ -139,6 +139,29 @@
   --sidebar-bg: #f8fafc;
   --sidebar-border: #e5e7eb;
 
+  /* ─── Alias های سازگاری ───────────────────────────────────────
+     نام‌های قدیمی/جایگزین که در بخش‌هایی از کد استفاده شده‌اند به
+     متغیرهای اصلی نگاشت می‌شوند. چون به متغیرهای theme-aware اشاره
+     می‌کنند، در حالت تیره هم خودکار درست می‌شوند. */
+  --brand-primary: var(--accent);
+  --brand-600: var(--color-accent-600);
+  --primary: var(--accent);
+  --brand-success: var(--success);
+  --brand-danger: var(--danger);
+  --brand-warning: var(--warning);
+  --warn: var(--warning);
+  --text-muted: var(--text-tertiary);
+  --bg-muted: var(--bg-tertiary);
+  --bg-input: var(--bg-elevated);
+  --border-soft: var(--border-primary);
+  --color-success-100: #dcfce7;
+  --color-success-600: #16a34a;
+  --color-success-700: #15803d;
+  --color-danger-600: #dc2626;
+  --color-warning-50: #fffbeb;
+  --color-warning-300: #fcd34d;
+  --color-warning-800: #92400e;
+
   color-scheme: light;
 }
 
@@ -210,6 +233,16 @@
   /* Sidebar */
   --sidebar-bg: #0d0d10;
   --sidebar-border: #1f1f23;
+
+  /* Alias های رنگی ثابت برای حالت تیره (بقیه‌ی alias ها چون به
+     متغیر theme-aware اشاره می‌کنند خودکار درست می‌شوند) */
+  --color-success-100: #14532d;
+  --color-success-600: #22c55e;
+  --color-success-700: #4ade80;
+  --color-danger-600: #ef4444;
+  --color-warning-50: #451a03;
+  --color-warning-300: #b45309;
+  --color-warning-800: #fcd34d;
 
   color-scheme: dark;
 }
@@ -443,5 +476,43 @@ input:-webkit-autofill:active {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── ریسپانسیو موبایل: جداول و سرریز افقی ─────────────────────── */
+/* روی صفحات کوچک، هر جدولی که در کانتینر جا نشود به‌صورت افقی اسکرول می‌شود
+   تا چیدمان صفحه نشکند. این قاعده‌ی سراسری جایگزین افزودن دستی wrapper
+   به هر جدول است. */
+@media (max-width: 768px) {
+  /* جدول‌ها روی موبایل: کانتینر جدول اسکرول افقی می‌گیرد
+     بدون اینکه چیدمان داخلی جدول خراب شود */
+  main table {
+    width: 100%;
+  }
+  /* کانتینر بلافصل جدول (هر عمقی) اسکرول افقی می‌گیرد.
+     :has(> table) فرزند مستقیم را پوشش می‌دهد. */
+  main div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  /* سرستون‌ها روی موبایل نشکنند تا چیدمان جدول حفظ شود،
+     ولی متن سلول‌های توضیحی اجازه‌ی شکستن دارد */
+  main table th {
+    white-space: nowrap;
+  }
+  /* کانتینرهای صفحه روی موبایل padding کمتری بگیرند */
+  main .max-w-7xl,
+  main .max-w-6xl,
+  main .max-w-5xl,
+  main .max-w-4xl {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  /* جلوگیری از سرریز افقی عناصر عریض رایج روی موبایل */
+  main pre,
+  main code {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }

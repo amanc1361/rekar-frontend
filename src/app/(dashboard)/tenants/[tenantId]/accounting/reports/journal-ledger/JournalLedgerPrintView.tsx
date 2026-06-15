@@ -1,16 +1,18 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { formatDateTime, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, JLRow, Tenant, User } from '@/types/api';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import {
   getJournalLedgerTotals,
-  paginateJournalLedgerForPrint,
+  normalizeJournalLedgerRows,
+  buildJournalLedgerPagesFromRanges,
   type JournalLedgerPrintCarry,
   type JournalLedgerPrintLine,
 } from './journalLedgerPrint';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
 type Props = {
   entries: JLRow[];
@@ -99,8 +101,34 @@ function LedgerLineRow({
 export function JournalLedgerPrintView({
   entries, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
-  const pages = useMemo(() => paginateJournalLedgerForPrint(entries), [entries]);
+  const rows = useMemo(() => normalizeJournalLedgerRows(entries), [entries]);
+
+  // صفحه‌بندی اندازه‌گیری‌شده: ارتفاع واقعی هر ردیف (همراه با هدر گروه سند در صورت وجود)
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(rows.length, {
+    firstBodyHeight: 720,
+    middleBodyHeight: 980,
+    lastBodyHeight: 640,
+    carryRowHeight: 26,
+    footerRowsHeight: 52,
+  });
+  const pages = useMemo(() => buildJournalLedgerPagesFromRanges(rows, ranges), [rows, ranges]);
   const totals = useMemo(() => getJournalLedgerTotals(entries), [entries]);
+
+  // هماهنگی چاپ: درخواست چاپ از کلاینت ذخیره می‌شود و فقط پس از آماده‌شدن
+  // صفحه‌بندی اندازه‌گیری‌شده، window.print() فراخوانی می‌شود.
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId) ?? null;
   const tenantName = tenant?.name?.trim() || 'ریکار';
   const tenantInitial = tenantName.charAt(0);
@@ -114,6 +142,37 @@ export function JournalLedgerPrintView({
   const printedAt = printDateTime || formatDateTime(new Date());
 
   return (
+    <>
+      {/* پاس اندازه‌گیری: خارج از کانتینر display:none تا ابعاد واقعی خوانده شود */}
+      <table
+        aria-hidden="true"
+        className="jl-measure-table"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <tbody ref={measureRef}>
+          {rows.map((row, i) => {
+            const prev = i > 0 ? rows[i - 1] : null;
+            const showHeader = !prev || prev.entryId !== row.entryId;
+            const description = row.line.description || row.entryDescription || DASH;
+            return (
+              <tr key={`m-${row.entryId}-${i}`} data-measure-row>
+                <td style={{ padding: 0 }}>
+                  {showHeader && (
+                    <div style={{ padding: '5px 8px', fontWeight: 800, lineHeight: 1.5 }}>
+                      سند {toFa(row.documentNumber)} - {description}
+                    </div>
+                  )}
+                  <div style={{ padding: '6px 8px', lineHeight: 1.55 }}>
+                    {toFa(row.line.account_code)} {row.line.account_name}
+                    {row.line.dimensions_label ? ` · ${row.line.dimensions_label}` : ''} — {description}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
     <section className="journal-ledger-print" aria-hidden="true">
       <style>{`
         .journal-ledger-print { display: none; }
@@ -150,11 +209,12 @@ export function JournalLedgerPrintView({
 
           .jl-print-page {
             width: 210mm;
-            min-height: 297mm;
+            height: 297mm;
             padding: 12mm 12mm 10mm;
             background: #fff;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
             page-break-after: always;
             break-after: page;
           }
@@ -496,5 +556,6 @@ export function JournalLedgerPrintView({
         );
       })}
     </section>
+    </>
   );
 }

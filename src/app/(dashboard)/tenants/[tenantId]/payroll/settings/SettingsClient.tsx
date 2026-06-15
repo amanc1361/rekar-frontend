@@ -245,7 +245,7 @@ export function SettingsClient({ tenantId, year, initialSettings, availableYears
             <Input type="number" value={taxExempt} onChange={(e) => setTaxExempt(e.target.value)} dir="ltr" min={0} />
           </FormField>
 
-          <div className="rounded-md border border-[var(--border-secondary)] overflow-hidden">
+          <div className="rounded-md border border-[var(--border-secondary)] overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-[var(--text-tertiary)] text-xs">
                 <tr>
@@ -310,7 +310,7 @@ export function SettingsClient({ tenantId, year, initialSettings, availableYears
                 <AlertCircle size={14} className="text-[var(--brand-primary)]" />
                 پیش‌نمایش محاسبه مالیات (روی درآمد مشمول)
               </h4>
-              <div className="rounded-md border border-[var(--border-secondary)] overflow-hidden">
+              <div className="rounded-md border border-[var(--border-secondary)] overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-[var(--bg-secondary)] text-[var(--text-tertiary)] text-xs">
                     <tr>

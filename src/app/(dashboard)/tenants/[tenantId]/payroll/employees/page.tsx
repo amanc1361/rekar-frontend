@@ -72,7 +72,7 @@ export default async function EmployeesListPage({ params }: Props) {
           </CardContent>
         </Card>
       ) : (
-        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] overflow-hidden">
+        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-[var(--text-tertiary)] text-xs">
               <tr>

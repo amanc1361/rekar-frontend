@@ -105,3 +105,44 @@ export function paginateStatement<E extends StatementEntryLike>(
     return res;
   });
 }
+
+// buildStatementPagesFromRanges — ساخت صفحات از محدوده‌های اندازه‌گیری‌شده
+export function buildStatementPagesFromRanges<E extends StatementEntryLike>(
+  entries: E[],
+  initialOpeningBalance: number,
+  ranges: { start: number; end: number }[],
+): StatementPage<E>[] {
+  if (entries.length === 0) {
+    return [{
+      rows: [], startIndex: 0, openingBalance: initialOpeningBalance,
+      pageTotals: { debit: 0, credit: 0 }, closingBalance: initialOpeningBalance,
+      isFirst: true, isLast: true,
+    }];
+  }
+  if (ranges.length === 0) {
+    let pageDebit = 0, pageCredit = 0;
+    for (const e of entries) { pageDebit += n(e.debit); pageCredit += n(e.credit); }
+    const lastRow = entries[entries.length - 1];
+    return [{
+      rows: entries, startIndex: 0, openingBalance: initialOpeningBalance,
+      pageTotals: { debit: pageDebit, credit: pageCredit },
+      closingBalance: lastRow ? n(lastRow.balance) : initialOpeningBalance,
+      isFirst: true, isLast: true,
+    }];
+  }
+  let openingBalance = initialOpeningBalance;
+  return ranges.map((r, i) => {
+    const rows = entries.slice(r.start, r.end);
+    let pageDebit = 0, pageCredit = 0;
+    for (const e of rows) { pageDebit += n(e.debit); pageCredit += n(e.credit); }
+    const lastRow = rows[rows.length - 1];
+    const closingBalance = lastRow ? n(lastRow.balance) : openingBalance;
+    const res: StatementPage<E> = {
+      rows, startIndex: r.start, openingBalance,
+      pageTotals: { debit: pageDebit, credit: pageCredit },
+      closingBalance, isFirst: i === 0, isLast: i === ranges.length - 1,
+    };
+    openingBalance = closingBalance;
+    return res;
+  });
+}

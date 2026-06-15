@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
@@ -12,9 +12,11 @@ import type {
   User,
 } from '@/types/api';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 import {
   getSubsidiaryLedgerReportTotals,
-  paginateSubsidiaryLedgerForPrint,
+  normalizeSubsidiaryLedgerRows,
+  buildSubsidiaryLedgerPagesFromRanges,
   type SubsidiaryLedgerPrintRow,
   type SubsidiaryLedgerPrintTotals,
 } from './subsidiaryLedgerPrint';
@@ -85,7 +87,29 @@ export function SubsidiaryLedgerPrintView({
   user,
   printDateTime,
 }: Props) {
-  const pages = useMemo(() => paginateSubsidiaryLedgerForPrint(report), [report]);
+  const slRows = useMemo(() => normalizeSubsidiaryLedgerRows(report), [report]);
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(slRows.length, {
+    firstBodyHeight: 700,
+    middleBodyHeight: 960,
+    lastBodyHeight: 600,
+    carryRowHeight: 26,
+    footerRowsHeight: 52,
+  });
+  const pages = useMemo(() => buildSubsidiaryLedgerPagesFromRanges(report, ranges), [report, ranges]);
+
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
   const totals = useMemo(() => getSubsidiaryLedgerReportTotals(report), [report]);
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === filter.fiscalYearId) ?? null;
   const tenantName = tenant?.name?.trim() || 'ریکار';
@@ -103,6 +127,22 @@ export function SubsidiaryLedgerPrintView({
     : DASH;
 
   return (
+    <>
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <tbody ref={measureRef}>
+          {slRows.map((row, i) => (
+            <tr key={`m-sl-${row.key}-${i}`} data-measure-row>
+              <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>
+                {toFa(row.code)} — {row.name || DASH}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
     <section className="subsidiary-ledger-print" aria-hidden="true">
       <style>{`
         .subsidiary-ledger-print { display: none; }
@@ -141,6 +181,8 @@ export function SubsidiaryLedgerPrintView({
           .sl-print-page {
             width: 210mm;
             min-height: 297mm;
+            height: 297mm;
+            overflow: hidden;
             padding: 12mm 12mm 10mm;
             background: #fff;
             display: flex;
@@ -462,5 +504,6 @@ export function SubsidiaryLedgerPrintView({
         </div>
       ))}
     </section>
+    </>
   );
 }

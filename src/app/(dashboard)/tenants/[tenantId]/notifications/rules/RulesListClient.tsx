@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Cog, Plus, ArrowRight, Edit2, Trash2, Play, Power, Bell, Clock, FileSignature, Wallet, Landmark, FileText, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Cog, Plus, ArrowRight, Edit2, Trash2, Play, Power, Bell, Clock, FileSignature, Wallet, Landmark, FileText, RefreshCw, CheckCircle2, Receipt, PackageX } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -264,6 +264,14 @@ function getRuleTypeMeta(t: RuleType) {
       label: 'تعدیلات معوق', icon: RefreshCw,
       bg: 'bg-[var(--bg-secondary)]', color: 'text-[var(--text-primary)]'
     },
+    invoice_overdue: {
+      label: 'فاکتور معوق', icon: Receipt,
+      bg: 'bg-[var(--danger-bg,#fef3c7)]', color: 'text-[var(--warning,#a16207)]'
+    },
+    low_stock: {
+      label: 'کم‌موجودی', icon: PackageX,
+      bg: 'bg-[var(--danger-bg,#fef3c7)]', color: 'text-[var(--warning,#a16207)]'
+    },
   };
   return map[t] || {
     label: t, icon: Bell,
@@ -293,6 +301,10 @@ function summarizeParams(ruleType: RuleType, params: any): string {
       return params?.threshold_pct ? `وقتی به ${toFa(params.threshold_pct)}٪ بودجه رسید` : 'تجاوز از بودجه';
     case 'open_entries_aged':
       return params?.aged_days ? `بیش از ${toFa(params.aged_days)} روز در پیش‌نویس` : 'اسناد قدیمی';
+    case 'invoice_overdue':
+      return params?.grace_days ? `${toFa(params.grace_days)} روز پس از سررسید` : 'فاکتورهای سررسیدگذشته';
+    case 'low_stock':
+      return 'کالاهای رسیده به نقطه‌ی سفارش';
     default:
       return '';
   }

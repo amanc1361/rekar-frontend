@@ -9,7 +9,7 @@ import {
 import { cn, formatNumber } from '@/lib/utils';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
-  createSalesDocAction, updateSalesDocAction, getCustomerBalanceAction,
+  createSalesDocAction, updateSalesDocAction, getCustomerBalanceAction, checkCreditLimitAction,
 } from '@/features/sales/actions';
 import { validateCouponAction } from '@/features/pricing/actions';
 import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
@@ -60,6 +60,7 @@ export function DocumentForm({
 
   const [customer, setCustomer] = useState<Customer | null>(existingCustomer ?? null);
   const [customerBalance, setCustomerBalance] = useState<{ balance: string } | null>(null);
+  const [creditCheck, setCreditCheck] = useState<{ exceeded: boolean; has_limit: boolean; credit_limit: string; available_credit: string } | null>(null);
 
   // Load balance when customer changes
   useEffect(() => {
@@ -155,8 +156,12 @@ export function DocumentForm({
   }, [lines, overallDiscount, overallDiscountPct]);
 
   const projectedBalance = customerBalance ? Number(customerBalance.balance) + currentTotal : 0;
-  const creditLimit = customer ? Number(customer.credit_limit) : 0;
-  const exceedsLimit = creditLimit > 0 && projectedBalance > creditLimit;
+  const clientCreditLimit = customer ? Number(customer.credit_limit) : 0;
+  // ترجیح با نتیجه‌ی سرور (دقیق‌تر، مانده را سمت سرور محاسبه می‌کند)؛ در نبودِ آن، محاسبه‌ی سمت کلاینت
+  const creditLimit = creditCheck?.has_limit ? Number(creditCheck.credit_limit) : clientCreditLimit;
+  const exceedsLimit = creditCheck != null
+    ? creditCheck.exceeded
+    : (clientCreditLimit > 0 && projectedBalance > clientCreditLimit);
 
   // ── Phase 1: Validate coupon when code changes ──────────────
   const handleValidateCoupon = async () => {
@@ -201,6 +206,17 @@ export function DocumentForm({
 
   const couponDiscount = couponValidation?.valid ? Number(couponValidation.discount) || 0 : 0;
   const finalTotal = Math.max(0, currentTotal - couponDiscount);
+
+  // بررسی سقف اعتبار مشتری (فقط برای فاکتور) — هشدار غیرمسدودکننده
+  useEffect(() => {
+    if (!customer || docType !== 'invoice' || finalTotal <= 0) { setCreditCheck(null); return; }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const r = await checkCreditLimitAction(tenantId, customer.id, String(finalTotal));
+      if (!cancelled && r.status === 'success') setCreditCheck(r.data);
+    }, 400);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [customer, docType, finalTotal, tenantId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -591,7 +607,7 @@ export function DocumentForm({
         </Card>
       )}
 
-      {customer && customerBalance && Number(customerBalance.balance) > 0 && docType === 'invoice' && (
+      {customer && docType === 'invoice' && ((customerBalance && Number(customerBalance.balance) > 0) || exceedsLimit) && (
         <div className={`p-3 rounded-md border ${exceedsLimit ? 'border-[var(--danger)] bg-[var(--danger-bg,#fee)]' : 'border-[var(--border-primary)] bg-[var(--bg-secondary)]'}`}>
           <div className="flex items-start gap-2 text-sm">
             <AlertCircle size={14} className={`mt-0.5 shrink-0 ${exceedsLimit ? 'text-[var(--danger)]' : 'text-[var(--text-tertiary)]'}`} />
@@ -602,7 +618,7 @@ export function DocumentForm({
               <div className="mt-1 grid grid-cols-3 gap-3 text-xs text-[var(--text-secondary)]">
                 <div>
                   <span className="text-[var(--text-tertiary)]">مانده فعلی: </span>
-                  <span className="tabular-nums font-medium">{formatNumber(customerBalance.balance)}</span>
+                  <span className="tabular-nums font-medium">{formatNumber(customerBalance?.balance ?? '0')}</span>
                 </div>
                 <div>
                   <span className="text-[var(--text-tertiary)]">این فاکتور: </span>

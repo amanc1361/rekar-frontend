@@ -6,6 +6,7 @@ import type {
   ProductCategory, Product, Warehouse, StockBalance,
   InventoryDocument, StockMovement, InvDocType, InvDocStatus,
   InventorySettings,
+  InventoryBatch, InventorySerial, SerialStatus, StockCount,
 } from '@/types/api';
 
 type AuthArgs = { accessToken: string; tenantId: string };
@@ -80,6 +81,7 @@ export type CreateProductInput = {
   base_unit: string;
   valuation_method?: string;
   track_stock: boolean;
+  tracking_mode?: 'none' | 'batch' | 'serial';
   min_stock_level?: string;
   max_stock_level?: string | null;
   reorder_point?: string | null;
@@ -358,5 +360,90 @@ export async function deleteProductImageApi(
   return apiFetch<void>(`/inventory/products/${productId}/image`, {
     method: 'DELETE',
     accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+// ── بچ/سری ساخت و انقضا ──────────────────────────────────────
+export async function listBatchesApi(args: AuthArgs, productId: string, warehouseId?: string): Promise<InventoryBatch[]> {
+  return apiFetch<InventoryBatch[]>(`/inventory/products/${productId}/batches`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: warehouseId ? { warehouse_id: warehouseId } : undefined,
+  });
+}
+
+export async function createBatchApi(args: AuthArgs, input: {
+  product_id: string; warehouse_id: string; batch_number: string;
+  manufacture_date?: string; expiry_date?: string; quantity: string; unit_cost: string;
+}): Promise<InventoryBatch> {
+  return apiFetch<InventoryBatch>('/inventory/batches', {
+    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
+  });
+}
+
+export async function listExpiringBatchesApi(args: AuthArgs, withinDays = 90): Promise<InventoryBatch[]> {
+  return apiFetch<InventoryBatch[]>('/inventory/reports/expiring-batches', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { within_days: String(withinDays) },
+  });
+}
+
+// ── شماره سریال ──────────────────────────────────────────────
+export async function listSerialsApi(args: AuthArgs, productId: string, status?: SerialStatus): Promise<InventorySerial[]> {
+  return apiFetch<InventorySerial[]>(`/inventory/products/${productId}/serials`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: status ? { status } : undefined,
+  });
+}
+
+export async function createSerialsApi(args: AuthArgs, input: {
+  product_id: string; warehouse_id?: string; serial_numbers: string[]; unit_cost: string; batch_id?: string;
+}): Promise<InventorySerial[]> {
+  return apiFetch<InventorySerial[]>('/inventory/serials', {
+    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
+  });
+}
+
+export async function updateSerialStatusApi(args: AuthArgs, id: string, status: SerialStatus, warehouseId?: string): Promise<void> {
+  return apiFetch<void>(`/inventory/serials/${id}/status`, {
+    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId,
+    body: { status, warehouse_id: warehouseId },
+  });
+}
+
+// ── انبارگردانی ──────────────────────────────────────────────
+export async function listStockCountsApi(args: AuthArgs): Promise<StockCount[]> {
+  return apiFetch<StockCount[]>('/inventory/stock-counts', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function getStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
+  return apiFetch<StockCount>(`/inventory/stock-counts/${id}`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function startStockCountApi(args: AuthArgs, warehouseId: string, description: string): Promise<StockCount> {
+  return apiFetch<StockCount>('/inventory/stock-counts', {
+    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
+    body: { warehouse_id: warehouseId, description },
+  });
+}
+
+export async function recordStockCountApi(args: AuthArgs, id: string, lines: { product_id: string; counted_quantity: string; note?: string }[]): Promise<StockCount> {
+  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/record`, {
+    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: { lines },
+  });
+}
+
+export async function finalizeStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
+  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/finalize`, {
+    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function cancelStockCountApi(args: AuthArgs, id: string): Promise<void> {
+  return apiFetch<void>(`/inventory/stock-counts/${id}/cancel`, {
+    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }

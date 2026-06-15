@@ -57,6 +57,7 @@ export type Tenant = {
   created_at: string;
   updated_at: string;
   logo_url : string | null;
+  subdomain?: string | null;
 };
 
 export type TenantSettings = {
@@ -460,6 +461,9 @@ export type PnLItem = {
   level: number;
   amount: string;
   children: PnLItem[];
+  compare_amount?: string;
+  variance?: string;
+  variance_percent?: string;
 };
 
 export type PnLReport = {
@@ -470,6 +474,12 @@ export type PnLReport = {
   total_revenue: string;
   total_expense: string;
   net_income: string;
+  is_comparative?: boolean;
+  compare_from_date?: string;
+  compare_to_date?: string;
+  compare_total_revenue?: string;
+  compare_total_expense?: string;
+  compare_net_income?: string;
 };
 
 export type AccountBrowseNode = {
@@ -518,6 +528,7 @@ export type Product = {
   base_unit: string;
   valuation_method: ValuationMethod;
   track_stock: boolean;
+  tracking_mode: 'none' | 'batch' | 'serial';
   min_stock_level: string;
   max_stock_level: string | null;
   reorder_point: string | null;
@@ -541,6 +552,59 @@ export type Warehouse = {
   is_default: boolean;
   is_active: boolean;
   created_at: string;
+};
+
+// ── بچ/سری ساخت و انقضا ──────────────────────────────────────
+export type InventoryBatch = {
+  id: string;
+  product_id: string;
+  warehouse_id: string;
+  batch_number: string;
+  manufacture_date: string | null;
+  expiry_date: string | null;
+  quantity: string;
+  unit_cost: string;
+  is_active: boolean;
+};
+
+export type SerialStatus = 'in_stock' | 'sold' | 'returned' | 'defective' | 'reserved';
+
+export type InventorySerial = {
+  id: string;
+  product_id: string;
+  warehouse_id: string | null;
+  serial_number: string;
+  status: SerialStatus;
+  batch_id: string | null;
+  unit_cost: string;
+  sold_at: string | null;
+  note: string;
+};
+
+// ── انبارگردانی ──────────────────────────────────────────────
+export type StockCountStatus = 'draft' | 'counting' | 'completed' | 'cancelled';
+
+export type StockCountLine = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  product_code: string;
+  system_quantity: string;
+  counted_quantity: string | null;
+  variance: string;
+  unit_cost: string;
+  note: string;
+};
+
+export type StockCount = {
+  id: string;
+  warehouse_id: string;
+  count_number: string;
+  count_date: string;
+  status: StockCountStatus;
+  description: string;
+  created_at: string;
+  lines?: StockCountLine[];
 };
 
 export type StockBalance = {
@@ -1298,10 +1362,67 @@ export type MoadianConfig = {
   memory_id: string;
   client_id: string;
   has_private_key: boolean;
+  has_org_public_key: boolean;
+  org_key_id: string;
   environment: MoadianEnvironment;
   base_url: string;
   is_active: boolean;
   cached_token_valid: boolean;
+};
+
+// گزارش فصلی (ماده ۱۶۹ مکرر)
+export type MoadianSeasonalRow = {
+  name: string;
+  national_id: string;
+  tax_id: string;
+  economic_code: string;
+  is_legal: boolean;
+  invoice_count: number;
+  total_amount: string;
+  tax_amount: string;
+  grand_total: string;
+};
+
+export type MoadianSeasonalTotals = {
+  invoice_count: number;
+  total_amount: string;
+  tax_amount: string;
+  grand_total: string;
+};
+
+export type MoadianSeasonalReport = {
+  tenant_id: string;
+  year: number;
+  quarter: number;
+  from_date: string;
+  to_date: string;
+  sales: MoadianSeasonalRow[] | null;
+  purchases: MoadianSeasonalRow[] | null;
+  sales_total: MoadianSeasonalTotals;
+  purchases_total: MoadianSeasonalTotals;
+};
+
+// اظهارنامه ارزش افزوده
+export type MoadianVATSide = {
+  invoice_count: number;
+  taxable_base: string;
+  exempt_base: string;
+  total_base: string;
+  vat_amount: string;
+};
+
+export type MoadianVATReturn = {
+  tenant_id: string;
+  year: number;
+  quarter: number;
+  from_date: string;
+  to_date: string;
+  sales: MoadianVATSide;
+  purchases: MoadianVATSide;
+  output_vat: string;
+  input_vat: string;
+  payable: string;
+  is_refund: boolean;
 };
 
 export type MoadianSubmissionStatus =
@@ -1617,4 +1738,157 @@ export type VisitorLoginResponse = {
     agent_type: string;
     tenant_id: string;
   };
+};
+
+// ════════════════════════════════════════════════════════════════════
+// Phase D — Online Storefront
+// ════════════════════════════════════════════════════════════════════
+
+export type StorefrontSettings = {
+  tenant_id: string;
+  is_enabled: boolean;
+  display_name: string;
+  tagline: string;
+  description: string;
+  logo_url: string;
+  cover_url: string;
+  theme_color: string;
+  contact_phone: string;
+  contact_email: string;
+  address: string;
+  instagram_handle: string;
+  telegram_handle: string;
+  currency_label: string;
+  min_order_amount: string;
+  allow_guest_checkout: boolean;
+  delivery_note: string;
+  cash_on_delivery: boolean;
+  online_payment: boolean;
+  meta_title: string;
+  meta_description: string;
+};
+
+export type UpdateStorefrontSettingsInput = {
+  is_enabled: boolean;
+  display_name: string;
+  tagline?: string;
+  description?: string;
+  logo_url?: string;
+  cover_url?: string;
+  theme_color: string;
+  contact_phone?: string;
+  contact_email?: string;
+  address?: string;
+  instagram_handle?: string;
+  telegram_handle?: string;
+  currency_label: string;
+  min_order_amount?: string;
+  allow_guest_checkout: boolean;
+  delivery_note?: string;
+  cash_on_delivery: boolean;
+  online_payment: boolean;
+  meta_title?: string;
+  meta_description?: string;
+};
+
+export type CustomerOrderStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'preparing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
+  | 'refunded';
+
+export type CustomerOrderPaymentMethod =
+  | 'cod'
+  | 'online_gateway'
+  | 'card_to_card'
+  | 'manual';
+
+export type CustomerOrderLine = {
+  line_no: number;
+  product_id: string;
+  product_name: string;
+  product_code?: string;
+  unit_label?: string;
+  quantity: string;
+  unit_price: string;
+  discount_amount: string;
+  tax_rate: string;
+  line_total: string;
+};
+
+export type CustomerOrderListItem = {
+  id: string;
+  order_number: string;
+  status: CustomerOrderStatus;
+  customer_name: string;
+  customer_phone: string;
+  total_amount: string;
+  payment_method?: CustomerOrderPaymentMethod;
+  placed_at: string;
+};
+
+export type CustomerOrderDetail = CustomerOrderListItem & {
+  customer_email?: string;
+  shipping_address: string;
+  shipping_city?: string;
+  shipping_province?: string;
+  shipping_postal_code?: string;
+  customer_note?: string;
+  subtotal: string;
+  discount_amount: string;
+  tax_amount: string;
+  shipping_amount: string;
+  shipping_method_id?: string | null;
+  shipping_method_name?: string;
+  tracking_code?: string;
+  tracking_carrier?: string;
+  payment_reference?: string;
+  paid_at?: string;
+  confirmed_at?: string;
+  shipped_at?: string;
+  delivered_at?: string;
+  cancelled_at?: string;
+  cancelled_reason?: string;
+  lines: CustomerOrderLine[];
+};
+
+export type CustomerOrderListFilter = {
+  status?: CustomerOrderStatus;
+  phone?: string;
+  limit?: number;
+  offset?: number;
+};
+
+// ════════════════════════════════════════════════════════════════════
+// Phase E — Payment Gateways
+// ════════════════════════════════════════════════════════════════════
+
+export type PaymentProvider = 'zarinpal' | 'idpay' | 'nextpay' | 'payping';
+
+export type PaymentGatewayResponse = {
+  id: string;
+  provider: string;
+  is_enabled: boolean;
+  is_sandbox: boolean;
+  is_default: boolean;
+  merchant_id_masked: string;
+  has_api_key: boolean;
+  callback_url?: string;
+  additional_config?: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type UpsertPaymentGatewayRequest = {
+  provider: string;
+  is_enabled: boolean;
+  is_sandbox: boolean;
+  is_default: boolean;
+  merchant_id: string;
+  api_key?: string;
+  callback_url?: string;
+  additional_config?: Record<string, unknown>;
 };

@@ -205,7 +205,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
 
       <div>
         <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-3">ردیف‌ها</h2>
-        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">

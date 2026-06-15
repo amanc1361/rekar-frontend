@@ -34,6 +34,8 @@ export function TrialBalanceClient({
   const [report, setReport] = useState<TrialBalanceReport | null>(null);
   const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
   const [printDateTime, setPrintDateTime] = useState('');
+  const [level, setLevel] = useState<number>(0); // ۰=تفصیلی(همه)، ۱=کل، ۲=معین
+  const [columns, setColumns] = useState<2 | 4 | 6>(6); // تعداد ستون تراز
 
   const apply = () => {
     setError(null);
@@ -43,6 +45,7 @@ export function TrialBalanceClient({
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        level: level > 0 ? level : undefined,
       });
       if (result.status === 'success') {
         setReport(result.data);
@@ -59,6 +62,7 @@ export function TrialBalanceClient({
       from_date: filter.fromDate || undefined,
       to_date: filter.toDate || undefined,
       include_non_final: filter.includeNonFinal,
+      level: level > 0 ? level : undefined,
     });
     window.open(url, '_blank');
   };
@@ -66,7 +70,7 @@ export function TrialBalanceClient({
   const print = () => {
     if (!report) return;
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   return (
@@ -81,6 +85,62 @@ export function TrialBalanceClient({
         printDisabled={!report}
         pending={pending}
       />
+
+      {/* انتخاب سطح و نوع تراز */}
+      <div className="flex items-center gap-x-6 gap-y-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-[var(--text-secondary)]">سطح تراز:</span>
+          <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
+            {[
+              { v: 1, label: 'کل' },
+              { v: 2, label: 'معین' },
+              { v: 0, label: 'تفصیلی' },
+            ].map((opt) => (
+              <button
+                key={opt.v}
+                type="button"
+                onClick={() => setLevel(opt.v)}
+                className={`px-4 py-1.5 text-sm transition-colors ${
+                  level === opt.v
+                    ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* نوع تراز (تعداد ستون) — نمایشی، نیازی به اعمال مجدد ندارد */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-[var(--text-secondary)]">نوع تراز:</span>
+          <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
+            {[
+              { v: 2 as const, label: '۲ ستونی' },
+              { v: 4 as const, label: '۴ ستونی' },
+              { v: 6 as const, label: '۶ ستونی' },
+            ].map((opt) => (
+              <button
+                key={opt.v}
+                type="button"
+                onClick={() => setColumns(opt.v)}
+                className={`px-4 py-1.5 text-sm transition-colors ${
+                  columns === opt.v
+                    ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <span className="text-xs text-[var(--text-tertiary)]">
+          (پس از تغییر سطح، دوباره «نمایش» را بزنید)
+        </span>
+      </div>
 
       {error && <Alert variant="danger">{error}</Alert>}
 
@@ -100,17 +160,29 @@ export function TrialBalanceClient({
                 <tr className="border-b border-[var(--border-primary)]">
                   <th className="px-3 py-2 text-start w-24">کد</th>
                   <th className="px-3 py-2 text-start">نام حساب</th>
-                  <th colSpan={2} className="px-3 py-2 text-center border-s border-[var(--border-primary)]">افتتاحیه</th>
-                  <th colSpan={2} className="px-3 py-2 text-center border-s border-[var(--border-primary)]">دوره</th>
+                  {columns >= 6 && (
+                    <th colSpan={2} className="px-3 py-2 text-center border-s border-[var(--border-primary)]">افتتاحیه</th>
+                  )}
+                  {columns >= 4 && (
+                    <th colSpan={2} className="px-3 py-2 text-center border-s border-[var(--border-primary)]">دوره</th>
+                  )}
                   <th colSpan={2} className="px-3 py-2 text-center border-s border-[var(--border-primary)]">اختتامیه</th>
                 </tr>
                 <tr className="border-b border-[var(--border-primary)] text-[var(--text-tertiary)]">
                   <th></th>
                   <th></th>
-                  <th className="px-3 py-2 text-end border-s border-[var(--border-primary)]">بدهکار</th>
-                  <th className="px-3 py-2 text-end">بستانکار</th>
-                  <th className="px-3 py-2 text-end border-s border-[var(--border-primary)]">بدهکار</th>
-                  <th className="px-3 py-2 text-end">بستانکار</th>
+                  {columns >= 6 && (
+                    <>
+                      <th className="px-3 py-2 text-end border-s border-[var(--border-primary)]">بدهکار</th>
+                      <th className="px-3 py-2 text-end">بستانکار</th>
+                    </>
+                  )}
+                  {columns >= 4 && (
+                    <>
+                      <th className="px-3 py-2 text-end border-s border-[var(--border-primary)]">بدهکار</th>
+                      <th className="px-3 py-2 text-end">بستانکار</th>
+                    </>
+                  )}
                   <th className="px-3 py-2 text-end border-s border-[var(--border-primary)]">بدهکار</th>
                   <th className="px-3 py-2 text-end">بستانکار</th>
                 </tr>
@@ -118,7 +190,7 @@ export function TrialBalanceClient({
               <tbody>
                 {report.rows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-12 text-center text-sm text-[var(--text-tertiary)]">
+                    <td colSpan={columns + 2} className="p-12 text-center text-sm text-[var(--text-tertiary)]">
                       هیچ حسابی با گردش پیدا نشد
                     </td>
                   </tr>
@@ -128,18 +200,26 @@ export function TrialBalanceClient({
                       {row.account_code}
                     </td>
                     <td className="px-3 py-2 text-[var(--text-primary)] truncate max-w-xs">{row.account_name}</td>
-                    <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
-                      {Number(row.opening_debit) > 0 ? formatNumber(row.opening_debit) : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-end tabular-nums">
-                      {Number(row.opening_credit) > 0 ? formatNumber(row.opening_credit) : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
-                      {Number(row.period_debit) > 0 ? formatNumber(row.period_debit) : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-end tabular-nums">
-                      {Number(row.period_credit) > 0 ? formatNumber(row.period_credit) : '—'}
-                    </td>
+                    {columns >= 6 && (
+                      <>
+                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
+                          {Number(row.opening_debit) > 0 ? formatNumber(row.opening_debit) : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-end tabular-nums">
+                          {Number(row.opening_credit) > 0 ? formatNumber(row.opening_credit) : '—'}
+                        </td>
+                      </>
+                    )}
+                    {columns >= 4 && (
+                      <>
+                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
+                          {Number(row.period_debit) > 0 ? formatNumber(row.period_debit) : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-end tabular-nums">
+                          {Number(row.period_credit) > 0 ? formatNumber(row.period_credit) : '—'}
+                        </td>
+                      </>
+                    )}
                     <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
                       {Number(row.closing_debit) > 0 ? formatNumber(row.closing_debit) : '—'}
                     </td>
@@ -153,10 +233,18 @@ export function TrialBalanceClient({
                 <tfoot className="bg-[var(--bg-secondary)] font-medium">
                   <tr>
                     <td colSpan={2} className="px-3 py-2 text-end text-xs">جمع کل</td>
-                    <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_opening_debit)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_opening_credit)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_period_debit)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_period_credit)}</td>
+                    {columns >= 6 && (
+                      <>
+                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_opening_debit)}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_opening_credit)}</td>
+                      </>
+                    )}
+                    {columns >= 4 && (
+                      <>
+                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_period_debit)}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_period_credit)}</td>
+                      </>
+                    )}
                     <td className={cn(
                       'px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]',
                       report.is_balanced ? 'text-[var(--success)]' : 'text-[var(--danger)]'

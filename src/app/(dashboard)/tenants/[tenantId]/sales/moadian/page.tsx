@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Badge } from '@/components/ui';
-import { Settings, ExternalLink, RefreshCw } from 'lucide-react';
+import { Settings, ExternalLink, RefreshCw, FileSpreadsheet } from 'lucide-react';
 import { listSubmissionsAction, getMoadianConfigAction } from '@/features/moadian/actions';
 import { moadianStatusLabel, moadianStatusColor } from '@/features/moadian/helpers';
 import { requirePermission } from '@/features/rbac/server/guard';
@@ -34,6 +34,14 @@ export default async function MoadianHubPage({ params }: { params: Promise<Param
         </div>
         <Link href={`/tenants/${tenantId}/sales/moadian/settings`}>
           <Button variant="outline" iconStart={<Settings size={14} />}>تنظیمات</Button>
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Link href={`/tenants/${tenantId}/sales/moadian/seasonal-report`}>
+          <Button variant="outline" iconStart={<FileSpreadsheet size={14} />}>
+            گزارش فصلی خرید و فروش
+          </Button>
         </Link>
       </div>
 

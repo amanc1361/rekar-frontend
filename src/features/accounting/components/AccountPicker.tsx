@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Search, ChevronDown, X } from 'lucide-react';
+import Link from 'next/link';
+import { Search, ChevronDown, X, Plus } from 'lucide-react';
 import { cn, toFa, toEn } from '@/lib/utils';
 import { Input } from '@/components/ui';
 import { searchAccountsAction } from '../actions';
@@ -163,7 +164,7 @@ export function AccountPicker({
           role="button"
           tabIndex={disabled ? -1 : 0}
           className={cn(
-            'h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 flex items-center gap-2',
+            'h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 flex items-center gap-2',
             'text-sm cursor-pointer transition-colors',
             error
               ? 'border-[var(--danger)]'
@@ -262,6 +263,16 @@ export function AccountPicker({
               ))}
             </ul>
           )}
+
+          {/* لینک ساخت سرفصل جدید — در تب جدید تا سند فعلی از دست نرود */}
+          <Link
+            href={`/tenants/${tenantId}/accounting/coa/new`}
+            target="_blank"
+            className="flex items-center gap-2 border-t border-[var(--border-primary)] px-3 py-2.5 text-xs font-medium text-[var(--brand-primary)] transition-colors hover:bg-[var(--interactive-hover)]"
+          >
+            <Plus size={13} />
+            ساخت سرفصل جدید
+          </Link>
         </div>
       )}
     </div>

@@ -32,7 +32,7 @@ export function StatementClient({ tenantId, customerId, statement, tenant = null
 
   const handlePrint = () => {
     setPrintDate(new Date().toLocaleDateString('fa-IR'));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   const getTypeLabel = (t: 'invoice' | 'payment' | 'return') => {
@@ -111,7 +111,7 @@ export function StatementClient({ tenantId, customerId, statement, tenant = null
       </Card>
 
       {/* Entries table */}
-      <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
+      <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
             <tr className="border-b border-[var(--border-primary)]">

@@ -9,11 +9,14 @@ import {
   adminListModulesApi, adminListPlansApi, adminGetPlanApi,
   adminCreatePlanApi, adminUpdatePlanApi, adminDeletePlanApi,
   adminSetUserActiveApi,
+  adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
+  adminManualSubscriptionApi, adminCancelSubscriptionApi,
 } from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
+  AdminTenantListItem, AdminTenantDetail,
 } from '../types';
 
 const PA_COOKIE = 'pa_token';
@@ -208,6 +211,143 @@ export async function setUserActiveAction(id: string, isActive: boolean): Promis
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
     return { status: 'success', data: await adminSetUserActiveApi(token, id, isActive) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── کنترل نمایش ماژول/زیرمجموعه per-tenant (000059) ──────────────
+
+export async function getTenantEntitlementsAction(
+  tenantId: string,
+): Promise<R<import('../types').EffectiveModule[]>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminGetTenantEntitlementsApi } = await import('../api');
+    return { status: 'success', data: await adminGetTenantEntitlementsApi(token, tenantId) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function setTenantOverrideAction(
+  tenantId: string,
+  moduleCode: string,
+  isEnabled: boolean,
+  featureCode?: string,
+): Promise<R<{ ok: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminSetTenantOverrideApi } = await import('../api');
+    const data = await adminSetTenantOverrideApi(token, tenantId, {
+      module_code: moduleCode,
+      feature_code: featureCode,
+      is_enabled: isEnabled,
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function clearTenantOverrideAction(
+  tenantId: string,
+  moduleCode: string,
+  featureCode?: string,
+): Promise<R<{ ok: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminDeleteTenantOverrideApi } = await import('../api');
+    const data = await adminDeleteTenantOverrideApi(token, tenantId, moduleCode, featureCode);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function listFeaturesAction(): Promise<R<import('../types').ModuleFeature[]>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminListFeaturesApi } = await import('../api');
+    return { status: 'success', data: await adminListFeaturesApi(token) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── کنترل سراسری ماژول/زیرمجموعه (برای همه‌ی شرکت‌ها) ──
+export async function setModuleActiveAction(code: string, isActive: boolean): Promise<R<{ is_active: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminSetModuleActiveApi } = await import('../api');
+    return { status: 'success', data: await adminSetModuleActiveApi(token, code, isActive) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function setFeatureActiveAction(id: string, isActive: boolean): Promise<R<{ is_active: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminSetFeatureActiveApi } = await import('../api');
+    return { status: 'success', data: await adminSetFeatureActiveApi(token, id, isActive) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── Tenant management ──
+export async function listAdminTenantsAction(search?: string, page = 1): Promise<R<ListResult<AdminTenantListItem>>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminListTenantsApi(token, search, page) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function getAdminTenantDetailAction(tenantId: string): Promise<R<AdminTenantDetail>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminGetTenantDetailApi(token, tenantId) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function setAdminTenantActiveAction(tenantId: string, isActive: boolean): Promise<R<{ is_active: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminSetTenantActiveApi(token, tenantId, isActive) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function manualSubscriptionAction(tenantId: string, planId: string, durationDays: number): Promise<R<{ ok: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminManualSubscriptionApi(token, tenantId, planId, durationDays) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function cancelSubscriptionAction(tenantId: string, reason: string): Promise<R<{ ok: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminCancelSubscriptionApi(token, tenantId, reason) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
