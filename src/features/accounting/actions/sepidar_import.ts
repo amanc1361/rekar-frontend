@@ -3,6 +3,27 @@
 import { getAccessToken } from '@/lib/auth/cookies';
 import { getErrorMessage } from '@/lib/api';
 
+/**
+ * پاسخ را امن می‌خواند: اگر سرور به‌جای JSON یک صفحه‌ی HTML (۴۰۴/۵۰۲/ریدایرکت)
+ * برگرداند، به‌جای خطای مبهم «Unexpected token '<'» یک پیام واضح می‌دهد.
+ */
+async function readJsonSafe(response: Response): Promise<{ ok: true; payload: any } | { ok: false; message: string }> {
+  const text = await response.text();
+  const ct = response.headers.get('content-type') ?? '';
+  if (!ct.includes('application/json') && text.trim().startsWith('<')) {
+    // پاسخ HTML است نه JSON — یعنی درخواست به API نرسیده
+    return {
+      ok: false,
+      message: `سرور به‌جای داده، یک صفحه‌ی وب برگرداند (کد ${response.status}). آدرس سرویس backend (NEXT_PUBLIC_API_URL) را روی سرور بررسی کنید.`,
+    };
+  }
+  try {
+    return { ok: true, payload: JSON.parse(text) };
+  } catch {
+    return { ok: false, message: `پاسخ نامعتبر از سرور (کد ${response.status}).` };
+  }
+}
+
 export type ImportRowError = { code: string; title: string; message: string };
 
 export type ImportResult = {
@@ -84,7 +105,9 @@ export async function inspectImportFileAction(
       headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
       body: formData,
     });
-    const payload = await response.json();
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
     if (!payload.success) {
       return { status: 'error', message: payload.error?.message ?? 'خطا در بررسی فایل' };
     }
@@ -115,7 +138,9 @@ export async function importAccountsAction(
       headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
       body: formData,
     });
-    const payload = await response.json();
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
     if (!payload.success) {
       return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت' };
     }
@@ -150,7 +175,9 @@ export async function importVouchersAction(
       headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
       body: formData,
     });
-    const payload = await response.json();
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
     if (!payload.success) {
       return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت اسناد' };
     }
@@ -171,7 +198,9 @@ export async function listDimensionTypesAction(
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
     });
-    const payload = await response.json();
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
     if (!payload.success) {
       return { status: 'error', message: payload.error?.message ?? 'خطا' };
     }
@@ -202,7 +231,9 @@ export async function importFloatingSubsAction(
       headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
       body: formData,
     });
-    const payload = await response.json();
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
     if (!payload.success) {
       return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت طرف‌حساب‌ها' };
     }
