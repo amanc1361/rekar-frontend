@@ -7,7 +7,7 @@ import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
-import { createPurchasePaymentAction, listPurchaseDocsAction } from '@/features/purchases/actions';
+import { createPurchasePaymentAction, listSupplierOutstandingAction } from '@/features/purchases/actions';
 import { SupplierPicker } from '@/features/purchases/components/SupplierPicker';
 import { getPaymentMethodLabel } from '@/features/purchases/helpers';
 import type {
@@ -27,6 +27,9 @@ type Props = {
 
 type AllocationRow = { uid: string; docId: string; amount: string };
 
+// ردیف فاکتور باز (سازگار با هر دو منبع: prop اولیه و endpoint فاکتورهای باز)
+type InvoiceRow = { id: string; document_number: number; total_amount: string; paid_amount: string };
+
 export function PurchasePaymentForm({
   tenantId, fiscalYears, initialFyId, accounts,
   preselectedSupplier, preselectedDoc, openInvoices: initialInvoices, settings,
@@ -39,7 +42,7 @@ export function PurchasePaymentForm({
   const today = new Date().toISOString().slice(0, 10);
   const [payDate, setPayDate] = useState(today);
   const [customer, setSupplier] = useState<Supplier | null>(preselectedSupplier);
-  const [invoices, setInvoices] = useState<PurchaseDocument[]>(initialInvoices);
+  const [invoices, setInvoices] = useState<InvoiceRow[]>(initialInvoices);
   const [method, setMethod] = useState<PurchasePaymentMethod>('cash');
   const [amount, setAmount] = useState(
     preselectedDoc ? String(Number(preselectedDoc.total_amount) - Number(preselectedDoc.paid_amount)) : ''
@@ -62,12 +65,12 @@ export function PurchasePaymentForm({
     }
     if (customer.id === preselectedSupplier?.id) return;
     (async () => {
-      const r = await listPurchaseDocsAction(tenantId, {
-        fiscal_year_id: fyId, type: 'invoice', status: 'confirmed', supplier_id: customer.id,
-      });
+      const r = await listSupplierOutstandingAction(tenantId, customer.id);
       if (r.status === 'success') {
-        const open = r.data.filter((d) => Number(d.total_amount) > Number(d.paid_amount));
-        setInvoices(open);
+        setInvoices(r.data.map((d) => ({
+          id: d.id, document_number: d.document_number,
+          total_amount: d.total_amount, paid_amount: d.paid_amount,
+        })));
         setSingleDocId('');
         setAllocations([]);
       }

@@ -15,6 +15,7 @@ import {
   listStatementsApi, getStatementApi, createStatementApi, deleteStatementApi,
   suggestStatementMatchesApi, matchStatementLineApi, unmatchStatementLineApi,
   getTreasurySettingsApi, updateTreasurySettingsApi,
+  getTreasuryDashboardApi, type TreasuryDashboard,
 } from '../api';
 import type {
   CashBox, BankAccount, Cheque, ChequeBook, TreasuryTransaction,
@@ -45,6 +46,10 @@ async function withAuth<T>(
 
 export async function listCashBoxesAction(tenantId: string, isActive = true): Promise<ActionResult<CashBox[]>> {
   return withAuth(tenantId, (args) => listCashBoxesApi(args, { is_active: isActive }));
+}
+
+export async function getTreasuryDashboardAction(tenantId: string, fiscalYearId: string): Promise<ActionResult<TreasuryDashboard>> {
+  return withAuth(tenantId, (args) => getTreasuryDashboardApi(args, fiscalYearId));
 }
 
 export async function getCashBoxAction(tenantId: string, id: string): Promise<ActionResult<CashBox>> {

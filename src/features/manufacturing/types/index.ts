@@ -330,7 +330,7 @@ export type MaterialAvailability = {
   warehouse_id?: string | null;
 };
 
-// ─── داشبورد تولید ─────────────────────────────────────────────────
+// ─── پیشخوان تولید ─────────────────────────────────────────────────
 export type DashboardOrderRow = {
   id: string;
   order_no: string;

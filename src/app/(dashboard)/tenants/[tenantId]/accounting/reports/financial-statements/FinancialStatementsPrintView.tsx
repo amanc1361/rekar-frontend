@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { Card, CardContent } from '@/components/ui';
 import type {
   BalanceSheetReport, PnLReport, BSItem, PnLItem, Tenant, User,
@@ -28,8 +29,8 @@ function BSRows({ items, depth = 0 }: { items: BSItem[]; depth?: number }) {
       {visible.map((it) => {
         const isParent = it.children && it.children.length > 0;
         return (
-          <>
-            <tr key={`${it.account_code}-${depth}`} className={isParent ? 'font-semibold bg-[var(--bg-secondary)]' : ''}>
+          <Fragment key={`${it.account_code}-${depth}`}>
+            <tr className={isParent ? 'font-semibold bg-[var(--bg-secondary)]' : ''}>
               <td className="px-2 py-1.5 border border-[var(--border-secondary)]" style={{ paddingInlineStart: depth * 16 + 8 }}>
                 <span className="text-[var(--text-tertiary)] tabular-nums ms-1">{it.account_code}</span>
                 {it.account_name}
@@ -39,7 +40,7 @@ function BSRows({ items, depth = 0 }: { items: BSItem[]; depth?: number }) {
               </td>
             </tr>
             {it.children && <BSRows items={it.children} depth={depth + 1} />}
-          </>
+          </Fragment>
         );
       })}
     </>
@@ -53,8 +54,8 @@ function PnLRows({ items, depth = 0 }: { items: PnLItem[]; depth?: number }) {
       {visible.map((it) => {
         const isParent = it.children && it.children.length > 0;
         return (
-          <>
-            <tr key={`${it.account_code}-${depth}`} className={isParent ? 'font-semibold bg-[var(--bg-secondary)]' : ''}>
+          <Fragment key={`${it.account_code}-${depth}`}>
+            <tr className={isParent ? 'font-semibold bg-[var(--bg-secondary)]' : ''}>
               <td className="px-2 py-1.5 border border-[var(--border-secondary)]" style={{ paddingInlineStart: depth * 16 + 8 }}>
                 <span className="text-[var(--text-tertiary)] tabular-nums ms-1">{it.account_code}</span>
                 {it.account_name}
@@ -64,7 +65,7 @@ function PnLRows({ items, depth = 0 }: { items: PnLItem[]; depth?: number }) {
               </td>
             </tr>
             {it.children && <PnLRows items={it.children} depth={depth + 1} />}
-          </>
+          </Fragment>
         );
       })}
     </>

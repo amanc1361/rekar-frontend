@@ -225,11 +225,14 @@ function LeafLedger({
   const [rows, setRows] = useState<GLRow[] | null>(null);
   const [glError, setGlError] = useState<string | null>(null);
   const [pending, startGl] = useTransition();
+  const [glPage, setGlPage] = useState(1);
+  const GL_PER_PAGE = 50;
 
   // بارگذاری ردیف‌ها هنگام ورود به این حساب
   useEffect(() => {
     setRows(null);
     setGlError(null);
+    setGlPage(1);
     startGl(async () => {
       const result = await generalLedgerAction(tenantId, account.account_id, {
         fiscal_year_id: filter.fiscalYearId,
@@ -263,6 +266,11 @@ function LeafLedger({
   }
   if (!rows) return null;
 
+  const glTotalPages = Math.max(1, Math.ceil(rows.length / GL_PER_PAGE));
+  const safePage = Math.min(glPage, glTotalPages);
+  const pagedRows = rows.slice((safePage - 1) * GL_PER_PAGE, safePage * GL_PER_PAGE);
+  const glFrom = (safePage - 1) * GL_PER_PAGE;
+
   return (
     <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
       <table className="w-full text-sm">
@@ -278,8 +286,8 @@ function LeafLedger({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, idx) => (
-            <tr key={idx} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
+          {pagedRows.map((row, idx) => (
+            <tr key={glFrom + idx} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
               <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">
                 {formatIsoJalali(row.entry_date)}
               </td>
@@ -323,6 +331,34 @@ function LeafLedger({
           ))}
         </tbody>
       </table>
+      {rows.length > GL_PER_PAGE && (
+        <div className="flex items-center justify-between gap-3 flex-wrap p-3 border-t border-[var(--border-primary)] no-print">
+          <div className="text-xs text-[var(--text-tertiary)]">
+            نمایش {toFa(glFrom + 1)}–{toFa(Math.min(safePage * GL_PER_PAGE, rows.length))} از {toFa(rows.length)} ردیف
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGlPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="inline-flex items-center justify-center h-8 px-3 rounded-lg text-sm border border-[var(--border-primary)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              قبلی
+            </button>
+            <span className="text-sm text-[var(--text-secondary)] tabular-nums px-2">
+              صفحه {toFa(safePage)} از {toFa(glTotalPages)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setGlPage((p) => Math.min(glTotalPages, p + 1))}
+              disabled={safePage >= glTotalPages}
+              className="inline-flex items-center justify-center h-8 px-3 rounded-lg text-sm border border-[var(--border-primary)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              بعدی
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

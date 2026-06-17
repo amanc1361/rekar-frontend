@@ -63,9 +63,9 @@ export function paginateJournalVoucher(
     lastPageCapacity?: number;
   } = {},
 ): JournalVoucherPage[] {
-  const firstPageCapacity = opts.firstPageCapacity ?? 18;
-  const middlePageCapacity = opts.middlePageCapacity ?? 22;
-  const lastPageCapacity = opts.lastPageCapacity ?? 12;
+  const firstPageCapacity = opts.firstPageCapacity ?? 26;
+  const middlePageCapacity = opts.middlePageCapacity ?? 32;
+  const lastPageCapacity = opts.lastPageCapacity ?? 18;
 
   const pages = paginate(lines, {
     rowCost,

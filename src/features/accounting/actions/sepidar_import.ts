@@ -1,0 +1,213 @@
+'use server';
+
+import { getAccessToken } from '@/lib/auth/cookies';
+import { getErrorMessage } from '@/lib/api';
+
+export type ImportRowError = { code: string; title: string; message: string };
+
+export type ImportResult = {
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: ImportRowError[];
+};
+
+export type InspectResult = {
+  sheets: string[];
+  headers: string[];
+  sample_rows: string[][];
+  total_rows: number;
+  suggested: Record<string, number>;
+};
+
+export type ColumnMapping = {
+  fullcode?: number;
+  title?: number;
+  type?: number;
+  parentfullcode?: number;
+  balancetype?: number;
+};
+
+export type VoucherColumnMapping = {
+  voucher_number?: number;
+  date?: number;
+  description?: number;
+  account_code?: number;
+  line_desc?: number;
+  debit?: number;
+  credit?: number;
+};
+
+export type VoucherImportResult = {
+  total_vouchers: number;
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: ImportRowError[];
+};
+
+export type FloatingSubColumnMapping = {
+  code?: number;
+  name?: number;
+  description?: number;
+};
+
+export type FloatingSubImportResult = {
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: ImportRowError[];
+};
+
+export type DimensionTypeOption = { id: string; code: string; name: string };
+
+type ActionResult<T> =
+  | { status: 'success'; data: T }
+  | { status: 'error'; message: string };
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
+
+/** بررسی فایل: هدرها و ردیف‌های نمونه را برمی‌گرداند */
+export async function inspectImportFileAction(
+  tenantId: string,
+  formData: FormData,
+): Promise<ActionResult<InspectResult>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+
+    const response = await fetch(`${API_URL}/accounting/import/inspect`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+      body: formData,
+    });
+    const payload = await response.json();
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بررسی فایل' };
+    }
+    return { status: 'success', data: payload.data as InspectResult };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** ایمپورت سرفصل‌ها با نگاشت ستونی که کاربر تعیین کرده */
+export async function importAccountsAction(
+  tenantId: string,
+  formData: FormData,
+  mapping: ColumnMapping,
+  dryRun: boolean,
+  sheet?: string,
+): Promise<ActionResult<ImportResult>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+
+    formData.set('mapping', JSON.stringify(mapping));
+    formData.set('dry_run', dryRun ? 'true' : 'false');
+    if (sheet) formData.set('sheet', sheet);
+
+    const response = await fetch(`${API_URL}/accounting/import/accounts`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+      body: formData,
+    });
+    const payload = await response.json();
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت' };
+    }
+    return { status: 'success', data: payload.data as ImportResult };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** ایمپورت اسناد با نگاشت ستون + سال مالی */
+export async function importVouchersAction(
+  tenantId: string,
+  formData: FormData,
+  mapping: VoucherColumnMapping,
+  fiscalYearId: string,
+  dryRun: boolean,
+  sheet?: string,
+  targetStatus?: 'draft' | 'temp' | 'final',
+): Promise<ActionResult<VoucherImportResult>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+
+    formData.set('mapping', JSON.stringify(mapping));
+    formData.set('fiscal_year_id', fiscalYearId);
+    formData.set('dry_run', dryRun ? 'true' : 'false');
+    if (sheet) formData.set('sheet', sheet);
+    if (targetStatus) formData.set('target_status', targetStatus);
+
+    const response = await fetch(`${API_URL}/accounting/import/vouchers`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+      body: formData,
+    });
+    const payload = await response.json();
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت اسناد' };
+    }
+    return { status: 'success', data: payload.data as VoucherImportResult };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** لیست نوع‌های تفصیلی (مشتری/تامین‌کننده/...) */
+export async function listDimensionTypesAction(
+  tenantId: string,
+): Promise<ActionResult<DimensionTypeOption[]>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+    const response = await fetch(`${API_URL}/accounting/import/dimension-types`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+    });
+    const payload = await response.json();
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا' };
+    }
+    return { status: 'success', data: payload.data.dimension_types as DimensionTypeOption[] };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** ایمپورت طرف‌حساب‌ها (تفصیلی شناور) */
+export async function importFloatingSubsAction(
+  tenantId: string,
+  formData: FormData,
+  mapping: FloatingSubColumnMapping,
+  dimensionTypeId: string,
+  dryRun: boolean,
+  sheet?: string,
+): Promise<ActionResult<FloatingSubImportResult>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+    formData.set('mapping', JSON.stringify(mapping));
+    formData.set('dimension_type_id', dimensionTypeId);
+    formData.set('dry_run', dryRun ? 'true' : 'false');
+    if (sheet) formData.set('sheet', sheet);
+    const response = await fetch(`${API_URL}/accounting/import/floating-subs`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+      body: formData,
+    });
+    const payload = await response.json();
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت طرف‌حساب‌ها' };
+    }
+    return { status: 'success', data: payload.data as FloatingSubImportResult };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

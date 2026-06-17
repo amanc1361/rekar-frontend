@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listSalesDocsAction } from "@/features/sales/actions";
 import {
@@ -6,7 +5,7 @@ import {
   getActiveFiscalYearAction,
 } from "@/features/accounting/actions";
 import { listCustomersAction } from "@/features/sales/actions";
-import { Alert } from "@/components/ui";
+import { Alert, Pagination } from "@/components/ui";
 import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { DocumentsClient } from "./DocumentsClient";
@@ -43,15 +42,15 @@ export default async function SalesDocumentsPage({
     activeFYResult.status === "success" ? activeFYResult.data : null;
   const fiscalYears = fyResult.status === "success" ? fyResult.data : [];
   const pageTitle = sp.type ? pageTitleByType[sp.type] ?? "اسناد فروش" : "اسناد فروش";
-  const PAGE_SIZE = 50;
+  const PAGE_SIZE = 25;
   const currentPage = Math.max(1, Number(sp.page) || 1);
   const docsResult = activeFY
     ? await listSalesDocsAction(tenantId, {
         fiscal_year_id: activeFY.id,
         type: sp.type as any,
         status: sp.status as any,
-        limit: PAGE_SIZE,
-        offset: (currentPage - 1) * PAGE_SIZE,
+        page: currentPage,
+        per_page: PAGE_SIZE,
       })
     : { status: "success" as const, data: [] };
   return (
@@ -93,26 +92,12 @@ export default async function SalesDocumentsPage({
           initialStatus={sp.status ?? ""}
         />
       )}{" "}
-      {activeFY && docsResult.status === "success" && (currentPage > 1 || docsResult.data.length === PAGE_SIZE) && (
-        <div className="flex items-center justify-center gap-3 mt-6">
-          {currentPage > 1 && (
-            <Link
-              href={`/tenants/${tenantId}/sales/documents?${new URLSearchParams({ ...(sp.type ? { type: sp.type } : {}), ...(sp.status ? { status: sp.status } : {}), page: String(currentPage - 1) }).toString()}`}
-              className="px-4 py-2 rounded-md border border-[var(--border-primary)] text-sm hover:bg-[var(--bg-secondary)]"
-            >
-              صفحه قبل
-            </Link>
-          )}
-          <span className="text-sm text-[var(--text-muted)]">صفحه {currentPage.toLocaleString("fa-IR")}</span>
-          {docsResult.data.length === PAGE_SIZE && (
-            <Link
-              href={`/tenants/${tenantId}/sales/documents?${new URLSearchParams({ ...(sp.type ? { type: sp.type } : {}), ...(sp.status ? { status: sp.status } : {}), page: String(currentPage + 1) }).toString()}`}
-              className="px-4 py-2 rounded-md border border-[var(--border-primary)] text-sm hover:bg-[var(--bg-secondary)]"
-            >
-              صفحه بعد
-            </Link>
-          )}
-        </div>
+      {activeFY && docsResult.status === "success" && docsResult.meta && (
+        <Pagination
+          page={docsResult.meta.page}
+          perPage={docsResult.meta.per_page}
+          total={docsResult.meta.total}
+        />
       )}
     </TenantModulePageContainer>
   );

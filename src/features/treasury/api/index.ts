@@ -14,6 +14,27 @@ export async function listCashBoxesApi(args: AuthArgs, opts: { is_active?: boole
   });
 }
 
+export type TreasuryAccountBalance = { id: string; name: string; type: string; balance: string };
+export type MonthlyCashFlowPoint = { year: number; month: number; inflow: string; outflow: string };
+export type MethodBreakdownPoint = { method: TreasuryMethod; amount: string; count: number };
+export type TreasuryDashboard = {
+  total_cash: string;
+  total_bank: string;
+  total_liquidity: string;
+  cash_boxes: TreasuryAccountBalance[];
+  bank_accounts: TreasuryAccountBalance[];
+  monthly_cash_flow: MonthlyCashFlowPoint[];
+  inflow_by_method: MethodBreakdownPoint[];
+  outflow_by_method: MethodBreakdownPoint[];
+};
+
+export async function getTreasuryDashboardApi(args: AuthArgs, fiscalYearId: string): Promise<TreasuryDashboard> {
+  return apiFetch<TreasuryDashboard>('/treasury/dashboard', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    query: { fiscal_year_id: fiscalYearId },
+  });
+}
+
 export async function getCashBoxApi(args: AuthArgs, id: string): Promise<CashBox> {
   return apiFetch<CashBox>(`/treasury/cash-boxes/${id}`, {
     accessToken: args.accessToken, tenantId: args.tenantId,

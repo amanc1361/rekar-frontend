@@ -9,6 +9,7 @@ import type {
 } from '@/types/api';
 import {
   listSuppliersApi, searchSuppliersApi, getSupplierApi, getSupplierBalanceApi,
+  listSupplierOutstandingApi, type OutstandingPurchaseInvoice,
   createSupplierApi, updateSupplierApi, deleteSupplierApi,
   listPurchaseDocsApi, getPurchaseDocApi, createPurchaseDocApi,
   updatePurchaseDocApi, deletePurchaseDocApi, confirmPurchaseDocApi,
@@ -39,13 +40,13 @@ async function authArgs(tenantId: string) {
 
 export async function listSuppliersAction(
   tenantId: string,
-  opts: { search?: string; is_active?: boolean } = {}
-): Promise<ActionResult<Supplier[]>> {
+  opts: { search?: string; is_active?: boolean; page?: number; per_page?: number } = {}
+): Promise<ActionResult<Supplier[]> & { meta?: { page: number; per_page: number; total: number } }> {
   const args = await authArgs(tenantId);
   if (!args) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    const data = await listSuppliersApi(args, opts);
-    return { status: 'success', data };
+    const { data, meta } = await listSuppliersApi(args, opts);
+    return { status: 'success', data, meta };
   } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
 }
 
@@ -78,6 +79,17 @@ export async function getSupplierBalanceAction(
   if (!args) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
     const data = await getSupplierBalanceApi(args, id);
+    return { status: 'success', data };
+  } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
+}
+
+export async function listSupplierOutstandingAction(
+  tenantId: string, supplierId: string
+): Promise<ActionResult<OutstandingPurchaseInvoice[]>> {
+  const args = await authArgs(tenantId);
+  if (!args) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await listSupplierOutstandingApi(args, supplierId);
     return { status: 'success', data };
   } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
 }
@@ -119,12 +131,12 @@ export async function deleteSupplierAction(
 
 export async function listPurchaseDocsAction(
   tenantId: string, opts: ListDocsOpts = {}
-): Promise<ActionResult<PurchaseDocument[]>> {
+): Promise<ActionResult<PurchaseDocument[]> & { meta?: { page: number; per_page: number; total: number } }> {
   const args = await authArgs(tenantId);
   if (!args) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    const data = await listPurchaseDocsApi(args, opts);
-    return { status: 'success', data };
+    const { data, meta } = await listPurchaseDocsApi(args, opts);
+    return { status: 'success', data, meta };
   } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
 }
 

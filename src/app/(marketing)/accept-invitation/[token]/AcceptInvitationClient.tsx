@@ -95,7 +95,7 @@ export function AcceptInvitationClient({ token, initialInfo }: Props) {
           </div>
           <h1 className="text-xl font-bold mb-2">حساب شما ساخته شد</h1>
           <p className="text-sm text-[var(--text-tertiary)] mb-2">
-            در حال انتقال به داشبورد...
+            در حال انتقال به پیشخوان...
           </p>
           <Loader2 size={20} className="mx-auto animate-spin text-[var(--primary)]" />
         </div>

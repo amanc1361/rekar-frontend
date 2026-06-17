@@ -73,7 +73,7 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
           href={`/tenants/${tenantId}/accounting/dashboard`}
           className="text-xs text-[var(--brand,#6366f1)] hover:underline flex items-center gap-1"
         >
-          داشبورد کامل <ChevronLeft size={14} />
+          پیشخوان کامل <ChevronLeft size={14} />
         </Link>
       </div>
 

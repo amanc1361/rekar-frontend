@@ -11,7 +11,7 @@ import {
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
 const NAV = [
-  { href: '/platform-admin/dashboard', label: 'داشبورد', icon: LayoutDashboard },
+  { href: '/platform-admin/dashboard', label: 'پیشخوان', icon: LayoutDashboard },
   { href: '/platform-admin/tenants', label: 'شرکت‌ها', icon: Building2 },
   { href: '/platform-admin/users', label: 'کاربران', icon: Users },
   { href: '/platform-admin/plans', label: 'پلن‌ها و ماژول‌ها', icon: Package },

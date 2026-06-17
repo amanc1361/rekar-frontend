@@ -4,13 +4,13 @@ import { Plus } from 'lucide-react';
 import { PageBackLink, TenantModulePageContainer } from '@/components/layout';
 import { listPurchaseDocsAction, listSuppliersAction } from '@/features/purchases/actions';
 import { listFiscalYearsAction, getActiveFiscalYearAction } from '@/features/accounting/actions';
-import { Alert, Button } from '@/components/ui';
+import { Alert, Button, Pagination } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { DocumentsClient } from './DocumentsClient';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
-  searchParams: Promise<{ type?: string; status?: string }>;
+  searchParams: Promise<{ type?: string; status?: string; page?: string }>;
 };
 
 export const metadata = { title: 'اسناد خرید' };
@@ -18,6 +18,7 @@ export const metadata = { title: 'اسناد خرید' };
 export default async function PurchasesDocumentsPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
 
   const [fyResult, activeFYResult, suppliersResult] = await Promise.all([
     listFiscalYearsAction(tenantId),
@@ -32,6 +33,8 @@ export default async function PurchasesDocumentsPage({ params, searchParams }: P
     fiscal_year_id: activeFY.id,
     type: sp.type as any,
     status: sp.status as any,
+    page: currentPage,
+    per_page: 25,
   }) : { status: 'success' as const, data: [] };
 
   const typeTitle = sp.type === 'order' ? 'سفارش‌های خرید' :
@@ -62,15 +65,20 @@ export default async function PurchasesDocumentsPage({ params, searchParams }: P
       ) : docsResult.status === 'error' ? (
         <Alert variant="danger">{docsResult.message}</Alert>
       ) : (
-        <DocumentsClient
-          tenantId={tenantId}
-          initialDocuments={docsResult.data}
-          suppliers={suppliersResult.status === 'success' ? suppliersResult.data : []}
-          fiscalYears={fiscalYears}
-          initialFyId={activeFY.id}
-          initialType={sp.type ?? ''}
-          initialStatus={sp.status ?? ''}
-        />
+        <>
+          <DocumentsClient
+            tenantId={tenantId}
+            initialDocuments={docsResult.data}
+            suppliers={suppliersResult.status === 'success' ? suppliersResult.data : []}
+            fiscalYears={fiscalYears}
+            initialFyId={activeFY.id}
+            initialType={sp.type ?? ''}
+            initialStatus={sp.status ?? ''}
+          />
+          {docsResult.meta && (
+            <Pagination page={docsResult.meta.page} perPage={docsResult.meta.per_page} total={docsResult.meta.total} />
+          )}
+        </>
       )}
     </TenantModulePageContainer>
   );

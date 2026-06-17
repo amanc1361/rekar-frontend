@@ -19,7 +19,7 @@ type Props = {
   params: Promise<{ tenantId: string }>;
 };
 
-export const metadata = { title: 'داشبورد فروش' };
+export const metadata = { title: 'پیشخوان فروش' };
 
 export default async function SalesDashboardPage({ params }: Props) {
   const { tenantId } = await params;
@@ -32,7 +32,7 @@ export default async function SalesDashboardPage({ params }: Props) {
     return (
       <TenantModulePageContainer>
         <RouteBreadcrumbs tenantId={tenantId} />
-        <h1 className="text-2xl font-bold mb-4">داشبورد فروش</h1>
+        <h1 className="text-2xl font-bold mb-4">پیشخوان فروش</h1>
         <Alert variant="info">
           ابتدا یک سال مالی فعال تنظیم کنید تا گزارش‌های فروش نمایش داده شود.
         </Alert>
@@ -58,7 +58,7 @@ export default async function SalesDashboardPage({ params }: Props) {
       <RouteBreadcrumbs tenantId={tenantId} />
 
       <div className="flex items-baseline justify-between mb-1">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">داشبورد فروش</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">پیشخوان فروش</h1>
         <span className="text-xs text-[var(--text-tertiary)] flex items-center gap-1.5">
           <Calendar size={12} />
           سال مالی {activeFY.name}

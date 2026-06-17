@@ -334,6 +334,32 @@ export async function postFinalApi(args: AuthArgs, id: string): Promise<void> {
   });
 }
 
+export type BulkPromoteParams = {
+  fiscal_year_id: string;
+  target: 'temp' | 'final';
+  from_number?: number;
+  to_number?: number;
+  from_date?: string;
+  to_date?: string;
+};
+
+export type BulkPromoteResult = {
+  total: number;
+  promoted: number;
+  skipped: number;
+  failed: number;
+  errors: { document_number: number; message: string }[];
+};
+
+export async function bulkPromoteApi(args: AuthArgs, params: BulkPromoteParams): Promise<BulkPromoteResult> {
+  return apiFetch<BulkPromoteResult>(`/accounting/journal/bulk-promote`, {
+    method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: params,
+  });
+}
+
 export async function downgradeToDraftApi(args: AuthArgs, id: string): Promise<void> {
   await apiFetch(`/accounting/journal/${id}/downgrade-draft`, {
     method: 'POST',

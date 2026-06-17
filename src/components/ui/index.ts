@@ -8,6 +8,7 @@ export { FormField } from './FormField';
 export { Input } from './Input';
 export { Label } from './Label';
 export { OTPInput } from './OTPInput';
+export { Pagination } from './Pagination';
 export { Skeleton } from './Skeleton';
 export { Spinner } from './Spinner';
 export { Toggle } from './Toggle';

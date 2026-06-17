@@ -5,9 +5,10 @@ import {
 } from "@/features/accounting/actions";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { getTenantAction } from "@/features/tenant/actions";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Pagination } from "@/components/ui";
 import { JournalListClient } from "./JournalListClient";
 import { NewJournalButton } from "./NewJournalButton";
+import { BulkPromoteButton } from "./BulkPromoteButton";
 import Link from "next/link";
 import { Trash2, Hash } from "lucide-react";
 type Props = {
@@ -18,17 +19,24 @@ type Props = {
     status?: string;
     q?: string;
     fy?: string;
+    page?: string;
+    sort_by?: string;
+    sort_dir?: string;
   }>;
 };
 export const metadata = { title: "اسناد حسابداری" };
 export default async function JournalListPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
   const [listResult, fyResult, tenantResult] = await Promise.all([
     listJournalsAction(tenantId, {
       status: sp.status,
       q: sp.q,
       fiscal_year_id: sp.fy,
+      page: currentPage,
+      sort_by: sp.sort_by,
+      sort_dir: sp.sort_dir,
     }),
     listFiscalYearsAction(tenantId),
     getTenantAction(tenantId),
@@ -57,23 +65,37 @@ export default async function JournalListPage({ params, searchParams }: Props) {
               اسناد حذف‌شده
             </Button>
           </Link>
+          {fyResult.status === "success" && (
+            <BulkPromoteButton tenantId={tenantId} fiscalYears={fyResult.data} />
+          )}
           <NewJournalButton href={`/tenants/${tenantId}/accounting/journal/new`} />{" "}
         </div>{" "}
       </div>{" "}
       {listResult.status === "error" ? (
         <Alert variant="danger">{listResult.message}</Alert>
       ) : (
-        <JournalListClient
-          tenantId={tenantId}
-          initialEntries={listResult.data}
-          fiscalYears={fyResult.status === "success" ? fyResult.data : []}
-          tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
-          initialFilters={{
-            status: sp.status ?? "",
-            q: sp.q ?? "",
-            fy: sp.fy ?? "",
-          }}
-        />
+        <>
+          <JournalListClient
+            tenantId={tenantId}
+            initialEntries={listResult.data}
+            fiscalYears={fyResult.status === "success" ? fyResult.data : []}
+            tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
+            initialFilters={{
+              status: sp.status ?? "",
+              q: sp.q ?? "",
+              fy: sp.fy ?? "",
+              sortBy: sp.sort_by ?? "document_number",
+              sortDir: sp.sort_dir ?? "asc",
+            }}
+          />
+          {listResult.meta && (
+            <Pagination
+              page={listResult.meta.page}
+              perPage={listResult.meta.per_page}
+              total={listResult.meta.total}
+            />
+          )}
+        </>
       )}{" "}
     </AccountingPageContainer>
   );

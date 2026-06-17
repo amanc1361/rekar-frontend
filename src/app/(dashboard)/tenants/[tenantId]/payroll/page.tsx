@@ -88,7 +88,7 @@ export default async function PayrollHub({ params }: Props) {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-secondary)] text-[var(--brand-primary)]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-tertiary)] text-[var(--text-primary)]">
                       <Icon size={18} />
                     </div>
                     <div className="min-w-0 flex-1">

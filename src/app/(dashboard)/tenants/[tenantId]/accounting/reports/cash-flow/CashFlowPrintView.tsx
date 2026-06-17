@@ -76,7 +76,7 @@ export function CashFlowPrintView({ report, tenant, fiscalYearName, printDateTim
           padding: 10px 14px; background: #e0f2fe; border-right: 4px solid var(--accent);
           font-weight: 800; font-size: 13px; color: var(--accent);
         }
-        .cf-section table { width: 100%; border-collapse: collapse; }
+        .cf-section table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .cf-section td { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 11.5px; }
         .cf-section td.amount { text-align: end; font-feature-settings: "tnum"; }
         .cf-section td.negative { color: #991b1b; }

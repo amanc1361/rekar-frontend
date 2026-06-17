@@ -4,7 +4,7 @@ import { useState, useTransition, useEffect } from 'react';
 import { Alert } from '@/components/ui';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
-import { generalLedgerAction, searchAccountsAction } from '@/features/accounting/actions';
+import { generalLedgerAction, getAccountAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -41,15 +41,9 @@ export function GeneralLedgerClient({
   // resolve initial account from query string
   useEffect(() => {
     if (initialAccountId && !account) {
-      // simplest: search by empty query then filter
-      // but we don't have a get-by-id action right now, search by trying to load tree
-      // safer: use account search with no query, then find by id
       (async () => {
-        const result = await searchAccountsAction(tenantId, '', true);
-        if (result.status === 'success') {
-          const found = result.data.find((a) => a.id === initialAccountId);
-          if (found) setAccount(found);
-        }
+        const result = await getAccountAction(tenantId, initialAccountId);
+        if (result.status === 'success') setAccount(result.data);
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -7,8 +7,10 @@ import { Alert, Button, Card, CardContent, Input, Label } from '@/components/ui'
 import { createTransactionAction } from '@/features/treasury/actions';
 import { CashBoxPicker } from '@/features/treasury/components/CashBoxPicker';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
+import { AccountPicker } from '@/features/accounting/components/AccountPicker';
+import { CounterpartyBalance } from '@/features/treasury/components/CounterpartyBalance';
 import { cn } from '@/lib/utils';
-import type { CashBox, BankAccount, TreasuryAccountType, TreasuryDirection, TreasuryMethod } from '@/types/api';
+import type { CashBox, BankAccount, LedgerAccount, TreasuryAccountType, TreasuryDirection, TreasuryMethod } from '@/types/api';
 
 type Props = {
   tenantId: string;
@@ -28,7 +30,7 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
   const [cashBox, setCashBox] = useState<CashBox | null>(null);
   const [bank, setBank] = useState<BankAccount | null>(null);
   const [amount, setAmount] = useState('');
-  const [counterpartyAccountId, setCounterpartyAccountId] = useState('');
+  const [counterparty, setCounterparty] = useState<LedgerAccount | null>(null);
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
 
@@ -47,8 +49,8 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
       setError('حساب بانکی را انتخاب کنید');
       return;
     }
-    if (!counterpartyAccountId) {
-      setError('شناسه حساب طرف مقابل را وارد کنید');
+    if (!counterparty) {
+      setError('حساب طرف مقابل را انتخاب کنید');
       return;
     }
 
@@ -60,7 +62,7 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
         cash_box_id: accountType === 'cash_box' ? cashBox!.id : null,
         bank_account_id: accountType === 'bank_account' ? bank!.id : null,
         amount, currency_code: 'IRR',
-        counterparty_account_id: counterpartyAccountId,
+        counterparty_account_id: counterparty.id,
         reference, description,
       });
       if (result.status === 'success') {
@@ -146,9 +148,20 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
           </div>
 
           <div className="md:col-span-2">
-            <Label required>شناسه حساب طرف مقابل (UUID)</Label>
-            <Input value={counterpartyAccountId} onChange={(e) => setCounterpartyAccountId(e.target.value)} dir="ltr" placeholder="حساب درآمد یا هزینه" />
-            <p className="text-[10px] text-[var(--text-tertiary)] mt-1">برای دریافت: حساب درآمد. برای پرداخت: حساب هزینه یا بدهی</p>
+            <Label required>حساب طرف مقابل</Label>
+            <AccountPicker
+              tenantId={tenantId}
+              value={counterparty}
+              onChange={setCounterparty}
+              postableOnly
+              placeholder={direction === 'in' ? 'جستجوی حساب درآمد/طرف‌حساب...' : 'جستجوی حساب هزینه/بدهی...'}
+            />
+            <p className="text-[10px] text-[var(--text-tertiary)] mt-1">
+              {direction === 'in'
+                ? 'برای دریافت: حساب درآمد، یا طرف‌حساب بدهکار (مشتری)'
+                : 'برای پرداخت: حساب هزینه، بدهی، یا طرف‌حساب بستانکار (تأمین‌کننده)'}
+            </p>
+            <CounterpartyBalance tenantId={tenantId} accountId={counterparty?.id ?? null} fiscalYearId={fiscalYearId} />
           </div>
 
           <div>

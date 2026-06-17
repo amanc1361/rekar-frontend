@@ -39,7 +39,7 @@ const labelsBySection: Record<string, Record<string, string>> = {
     coa: "سرفصل های حسابداری",
     "cost-centers": "مراکز هزینه",
     currencies: "ارزها و نرخ تبدیل",
-    dashboard: "داشبورد مدیریتی",
+    dashboard: "پیشخوان مدیریتی",
     deleted: "اسناد حذف‌شده",
     "fiscal-years": "سال‌های مالی",
     "floating-subs": "تفصیلی شناور",

@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import {
   Search, Users, Package, Truck, FileText, LayoutDashboard,
   Wallet, Receipt, BookOpen, Boxes, CornerDownLeft, Loader2,
+  ArrowDownUp, FileCheck2, Landmark, ClipboardCheck, FileSpreadsheet,
+  Calendar, BarChart3,
 } from 'lucide-react';
 import { useTenantShell } from './TenantShellContext';
-import { searchCustomersAction } from '@/features/sales/actions';
-import { searchSuppliersAction } from '@/features/purchases/actions';
-import { searchProductsAction } from '@/features/inventory/actions';
+import { globalSearchAction, type SearchHit } from '@/features/search/actions';
+import { toEn } from '@/lib/utils';
 
 type Cmd = {
   id: string;
@@ -20,23 +21,78 @@ type Cmd = {
   group: string;
 };
 
-// مقصدهای ناوبری ثابت (همیشه قابل جستجو)
-function navCommands(tenantId: string): Cmd[] {
+// مقصدهای ناوبری ثابت (همیشه قابل جستجو) — کلیدواژه‌ها برای تطبیق بهتر
+type Nav = Cmd & { keywords?: string };
+
+function navCommands(tenantId: string): Nav[] {
   const b = `/tenants/${tenantId}`;
   return [
-    { id: 'nav-dash', label: 'داشبورد حسابداری', icon: <LayoutDashboard size={16} />, href: `${b}/accounting/dashboard`, group: 'رفتن به' },
-    { id: 'nav-journal', label: 'اسناد حسابداری', icon: <BookOpen size={16} />, href: `${b}/accounting/journal`, group: 'رفتن به' },
-    { id: 'nav-coa', label: 'دفتر حساب‌ها (کدینگ)', icon: <BookOpen size={16} />, href: `${b}/accounting/coa`, group: 'رفتن به' },
-    { id: 'nav-cheques', label: 'چک‌ها', icon: <Wallet size={16} />, href: `${b}/treasury/cheques`, group: 'رفتن به' },
-    { id: 'nav-cheque-cal', label: 'تقویم چک', icon: <Wallet size={16} />, href: `${b}/treasury/cheques/calendar`, group: 'رفتن به' },
-    { id: 'nav-sales', label: 'فاکتورهای فروش', icon: <Receipt size={16} />, href: `${b}/sales/documents`, group: 'رفتن به' },
-    { id: 'nav-customers', label: 'مشتریان', icon: <Users size={16} />, href: `${b}/sales/customers`, group: 'رفتن به' },
-    { id: 'nav-suppliers', label: 'تأمین‌کنندگان', icon: <Truck size={16} />, href: `${b}/purchases/suppliers`, group: 'رفتن به' },
-    { id: 'nav-products', label: 'کالاها', icon: <Package size={16} />, href: `${b}/inventory/products`, group: 'رفتن به' },
-    { id: 'nav-stock', label: 'موجودی انبار', icon: <Boxes size={16} />, href: `${b}/inventory/stock`, group: 'رفتن به' },
-    { id: 'nav-count', label: 'انبارگردانی', icon: <Boxes size={16} />, href: `${b}/inventory/stock-counts`, group: 'رفتن به' },
-    { id: 'nav-recon', label: 'مغایرت‌گیری بانکی', icon: <Wallet size={16} />, href: `${b}/accounting/bank-statements`, group: 'رفتن به' },
+    { id: 'nav-dash', label: 'پیشخوان حسابداری', icon: <LayoutDashboard size={16} />, href: `${b}/accounting/dashboard`, group: 'رفتن به', keywords: 'dashboard آمار نمودار' },
+    { id: 'nav-journal', label: 'اسناد حسابداری', icon: <BookOpen size={16} />, href: `${b}/accounting/journal`, group: 'رفتن به', keywords: 'سند روزنامه ثبت آرتیکل' },
+    { id: 'nav-coa', label: 'دفتر حساب‌ها (کدینگ)', icon: <BookOpen size={16} />, href: `${b}/accounting/coa`, group: 'رفتن به', keywords: 'حساب کدینگ کل معین تفصیلی سرفصل' },
+    { id: 'nav-acc-import', label: 'ایمپورت از Excel (حسابداری)', icon: <FileSpreadsheet size={16} />, href: `${b}/accounting/import`, group: 'رفتن به', keywords: 'ایمپورت اکسل سرفصل سند طرف‌حساب مهاجرت' },
+    { id: 'nav-recon', label: 'مغایرت‌گیری بانکی', icon: <Landmark size={16} />, href: `${b}/accounting/bank-statements`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب بانک مغایرت' },
+    { id: 'nav-treasury', label: 'خزانه‌داری', icon: <Wallet size={16} />, href: `${b}/treasury`, group: 'رفتن به', keywords: 'صندوق بانک نقد' },
+    { id: 'nav-tx', label: 'دریافت و پرداخت', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transactions`, group: 'رفتن به', keywords: 'تراکنش دریافت پرداخت خزانه' },
+    { id: 'nav-cashboxes', label: 'صندوق‌ها', icon: <Wallet size={16} />, href: `${b}/treasury/cash-boxes`, group: 'رفتن به', keywords: 'صندوق نقد' },
+    { id: 'nav-banks', label: 'حساب‌های بانکی', icon: <Landmark size={16} />, href: `${b}/treasury/bank-accounts`, group: 'رفتن به', keywords: 'بانک حساب' },
+    { id: 'nav-cheques', label: 'چک‌ها', icon: <FileCheck2 size={16} />, href: `${b}/treasury/cheques`, group: 'رفتن به', keywords: 'چک دریافتی پرداختی' },
+    { id: 'nav-cheque-cal', label: 'تقویم چک', icon: <Calendar size={16} />, href: `${b}/treasury/cheques/calendar`, group: 'رفتن به', keywords: 'چک سررسید تقویم' },
+    { id: 'nav-transfers', label: 'انتقال داخلی', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transfers`, group: 'رفتن به', keywords: 'انتقال صندوق بانک' },
+    { id: 'nav-treas-recon', label: 'تطبیق بانکی', icon: <ClipboardCheck size={16} />, href: `${b}/treasury/reconciliation`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب' },
+    { id: 'nav-sales', label: 'فاکتورهای فروش', icon: <Receipt size={16} />, href: `${b}/sales/documents`, group: 'رفتن به', keywords: 'فروش فاکتور صورتحساب' },
+    { id: 'nav-customers', label: 'مشتریان', icon: <Users size={16} />, href: `${b}/sales/customers`, group: 'رفتن به', keywords: 'مشتری خریدار' },
+    { id: 'nav-purchases', label: 'فاکتورهای خرید', icon: <Receipt size={16} />, href: `${b}/purchases/documents`, group: 'رفتن به', keywords: 'خرید فاکتور' },
+    { id: 'nav-suppliers', label: 'تأمین‌کنندگان', icon: <Truck size={16} />, href: `${b}/purchases/suppliers`, group: 'رفتن به', keywords: 'تأمین‌کننده فروشنده' },
+    { id: 'nav-products', label: 'کالاها', icon: <Package size={16} />, href: `${b}/inventory/products`, group: 'رفتن به', keywords: 'کالا محصول جنس' },
+    { id: 'nav-stock', label: 'موجودی انبار', icon: <Boxes size={16} />, href: `${b}/inventory/stock`, group: 'رفتن به', keywords: 'موجودی انبار' },
+    { id: 'nav-inv-import', label: 'ایمپورت انبار (کالا، موجودی، رسید و حواله)', icon: <FileSpreadsheet size={16} />, href: `${b}/inventory/import`, group: 'رفتن به', keywords: 'ایمپورت اکسل کالا موجودی اولیه رسید حواله انبار' },
+    { id: 'nav-count', label: 'انبارگردانی', icon: <Boxes size={16} />, href: `${b}/inventory/stock-counts`, group: 'رفتن به', keywords: 'انبارگردانی شمارش' },
+    { id: 'nav-inv-reports', label: 'گزارش‌های انبار', icon: <BarChart3 size={16} />, href: `${b}/inventory/reports/kardex`, group: 'رفتن به', keywords: 'کاردکس گزارش انبار' },
   ];
+}
+
+// آیکن هر نوع نتیجه‌ی جستجو
+function hitIcon(type: string): React.ReactNode {
+  switch (type) {
+    case 'customer': return <Users size={16} />;
+    case 'supplier': return <Truck size={16} />;
+    case 'product': return <Package size={16} />;
+    case 'account': return <BookOpen size={16} />;
+    case 'sales_invoice': return <Receipt size={16} />;
+    case 'purchase_invoice': return <Receipt size={16} />;
+    case 'journal': return <FileText size={16} />;
+    case 'treasury_tx': return <ArrowDownUp size={16} />;
+    case 'cheque': return <FileCheck2 size={16} />;
+    default: return <FileText size={16} />;
+  }
+}
+
+// نام گروه فارسی + لینک هر نوع نتیجه
+function hitMeta(tenantId: string, h: SearchHit): { group: string; href: string } {
+  const b = `/tenants/${tenantId}`;
+  switch (h.type) {
+    case 'customer': return { group: 'مشتریان', href: `${b}/sales/customers/${h.id}` };
+    case 'supplier': return { group: 'تأمین‌کنندگان', href: `${b}/purchases/suppliers/${h.id}` };
+    case 'product': return { group: 'کالاها', href: `${b}/inventory/products/${h.id}` };
+    case 'account': return { group: 'حساب‌ها (کدینگ)', href: `${b}/accounting/coa` };
+    case 'sales_invoice': return { group: 'فاکتورهای فروش', href: `${b}/sales/documents/${h.id}` };
+    case 'purchase_invoice': return { group: 'فاکتورهای خرید', href: `${b}/purchases/documents/${h.id}` };
+    case 'journal': return { group: 'اسناد حسابداری', href: `${b}/accounting/journal/${h.id}` };
+    case 'treasury_tx': return { group: 'تراکنش‌های خزانه', href: `${b}/treasury/transactions/${h.id}/print` };
+    case 'cheque': return { group: 'چک‌ها', href: `${b}/treasury/cheques/${h.id}` };
+    default: return { group: 'موارد دیگر', href: b };
+  }
+}
+
+// عادی‌سازی برای تطبیق: ارقام فارسی→انگلیسی، حذف نیم‌فاصله و فاصله‌های اضافی
+function normalize(s: string): string {
+  return toEn(s)
+    .replace(/\u200c/g, ' ')   // نیم‌فاصله → فاصله
+    .replace(/\s+/g, ' ')
+    .replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+    .trim()
+    .toLowerCase();
 }
 
 export function CommandPalette() {
@@ -51,6 +107,7 @@ export function CommandPalette() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reqIdRef = useRef(0);
 
   // باز/بسته با Ctrl+K یا Cmd+K
   useEffect(() => {
@@ -78,7 +135,7 @@ export function CommandPalette() {
     }
   }, [open]);
 
-  // جستجوی موجودیت‌ها (debounced) + فیلتر دستورهای ناوبری
+  // جستجوی سراسری (debounced) + فیلتر دستورهای ناوبری با تطبیق عادی‌سازی‌شده
   const runSearch = useCallback((q: string) => {
     const navs = navCommands(tenantId);
     const trimmed = q.trim();
@@ -89,37 +146,35 @@ export function CommandPalette() {
       return;
     }
 
-    const filteredNavs = navs.filter((c) => c.label.includes(trimmed));
+    const nq = normalize(trimmed);
+    const filteredNavs = navs.filter((c) => {
+      const hay = normalize(c.label + ' ' + (c.keywords ?? ''));
+      return hay.includes(nq);
+    });
 
+    const reqId = ++reqIdRef.current;
     setLoading(true);
-    Promise.all([
-      searchCustomersAction(tenantId, trimmed),
-      searchSuppliersAction(tenantId, trimmed),
-      searchProductsAction(tenantId, trimmed),
-    ]).then(([cust, sup, prod]) => {
+    globalSearchAction(tenantId, trimmed).then((res) => {
+      if (reqId !== reqIdRef.current) return; // نتیجه‌ی قدیمی را نادیده بگیر
       const out: Cmd[] = [...filteredNavs];
-      if (cust.status === 'success') {
-        cust.data.slice(0, 5).forEach((c) => out.push({
-          id: `cust-${c.id}`, label: c.name, sublabel: c.phone || c.code,
-          icon: <Users size={16} />, href: `/tenants/${tenantId}/sales/customers/${c.id}`, group: 'مشتریان',
-        }));
-      }
-      if (sup.status === 'success') {
-        sup.data.slice(0, 5).forEach((s) => out.push({
-          id: `sup-${s.id}`, label: s.name, sublabel: s.phone || s.code,
-          icon: <Truck size={16} />, href: `/tenants/${tenantId}/purchases/suppliers/${s.id}`, group: 'تأمین‌کنندگان',
-        }));
-      }
-      if (prod.status === 'success') {
-        prod.data.slice(0, 5).forEach((p) => out.push({
-          id: `prod-${p.id}`, label: p.name, sublabel: p.code || p.sku,
-          icon: <Package size={16} />, href: `/tenants/${tenantId}/inventory/products/${p.id}`, group: 'کالاها',
-        }));
+      if (res.status === 'success') {
+        for (const h of res.data) {
+          const meta = hitMeta(tenantId, h);
+          out.push({
+            id: `${h.type}-${h.id}`,
+            label: h.title,
+            sublabel: h.subtitle || undefined,
+            icon: hitIcon(h.type),
+            href: meta.href,
+            group: meta.group,
+          });
+        }
       }
       setResults(out);
       setActive(0);
       setLoading(false);
     }).catch(() => {
+      if (reqId !== reqIdRef.current) return;
       setResults(filteredNavs);
       setLoading(false);
     });
@@ -163,16 +218,20 @@ export function CommandPalette() {
         className="w-full max-w-xl mx-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-4 border-b border-[var(--border-primary)]">
-          {loading ? <Loader2 size={18} className="animate-spin text-[var(--text-muted)]" /> : <Search size={18} className="text-[var(--text-muted)]" />}
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="جستجوی مشتری، کالا، تأمین‌کننده یا رفتن به صفحه..."
-            className="flex-1 py-3.5 bg-transparent outline-none text-sm"
-          />
+        <div className="flex items-center gap-2 border-b border-[var(--border-primary)] px-4 py-2">
+          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 focus-within:border-[var(--color-brand-500)] focus-within:shadow-[0_0_0_1px_var(--color-brand-500),0_0_0_4px_var(--focus-ring)]">
+            {loading ? <Loader2 size={18} className="shrink-0 animate-spin text-[var(--text-muted)]" /> : <Search size={18} className="shrink-0 text-[var(--text-muted)]" />}
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder="جستجوی مشتری، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
+              dir="rtl"
+              style={{ outline: 'none', boxShadow: 'none' }}
+              className="min-w-0 flex-1 bg-transparent text-start text-sm"
+            />
+          </div>
           <kbd className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-primary)] text-[var(--text-muted)]">ESC</kbd>
         </div>
 

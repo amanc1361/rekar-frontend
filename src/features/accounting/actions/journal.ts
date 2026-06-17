@@ -3,10 +3,11 @@
 import { redirect } from 'next/navigation';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
-import { apiAuthed } from '@/lib/auth/session';
+import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import {
   createJournalApi, updateJournalApi, deleteJournalApi,
   promoteToTempApi, postFinalApi, downgradeToDraftApi, voidJournalApi,
+  bulkPromoteApi, type BulkPromoteParams, type BulkPromoteResult,
   type JournalCreateInput,
 } from '../api';
 import type { JournalEntry } from '@/types/api';
@@ -31,10 +32,12 @@ export async function listJournalsAction(
     to?: string;
     q?: string;
     page?: number;
+    sort_by?: string;
+    sort_dir?: string;
   } = {}
-): Promise<ActionResult<JournalEntry[]>> {
+): Promise<ActionResult<JournalEntry[]> & { meta?: { page: number; per_page: number; total: number } }> {
   try {
-    const data = await apiAuthed<JournalEntry[]>('/accounting/journal', {
+    const { data, meta } = await apiAuthedWithMeta<JournalEntry[]>('/accounting/journal', {
       tenantId,
       query: {
         fiscal_year_id: filter.fiscal_year_id,
@@ -44,9 +47,11 @@ export async function listJournalsAction(
         q: filter.q,
         page: filter.page,
         per_page: 25,
+        sort_by: filter.sort_by,
+        sort_dir: filter.sort_dir,
       },
     });
-    return { status: 'success', data };
+    return { status: 'success', data, meta };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
@@ -183,6 +188,22 @@ export async function voidJournalAction(
   try {
     await voidJournalApi({ accessToken, tenantId }, id, reason);
     return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function bulkPromoteJournalsAction(
+  tenantId: string,
+  params: BulkPromoteParams,
+): Promise<ActionResult<BulkPromoteResult>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  }
+  try {
+    const data = await bulkPromoteApi({ accessToken, tenantId }, params);
+    return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

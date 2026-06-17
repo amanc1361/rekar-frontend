@@ -7,7 +7,8 @@
 
 import 'server-only';
 import { redirect } from 'next/navigation';
-import { apiFetch } from '@/lib/api/client';
+import { apiFetch, apiFetchWithMeta } from '@/lib/api/client';
+import type { PaginationMeta } from '@/lib/api/types';
 import { ApiError } from '@/lib/api/errors';
 import { getAccessToken, getRefreshToken, setAuthCookies, clearAuthCookies, type Tokens } from './cookies';
 import type { User } from '@/types/api';
@@ -130,6 +131,36 @@ export async function apiAuthed<T>(
       const refreshed = await tryRefresh();
       if (refreshed) {
         return await apiFetch<T>(path, { ...options, accessToken: refreshed.accessToken });
+      }
+    }
+    throw e;
+  }
+}
+
+/**
+ * apiAuthedWithMeta — مثل apiAuthed ولی meta صفحه‌بندی (total/page/per_page) را هم برمی‌گرداند
+ */
+export async function apiAuthedWithMeta<T>(
+  path: string,
+  options: Parameters<typeof apiFetchWithMeta>[1] = {}
+): Promise<{ data: T; meta?: PaginationMeta }> {
+  let accessToken = await getAccessToken();
+
+  if (!accessToken) {
+    const refreshed = await tryRefresh();
+    if (!refreshed) {
+      throw new ApiError('UNAUTHENTICATED', 'no valid session', 401);
+    }
+    accessToken = refreshed.accessToken;
+  }
+
+  try {
+    return await apiFetchWithMeta<T>(path, { ...options, accessToken });
+  } catch (e) {
+    if (e instanceof ApiError && e.isUnauthenticated) {
+      const refreshed = await tryRefresh();
+      if (refreshed) {
+        return await apiFetchWithMeta<T>(path, { ...options, accessToken: refreshed.accessToken });
       }
     }
     throw e;

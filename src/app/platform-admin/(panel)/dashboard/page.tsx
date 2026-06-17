@@ -7,7 +7,7 @@ import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { RevenueTrendChart } from '@/features/platform-admin/components/RevenueTrendChart';
 
-export const metadata = { title: 'داشبورد پلتفرم' };
+export const metadata = { title: 'پیشخوان پلتفرم' };
 
 function formatMoney(irr: number): string {
   const toman = Math.round(irr / 10);
@@ -44,7 +44,7 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">داشبورد</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">پیشخوان</h1>
         <p className="text-sm text-[var(--text-tertiary)] mt-1">نمای کلی وضعیت پلتفرم</p>
       </div>
 

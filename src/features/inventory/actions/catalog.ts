@@ -2,7 +2,7 @@
 
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
-import { apiAuthed } from '@/lib/auth/session';
+import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import {
   listCategoriesApi, createCategoryApi, updateCategoryApi, deleteCategoryApi,
   listProductsApi, searchProductsApi, getProductApi,
@@ -71,17 +71,18 @@ export async function deleteCategoryAction(tenantId: string, id: string): Promis
 
 export async function listProductsAction(
   tenantId: string,
-  opts: { category?: string; type?: string; search?: string; active?: boolean } = {}
-): Promise<ActionResult<Product[]>> {
+  opts: { category?: string; type?: string; search?: string; active?: boolean; page?: number; perPage?: number } = {}
+): Promise<ActionResult<Product[]> & { meta?: { page: number; per_page: number; total: number } }> {
   try {
-    const data = await apiAuthed<Product[]>('/inventory/products', {
+    const { data, meta } = await apiAuthedWithMeta<Product[]>('/inventory/products', {
       tenantId,
       query: {
         category: opts.category, type: opts.type, search: opts.search,
         active: opts.active ? 'true' : undefined,
+        page: opts.page, per_page: opts.perPage,
       },
     });
-    return { status: 'success', data };
+    return { status: 'success', data, meta };
   } catch (e) {
     return errorToResult(e);
   }

@@ -143,9 +143,9 @@
      نام‌های قدیمی/جایگزین که در بخش‌هایی از کد استفاده شده‌اند به
      متغیرهای اصلی نگاشت می‌شوند. چون به متغیرهای theme-aware اشاره
      می‌کنند، در حالت تیره هم خودکار درست می‌شوند. */
-  --brand-primary: var(--accent);
-  --brand-600: var(--color-accent-600);
-  --primary: var(--accent);
+  --brand-primary: var(--color-brand-600);
+  --brand-600: var(--color-brand-600);
+  --primary: var(--color-brand-600);
   --brand-success: var(--success);
   --brand-danger: var(--danger);
   --brand-warning: var(--warning);

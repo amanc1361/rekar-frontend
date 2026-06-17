@@ -1,6 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listCustomersAction } from "@/features/sales/actions";
-import { Alert } from "@/components/ui";
+import { Alert, Pagination } from "@/components/ui";
 import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { CustomersClient } from "./CustomersClient";
@@ -8,11 +8,14 @@ type Props = {
   params: Promise<{
     tenantId: string;
   }>;
+  searchParams: Promise<{ page?: string }>;
 };
 export const metadata = { title: "مشتریان" };
-export default async function CustomersPage({ params }: Props) {
+export default async function CustomersPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
-  const result = await listCustomersAction(tenantId);
+  const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
+  const result = await listCustomersAction(tenantId, { page: currentPage, perPage: 25 });
   return (
     <TenantModulePageContainer>
       {" "}
@@ -35,7 +38,12 @@ export default async function CustomersPage({ params }: Props) {
       {result.status === "error" ? (
         <Alert variant="danger">{result.message}</Alert>
       ) : (
-        <CustomersClient tenantId={tenantId} initialList={result.data} />
+        <>
+          <CustomersClient tenantId={tenantId} initialList={result.data} />
+          {result.meta && (
+            <Pagination page={result.meta.page} perPage={result.meta.per_page} total={result.meta.total} />
+          )}
+        </>
       )}{" "}
     </TenantModulePageContainer>
   );

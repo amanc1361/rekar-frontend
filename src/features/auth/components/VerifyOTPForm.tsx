@@ -1,13 +1,12 @@
 ﻿'use client';
 
 import { useActionState, useEffect, useState, useTransition, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Phone } from 'lucide-react';
 import { Button, OTPInput, Alert } from '@/components/ui';
 import { useCountdown, formatSeconds } from '../hooks/useCountdown';
 import { verifyOTPAction, resendOTPAction, initialFormState } from '../actions';
-import { formatPhone, toFa } from '@/lib/utils';
+import { formatPhone } from '@/lib/utils';
 
 type Props = {
   phone: string;
@@ -17,7 +16,6 @@ type Props = {
   changeNumberHref?: string;
 };
 
-const RESEND_COOLDOWN_DEFAULT = 60;
 const OTP_TTL_DEFAULT = 120;
 
 export function VerifyOTPForm({
@@ -27,24 +25,16 @@ export function VerifyOTPForm({
 }: Props) {
   const [code, setCode] = useState('');
   const [state, formAction, pending] = useActionState(verifyOTPAction, initialFormState);
-  const router = useRouter();
 
   // شمارش معکوس انقضای کد
   const { secondsLeft: codeSecondsLeft, reset: resetCodeTimer } = useCountdown(initialExpiresIn);
-
-  // شمارش معکوس resend cooldown
-  const [resendKey, setResendKey] = useState(0);
-  const { secondsLeft: resendSecondsLeft, reset: resetResendTimer } = useCountdown(
-    RESEND_COOLDOWN_DEFAULT,
-    { resetKey: resendKey }
-  );
 
   const [resending, startResending] = useTransition();
   const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
 
   const codeExpired = codeSecondsLeft <= 0;
-  const canResend = resendSecondsLeft <= 0 && !resending;
+  const canResend = codeExpired && !resending;
 
   const handleResend = () => {
     setResendError(null);
@@ -56,9 +46,7 @@ export function VerifyOTPForm({
         return;
       }
       // موفق — تایمر کد را reset کن
-      resetCodeTimer(result.data.expiresIn);
-      setResendKey((k) => k + 1);
-      resetResendTimer();
+      resetCodeTimer(result.data.expiresIn || OTP_TTL_DEFAULT);
       setResendSuccess(true);
       setCode('');
     });
@@ -120,11 +108,7 @@ export function VerifyOTPForm({
               disabled={!canResend}
               className="text-[var(--text-primary)] font-medium hover:underline disabled:text-[var(--text-tertiary)] disabled:no-underline disabled:cursor-not-allowed"
             >
-              {resending
-                ? 'در حال ارسال...'
-                : canResend
-                ? 'ارسال مجدد کد'
-                : `ارسال مجدد (${toFa(resendSecondsLeft)})`}
+              {resending ? 'در حال ارسال...' : 'ارسال مجدد کد'}
             </button>
           </div>
         </div>

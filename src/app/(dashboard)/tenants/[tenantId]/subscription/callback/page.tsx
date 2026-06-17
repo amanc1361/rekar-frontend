@@ -91,7 +91,7 @@ export default async function CallbackPage({
             )}
             <div className="pt-4 flex gap-2 justify-center">
               <Link href={`/tenants/${tenantId}`}>
-                <Button>ورود به داشبورد</Button>
+                <Button>ورود به پیشخوان</Button>
               </Link>
               <Link href={`/tenants/${tenantId}/subscription`}>
                 <Button variant="outline">مشاهده اشتراک</Button>

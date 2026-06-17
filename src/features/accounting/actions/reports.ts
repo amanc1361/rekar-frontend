@@ -184,3 +184,28 @@ export async function accountBrowseAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+
+// مانده‌ی یک حساب خاص — برای فرم دریافت/پرداخت
+export type AccountBalanceResult = {
+  account_id: string;
+  closing_debit: string;
+  closing_credit: string;
+  net_balance: string;
+  nature: 'debit' | 'credit' | 'zero';
+};
+
+export async function accountBalanceAction(
+  tenantId: string,
+  accountId: string,
+  fiscalYearId: string,
+): Promise<ActionResult<AccountBalanceResult>> {
+  try {
+    const data = await apiAuthed<AccountBalanceResult>(
+      '/accounting/reports/account-balance',
+      { tenantId, query: { account_id: accountId, fiscal_year_id: fiscalYearId } },
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

@@ -126,7 +126,7 @@ export async function verifyOTPAction(
     refreshExpiresIn: result.tokens.refresh_expires_in,
   });
 
-  // redirect به داشبورد — خارج از try
+  // redirect به پیشخوان — خارج از try
   redirect('/dashboard');
 }
 

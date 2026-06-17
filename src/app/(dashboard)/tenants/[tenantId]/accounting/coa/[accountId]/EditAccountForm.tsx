@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Trash2, Lock } from 'lucide-react';
+import Link from 'next/link';
+import { Save, Trash2, Lock, ScrollText } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -83,6 +84,16 @@ export function EditAccountForm({ tenantId, account, parentOptions }: Props) {
                 <Lock size={12} className="me-1" />
                 سیستمی
               </span>
+            )}
+            {account.is_postable && (
+              <Link
+                href={`/tenants/${tenantId}/accounting/reports/general-ledger?account=${account.id}`}
+                className="ms-auto"
+              >
+                <Button type="button" variant="secondary" size="sm" iconStart={<ScrollText size={14} />}>
+                  گردش حساب (دفتر کل)
+                </Button>
+              </Link>
             )}
           </div>
           {parent && (

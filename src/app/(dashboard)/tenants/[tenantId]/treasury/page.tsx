@@ -7,7 +7,11 @@ import {
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui';
 import {
   listCashBoxesAction, listBanksAction, listChequesAction,
+  getTreasuryDashboardAction,
 } from '@/features/treasury/actions';
+import { getActiveFiscalYearAction } from '@/features/accounting/actions';
+import { TreasuryDashboard } from '@/features/treasury/components/TreasuryDashboard';
+import { QuickTransactionButton } from '@/features/treasury/components/QuickTransactionButton';
 import { formatNumber } from '@/lib/utils';
 import { loadPermissions, hasPermission } from '@/features/rbac/server/guard';
 
@@ -24,6 +28,13 @@ export default async function TreasuryHubPage({ params }: Props) {
     listChequesAction(tenantId, { direction: 'received', status: 'in_hand', per_page: 1 }),
     listChequesAction(tenantId, { direction: 'issued', status: 'issued', per_page: 1 }),
   ]);
+
+  // پیشخوان خزانه (نیازمند سال مالی فعال)
+  const fyR = await getActiveFiscalYearAction(tenantId);
+  const dashboardR = fyR.status === 'success' && fyR.data
+    ? await getTreasuryDashboardAction(tenantId, fyR.data.id)
+    : null;
+  const dashboard = dashboardR?.status === 'success' ? dashboardR.data : null;
 
   const cashBoxes = cashBoxesR.status === 'success' ? cashBoxesR.data : [];
   const banks = banksR.status === 'success' ? banksR.data : [];
@@ -46,35 +57,46 @@ export default async function TreasuryHubPage({ params }: Props) {
 
   return (
     <TenantModulePageContainer>
-      <div className="mb-6">
-        <RouteBreadcrumbs tenantId={tenantId} />
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">خزانه‌داری</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">مدیریت صندوق، بانک، چک و تراکنش‌های مالی</p>
+      <div className="mb-6 flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <RouteBreadcrumbs tenantId={tenantId} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">خزانه‌داری</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">مدیریت صندوق، بانک، چک و تراکنش‌های مالی</p>
+        </div>
+        {fyR.status === 'success' && fyR.data && hasPermission(permCtx, 'treasury:transaction:create') && (
+          <QuickTransactionButton tenantId={tenantId} fiscalYearId={fyR.data.id} />
+        )}
       </div>
 
+      {dashboard && <TreasuryDashboard data={dashboard} />}
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">
-              <Wallet size={12} />
-              <span>موجودی نقدی صندوق‌ها</span>
-            </div>
-            <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatNumber(totalCash)} <span className="text-xs text-[var(--text-tertiary)]">ریال</span>
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">
-              <Landmark size={12} />
-              <span>موجودی حساب‌های بانکی</span>
-            </div>
-            <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatNumber(totalBank)} <span className="text-xs text-[var(--text-tertiary)]">ریال</span>
-            </p>
-          </CardContent>
-        </Card>
+        {!dashboard && (
+          <>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">
+                  <Wallet size={12} />
+                  <span>موجودی نقدی صندوق‌ها</span>
+                </div>
+                <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+                  {formatNumber(totalCash)} <span className="text-xs text-[var(--text-tertiary)]">ریال</span>
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">
+                  <Landmark size={12} />
+                  <span>موجودی حساب‌های بانکی</span>
+                </div>
+                <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+                  {formatNumber(totalBank)} <span className="text-xs text-[var(--text-tertiary)]">ریال</span>
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        )}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">

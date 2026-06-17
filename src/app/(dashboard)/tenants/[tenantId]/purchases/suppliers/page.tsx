@@ -2,20 +2,23 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { PageBackLink, TenantModulePageContainer } from '@/components/layout';
 import { listSuppliersAction } from '@/features/purchases/actions';
-import { Alert, Button } from '@/components/ui';
+import { Alert, Button, Pagination } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { SuppliersClient } from './SuppliersClient';
 import { Permitted } from '@/features/rbac/components/Permitted';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
+  searchParams: Promise<{ page?: string }>;
 };
 
 export const metadata = { title: 'تامین‌کنندگان' };
 
-export default async function SuppliersPage({ params }: Props) {
+export default async function SuppliersPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
-  const result = await listSuppliersAction(tenantId);
+  const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
+  const result = await listSuppliersAction(tenantId, { page: currentPage, per_page: 25 });
 
   return (
     <TenantModulePageContainer>
@@ -39,7 +42,12 @@ export default async function SuppliersPage({ params }: Props) {
       {result.status === 'error' ? (
         <Alert variant="danger">{result.message}</Alert>
       ) : (
-        <SuppliersClient tenantId={tenantId} initialList={result.data} />
+        <>
+          <SuppliersClient tenantId={tenantId} initialList={result.data} />
+          {result.meta && (
+            <Pagination page={result.meta.page} perPage={result.meta.per_page} total={result.meta.total} />
+          )}
+        </>
       )}
     </TenantModulePageContainer>
   );

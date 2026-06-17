@@ -2,6 +2,7 @@ export {
   listCustomersAction, searchCustomersAction, getCustomerAction,
   createCustomerAction, updateCustomerAction, deleteCustomerAction,
   getCustomerBalanceAction, customerStatementAction, checkCreditLimitAction,
+  listOutstandingInvoicesAction, type OutstandingInvoice,
 } from './customers';
 
 export {

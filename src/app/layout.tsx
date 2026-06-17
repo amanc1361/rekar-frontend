@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister';
 import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
 import { GlobalButtonShortcuts } from '@/components/keyboard/GlobalButtonShortcuts';
+import { NumericInputGuard } from '@/components/keyboard/NumericInputGuard';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -63,6 +64,7 @@ export default function RootLayout({
           <ServiceWorkerRegister />
           <GlobalButtonShortcuts />
           <FormKeyboardNavigation />
+          <NumericInputGuard />
           {children}
         </ThemeProvider>
       </body>

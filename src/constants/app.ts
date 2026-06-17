@@ -98,7 +98,7 @@ export const LOGO_SIZE_CLASSES = {
 } as const;
 
 export const GLOBAL_NAV_ITEMS: AppNavItem[] = [
-  { href: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
+  { href: '/dashboard', label: 'پیشخوان', icon: LayoutDashboard },
   { href: '/tenants', label: 'شرکت‌ها', icon: Building2 },
   { href: '/profile', label: 'پروفایل', icon: User },
 ];
@@ -248,7 +248,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
 }
 
 export const DASHBOARD_COPY = {
-  title: 'داشبورد',
+  title: 'پیشخوان',
   intro: 'از اینجا می‌توانید شرکت‌های خود را مدیریت کنید.',
   recentTenants: 'شرکت‌های اخیر',
   allTenants: 'همه شرکت‌ها',
@@ -310,7 +310,7 @@ export const PROFILE_COPY = {
 
 export const SHELL_COPY = {
   profile: 'پروفایل من',
-  dashboard: 'داشبورد',
+  dashboard: 'پیشخوان',
   login: 'ورود',
   startFree: 'شروع رایگان',
   logout: 'خروج از حساب',
@@ -443,7 +443,7 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/accounting/dashboard`,
       icon: LayoutDashboard,
-      title: 'داشبورد مدیریتی',
+      title: 'پیشخوان مدیریتی',
       description: 'KPIs، نمودارها، هشدارها و دید کلی از وضعیت مالی',
     },
     {
@@ -530,6 +530,12 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       title: 'سال‌های مالی',
       description: 'تعریف، ویرایش، بستن و بازکردن سال‌های مالی',
     },
+    {
+      href: `/tenants/${tenantId}/accounting/import`,
+      icon: FileSpreadsheet,
+      title: 'ایمپورت از Excel',
+      description: 'وارد کردن سرفصل‌ها از خروجی Excel هر نرم‌افزاری (سپیدار، محک، هلو، راهکاران)',
+    },
   ];
 }
 
@@ -606,6 +612,12 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       title: 'تنظیمات حسابداری',
       description: 'حساب‌های پیش‌فرض برای اتصال خودکار سند به حسابداری',
     },
+    {
+      href: `/tenants/${tenantId}/inventory/import`,
+      icon: FileSpreadsheet,
+      title: 'ایمپورت انبار (کالا، موجودی، رسید و حواله)',
+      description: 'تعریف کالاها، ثبت موجودی اولیه، و ایمپورت رسید/حواله از خروجی هر نرم‌افزار',
+    },
   ];
 }
 
@@ -632,7 +644,7 @@ export const SALES_HUB_COPY = {
 
 export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
-    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'داشبورد فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه' },
+    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'پیشخوان فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه' },
     { href: `/tenants/${tenantId}/sales/customers`, icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
     { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
     { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },

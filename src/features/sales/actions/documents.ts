@@ -2,7 +2,7 @@
 
 import { getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
-import { apiAuthed } from '@/lib/auth/session';
+import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import {
   createSalesDocApi, updateSalesDocApi, deleteSalesDocApi,
   confirmSalesDocApi, voidSalesDocApi, convertToInvoiceApi, duplicateSalesDocApi,
@@ -24,13 +24,15 @@ export async function listSalesDocsAction(
     to_date?: string;
     limit?: number;
     offset?: number;
+    page?: number;
+    per_page?: number;
   } = {}
-): Promise<ActionResult<SalesDocument[]>> {
+): Promise<ActionResult<SalesDocument[]> & { meta?: { page: number; per_page: number; total: number } }> {
   try {
-    const data = await apiAuthed<SalesDocument[]>('/sales/documents', {
+    const { data, meta } = await apiAuthedWithMeta<SalesDocument[]>('/sales/documents', {
       tenantId, query: opts as Record<string, string | number | undefined>,
     });
-    return { status: 'success', data };
+    return { status: 'success', data, meta };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

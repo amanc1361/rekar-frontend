@@ -62,7 +62,7 @@ export function DashboardClient({
     return (
       <div className="space-y-4 mt-1">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-          داشبورد مدیریتی
+          پیشخوان مدیریتی
         </h1>
         {error && <Alert variant="danger">{error}</Alert>}
         <Card>
@@ -81,7 +81,7 @@ export function DashboardClient({
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            داشبورد مدیریتی
+            پیشخوان مدیریتی
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             {snapshot.fiscal_year_name}

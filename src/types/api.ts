@@ -1280,6 +1280,7 @@ export type TreasuryTransaction = {
   amount: string;
   currency_code: string;
   counterparty_account_id?: string | null;
+  counterparty_name?: string;
   reference: string;
   description: string;
   cheque_id?: string | null;

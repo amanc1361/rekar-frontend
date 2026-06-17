@@ -3,7 +3,7 @@ import {
   listProductsAction,
   listCategoriesAction,
 } from "@/features/inventory/actions";
-import { Alert } from "@/components/ui";
+import { Alert, Pagination } from "@/components/ui";
 import { PrintButton } from '@/components/print';
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { ProductsClient } from "./ProductsClient";
@@ -11,12 +11,15 @@ type Props = {
   params: Promise<{
     tenantId: string;
   }>;
+  searchParams: Promise<{ page?: string }>;
 };
 export const metadata = { title: "کالاها" };
-export default async function ProductsPage({ params }: Props) {
+export default async function ProductsPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
+  const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
   const [productsResult, categoriesResult] = await Promise.all([
-    listProductsAction(tenantId, {}),
+    listProductsAction(tenantId, { page: currentPage, perPage: 25 }),
     listCategoriesAction(tenantId),
   ]);
   return (
@@ -41,13 +44,18 @@ export default async function ProductsPage({ params }: Props) {
       {productsResult.status === "error" ? (
         <Alert variant="danger">{productsResult.message}</Alert>
       ) : (
-        <ProductsClient
-          tenantId={tenantId}
-          initialProducts={productsResult.data}
-          categories={
-            categoriesResult.status === "success" ? categoriesResult.data : []
-          }
-        />
+        <>
+          <ProductsClient
+            tenantId={tenantId}
+            initialProducts={productsResult.data}
+            categories={
+              categoriesResult.status === "success" ? categoriesResult.data : []
+            }
+          />
+          {productsResult.meta && (
+            <Pagination page={productsResult.meta.page} perPage={productsResult.meta.per_page} total={productsResult.meta.total} />
+          )}
+        </>
       )}{" "}
     </TenantModulePageContainer>
   );

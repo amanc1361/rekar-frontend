@@ -11,7 +11,7 @@ const REFRESH_COOKIE = 'rekar_refresh';
  * این فقط یک پیش-بررسی سریع است: آیا access یا refresh cookie وجود دارد یا نه.
  * بررسی واقعی validity در getCurrentUser() انجام می‌شود.
  *
- * علت این لایه: جلوگیری از flash داشبورد قبل از redirect.
+ * علت این لایه: جلوگیری از flash پیشخوان قبل از redirect.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

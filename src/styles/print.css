@@ -133,6 +133,43 @@
     margin: 8pt 0 !important;
     page-break-inside: auto !important;
     font-size: 9.5pt !important;
+    /* جلوگیری از سرریز ستون‌ها: عرض ثابت + شکستن متن طولانی */
+    table-layout: fixed !important;
+  }
+
+  /* سلول‌ها: شکستن کلمات طولانی به‌جای سرریز از جدول */
+  th, td {
+    border: 0.5pt solid #999 !important;
+    padding: 4pt 6pt !important;
+    background: white !important;
+    color: black !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+  }
+
+  /* اعداد نباید بشکنند ولی هم نباید سرریز کنند — کوچک‌تر می‌شوند */
+  .tabular-nums,
+  td[align="right"],
+  th[align="right"],
+  td.amount,
+  .text-end {
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  /* هر container که عرض ثابت یا اسکرول افقی دارد، در چاپ آزاد می‌شود */
+  .print-area .overflow-x-auto,
+  .print-area .overflow-auto,
+  .print-area [class*="overflow-x"] {
+    overflow: visible !important;
+    width: 100% !important;
+  }
+
+  /* عرض‌های حداقلی Tailwind (min-w-*) در چاپ خنثی می‌شوند تا سرریز نکنند */
+  .print-area [class*="min-w-"] {
+    min-width: 0 !important;
   }
 
   thead {
@@ -148,26 +185,10 @@
     break-inside: avoid !important;
   }
 
-  th, td {
-    border: 0.5pt solid #999 !important;
-    padding: 4pt 6pt !important;
-    background: white !important;
-    color: black !important;
-  }
-
   th {
     background: #f0f0f0 !important;
     font-weight: bold !important;
     font-size: 9pt !important;
-  }
-
-  /* اعداد در راست‌چین */
-  .tabular-nums,
-  td[align="right"],
-  th[align="right"],
-  .text-end {
-    text-align: end !important;
-    font-variant-numeric: tabular-nums !important;
   }
 
   /* ── Summary cards (KPIs) ───────────────────────────────────── */

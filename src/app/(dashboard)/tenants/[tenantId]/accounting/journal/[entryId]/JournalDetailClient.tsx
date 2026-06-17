@@ -206,7 +206,7 @@ export function JournalDetailClient({
         .voucher-entries { width: 100%; border-collapse: collapse; font-size: 12px; }
         .voucher-entries tr { page-break-inside: avoid; break-inside: avoid; }
         .voucher-entries th { background: var(--soft); color: var(--ink2); font-weight: 700; font-size: 11px; padding: 9px 8px; text-align: center; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
-        .voucher-entries td { padding: 10px 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; color: var(--ink); }
+        .voucher-entries td { padding: 6px 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; color: var(--ink); }
         .voucher-entries .num { text-align: center; color: var(--ink3); font-weight: 600; width: 32px; }
         .voucher-entries .code { text-align: center; color: var(--ink2); width: 70px; font-weight: 600; font-feature-settings: "tnum"; }
         .voucher-entries .acc { font-weight: 700; width: 26%; }

@@ -19,7 +19,7 @@ type Props = {
   initialEntries: JournalEntry[];
   fiscalYears: FiscalYearAccounting[];
   tenant?: Tenant | null;
-  initialFilters: { status: string; q: string; fy: string };
+  initialFilters: { status: string; q: string; fy: string; sortBy?: string; sortDir?: string };
 };
 
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' | 'danger' }> = {
@@ -59,6 +59,25 @@ export function JournalListClient({
   const [search, setSearch] = useState(initialFilters.q);
   const [status, setStatus] = useState(initialFilters.status);
   const [fy, setFy] = useState(initialFilters.fy);
+  const sortBy = initialFilters.sortBy || 'document_number';
+  const sortDir = initialFilters.sortDir || 'asc';
+
+  const applySort = (col: 'document_number' | 'entry_date') => {
+    const params = new URLSearchParams();
+    if (search) params.set('q', search);
+    if (status) params.set('status', status);
+    if (fy) params.set('fy', fy);
+    params.set('sort_by', col);
+    // اگر روی همان ستون کلیک شد، جهت را برعکس کن
+    const newDir = sortBy === col && sortDir === 'asc' ? 'desc' : 'asc';
+    params.set('sort_dir', newDir);
+    router.push(`/tenants/${tenantId}/accounting/journal?${params.toString()}`);
+  };
+
+  const sortArrow = (col: string) => {
+    if (sortBy !== col) return '↕';
+    return sortDir === 'asc' ? '↑' : '↓';
+  };
   const [showAggregationDialog, setShowAggregationDialog] = useState(false);
   const [copyEntry, setCopyEntry] = useState<JournalEntry | null>(null);
   const [printEntry, setPrintEntry] = useState<JournalEntry | null>(null);
@@ -85,6 +104,8 @@ export function JournalListClient({
     if (search) params.set('q', search);
     if (status) params.set('status', status);
     if (fy) params.set('fy', fy);
+    if (sortBy !== 'document_number') params.set('sort_by', sortBy);
+    if (sortDir !== 'asc') params.set('sort_dir', sortDir);
     router.push(`/tenants/${tenantId}/accounting/journal?${params.toString()}`);
   };
 
@@ -230,7 +251,7 @@ export function JournalListClient({
         <div className="flex flex-wrap items-center gap-2">
           <Input
             iconStart={<Search size={16} />}
-            placeholder="جستجو در شرح یا شماره عطف..."
+            placeholder="جستجو در شماره سند، شرح سند، شرح ردیف، عطف..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
@@ -315,8 +336,16 @@ export function JournalListClient({
             <table className="w-full table-fixed text-sm">
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                 <tr className="border-b border-[var(--border-primary)]">
-                  <th className="px-3 py-2 text-start w-20">شماره</th>
-                  <th className="px-3 py-2 text-start w-28">تاریخ</th>
+                  <th className="px-3 py-2 text-start w-20">
+                    <button type="button" onClick={() => applySort('document_number')} className="inline-flex items-center gap-1 hover:text-[var(--accent)]">
+                      شماره <span className="text-[10px]">{sortArrow('document_number')}</span>
+                    </button>
+                  </th>
+                  <th className="px-3 py-2 text-start w-28">
+                    <button type="button" onClick={() => applySort('entry_date')} className="inline-flex items-center gap-1 hover:text-[var(--accent)]">
+                      تاریخ <span className="text-[10px]">{sortArrow('entry_date')}</span>
+                    </button>
+                  </th>
                   <th className="px-3 py-2 text-start">شرح</th>
                   <th className="px-3 py-2 text-start w-20">وضعیت</th>
                   <th className="px-3 py-2 text-end w-32">جمع</th>
@@ -335,7 +364,7 @@ export function JournalListClient({
                     >
                       <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)]">
                         <Link href={href} className="block">
-                          {toFa(index + 1)}
+                          {toFa(entry.document_number)}
                           {entry.journal_number && (
                             <span className="block text-[var(--text-tertiary)]">
                               ر:{toFa(entry.journal_number)}

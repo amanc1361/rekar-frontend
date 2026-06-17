@@ -8,7 +8,7 @@ type Props = {
   searchParams: Promise<{ fy?: string }>;
 };
 
-export const metadata = { title: 'داشبورد مدیریتی' };
+export const metadata = { title: 'پیشخوان مدیریتی' };
 
 export default async function DashboardPage({ params, searchParams }: Props) {
   const { tenantId } = await params;

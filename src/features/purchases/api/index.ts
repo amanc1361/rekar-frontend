@@ -1,7 +1,8 @@
 /**
  * Purchases API
  */
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiFetchWithMeta } from '@/lib/api';
+import type { PaginationMeta } from '@/lib/api';
 import type {
   Supplier, PurchaseDocument, PurchasePayment, PurchasesSettings,
   CreateSupplierInput, UpdateSupplierInput,
@@ -15,13 +16,14 @@ type AuthArgs = { accessToken: string; tenantId: string };
 
 export async function listSuppliersApi(
   args: AuthArgs,
-  opts: { search?: string; is_active?: boolean } = {}
-): Promise<Supplier[]> {
-  return apiFetch<Supplier[]>('/purchases/suppliers', {
+  opts: { search?: string; is_active?: boolean; page?: number; per_page?: number } = {}
+): Promise<{ data: Supplier[]; meta?: PaginationMeta }> {
+  return apiFetchWithMeta<Supplier[]>('/purchases/suppliers', {
     accessToken: args.accessToken, tenantId: args.tenantId,
     query: {
       search: opts.search,
       is_active: opts.is_active !== undefined ? String(opts.is_active) : undefined,
+      page: opts.page, per_page: opts.per_page,
     },
   });
 }
@@ -40,6 +42,21 @@ export async function getSupplierApi(args: AuthArgs, id: string): Promise<Suppli
 
 export async function getSupplierBalanceApi(args: AuthArgs, id: string): Promise<{ balance: string }> {
   return apiFetch<{ balance: string }>(`/purchases/suppliers/${id}/balance`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export type OutstandingPurchaseInvoice = {
+  id: string;
+  document_number: number;
+  document_date: string;
+  total_amount: string;
+  paid_amount: string;
+  remaining: string;
+};
+
+export async function listSupplierOutstandingApi(args: AuthArgs, id: string): Promise<OutstandingPurchaseInvoice[]> {
+  return apiFetch<OutstandingPurchaseInvoice[]>(`/purchases/suppliers/${id}/outstanding-invoices`, {
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }
@@ -75,10 +92,12 @@ export type ListDocsOpts = {
   from_date?: string;
   to_date?: string;
   search?: string;
+  page?: number;
+  per_page?: number;
 };
 
-export async function listPurchaseDocsApi(args: AuthArgs, opts: ListDocsOpts = {}): Promise<PurchaseDocument[]> {
-  return apiFetch<PurchaseDocument[]>('/purchases/documents', {
+export async function listPurchaseDocsApi(args: AuthArgs, opts: ListDocsOpts = {}): Promise<{ data: PurchaseDocument[]; meta?: PaginationMeta }> {
+  return apiFetchWithMeta<PurchaseDocument[]>('/purchases/documents', {
     accessToken: args.accessToken, tenantId: args.tenantId, query: opts,
   });
 }

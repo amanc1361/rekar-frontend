@@ -125,7 +125,7 @@ function HeroPreviewCard() {
         <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-5 py-4">
           <div>
             <p className="text-xs text-[var(--text-tertiary)]">نمای محصول</p>
-            <h2 className="mt-1 text-base font-bold text-[var(--text-primary)]">داشبورد مالی ریکار</h2>
+            <h2 className="mt-1 text-base font-bold text-[var(--text-primary)]">پیشخوان مالی ریکار</h2>
           </div>
           <div className="flex gap-1.5" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--success)]" />
