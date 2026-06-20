@@ -2,27 +2,11 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-
-  experimental: {
-    serverActions: {
-      // ── علت اصلی خطای ۴۰۴ هنگام ایمپورت فایل‌های بزرگ ──────────────
-      // محدودیت پیش‌فرض حجم body در Server Action ها فقط ۱ مگابایت است.
-      // فایل سرفصل‌ها/طرف‌حساب‌ها کوچک است و مشکلی ندارد، ولی فایل اسناد
-      // حسابداری با هزاران ردیف از این حد رد می‌شود و Next با ۴۰۴ رد می‌کند.
-      // اینجا به ۲۵ مگابایت افزایش می‌دهیم.
-      bodySizeLimit: '25mb',
-    },
-  },
-
-  // ── رفع خطای «Server Action was not found» در production ──────────────
-  // buildId ثابت تا شناسه‌ی Server Action ها بین build ها و instance ها
-  // پایدار بماند. کلید رمز را هم با NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
-  // روی سرور ثابت نگه دارید.
-  generateBuildId: async () => {
-    return process.env.BUILD_ID ?? 'rekar-stable-build';
-  },
-
+  // در dev از این آدرس به backend رفت‌وآمد می‌کنیم
+  // در prod از NEXT_PUBLIC_API_URL استفاده می‌شود
   async rewrites() {
+    // اگر می‌خواهید فرانت و بک هم-دامنه باشند، این rewrite کمک می‌کند
+    // در حالت فعلی Server Action ها مستقیم به API_URL می‌زنند
     return [];
   },
 };
