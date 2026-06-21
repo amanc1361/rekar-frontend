@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Printer, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { MaterialIssue, MaterialIssueItem } from '@/features/manufacturing/types';
 import type { Tenant } from '@/types/api';
-import { paginateInventoryDoc } from '@/lib/print/inventoryDocPagination';
+import { buildInventoryPagesFromRanges } from '@/lib/print/inventoryDocPagination';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
 type Props = {
   issue: MaterialIssue;
@@ -44,12 +45,6 @@ function asLine(item: MaterialIssueItem): {
 export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
   const [printedAt, setPrintedAt] = useState('');
 
-  useEffect(() => {
-    setPrintedAt(new Date().toLocaleDateString('fa-IR'));
-    const t = setTimeout(() => window.print(), 300);
-    return () => clearTimeout(t);
-  }, []);
-
   const tenantName = tenant?.name?.trim() || 'ریکار';
   const tenantInitial = tenantName.charAt(0);
   const tenantOfficialName = tenant?.legal_name?.trim() || tenantName;
@@ -58,13 +53,68 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(' · ');
 
-  const linesAdapted = issue.items.map(asLine);
-  const pages = paginateInventoryDoc(linesAdapted);
+  const linesAdapted = useMemo(() => issue.items.map(asLine), [issue.items]);
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(linesAdapted.length, {
+    firstBodyHeight: 480,
+    middleBodyHeight: 640,
+    lastBodyHeight: 420,
+    carryRowHeight: 32,
+    footerRowsHeight: 64,
+  });
+  const pages = useMemo(
+    () => buildInventoryPagesFromRanges(linesAdapted, ranges),
+    [linesAdapted, ranges],
+  );
   const totalPages = pages.length;
   const status = STATUS_LABEL[issue.status] || STATUS_LABEL.draft;
 
+  // چاپ خودکار فقط بعد از آماده‌شدن صفحه‌بندی اندازه‌گیری‌شده
+  useEffect(() => {
+    setPrintedAt(new Date().toLocaleDateString('fa-IR'));
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => window.print(), 200);
+    return () => clearTimeout(t);
+  }, [ready]);
+
   return (
     <>
+      {/* ─── Measure pass: اندازه‌گیری ارتفاع واقعی سطرها ─── */}
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '11.5px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <colgroup>
+          <col style={{ width: '4%' }} />
+          <col style={{ width: '11%' }} />
+          <col style={{ width: '32%' }} />
+          <col style={{ width: '11%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '15%' }} />
+          <col style={{ width: 'auto' }} />
+        </colgroup>
+        <tbody ref={measureRef}>
+          {linesAdapted.map((adapted) => {
+            const real = issue.items[issue.items.findIndex((it) => it.id === adapted.id)];
+            return (
+              <tr key={`m-mi-${adapted.id}`} data-measure-row>
+                <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>{toFa(adapted.line_no)}</td>
+                <td style={{ padding: '7px 8px' }}>{real ? toFa(real.product_code) : DASH}</td>
+                <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>
+                  <div>{real?.product_name || DASH}</div>
+                  {real?.unit && <div>واحد: {real.unit}</div>}
+                </td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(adapted.quantity)}</td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(adapted.unit_cost)}</td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(adapted.total_cost)}</td>
+                <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>{real?.notes || DASH}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
       <style>{`
         @media screen {
           .mi-print-root { padding: 2rem; background: #f3f4f6; min-height: 100vh; }

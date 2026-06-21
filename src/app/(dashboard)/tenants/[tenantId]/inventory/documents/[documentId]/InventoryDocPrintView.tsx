@@ -1,10 +1,12 @@
 'use client';
 
+import { useMemo, useEffect, useRef } from 'react';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { DOC_TYPE_LABELS, isIncomingDoc } from '@/features/inventory/helpers';
 import type { InventoryDocument, Warehouse, Product, Tenant } from '@/types/api';
-import { paginateInventoryDoc } from '@/lib/print/inventoryDocPagination';
+import { buildInventoryPagesFromRanges } from '@/lib/print/inventoryDocPagination';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
 type Props = {
   document: InventoryDocument;
@@ -32,7 +34,18 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(' · ');
 
-  const pages = paginateInventoryDoc(document.lines);
+  const lines = document.lines;
+  const { measureRef, pages: ranges, ready } = useMeasuredPagination(lines.length, {
+    firstBodyHeight: 480,
+    middleBodyHeight: 640,
+    lastBodyHeight: 420,
+    carryRowHeight: 32,
+    footerRowsHeight: 64,
+  });
+  const pages = useMemo(
+    () => buildInventoryPagesFromRanges(lines, ranges),
+    [lines, ranges],
+  );
   const totalPages = pages.length;
   const docTypeLabel = DOC_TYPE_LABELS[document.document_type] || 'سند انبار';
   const incoming = isIncomingDoc(document.document_type);
@@ -45,7 +58,56 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
   const destWh = warehouses.find((w) => w.id === document.destination_warehouse_id);
   const status = STATUS_LABEL[document.status] || STATUS_LABEL.draft;
 
+  const printRequested = useRef(false);
+  useEffect(() => {
+    const onReq = () => { printRequested.current = true; tryPrint(); };
+    const tryPrint = () => {
+      if (printRequested.current && ready) {
+        printRequested.current = false;
+        window.setTimeout(() => window.print(), 60);
+      }
+    };
+    window.addEventListener('rekar:print-request', onReq);
+    tryPrint();
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, [ready]);
+
   return (
+    <>
+      <table
+        aria-hidden="true"
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '11px', pointerEvents: 'none', zIndex: -1 }}
+      >
+        <colgroup>
+          <col style={{ width: '4%' }} />
+          <col style={{ width: '10%' }} />
+          <col style={{ width: '32%' }} />
+          <col style={{ width: '11%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '15%' }} />
+          <col style={{ width: 'auto' }} />
+        </colgroup>
+        <tbody ref={measureRef}>
+          {lines.map((l) => {
+            const product = productMap.get(l.product_id);
+            return (
+              <tr key={`m-inv-${l.id}`} data-measure-row>
+                <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>{toFa(l.line_no)}</td>
+                <td style={{ padding: '7px 8px' }}>{product ? toFa(product.code) : DASH}</td>
+                <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>
+                  {product?.name || DASH}
+                  {l.description ? <div>{l.description}</div> : null}
+                </td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(l.quantity)}</td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(l.unit_cost)}</td>
+                <td style={{ padding: '7px 8px' }}>{formatNumber(l.total_cost)}</td>
+                <td />
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
     <section className="inv-doc-print" aria-hidden="true">
       <style>{`
         .inv-doc-print { display: none; }
@@ -356,5 +418,6 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
         </div>
       ))}
     </section>
+    </>
   );
 }

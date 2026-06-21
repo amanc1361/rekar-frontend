@@ -17,7 +17,7 @@ import {
   Repeat,
 } from "lucide-react";
 import { Alert, Badge, Button, Card, CardContent } from "@/components/ui";
-import { amountToPersianWords, cn, formatNumber, toFa } from "@/lib/utils";
+import { cn, formatNumber, toFa } from "@/lib/utils";
 import {
   promoteToTempAction,
   postFinalAction,
@@ -32,7 +32,7 @@ import { ReverseJournalDialog } from "@/features/accounting/components/ReverseJo
 import { SoftDeleteJournalDialog } from "@/features/accounting/components/SoftDeleteJournalDialog";
 import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from "@/types/api";
-import { paginateJournalVoucher } from "@/lib/print/journalVoucherPagination";
+import { JournalVoucherPrintView } from "./JournalVoucherPrintView";
 type JournalLineWithAccount = JournalEntry["lines"][number] & {
   account_code?: string;
   account_name?: string;
@@ -74,13 +74,6 @@ function getAccountLabel(
   return { name: line.account_id, fallback: true };
 }
 
-function renderLineDimensionSubtitle(line: JournalLineWithAccount): string {
-  if (line.dimensions.length === 0) return "";
-  return `${line.dimensions
-    .map((dimension) => dimension.floating_sub_name)
-    .join("، ")}`;
-}
-
 export function JournalDetailClient({
   tenantId, entry, tenant = null, accountsById,
 }: Props) {
@@ -111,7 +104,9 @@ export function JournalDetailClient({
   };
   const handlePrint = () => {
     setPrintDate(new Date().toLocaleDateString("fa-IR"));
-    window.setTimeout(() => window.print(), 0);
+    // به‌جای چاپ مستقیم، رویداد می‌فرستیم تا JournalVoucherPrintView بعد از
+    // آماده‌شدن صفحه‌بندی اندازه‌گیری‌شده، خودش چاپ را اجرا کند.
+    window.dispatchEvent(new Event("rekar:print-request"));
   };
   const handleAction = (
     action: "promote" | "post" | "downgrade" | "delete" | "void",
@@ -179,8 +174,8 @@ export function JournalDetailClient({
 
         .voucher-head { grid-row: 1; }
         .voucher-top-extras { grid-row: 2; }
-        .voucher-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; }
-        .voucher-bottom-block { grid-row: 4; padding-top: 14px; }
+        .voucher-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; position: relative; z-index: 1; }
+        .voucher-bottom-block { grid-row: 4; padding-top: 14px; position: relative; z-index: 2; background: #fff; }
         .voucher-foot-wrap { grid-row: 5; }
         .voucher-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
         .voucher-brand { display: flex; align-items: center; gap: 12px; }
@@ -621,206 +616,13 @@ export function JournalDetailClient({
       )}
     </AccountingPageContainer>
     <section className="journal-detail-print" aria-hidden="true">
-      {(() => {
-        const voucherPages = paginateJournalVoucher(entry.lines, {
-          firstPageCapacity: 11,
-          middlePageCapacity: 13,
-          lastPageCapacity: 11,
-        });
-        const totalPages = voucherPages.length;
-        return voucherPages.map((page, pageIdx) => (
-          <div className="voucher-sheet" key={`voucher-page-${page.startIndex}`}>
-            {/* ─── Row 1: Header ─── */}
-            <div className="voucher-head">
-              <div className="voucher-brand">
-                <div className="voucher-logo">{tenantInitial}</div>
-                <div>
-                  <div className="voucher-brand-name">{tenantName}</div>
-                  <div className="voucher-brand-sub">
-                    {tenantOfficialName}
-                    {tenantIdentifiers ? ` · ${tenantIdentifiers}` : ""}
-                  </div>
-                </div>
-              </div>
-
-              <div className="voucher-title">
-                <h1>{
-                  entry.source === 'closing' ? 'سند بستن (سیستمی)' :
-                  entry.source === 'opening' ? 'سند افتتاحیه' :
-                  entry.source === 'reversal' ? 'سند معکوس' :
-                  'سند حسابداری'
-                }</h1>
-                {totalPages > 1 && (
-                  <span className="page-of">
-                    صفحه {toFa(pageIdx + 1)} از {toFa(totalPages)}
-                  </span>
-                )}
-              </div>
-
-              <div className="voucher-corner">
-                <div className="lbl">شماره سند</div>
-                <div className="val">SV-{toFa(entry.document_number)}</div>
-              </div>
-            </div>
-
-            {/* ─── Row 2: Meta + narration (only on first page) ─── */}
-            <div className="voucher-top-extras">
-              {page.isFirst && (
-                <>
-                  <div className="voucher-meta">
-                    <div className="voucher-meta-cell">
-                      <div className="k">تاریخ ثبت</div>
-                      <div className="v">{formatJalaliDate(entry.entry_date)}</div>
-                    </div>
-                    <div className="voucher-meta-cell">
-                      <div className="k">شماره عطف</div>
-                      <div className="v">{entry.reference_number || "—"}</div>
-                    </div>
-                    <div className="voucher-meta-cell">
-                      <div className="k">وضعیت سند</div>
-                      <div className="v"><span className="voucher-pill">{status.label}</span></div>
-                    </div>
-                  </div>
-
-                  <div className="voucher-narration">
-                    <span className="k">شرح کلی:</span>
-                    <span className="v">{entry.description || "—"}</span>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* ─── Row 3: Main body (grows to fill) ─── */}
-            <div className="voucher-body">
-              <table className="voucher-entries">
-                <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "24%" }} />
-                  <col style={{ width: "27%" }} />
-                  <col style={{ width: "18%" }} />
-                  <col style={{ width: "18%" }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>ردیف</th>
-                    <th>کد حساب</th>
-                    <th>نام حساب</th>
-                    <th>شرح ردیف</th>
-                    <th>بدهکار (ریال)</th>
-                    <th>بستانکار (ریال)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {!page.isFirst && (
-                    <tr className="carry-from">
-                      <td colSpan={4} className="lbl">نقل از صفحه قبل</td>
-                      <td className="amt d">{formatNumber(page.carryFromPrev.debit)}</td>
-                      <td className="amt c">{formatNumber(page.carryFromPrev.credit)}</td>
-                    </tr>
-                  )}
-
-                  {page.rows.map((line) => {
-                    const accountLabel = getAccountLabel(line, accountsById);
-                    return (
-                      <tr key={line.id}>
-                        <td className="num">{toFa(line.line_no)}</td>
-                        <td className="code">{accountLabel.code ? toFa(accountLabel.code) : "—"}</td>
-                        <td className="acc">
-                          {accountLabel.name}
-                          {renderLineDimensionSubtitle(line) && (
-                            <div className="sub-acc">{renderLineDimensionSubtitle(line)}</div>
-                          )}
-                        </td>
-                        <td className="desc">{line.description || "—"}</td>
-                        <td className={Number(line.debit) > 0 ? "amt d" : "amt zero"}>
-                          {Number(line.debit) > 0 ? formatNumber(line.debit) : "—"}
-                        </td>
-                        <td className={Number(line.credit) > 0 ? "amt c" : "amt zero"}>
-                          {Number(line.credit) > 0 ? formatNumber(line.credit) : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-
-                  {!page.isLast && (
-                    <>
-                      <tr className="page-subtotal">
-                        <td colSpan={4} className="lbl">جمع این صفحه</td>
-                        <td className="amt d">{formatNumber(page.pageTotals.debit)}</td>
-                        <td className="amt c">{formatNumber(page.pageTotals.credit)}</td>
-                      </tr>
-                      <tr className="carry-to">
-                        <td colSpan={4} className="lbl">نقل به صفحه بعد</td>
-                        <td className="amt d">{formatNumber(page.carryToNext.debit)}</td>
-                        <td className="amt c">{formatNumber(page.carryToNext.credit)}</td>
-                      </tr>
-                    </>
-                  )}
-
-                  {page.isLast && (
-                    <tr className="grand-total">
-                      <td colSpan={4} className="lbl">جمع کل سند</td>
-                      <td className="amt d">{formatNumber(entry.total_debit)}</td>
-                      <td className="amt c">{formatNumber(entry.total_credit)}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-
-              {!page.isLast && (
-                <div className="voucher-cont-note">ادامه دارد ←</div>
-              )}
-
-              {page.isLast && (
-                <div className="voucher-words">
-                  <span className="k">مبلغ به حروف:</span>
-                  <span className="v">{amountToPersianWords(entry.total_debit)}</span>
-                </div>
-              )}
-            </div>
-
-            {/* ─── Row 4: Signatures (always anchored to bottom of sheet) ─── */}
-            <div className="voucher-bottom-block">
-              <div className="voucher-signatures">
-                <div className="voucher-sig">
-                  <div className="role">تنظیم کننده</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-                <div className="voucher-sig">
-                  <div className="role">مدیر مالی</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-                <div className="voucher-sig">
-                  <div className="role">مدیرعامل</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-              </div>
-            </div>
-
-            {/* ─── Row 5: Footer ─── */}
-            <div className="voucher-foot-wrap">
-              <div className="voucher-foot">
-                <div className="left">
-                  <span><b>شماره سند:</b> SV-{toFa(entry.document_number)}</span>
-                  <span><b>چاپ:</b> {toFa(printDate || "—")}</span>
-                  {totalPages > 1 && (
-                    <span><b>صفحه:</b> {toFa(pageIdx + 1)} از {toFa(totalPages)}</span>
-                  )}
-                </div>
-                <div>
-                  {entry.source === 'closing' || entry.source === 'opening'
-                    ? '🔒 سند سیستمی · ریکار'
-                    : 'ریکار · نرم افزار جامع حسابداری'}
-                </div>
-              </div>
-            </div>
-          </div>
-        ));
-      })()}
+      <JournalVoucherPrintView
+        entry={entry}
+        tenant={tenant}
+        accountsById={accountsById}
+        printDate={printDate}
+        statusLabel={status.label}
+      />
     </section>
     </>
   );

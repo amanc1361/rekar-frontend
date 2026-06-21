@@ -95,3 +95,46 @@ export function paginateInventoryDoc<L extends InventoryLineLike>(
     };
   });
 }
+
+/**
+ * ساخت صفحات از روی محدوده‌های اندازه‌گیری‌شده (خروجی useMeasuredPagination).
+ * این تابع جایگزین خروجی paginateInventoryDoc می‌شود وقتی صفحه‌بندی واقعی
+ * (measured) به‌جای تخمینی استفاده می‌شود.
+ */
+export function buildInventoryPagesFromRanges<L extends InventoryLineLike>(
+  lines: L[],
+  ranges: { start: number; end: number; isFirst: boolean; isLast: boolean }[],
+): InventoryPage<L>[] {
+  if (lines.length === 0) {
+    return [{
+      rows: [], startIndex: 0,
+      carryFromPrev: { ...ZERO }, pageTotals: { ...ZERO }, carryToNext: { ...ZERO },
+      isFirst: true, isLast: true,
+    }];
+  }
+  if (ranges.length === 0) {
+    const pageTotals = sumLines(lines);
+    return [{
+      rows: lines, startIndex: 0,
+      carryFromPrev: { ...ZERO }, pageTotals, carryToNext: pageTotals,
+      isFirst: true, isLast: true,
+    }];
+  }
+  let carry: InventoryTotals = { ...ZERO };
+  return ranges.map<InventoryPage<L>>((r, i) => {
+    const rows = lines.slice(r.start, r.end);
+    const carryFromPrev = carry;
+    const pageTotals = sumLines(rows);
+    const carryToNext = add(carryFromPrev, pageTotals);
+    carry = carryToNext;
+    return {
+      rows,
+      startIndex: r.start,
+      carryFromPrev,
+      pageTotals,
+      carryToNext,
+      isFirst: i === 0,
+      isLast: i === ranges.length - 1,
+    };
+  });
+}

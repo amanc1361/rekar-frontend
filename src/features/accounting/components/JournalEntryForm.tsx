@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Copy, Plus, Printer, Trash2, X } from 'lucide-react';
 import {
@@ -28,7 +28,8 @@ const DIM_FA_LABELS: Record<string, string> = {
   shareholder: 'سهامدار',
   warehouse: 'انبار',
 };
-import { paginateJournalVoucher } from '@/lib/print/journalVoucherPagination';
+import { buildJournalVoucherPagesFromRanges } from '@/lib/print/journalVoucherPagination';
+import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
 type LineRow = {
   // local state
@@ -146,7 +147,7 @@ export function JournalEntryForm({
     const jalaliDate = isoToJalali(entryDate);
     return jalaliDate ? formatJalali(jalaliDate) : toFa(entryDate || '—');
   })();
-  const printLines: JournalLine[] = rows.map((row, idx) => ({
+  const printLines: JournalLine[] = useMemo(() => rows.map((row, idx) => ({
     id: row.rowKey,
     line_no: idx + 1,
     account_id: row.account?.id ?? row.rowKey,
@@ -163,12 +164,19 @@ export function JournalEntryForm({
       floating_sub_code: dimension.floating_sub_code,
       floating_sub_name: dimension.floating_sub_name,
     })),
-  }));
-  const printPages = paginateJournalVoucher(printLines, {
-    firstPageCapacity: 11,
-    middlePageCapacity: 13,
-    lastPageCapacity: 11,
-  });
+  })), [rows]);
+  const { measureRef: printMeasureRef, pages: printRanges, ready: printReady } =
+    useMeasuredPagination(printLines.length, {
+      firstBodyHeight: 470,
+      middleBodyHeight: 590,
+      lastBodyHeight: 590,
+      carryRowHeight: 32,
+      footerRowsHeight: 64,
+    });
+  const printPages = useMemo(
+    () => buildJournalVoucherPagesFromRanges(printLines, printRanges),
+    [printLines, printRanges],
+  );
 
   const updateRow = (idx: number, patch: Partial<LineRow>) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -211,9 +219,21 @@ export function JournalEntryForm({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const printRequested = useRef(false);
+  useEffect(() => {
+    if (printRequested.current && printReady) {
+      printRequested.current = false;
+      window.setTimeout(() => window.print(), 60);
+    }
+  }, [printReady]);
+
   const handlePrint = () => {
     setPrintDate(new Date().toLocaleDateString('fa-IR'));
-    window.setTimeout(() => window.print(), 0);
+    printRequested.current = true;
+    if (printReady) {
+      printRequested.current = false;
+      window.setTimeout(() => window.print(), 60);
+    }
   };
 
   const handleDuplicateRow = (idx: number) => {
@@ -967,8 +987,44 @@ export function JournalEntryForm({
       </div>
     </form>
 
+    {/* Measure pass: اندازه‌گیری ارتفاع واقعی سطرها برای صفحه‌بندی دقیق */}
+    <table
+      aria-hidden="true"
+      className="voucher-entries"
+      style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', pointerEvents: 'none', zIndex: -1 }}
+    >
+      <colgroup>
+        <col style={{ width: '4%' }} />
+        <col style={{ width: '9%' }} />
+        <col style={{ width: '24%' }} />
+        <col style={{ width: '27%' }} />
+        <col style={{ width: '18%' }} />
+        <col style={{ width: '18%' }} />
+      </colgroup>
+      <tbody ref={printMeasureRef}>
+        {printLines.map((line) => {
+          const row = rows[line.line_no - 1];
+          return (
+            <tr key={`m-jf-${line.id}`} data-measure-row>
+              <td className="num">{toFa(line.line_no)}</td>
+              <td className="code">{row?.account ? toFa(row.account.code) : '—'}</td>
+              <td className="acc">
+                {row?.account?.name ?? '—'}
+                {row && renderPrintDimensionSubtitle(row) && (
+                  <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
+                )}
+              </td>
+              <td className="desc">{line.description.trim() || '—'}</td>
+              <td className="amt d">{Number(line.debit) > 0 ? formatNumber(line.debit) : '—'}</td>
+              <td className="amt c">{Number(line.credit) > 0 ? formatNumber(line.credit) : '—'}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+
     <section className="journal-entry-print" aria-hidden="true">
-      {printPages.map((page, pageIdx) => {
+      {printReady && printPages.map((page, pageIdx) => {
         const totalPages = printPages.length;
         return (
           <div className="print-sheet" key={`journal-entry-print-page-${page.startIndex}`}>

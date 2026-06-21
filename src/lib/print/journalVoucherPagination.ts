@@ -104,3 +104,50 @@ export function paginateJournalVoucher(
 }
 
 export const VOUCHER_PAGE_TOTALS_ZERO = ZERO;
+
+/**
+ * ساخت صفحات از روی محدوده‌های اندازه‌گیری‌شده (خروجی useMeasuredPagination).
+ * جایگزین خروجی paginateJournalVoucher وقتی صفحه‌بندی واقعی (measured) به‌جای
+ * تخمینی استفاده می‌شود — همان ساختار JournalVoucherPage را برمی‌گرداند.
+ */
+export function buildJournalVoucherPagesFromRanges(
+  lines: JournalLine[],
+  ranges: { start: number; end: number; isFirst: boolean; isLast: boolean }[],
+): JournalVoucherPage[] {
+  if (lines.length === 0) {
+    return [{
+      rows: [], startIndex: 0,
+      carryFromPrev: { ...ZERO }, pageTotals: { ...ZERO }, carryToNext: { ...ZERO },
+      isFirst: true, isLast: true,
+    }];
+  }
+  if (ranges.length === 0) {
+    let d = 0, c = 0;
+    for (const l of lines) { d += num(l.debit); c += num(l.credit); }
+    return [{
+      rows: lines, startIndex: 0,
+      carryFromPrev: { ...ZERO }, pageTotals: { debit: d, credit: c },
+      carryToNext: { debit: d, credit: c }, isFirst: true, isLast: true,
+    }];
+  }
+  let runningDebit = 0;
+  let runningCredit = 0;
+  return ranges.map<JournalVoucherPage>((r, i) => {
+    const rows = lines.slice(r.start, r.end);
+    const carryFromPrev = { debit: runningDebit, credit: runningCredit };
+    let pageDebit = 0;
+    let pageCredit = 0;
+    for (const l of rows) { pageDebit += num(l.debit); pageCredit += num(l.credit); }
+    runningDebit += pageDebit;
+    runningCredit += pageCredit;
+    return {
+      rows,
+      startIndex: r.start,
+      carryFromPrev,
+      pageTotals: { debit: pageDebit, credit: pageCredit },
+      carryToNext: { debit: runningDebit, credit: runningCredit },
+      isFirst: i === 0,
+      isLast: i === ranges.length - 1,
+    };
+  });
+}

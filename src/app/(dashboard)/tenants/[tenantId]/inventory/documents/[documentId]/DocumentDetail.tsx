@@ -84,7 +84,9 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
 
   const handlePrint = () => {
     setPrintDate(new Date().toLocaleDateString('fa-IR'));
-    window.setTimeout(() => window.print(), 0);
+    // به‌جای چاپ مستقیم، رویداد می‌فرستیم تا PrintView بعد از آماده‌شدن
+    // صفحه‌بندی اندازه‌گیری‌شده، خودش چاپ را اجرا کند.
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   return (
