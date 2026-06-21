@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useEffect, useRef, useState } from 'react';
-import { formatDateTime, formatNumber, toFa } from '@/lib/utils';
+import { cn, formatDateTime, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, JLRow, Tenant, User } from '@/types/api';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
@@ -34,6 +34,10 @@ const statusLabels: Record<JLRow['status'], string> = {
 
 function amount(value: string | number): string {
   return Number(value) > 0 ? formatNumber(value) : DASH;
+}
+
+function amountClass(value: string | number, side: 'debit' | 'credit'): string {
+  return cn('amount', side, Number(value) > 0 ? '' : 'amount-empty');
 }
 
 function formatReportDate(isoDate: string): string {
@@ -91,8 +95,8 @@ function LedgerLineRow({
           )}
         </td>
         <td className="description">{description}</td>
-        <td className="amount debit">{amount(row.line.debit)}</td>
-        <td className="amount credit">{amount(row.line.credit)}</td>
+        <td className={amountClass(row.line.debit, 'debit')}>{amount(row.line.debit)}</td>
+        <td className={amountClass(row.line.credit, 'credit')}>{amount(row.line.credit)}</td>
       </tr>
     </>
   );
@@ -105,11 +109,11 @@ export function JournalLedgerPrintView({
 
   // صفحه‌بندی اندازه‌گیری‌شده: ارتفاع واقعی هر ردیف (همراه با هدر گروه سند در صورت وجود)
   const { measureRef, pages: ranges, ready } = useMeasuredPagination(rows.length, {
-    firstBodyHeight: 720,
-    middleBodyHeight: 980,
-    lastBodyHeight: 640,
-    carryRowHeight: 26,
-    footerRowsHeight: 52,
+    firstBodyHeight: 610,
+    middleBodyHeight: 760,
+    lastBodyHeight: 560,
+    carryRowHeight: 34,
+    footerRowsHeight: 68,
   });
   const pages = useMemo(() => buildJournalLedgerPagesFromRanges(rows, ranges), [rows, ranges]);
   const totals = useMemo(() => getJournalLedgerTotals(entries), [entries]);
@@ -147,7 +151,7 @@ export function JournalLedgerPrintView({
       <table
         aria-hidden="true"
         className="jl-measure-table"
-        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', tableLayout: 'fixed', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
       >
         <tbody ref={measureRef}>
           {rows.map((row, i) => {
@@ -370,6 +374,11 @@ export function JournalLedgerPrintView({
             white-space: nowrap;
           }
 
+          .jl-print-table .amount-empty {
+            text-align: center;
+            direction: rtl;
+          }
+
           .jl-print-table .debit { color: var(--debit); }
           .jl-print-table .credit { color: var(--credit); }
 
@@ -506,7 +515,7 @@ export function JournalLedgerPrintView({
                 )}
 
                 {page.rows.map((row, rowIndex) => {
-                  const previousRow = page.rows[rowIndex - 1];
+                  const previousRow = rows[pageStartIndex + rowIndex - 1];
                   const showEntryHeader = !previousRow || previousRow.entryId !== row.entryId;
 
                   return (

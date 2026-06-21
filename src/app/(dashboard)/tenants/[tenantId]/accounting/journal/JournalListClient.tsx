@@ -228,7 +228,7 @@ export function JournalListClient({
           .voucher-entries .amt { text-align: left; font-weight: 700; width: 90px; padding-left: 12px; font-feature-settings: "tnum"; }
           .voucher-entries .amt.d { color: var(--debit); }
           .voucher-entries .amt.c { color: var(--credit); }
-          .voucher-entries .amt.zero { color: var(--ink3); font-weight: 400; }
+          .voucher-entries .amt.zero { color: var(--ink3); font-weight: 400; text-align: center; direction: rtl; padding-left: 3px; padding-right: 3px; }
           .voucher-entries tfoot td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: var(--soft); padding: 11px 8px; font-weight: 800; font-size: 13px; }
           .voucher-entries tfoot .lbl { text-align: right; padding-right: 12px; }
           .voucher-words { margin-top: 14px; display: flex; gap: 12px; align-items: baseline; padding: 8px 0; }

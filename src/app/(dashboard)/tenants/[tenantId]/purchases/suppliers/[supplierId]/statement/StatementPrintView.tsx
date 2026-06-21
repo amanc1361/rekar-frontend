@@ -143,6 +143,7 @@ export function SupplierStatementPrintView({ statement, tenant = null, printDate
           .stm-table .doc-num { text-align: center; font-family: monospace; font-feature-settings: "tnum"; color: var(--ink2); width: 60px; }
           .stm-table .desc { color: var(--ink2); }
           .stm-table .amt { text-align: end; padding-left: 10px; font-feature-settings: "tnum"; width: 90px; }
+          .stm-table .amt.dash { text-align: center; direction: rtl; padding-left: 6px; padding-right: 6px; }
           .stm-table .amt.d { color: var(--debit); }
           .stm-table .amt.c { color: var(--credit); }
           .stm-table .bal { text-align: end; padding-left: 10px; font-feature-settings: "tnum"; font-weight: 700; width: 95px; }
@@ -286,8 +287,8 @@ export function SupplierStatementPrintView({ statement, tenant = null, printDate
                   </td>
                   <td className="doc-num">#{toFa(e.document_num)}</td>
                   <td className="desc">{e.description || DASH}</td>
-                  <td className={Number(e.debit) > 0 ? 'amt d' : 'amt'}>{Number(e.debit) > 0 ? formatNumber(e.debit) : DASH}</td>
-                  <td className={Number(e.credit) > 0 ? 'amt c' : 'amt'}>{Number(e.credit) > 0 ? formatNumber(e.credit) : DASH}</td>
+                  <td className={Number(e.debit) > 0 ? 'amt d' : 'amt dash'}>{Number(e.debit) > 0 ? formatNumber(e.debit) : DASH}</td>
+                  <td className={Number(e.credit) > 0 ? 'amt c' : 'amt dash'}>{Number(e.credit) > 0 ? formatNumber(e.credit) : DASH}</td>
                   <td className={`bal ${Number(e.balance) < 0 ? 'warn' : Number(e.balance) === 0 ? 'zero' : ''}`}>
                     {formatNumber(e.balance)}
                   </td>

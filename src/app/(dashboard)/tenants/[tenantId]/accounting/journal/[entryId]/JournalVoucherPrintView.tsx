@@ -25,8 +25,9 @@ type JournalLineWithAccount = JournalEntry["lines"][number] & {
 
 // ارتفاع قابل‌استفاده‌ی بدنه‌ی جدول (px) — بر مبنای A4 portrait با padding استاندارد.
 // محافظه‌کارانه انتخاب شده تا جدول هرگز روی بلوک امضاها سرریز نکند.
-const FIRST_BODY_HEIGHT_PX = 430;
-const MIDDLE_BODY_HEIGHT_PX = 540;
+const FIRST_BODY_HEIGHT_PX = 450;
+const MIDDLE_BODY_HEIGHT_PX = 520;
+const LAST_BODY_HEIGHT_PX = 320;
 // ارتفاع ردیف «نقل از صفحه قبل» و دو ردیف پایانی (جمع صفحه + نقل به بعد).
 const CARRY_ROW_HEIGHT_PX = 38;
 const FOOTER_ROWS_HEIGHT_PX = 78;
@@ -77,7 +78,7 @@ export function JournalVoucherPrintView({
   const { measureRef, pages: ranges, ready } = useMeasuredPagination(lines.length, {
     firstBodyHeight: FIRST_BODY_HEIGHT_PX,
     middleBodyHeight: MIDDLE_BODY_HEIGHT_PX,
-    lastBodyHeight: MIDDLE_BODY_HEIGHT_PX,
+    lastBodyHeight: LAST_BODY_HEIGHT_PX,
     carryRowHeight: CARRY_ROW_HEIGHT_PX,
     footerRowsHeight: FOOTER_ROWS_HEIGHT_PX,
   });
@@ -173,6 +174,7 @@ export function JournalVoucherPrintView({
           // عرض بدنه‌ی واقعی: 210mm - (12mm*2 padding) = 186mm
           width: "186mm",
           borderCollapse: "collapse",
+          tableLayout: "fixed",
           fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif",
           // فونت و خط‌فاصله باید دقیقاً با سطرهای چاپ یکی باشد تا ارتفاع
           // اندازه‌گیری‌شده برابر ارتفاع واقعی باشد (.voucher-entries فقط
@@ -184,19 +186,23 @@ export function JournalVoucherPrintView({
         }}
       >
         <colgroup>
-          <col style={{ width: "4%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "24%" }} />
+          <col style={{ width: "7%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "22%" }} />
           <col style={{ width: "27%" }} />
-          <col style={{ width: "18%" }} />
-          <col style={{ width: "18%" }} />
+          <col style={{ width: "17%" }} />
+          <col style={{ width: "17%" }} />
         </colgroup>
         <tbody ref={measureRef}>
           {lines.map((line) => {
             const lbl = getAccountLabel(line, accountsById);
             const sub = renderLineDimensionSubtitle(line);
             return (
-              <tr key={`m-voucher-${line.id}`} data-measure-row>
+              <tr
+                key={`m-voucher-${line.id}`}
+                data-measure-row
+                style={{ borderBottom: "1px solid #f3f4f6" }}
+              >
                 <td style={{ padding: "6px 8px", textAlign: "center" }}>{toFa(line.line_no)}</td>
                 <td style={{ padding: "6px 8px", textAlign: "center" }}>{lbl.code ? toFa(lbl.code) : "—"}</td>
                 <td style={{ padding: "6px 8px", fontWeight: 700 }}>
@@ -240,7 +246,7 @@ export function JournalVoucherPrintView({
 
               <div className="voucher-corner">
                 <div className="lbl">شماره سند</div>
-                <div className="val">SV-{toFa(entry.document_number)}</div>
+                <div className="val">{toFa(entry.document_number)}</div>
               </div>
             </div>
 
@@ -277,12 +283,12 @@ export function JournalVoucherPrintView({
             <div className="voucher-body">
               <table className="voucher-entries">
                 <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "22%" }} />
                   <col style={{ width: "27%" }} />
-                  <col style={{ width: "18%" }} />
-                  <col style={{ width: "18%" }} />
+                  <col style={{ width: "17%" }} />
+                  <col style={{ width: "17%" }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -349,7 +355,24 @@ export function JournalVoucherPrintView({
                     </>
                   )}
 
-                  {page.isLast && (
+                </tbody>
+              </table>
+
+            </div>
+
+            {/* Row 4: Signatures */}
+            <div className="voucher-bottom-block">
+              {page.isLast && (
+                <table className="voucher-entries voucher-final-total">
+                  <colgroup>
+                    <col style={{ width: "7%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "22%" }} />
+                    <col style={{ width: "27%" }} />
+                    <col style={{ width: "17%" }} />
+                    <col style={{ width: "17%" }} />
+                  </colgroup>
+                  <tbody>
                     <tr className="grand-total">
                       <td colSpan={4} className="lbl">
                         جمع کل سند
@@ -357,9 +380,9 @@ export function JournalVoucherPrintView({
                       <td className="amt d">{formatNumber(entry.total_debit)}</td>
                       <td className="amt c">{formatNumber(entry.total_credit)}</td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              )}
 
               {page.isLast && (
                 <div className="voucher-words">
@@ -367,10 +390,7 @@ export function JournalVoucherPrintView({
                   <span className="v">{amountToPersianWords(entry.total_debit)}</span>
                 </div>
               )}
-            </div>
 
-            {/* Row 4: Signatures */}
-            <div className="voucher-bottom-block">
               <div className="voucher-signatures">
                 <div className="voucher-sig">
                   <div className="role">تنظیم کننده</div>
@@ -395,7 +415,7 @@ export function JournalVoucherPrintView({
               <div className="voucher-foot">
                 <div className="left">
                   <span>
-                    <b>شماره سند:</b> SV-{toFa(entry.document_number)}
+                  <b>شماره سند:</b> {toFa(entry.document_number)}
                   </span>
                   <span>
                     <b>چاپ:</b> {toFa(printDate || "—")}

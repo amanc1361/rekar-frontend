@@ -38,10 +38,14 @@ function amount(value: string | number): string {
   return Number(value) !== 0 ? formatNumber(value) : DASH;
 }
 
+function amountClass(value: string | number, side?: 'debit' | 'credit'): string {
+  return cn('amount', side, Number(value) !== 0 ? '' : 'amount-empty');
+}
+
 function balanceClass(value: string | number): string {
   return cn(
     'amount balance',
-    Number(value) > 0 ? 'positive' : Number(value) < 0 ? 'negative' : ''
+    Number(value) > 0 ? 'positive' : Number(value) < 0 ? 'negative' : 'amount-empty'
   );
 }
 
@@ -57,8 +61,8 @@ function NumberCells({ totals }: { totals: SubsidiaryLedgerPrintTotals }) {
   return (
     <>
       <td className={balanceClass(totals.openingBalance)}>{amount(totals.openingBalance)}</td>
-      <td className="amount debit">{amount(totals.debit)}</td>
-      <td className="amount credit">{amount(totals.credit)}</td>
+      <td className={amountClass(totals.debit, 'debit')}>{amount(totals.debit)}</td>
+      <td className={amountClass(totals.credit, 'credit')}>{amount(totals.credit)}</td>
       <td className={balanceClass(totals.closingBalance)}>{amount(totals.closingBalance)}</td>
     </>
   );
@@ -70,8 +74,8 @@ function DetailRow({ row }: { row: SubsidiaryLedgerPrintRow }) {
       <td className="code">{toFa(row.code)}</td>
       <td className="account">{row.name || DASH}</td>
       <td className={balanceClass(row.openingBalance)}>{amount(row.openingBalance)}</td>
-      <td className="amount debit">{amount(row.debit)}</td>
-      <td className="amount credit">{amount(row.credit)}</td>
+      <td className={amountClass(row.debit, 'debit')}>{amount(row.debit)}</td>
+      <td className={amountClass(row.credit, 'credit')}>{amount(row.credit)}</td>
       <td className={balanceClass(row.closingBalance)}>{amount(row.closingBalance)}</td>
     </tr>
   );
@@ -339,6 +343,11 @@ export function SubsidiaryLedgerPrintView({
             font-weight: 850;
             font-feature-settings: "tnum";
             white-space: nowrap;
+          }
+
+          .sl-print-table .amount-empty {
+            text-align: center;
+            direction: rtl;
           }
 
           .sl-print-table .debit { color: var(--debit); }

@@ -421,17 +421,6 @@ export function ProfitLossPrintView({
             font-size: 9.8px;
           }
 
-          .pl-cont-note {
-            margin-top: 6px;
-            text-align: center;
-            font-size: 9px;
-            color: var(--ink-3);
-            font-weight: 700;
-            padding: 4px;
-            border: 1px dashed var(--line);
-            border-radius: 5px;
-          }
-
           .pl-print-spacer {
             flex: 1;
           }
@@ -510,10 +499,6 @@ export function ProfitLossPrintView({
             pageContribution={page.pageContribution}
             carryToNext={page.carryToNext}
           />
-
-          {index < pages.length - 1 && (
-            <div className="pl-cont-note">ادامه دارد ←</div>
-          )}
 
           <div className="pl-print-spacer" />
 

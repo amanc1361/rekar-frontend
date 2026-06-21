@@ -181,6 +181,7 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
           .ivd-table .desc { color: var(--ink2); font-size: 10.5px; }
           .ivd-table .qty { text-align: center; font-feature-settings: "tnum"; font-weight: 700; width: 70px; }
           .ivd-table .amt { text-align: end; padding-left: 10px; font-feature-settings: "tnum"; width: 95px; }
+          .ivd-table .amt.dash { text-align: center; direction: rtl; padding-left: 6px; padding-right: 6px; }
           .ivd-table .amt.total { font-weight: 700; }
 
           .ivd-table .carry-from td { background: #fff7ed; border-top: 1px solid var(--ink2); border-bottom: 1px dashed var(--line); padding: 7px 6px; font-weight: 700; font-size: 10.5px; }
@@ -311,8 +312,8 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
                 <tr className="carry-from">
                   <td colSpan={3} className="lbl">نقل از صفحه قبل</td>
                   <td className="qty">{formatNumber(page.carryFromPrev.quantity)}</td>
-                  <td className="amt">—</td>
-                  <td className="amt total">{page.carryFromPrev.totalCost > 0 ? formatNumber(page.carryFromPrev.totalCost) : DASH}</td>
+                  <td className="amt dash">—</td>
+                  <td className={page.carryFromPrev.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryFromPrev.totalCost > 0 ? formatNumber(page.carryFromPrev.totalCost) : DASH}</td>
                   <td></td>
                 </tr>
               )}
@@ -328,8 +329,8 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
                       {product?.base_unit && <div className="unit">واحد: {product.base_unit}</div>}
                     </td>
                     <td className="qty">{formatNumber(l.quantity)}</td>
-                    <td className="amt">{Number(l.unit_cost) > 0 ? formatNumber(l.unit_cost) : DASH}</td>
-                    <td className="amt total">{Number(l.total_cost) > 0 ? formatNumber(l.total_cost) : DASH}</td>
+                    <td className={Number(l.unit_cost) > 0 ? "amt" : "amt dash"}>{Number(l.unit_cost) > 0 ? formatNumber(l.unit_cost) : DASH}</td>
+                    <td className={Number(l.total_cost) > 0 ? "amt total" : "amt total dash"}>{Number(l.total_cost) > 0 ? formatNumber(l.total_cost) : DASH}</td>
                     <td className="desc">{l.description || DASH}</td>
                   </tr>
                 );
@@ -340,15 +341,15 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
                   <tr className="page-subtotal">
                     <td colSpan={3} className="lbl">جمع این صفحه</td>
                     <td className="qty">{formatNumber(page.pageTotals.quantity)}</td>
-                    <td className="amt">—</td>
-                    <td className="amt total">{page.pageTotals.totalCost > 0 ? formatNumber(page.pageTotals.totalCost) : DASH}</td>
+                    <td className="amt dash">—</td>
+                    <td className={page.pageTotals.totalCost > 0 ? "amt total" : "amt total dash"}>{page.pageTotals.totalCost > 0 ? formatNumber(page.pageTotals.totalCost) : DASH}</td>
                     <td></td>
                   </tr>
                   <tr className="carry-to">
                     <td colSpan={3} className="lbl">نقل به صفحه بعد</td>
                     <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
-                    <td className="amt">—</td>
-                    <td className="amt total">{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
+                    <td className="amt dash">—</td>
+                    <td className={page.carryToNext.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
                     <td></td>
                   </tr>
                 </>
@@ -358,8 +359,8 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
                 <tr className="grand-total">
                   <td colSpan={3} className="lbl">جمع کل ({toFa(document.lines.length)} ردیف)</td>
                   <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
-                  <td className="amt">—</td>
-                  <td className="amt total">{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
+                  <td className="amt dash">—</td>
+                  <td className={page.carryToNext.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
                   <td></td>
                 </tr>
               )}

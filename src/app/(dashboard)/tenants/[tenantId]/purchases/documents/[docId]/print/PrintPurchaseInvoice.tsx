@@ -122,6 +122,7 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
         .inv-table .prod .code { font-size: 10px; color: var(--ink3); font-weight: 500; margin-top: 1px; direction: ltr; }
         .inv-table .prod .desc { font-size: 10px; color: var(--ink2); margin-top: 2px; line-height: 1.4; }
         .inv-table .amt { text-align: end; font-feature-settings: "tnum"; padding-left: 10px; }
+        .inv-table .amt.dash { text-align: center; direction: rtl; padding-left: 6px; padding-right: 6px; }
         .inv-table .qty { text-align: center; font-feature-settings: "tnum"; }
         .inv-table .amt.total { font-weight: 700; }
 
@@ -203,8 +204,8 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
                 </td>
                 <td className="qty">{formatNumber(l.quantity)}</td>
                 <td className="amt">{formatNumber(l.unit_price)}</td>
-                <td className="amt">{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
-                <td className="amt">{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
+                <td className={Number(l.discount_amount) > 0 ? "amt" : "amt dash"}>{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
+                <td className={Number(l.tax_amount) > 0 ? "amt" : "amt dash"}>{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
                 <td className="amt total">{formatNumber(l.line_total)}</td>
               </tr>
             );
@@ -328,8 +329,8 @@ export function PrintPurchaseInvoice({ document, supplier, products, tenantName 
                       </td>
                       <td className="qty">{formatNumber(l.quantity)}</td>
                       <td className="amt">{formatNumber(l.unit_price)}</td>
-                      <td className="amt">{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
-                      <td className="amt">{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
+                      <td className={Number(l.discount_amount) > 0 ? "amt" : "amt dash"}>{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
+                      <td className={Number(l.tax_amount) > 0 ? "amt" : "amt dash"}>{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
                       <td className="amt total">{formatNumber(l.line_total)}</td>
                     </tr>
                   );

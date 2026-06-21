@@ -482,17 +482,6 @@ export function BalanceSheetPrintView({
             flex: 1;
           }
 
-          .bs-cont-note {
-            margin-top: 6px;
-            text-align: center;
-            font-size: 9px;
-            color: var(--ink-3);
-            font-weight: 700;
-            padding: 4px;
-            border: 1px dashed var(--line);
-            border-radius: 5px;
-          }
-
           .bs-print-footer {
             margin-top: 10px;
             padding-top: 8px;
@@ -563,10 +552,6 @@ export function BalanceSheetPrintView({
             carryToAssets={page.carryToNext.assets}
             carryToLiabilityEquity={page.carryToNext.liabilityEquity}
           />
-
-          {index < pages.length - 1 && (
-            <div className="bs-cont-note">ادامه دارد ←</div>
-          )}
 
           <div className="bs-print-spacer" />
 

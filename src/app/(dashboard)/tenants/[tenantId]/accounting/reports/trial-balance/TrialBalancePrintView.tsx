@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect, useRef } from 'react';
+import { useMemo, useEffect, useRef, type CSSProperties } from 'react';
 import { formatDateTime, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
@@ -28,6 +28,50 @@ type Props = {
 const DASH = '—';
 const LANDSCAPE_BODY_HEIGHT_PX = 390;
 const PORTRAIT_BODY_HEIGHT_PX = 590;
+
+const measureTableStyle: CSSProperties = {
+  position: 'fixed',
+  top: 0,
+  left: '-99999px',
+  width: '253mm',
+  borderCollapse: 'collapse',
+  tableLayout: 'fixed',
+  fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif',
+  fontSize: '9.5px',
+  pointerEvents: 'none',
+  zIndex: -1,
+};
+
+const measureCodeCellStyle: CSSProperties = {
+  width: 48,
+  padding: '6px 5px',
+  lineHeight: 1.5,
+  fontWeight: 800,
+  boxSizing: 'border-box',
+};
+
+const measureAccountCellStyle: CSSProperties = {
+  width: 112,
+  padding: '6px 5px',
+  lineHeight: 1.5,
+  fontWeight: 650,
+  whiteSpace: 'normal',
+  boxSizing: 'border-box',
+};
+
+const measureAmountCellStyle: CSSProperties = {
+  padding: '6px 10px',
+  lineHeight: 1.5,
+  fontWeight: 800,
+  boxSizing: 'border-box',
+};
+
+const measureGroupCellStyle: CSSProperties = {
+  padding: '8px 6px 5px',
+  fontWeight: 900,
+  lineHeight: 1.5,
+  boxSizing: 'border-box',
+};
 function amount(value: string | number): string {
   return Number(value) > 0 ? formatNumber(value) : DASH;
 }
@@ -160,6 +204,35 @@ function TrialBalancePrintTable({
   );
 }
 
+function TrialBalanceMeasureRows({ items }: { items: TrialBalancePrintItem[] }) {
+  return (
+    <>
+      {items.map((it, i) => {
+        if (it.kind === 'group') {
+          return (
+            <tr key={`m-tb-group-${it.key}-${i}`} data-measure-row>
+              <td colSpan={8} style={measureGroupCellStyle}>{it.label}</td>
+            </tr>
+          );
+        }
+
+        return (
+          <tr key={`m-tb-row-${it.row.account_id}-${i}`} data-measure-row>
+            <td style={measureCodeCellStyle}>{toFa(it.row.account_code)}</td>
+            <td style={measureAccountCellStyle}>{it.row.account_name}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.opening_debit)}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.opening_credit)}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.period_debit)}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.period_credit)}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.closing_debit)}</td>
+            <td style={measureAmountCellStyle}>{amount(it.row.closing_credit)}</td>
+          </tr>
+        );
+      })}
+    </>
+  );
+}
+
 export function TrialBalancePrintView({
   report, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
@@ -240,35 +313,39 @@ export function TrialBalancePrintView({
     <>
       <table
         aria-hidden="true"
-        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+        style={measureTableStyle}
       >
+        <colgroup>
+          <col style={{ width: 48 }} />
+          <col style={{ width: 112 }} />
+          <col />
+          <col />
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
         <tbody ref={measureRefLandscape}>
-          {tbItems.map((it, i) => (
-            <tr key={`m-tb-landscape-${i}`} data-measure-row>
-              <td style={it.kind === 'group'
-                ? { padding: '8px 8px', fontWeight: 800, lineHeight: 1.5 }
-                : { padding: '6px 8px', lineHeight: 1.5 }}>
-                {it.kind === 'group' ? it.label : `${toFa(it.row.account_code)} ${it.row.account_name}`}
-              </td>
-            </tr>
-          ))}
+          <TrialBalanceMeasureRows items={tbItems} />
         </tbody>
       </table>
 
       <table
         aria-hidden="true"
-        style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
+        style={measureTableStyle}
       >
+        <colgroup>
+          <col style={{ width: 48 }} />
+          <col style={{ width: 112 }} />
+          <col />
+          <col />
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
         <tbody ref={measureRefPortrait}>
-          {tbItems.map((it, i) => (
-            <tr key={`m-tb-portrait-${i}`} data-measure-row>
-              <td style={it.kind === 'group'
-                ? { padding: '8px 8px', fontWeight: 800, lineHeight: 1.5 }
-                : { padding: '6px 8px', lineHeight: 1.5 }}>
-                {it.kind === 'group' ? it.label : `${toFa(it.row.account_code)} ${it.row.account_name}`}
-              </td>
-            </tr>
-          ))}
+          <TrialBalanceMeasureRows items={tbItems} />
         </tbody>
       </table>
 

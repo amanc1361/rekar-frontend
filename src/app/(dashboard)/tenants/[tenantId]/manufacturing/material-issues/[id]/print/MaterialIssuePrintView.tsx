@@ -189,6 +189,7 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
         .mi-table .desc { color: var(--ink2); font-size: 10.5px; }
         .mi-table .qty { text-align: center; font-feature-settings: "tnum"; font-weight: 700; width: 70px; }
         .mi-table .amt { text-align: end; padding-left: 10px; font-feature-settings: "tnum"; width: 95px; }
+        .mi-table .amt.dash { text-align: center; direction: rtl; padding-left: 6px; padding-right: 6px; }
         .mi-table .amt.total { font-weight: 700; }
 
         .mi-table .carry-from td { background: #fff7ed; border-top: 1px solid var(--ink2); border-bottom: 1px dashed var(--line); padding: 7px 6px; font-weight: 700; font-size: 10.5px; }
@@ -314,7 +315,7 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
                       <td colSpan={3} className="lbl">نقل از صفحه قبل</td>
                       <td className="qty">{formatNumber(page.carryFromPrev.quantity)}</td>
                       <td className="amt">—</td>
-                      <td className="amt total">{page.carryFromPrev.totalCost > 0 ? formatNumber(page.carryFromPrev.totalCost) : DASH}</td>
+                      <td className={page.carryFromPrev.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryFromPrev.totalCost > 0 ? formatNumber(page.carryFromPrev.totalCost) : DASH}</td>
                       <td></td>
                     </tr>
                   )}
@@ -330,8 +331,8 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
                           {real.unit && <div className="unit">واحد: {real.unit}</div>}
                         </td>
                         <td className="qty">{formatNumber(real.quantity)}</td>
-                        <td className="amt">{Number(real.unit_cost) > 0 ? formatNumber(real.unit_cost) : DASH}</td>
-                        <td className="amt total">{Number(real.total_cost) > 0 ? formatNumber(real.total_cost) : DASH}</td>
+                        <td className={Number(real.unit_cost) > 0 ? "amt" : "amt dash"}>{Number(real.unit_cost) > 0 ? formatNumber(real.unit_cost) : DASH}</td>
+                        <td className={Number(real.total_cost) > 0 ? "amt total" : "amt total dash"}>{Number(real.total_cost) > 0 ? formatNumber(real.total_cost) : DASH}</td>
                         <td className="desc">{real.notes || DASH}</td>
                       </tr>
                     );
@@ -343,14 +344,14 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
                         <td colSpan={3} className="lbl">جمع این صفحه</td>
                         <td className="qty">{formatNumber(page.pageTotals.quantity)}</td>
                         <td className="amt">—</td>
-                        <td className="amt total">{page.pageTotals.totalCost > 0 ? formatNumber(page.pageTotals.totalCost) : DASH}</td>
+                        <td className={page.pageTotals.totalCost > 0 ? "amt total" : "amt total dash"}>{page.pageTotals.totalCost > 0 ? formatNumber(page.pageTotals.totalCost) : DASH}</td>
                         <td></td>
                       </tr>
                       <tr className="carry-to">
                         <td colSpan={3} className="lbl">نقل به صفحه بعد</td>
                         <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
                         <td className="amt">—</td>
-                        <td className="amt total">{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
+                        <td className={page.carryToNext.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
                         <td></td>
                       </tr>
                     </>
@@ -361,7 +362,7 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
                       <td colSpan={3} className="lbl">جمع کل ({toFa(issue.items.length)} ردیف)</td>
                       <td className="qty">{formatNumber(page.carryToNext.quantity)}</td>
                       <td className="amt">—</td>
-                      <td className="amt total">{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
+                      <td className={page.carryToNext.totalCost > 0 ? "amt total" : "amt total dash"}>{page.carryToNext.totalCost > 0 ? formatNumber(page.carryToNext.totalCost) : DASH}</td>
                       <td></td>
                     </tr>
                   )}

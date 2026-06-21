@@ -28,10 +28,14 @@ function amount(value: string | number): string {
   return Number(value) > 0 ? formatNumber(value) : DASH;
 }
 
+function amountClass(value: string | number, side?: 'debit' | 'credit'): string {
+  return cn('amount', side, Number(value) > 0 ? '' : 'amount-empty');
+}
+
 function balanceClass(value: string | number): string {
   return cn(
     'amount balance',
-    Number(value) > 0 ? 'positive' : Number(value) < 0 ? 'negative' : ''
+    Number(value) > 0 ? 'positive' : Number(value) < 0 ? 'negative' : 'amount-empty'
   );
 }
 
@@ -58,7 +62,7 @@ function NumberCellsNoBalance({ totals }: { totals: { debit: number; credit: num
     <>
       <td className="amount debit">{formatNumber(totals.debit)}</td>
       <td className="amount credit">{formatNumber(totals.credit)}</td>
-      <td className="amount">—</td>
+      <td className="amount amount-empty">—</td>
     </>
   );
 }
@@ -72,8 +76,8 @@ function LedgerRow({ row, index }: { row: GLRow; index: number }) {
       <td className="date">{formatReportDate(row.entry_date)}</td>
       <td className="doc-no">{toFa(row.document_number)}</td>
       <td className="description">{description || DASH}</td>
-      <td className="amount debit">{amount(row.debit)}</td>
-      <td className="amount credit">{amount(row.credit)}</td>
+      <td className={amountClass(row.debit, 'debit')}>{amount(row.debit)}</td>
+      <td className={amountClass(row.credit, 'credit')}>{amount(row.credit)}</td>
       <td className={balanceClass(row.running_balance)}>{formatNumber(row.running_balance)}</td>
     </tr>
   );
@@ -323,6 +327,11 @@ export function GeneralLedgerPrintView({
             font-weight: 850;
             font-feature-settings: "tnum";
             white-space: nowrap;
+          }
+
+          .gl-print-table .amount-empty {
+            text-align: center;
+            direction: rtl;
           }
 
           .gl-print-table .debit { color: var(--debit); }
