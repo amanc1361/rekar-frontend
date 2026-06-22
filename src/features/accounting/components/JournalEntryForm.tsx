@@ -16,6 +16,7 @@ import type {
 } from '@/types/api';
 import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+import { useActiveFiscalYear } from '../hooks/active_fiscal_year';
 
 
 const DIM_FA_LABELS: Record<string, string> = {
@@ -74,6 +75,13 @@ export function JournalEntryForm({
 }: Props) {
   const router = useRouter();
   const isEdit = !!initialEntry;
+  const { fiscalYear: activeFiscalYear } = useActiveFiscalYear();
+  const defaultFiscalYear =
+    (initialEntry ? fiscalYears.find((f) => f.id === initialEntry.fiscal_year_id) : null) ??
+    activeFiscalYear ??
+    fiscalYears.find((f) => f.status === 'open') ??
+    fiscalYears[0] ??
+    null;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
@@ -81,17 +89,14 @@ export function JournalEntryForm({
 
   // form state
   const [fiscalYearId, setFiscalYearId] = useState<string>(
-    initialEntry?.fiscal_year_id ??
-      fiscalYears.find((f) => f.status === 'open')?.id ??
-      fiscalYears[0]?.id ??
-      ''
+    initialEntry?.fiscal_year_id ?? defaultFiscalYear?.id ?? ''
   );
   const [entryDate, setEntryDate] = useState<string>(() => {
     if (initialEntry) return initialEntry.entry_date;
     // پیش‌فرض هوشمند: اگر امروز در محدوده‌ی سال مالی فعال است، امروز را استفاده کن
     // در غیر این صورت، اولین روز سال مالی فعال
     const todayStr = new Date().toISOString().slice(0, 10);
-    const activeFY = fiscalYears.find((f) => f.status === 'open');
+    const activeFY = defaultFiscalYear;
     if (!activeFY) return todayStr;
     if (todayStr >= activeFY.start_date && todayStr <= activeFY.end_date) {
       return todayStr;
@@ -136,10 +141,34 @@ export function JournalEntryForm({
   const diff = totalDebit - totalCredit;
   const hasBalanceWarning = !isBalanced && totalDebit > 0;
   const bannerKey = `${error ?? ''}|${hasBalanceWarning ? Math.abs(diff) : ''}|${bannerVersion}`;
+  const effectiveFiscalYear = useMemo(
+    () =>
+      (!isEdit ? activeFiscalYear : null) ??
+      fiscalYears.find((f) => f.id === fiscalYearId) ??
+      defaultFiscalYear,
+    [activeFiscalYear, defaultFiscalYear, fiscalYearId, fiscalYears, isEdit],
+  );
+
+  const formatFiscalDate = (isoDate: string) => {
+    const jalaliDate = isoToJalali(isoDate);
+    return jalaliDate ? formatJalali(jalaliDate) : toFa(isoDate);
+  };
 
   useEffect(() => {
     setIsBannerDismissed(false);
   }, [bannerKey]);
+
+  useEffect(() => {
+    if (isEdit || !activeFiscalYear) return;
+
+    setFiscalYearId(activeFiscalYear.id);
+    setEntryDate((current) => {
+      if (current >= activeFiscalYear.start_date && current <= activeFiscalYear.end_date) {
+        return current;
+      }
+      return activeFiscalYear.start_date;
+    });
+  }, [activeFiscalYear, isEdit]);
   const printDocumentNumber = initialEntry
     ? `SV-${toFa(initialEntry.document_number)}`
     : 'ثبت نشده';
@@ -363,6 +392,20 @@ export function JournalEntryForm({
     // اعتبارسنجی
     if (!fiscalYearId) {
       showValidationError('سال مالی را انتخاب کنید');
+      return;
+    }
+    if (!entryDate || !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)) {
+      showValidationError('تاریخ سند نامعتبر است');
+      return;
+    }
+    if (!effectiveFiscalYear) {
+      showValidationError('سال مالی فعال برای ثبت سند پیدا نشد');
+      return;
+    }
+    if (entryDate < effectiveFiscalYear.start_date || entryDate > effectiveFiscalYear.end_date) {
+      showValidationError(
+        `تاریخ سند باید در بازه سال مالی فعال باشد (${formatFiscalDate(effectiveFiscalYear.start_date)} تا ${formatFiscalDate(effectiveFiscalYear.end_date)})`
+      );
       return;
     }
     if (!description.trim()) {
@@ -701,6 +744,8 @@ export function JournalEntryForm({
                 id="entry_date"
                 value={entryDate}
                 onChange={setEntryDate}
+                min={effectiveFiscalYear?.start_date}
+                max={effectiveFiscalYear?.end_date}
                 required
               />
             </FormField>

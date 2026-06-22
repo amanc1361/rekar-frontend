@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -131,26 +132,63 @@ export function JalaliDateInput({
   const [yearText, setYearText] = useState(toPersianDigits(
     selectedDate?.year ?? todayJalali?.year ?? 1403
   ));
+  const [isEditingYear, setIsEditingYear] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dayButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const singleDayCommitTimeoutRef = useRef<number | null>(null);
   const shouldFocusCalendarDateRef = useRef(false);
+  const [popoverPosition, setPopoverPosition] = useState({ top: 0, left: 0, width: 336 });
 
   useEffect(() => {
+    if (isOpen) return;
+
     setTextValue(selectedDate ? formatJalali(selectedDate) : '');
     if (selectedDate) setViewDate(selectedDate);
-  }, [selectedDate]);
+  }, [selectedDate, isOpen]);
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setIsOpen(false);
     }
 
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    function updatePopoverPosition() {
+      const root = rootRef.current;
+      if (!root) return;
+
+      const rect = root.getBoundingClientRect();
+      const width = Math.min(336, Math.max(240, window.innerWidth - 32));
+      const estimatedHeight = 360;
+      const belowTop = rect.bottom + 8;
+      const top = belowTop + estimatedHeight > window.innerHeight - 16
+        ? Math.max(16, rect.top - estimatedHeight - 8)
+        : belowTop;
+      const alignedLeft = rect.right - width;
+      const left = Math.min(Math.max(16, alignedLeft), window.innerWidth - width - 16);
+
+      setPopoverPosition({ top, left, width });
+    }
+
+    updatePopoverPosition();
+    window.addEventListener('resize', updatePopoverPosition);
+    window.addEventListener('scroll', updatePopoverPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updatePopoverPosition);
+      window.removeEventListener('scroll', updatePopoverPosition, true);
+    };
+  }, [isOpen]);
 
   useEffect(() => () => {
     if (singleDayCommitTimeoutRef.current) {
@@ -164,8 +202,8 @@ export function JalaliDateInput({
   );
 
   useEffect(() => {
-    setYearText(toPersianDigits(viewDate.year));
-  }, [viewDate.year]);
+    if (!isEditingYear) setYearText(toPersianDigits(viewDate.year));
+  }, [isEditingYear, viewDate.year]);
 
   useEffect(() => {
     if (!isOpen || !shouldFocusCalendarDateRef.current) return;
@@ -173,9 +211,6 @@ export function JalaliDateInput({
     dayButtonRefs.current.get(jalaliToIso(viewDate))?.focus();
     shouldFocusCalendarDateRef.current = false;
   }, [isOpen, viewDate]);
-
-  const minJalali = min ? isoToJalali(min) : null;
-  const maxJalali = max ? isoToJalali(max) : null;
 
   function commitDate(date: JalaliDate) {
     if (singleDayCommitTimeoutRef.current) {
@@ -214,6 +249,18 @@ export function JalaliDateInput({
 
     const parsed = parseFlexibleJalaliInput(textValue);
     if (!parsed) {
+      const yearOnly = toEnglishDigits(textValue).replace(/\D/g, '');
+      const yearNumber = Number(yearOnly);
+      if (yearOnly.length === 4 && yearNumber >= 1200 && yearNumber <= 1600) {
+        setLocalError(null);
+        setViewDate((current) => ({
+          ...current,
+          year: yearNumber,
+          day: Math.min(current.day, getJalaliMonthLength(yearNumber, current.month)),
+        }));
+        return false;
+      }
+
       setLocalError('تاریخ شمسی معتبر نیست');
       return false;
     }
@@ -251,7 +298,18 @@ export function JalaliDateInput({
     }
 
     const parsed = parseFlexibleJalaliInput(formatted);
-    if (!parsed) return;
+    if (!parsed) {
+      const yearOnly = toEnglishDigits(formatted).replace(/\D/g, '');
+      const yearNumber = Number(yearOnly);
+      if (yearOnly.length === 4 && yearNumber >= 1200 && yearNumber <= 1600) {
+        setViewDate((current) => ({
+          ...current,
+          year: yearNumber,
+          day: Math.min(current.day, getJalaliMonthLength(yearNumber, current.month)),
+        }));
+      }
+      return;
+    }
 
     const iso = jalaliToIso(parsed);
     if (!isIsoAllowed(iso, min, max)) return;
@@ -272,12 +330,20 @@ export function JalaliDateInput({
   }
 
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    if (event.relatedTarget && rootRef.current?.contains(event.relatedTarget as Node)) {
+    const nextFocus = event.relatedTarget as Node | null;
+    if (
+      nextFocus &&
+      (rootRef.current?.contains(nextFocus) || popoverRef.current?.contains(nextFocus))
+    ) {
       return;
     }
 
     window.setTimeout(() => {
-      if (!rootRef.current?.contains(document.activeElement)) {
+      const activeElement = document.activeElement;
+      if (
+        !rootRef.current?.contains(activeElement) &&
+        !popoverRef.current?.contains(activeElement)
+      ) {
         commitText();
       }
     }, 0);
@@ -359,47 +425,51 @@ export function JalaliDateInput({
     });
   }
 
-  function commitYearText(nextText = yearText) {
-    const normalized = toEnglishDigits(nextText).replace(/\D/g, '');
-    const nextYear = Number(normalized);
-
-    if (!Number.isInteger(nextYear) || normalized.length < 4) {
-      setYearText(toPersianDigits(viewDate.year));
-      return;
-    }
-
-    if ((minJalali && nextYear < minJalali.year) || (maxJalali && nextYear > maxJalali.year)) {
-      setLocalError('تاریخ خارج از بازه مجاز است');
-      setYearText(toPersianDigits(viewDate.year));
-      return;
-    }
-
-    const nextDate = {
-      ...viewDate,
-      year: nextYear,
-      day: Math.min(viewDate.day, getJalaliMonthLength(nextYear, viewDate.month)),
-    };
-
-    applyDate(nextDate);
-  }
-
   function commitMonth(nextMonth: number) {
-    const nextDate = {
+    const nextViewDate = {
       ...viewDate,
       month: nextMonth,
       day: Math.min(viewDate.day, getJalaliMonthLength(viewDate.year, nextMonth)),
     };
 
-    applyDate(nextDate);
+    setLocalError(null);
+    setViewDate(nextViewDate);
   }
 
-  function handleYearTextChange(nextValue: string) {
+  function commitViewYear(nextText = yearText) {
+    const normalized = toEnglishDigits(nextText).replace(/\D/g, '');
+    const nextYear = Number(normalized);
+
+    if (!Number.isInteger(nextYear) || normalized.length !== 4 || nextYear < 1200 || nextYear > 1600) {
+      setYearText(toPersianDigits(viewDate.year));
+      setIsEditingYear(false);
+      return;
+    }
+
+    setLocalError(null);
+    setYearText(toPersianDigits(nextYear));
+    setIsEditingYear(false);
+    setViewDate((current) => ({
+      ...current,
+      year: nextYear,
+      day: Math.min(current.day, getJalaliMonthLength(nextYear, current.month)),
+    }));
+  }
+
+  function handleViewYearChange(nextValue: string) {
     const normalized = toEnglishDigits(nextValue).replace(/\D/g, '').slice(0, 4);
     setYearText(toPersianDigits(normalized));
     setLocalError(null);
 
     if (normalized.length === 4) {
-      commitYearText(normalized);
+      const nextYear = Number(normalized);
+      if (nextYear >= 1200 && nextYear <= 1600) {
+        setViewDate((current) => ({
+          ...current,
+          year: nextYear,
+          day: Math.min(current.day, getJalaliMonthLength(nextYear, current.month)),
+        }));
+      }
     }
   }
 
@@ -440,9 +510,15 @@ export function JalaliDateInput({
         <p className="mt-1 text-xs text-[var(--danger)]">{localError}</p>
       )}
 
-      {isOpen && !disabled && (
+      {isOpen && !disabled && typeof document !== 'undefined' && createPortal((
         <div
-          className="absolute z-30 mt-2 w-[min(21rem,calc(100vw-2rem))] rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3 shadow-lg"
+          ref={popoverRef}
+          className="fixed z-[1000] rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3 shadow-lg"
+          style={{
+            top: popoverPosition.top,
+            left: popoverPosition.left,
+            width: popoverPosition.width,
+          }}
           dir="rtl"
         >
           <div className="mb-3 flex items-center gap-2">
@@ -468,18 +544,28 @@ export function JalaliDateInput({
 
             <input
               value={yearText}
-              onChange={(event) => handleYearTextChange(event.target.value)}
-              onBlur={() => commitYearText()}
-              onFocus={(event) => event.target.select()}
+              onChange={(event) => handleViewYearChange(event.target.value)}
+              onBlur={() => commitViewYear()}
+              onFocus={(event) => {
+                setIsEditingYear(true);
+                event.target.select();
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
-                  commitYearText();
+                  event.stopPropagation();
+                  commitViewYear(event.currentTarget.value);
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setYearText(toPersianDigits(viewDate.year));
+                  setIsEditingYear(false);
+                  inputRef.current?.focus();
                 }
               }}
               inputMode="numeric"
-              dir="ltr"
               className="h-8 w-20 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-center text-sm tabular-nums"
+              dir="ltr"
               aria-label="سال"
             />
 
@@ -564,7 +650,7 @@ export function JalaliDateInput({
             </button>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 }
