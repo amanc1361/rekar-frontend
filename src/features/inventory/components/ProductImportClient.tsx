@@ -173,19 +173,19 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
       <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
         <button type="button" onClick={() => switchMode('products')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'products' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'products' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}>
           <Package size={16} /> تعریف کالاها
         </button>
         <button type="button" onClick={() => switchMode('opening')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'opening' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'opening' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}>
           <Boxes size={16} /> موجودی اولیه
         </button>
         <button type="button" onClick={() => switchMode('warehouse')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'warehouse' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'warehouse' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}>
           <ArrowDownToLine size={16} /> رسید/حواله انبار
         </button>
@@ -205,7 +205,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
           <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
             <button type="button" onClick={() => setWhKind('receipt')}
               className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-                whKind === 'receipt' ? 'bg-[var(--success)] text-white font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+                whKind === 'receipt' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
               }`}>
               <ArrowDownToLine size={16} /> رسید (ورود به انبار)
             </button>
@@ -475,7 +475,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
 function StepCard({ num, title, desc }: { num: number; title: string; desc: string }) {
   return (
     <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3">
-      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--text-on-brand)] text-xs font-bold">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary)] text-white text-xs font-bold">
         {toFa(num)}
       </div>
       <div>

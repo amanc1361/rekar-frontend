@@ -214,7 +214,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
           type="button"
           onClick={() => switchMode('accounts')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'accounts' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'accounts' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}
         >
           <BookOpen size={16} /> سرفصل‌ها (کدینگ)
@@ -223,7 +223,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
           type="button"
           onClick={() => switchMode('vouchers')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'vouchers' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'vouchers' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}
         >
           <FileText size={16} /> اسناد حسابداری
@@ -232,7 +232,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
           type="button"
           onClick={() => switchMode('subs')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'subs' ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+            mode === 'subs' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
           }`}
         >
           <Users size={16} /> طرف‌حساب‌ها
@@ -522,7 +522,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
 function StepCard({ num, title, desc }: { num: number; title: string; desc: string }) {
   return (
     <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3">
-      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--text-on-brand)] text-xs font-bold">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary)] text-white text-xs font-bold">
         {toFa(num)}
       </div>
       <div>
