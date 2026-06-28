@@ -10,6 +10,8 @@ import { Alert } from "@/components/ui";
 import { ProductForm } from "../ProductForm";
 import { ProductImageUpload } from "@/features/inventory/components/ProductImageUpload";
 import { ProductTrackingPanel } from "@/features/inventory/components/ProductTrackingPanel";
+import { ProductStockPanel } from "@/features/inventory/components/ProductStockPanel";
+import { ProductUnitsPanel } from "@/features/inventory/components/ProductUnitsPanel";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -55,6 +57,16 @@ export default async function EditProductPage({ params }: Props) {
           categoriesResult.status === "success" ? categoriesResult.data : []
         }
       />
+
+      <ProductStockPanel
+        tenantId={tenantId}
+        product={productResult.data}
+        warehouses={warehousesResult.status === "success" ? warehousesResult.data : []}
+      />
+
+      {productResult.data.product_type !== "service" && (
+        <ProductUnitsPanel tenantId={tenantId} product={productResult.data} />
+      )}
 
       <ProductTrackingPanel
         tenantId={tenantId}

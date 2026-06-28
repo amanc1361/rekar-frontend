@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Trash2, ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
+import { BarcodeScanner } from '@/features/visitor/components/BarcodeScanner';
+import { searchProductsAction } from '@/features/inventory/actions';
 import type { Product } from '@/types/api';
 
 export type EditableSalesLine = {
@@ -15,6 +17,8 @@ export type EditableSalesLine = {
   discount_pct: string;
   tax_rate: string;
   description: string;
+  unitName?: string;
+  conversionFactor?: string;
 };
 
 export function emptySalesLine(defaultTaxRate: string = '0'): EditableSalesLine {
@@ -26,6 +30,8 @@ export function emptySalesLine(defaultTaxRate: string = '0'): EditableSalesLine 
     discount_pct: '0',
     tax_rate: defaultTaxRate,
     description: '',
+    unitName: undefined,
+    conversionFactor: '1',
   };
 }
 
@@ -73,6 +79,46 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
     onChange(newLines);
   };
 
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
+
+  // افزودن محصول با بارکد اسکن‌شده
+  const handleBarcodeDetected = async (code: string) => {
+    setScannerOpen(false);
+    setScanMsg(null);
+    const res = await searchProductsAction(tenantId, code.trim());
+    if (res.status !== 'success' || res.data.length === 0) {
+      setScanMsg(`کالایی با بارکد «${code}» یافت نشد`);
+      return;
+    }
+    const exact = res.data.find((p) => p.barcode === code || p.code === code) ?? res.data[0];
+    const existingIdx = lines.findIndex((l) => l.product?.id === exact.id);
+    if (existingIdx >= 0) {
+      const cur = Number(lines[existingIdx].quantity) || 0;
+      updateLine(existingIdx, { quantity: String(cur + 1) });
+      setScanMsg(`«${exact.name}» — مقدار به ${cur + 1} افزایش یافت`);
+      return;
+    }
+    const taxRate = exact.tax_rate && Number(exact.tax_rate) > 0 ? exact.tax_rate : defaultTaxRate;
+    const newLine: EditableSalesLine = {
+      ...emptySalesLine(defaultTaxRate),
+      product: exact,
+      quantity: '1',
+      tax_rate: taxRate,
+      unitName: exact.base_unit,
+      conversionFactor: '1',
+    };
+    const lastIdx = lines.length - 1;
+    if (lastIdx >= 0 && !lines[lastIdx].product) {
+      const copy = [...lines];
+      copy[lastIdx] = newLine;
+      onChange(copy);
+    } else {
+      onChange([...lines, newLine]);
+    }
+    setScanMsg(`«${exact.name}» افزوده شد`);
+  };
+
   return (
     <div className="space-y-3">
       <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
@@ -106,9 +152,8 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                       tenantId={tenantId}
                       value={line.product}
                       onChange={(p) => {
-                        // Auto-fill tax rate from product if available
                         const newTaxRate = p?.tax_rate && Number(p.tax_rate) > 0 ? p.tax_rate : line.tax_rate;
-                        updateLine(idx, { product: p, tax_rate: newTaxRate });
+                        updateLine(idx, { product: p, tax_rate: newTaxRate, unitName: p?.base_unit, conversionFactor: '1' });
                       }}
                     />
                   </td>
@@ -119,6 +164,26 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                       onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                       className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm text-end tabular-nums focus:outline-none focus:border-[var(--text-primary)]"
                     />
+                    {line.product && (line.product.units ?? []).length > 0 && (
+                      <select
+                        value={line.unitName ?? line.product.base_unit}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          let factor = '1';
+                          if (line.product && val !== line.product.base_unit) {
+                            const u = (line.product.units ?? []).find((x) => x.unit_name === val);
+                            if (u) factor = u.conversion_to_base;
+                          }
+                          updateLine(idx, { unitName: val, conversionFactor: factor });
+                        }}
+                        className="mt-1 h-7 w-full text-xs rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1"
+                      >
+                        <option value={line.product.base_unit}>{line.product.base_unit} (پایه)</option>
+                        {(line.product.units ?? []).map((u) => (
+                          <option key={u.id} value={u.unit_name}>{u.unit_name} (×{u.conversion_to_base})</option>
+                        ))}
+                      </select>
+                    )}
                   </td>
                   <td className="px-2 py-2">
                     <input
@@ -161,9 +226,15 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
       </div>
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Button variant="ghost" iconStart={<Plus size={14} />} onClick={() => onChange([...lines, emptySalesLine(defaultTaxRate)])}>
-          افزودن ردیف
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="ghost" iconStart={<Plus size={14} />} onClick={() => onChange([...lines, emptySalesLine(defaultTaxRate)])}>
+            افزودن ردیف
+          </Button>
+          <Button variant="ghost" iconStart={<ScanLine size={14} />} onClick={() => { setScanMsg(null); setScannerOpen(true); }}>
+            اسکن بارکد
+          </Button>
+          {scanMsg && <span className="text-xs text-[var(--text-secondary)]">{scanMsg}</span>}
+        </div>
 
         {lines.length > 0 && (
           <div className="flex items-center gap-6 text-sm">
@@ -186,6 +257,12 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
           </div>
         )}
       </div>
+      {scannerOpen && (
+        <BarcodeScanner
+          onDetect={handleBarcodeDetected}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
     </div>
   );
 }

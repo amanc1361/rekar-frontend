@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Info, AlertCircle } from 'lucide-react';
+import { Save, Info, AlertCircle, AlertTriangle } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField,
 } from '@/components/ui';
@@ -31,6 +31,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
   // Form state
   const [autoPost, setAutoPost] = useState(initialSettings.auto_post_journal);
   const [requireCounterparty, setRequireCounterparty] = useState(initialSettings.require_counterparty);
+  const [allowNegative, setAllowNegative] = useState(initialSettings.allow_negative_stock);
   const [inv, setInv] = useState(initialSettings.default_inventory_account_id ?? '');
   const [cogs, setCogs] = useState(initialSettings.default_cogs_account_id ?? '');
   const [revenue, setRevenue] = useState(initialSettings.default_revenue_account_id ?? '');
@@ -57,6 +58,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
         default_inventory_loss_account_id: loss || undefined,
         auto_post_journal: autoPost,
         require_counterparty: requireCounterparty,
+        allow_negative_stock: allowNegative,
       });
 
       if (result.status === 'success') {
@@ -110,6 +112,25 @@ export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
             </div>
             <input
               type="checkbox" checked={requireCounterparty} onChange={(e) => setRequireCounterparty(e.target.checked)}
+              className="w-4 h-4 mt-1 ms-3"
+            />
+          </div>
+
+          <div className="flex items-start justify-between p-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
+            <div className="flex-1">
+              <span className="text-sm font-medium text-[var(--text-primary)]">اجازه‌ی منفی شدن موجودی</span>
+              <p className="text-xs text-[var(--text-tertiary)] mt-0.5">
+                اگر فعال باشد، می‌توان کالایی را خارج کرد که موجودی کافی ندارد (موجودی منفی می‌شود). در حالت پیش‌فرض (خاموش)، خروج بیش از موجودی مسدود است.
+              </p>
+              {allowNegative && (
+                <p className="text-xs text-[var(--warning)] mt-1 flex items-center gap-1">
+                  <AlertTriangle size={12} className="shrink-0" />
+                  توجه: موجودی منفی می‌تواند بهای تمام‌شده را تقریبی کند.
+                </p>
+              )}
+            </div>
+            <input
+              type="checkbox" checked={allowNegative} onChange={(e) => setAllowNegative(e.target.checked)}
               className="w-4 h-4 mt-1 ms-3"
             />
           </div>

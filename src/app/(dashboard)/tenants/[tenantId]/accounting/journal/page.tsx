@@ -9,6 +9,7 @@ import { Alert, Button, Pagination } from "@/components/ui";
 import { JournalListClient } from "./JournalListClient";
 import { NewJournalButton } from "./NewJournalButton";
 import { BulkPromoteButton } from "./BulkPromoteButton";
+import { resolveFiscalYearId } from "@/features/accounting/server/resolveFiscalYear";
 import Link from "next/link";
 import { Trash2, Hash } from "lucide-react";
 type Props = {
@@ -29,11 +30,12 @@ export default async function JournalListPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
   const currentPage = Math.max(1, Number(sp.page) || 1);
+  const effectiveFy = await resolveFiscalYearId(tenantId, sp.fy);
   const [listResult, fyResult, tenantResult] = await Promise.all([
     listJournalsAction(tenantId, {
       status: sp.status,
       q: sp.q,
-      fiscal_year_id: sp.fy,
+      fiscal_year_id: effectiveFy,
       page: currentPage,
       sort_by: sp.sort_by,
       sort_dir: sp.sort_dir,

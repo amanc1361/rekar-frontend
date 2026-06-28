@@ -90,3 +90,17 @@ export function getWarehouseFields(docType: InvDocType): {
 export function isIncomingDoc(docType: InvDocType): boolean {
   return ['receipt', 'adjustment_in', 'return_in', 'opening'].includes(docType);
 }
+
+// ── واحدهای اندازه‌گیری رایج ──────────────────────────────────────
+// گروه‌بندی‌شده برای استفاده در منوی انتخاب واحد کالا.
+// کاربر می‌تواند از این لیست انتخاب کند یا واحد دلخواه خود را تایپ کند.
+export const COMMON_UNITS: { group: string; units: string[] }[] = [
+  { group: 'شمارشی', units: ['عدد', 'دستگاه', 'جفت', 'دست', 'بسته', 'کارتن', 'جعبه', 'پالت', 'رول', 'شاخه', 'برگ', 'تخته'] },
+  { group: 'وزنی', units: ['کیلوگرم', 'گرم', 'تن', 'مثقال'] },
+  { group: 'حجمی', units: ['لیتر', 'میلی‌لیتر', 'مترمکعب', 'سی‌سی', 'بشکه'] },
+  { group: 'طول', units: ['متر', 'سانتی‌متر', 'میلی‌متر', 'کیلومتر'] },
+  { group: 'سطح', units: ['مترمربع', 'سانتی‌مترمربع'] },
+];
+
+// لیست تخت همه‌ی واحدها (برای بررسی اینکه واحد فعلی در لیست هست یا سفارشی)
+export const ALL_COMMON_UNITS: string[] = COMMON_UNITS.flatMap((g) => g.units);

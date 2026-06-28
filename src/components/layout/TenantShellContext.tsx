@@ -4,12 +4,23 @@ import {
   createContext, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
 
+export type ShellFiscalYear = {
+  id: string;
+  name: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+};
+
 export type ShellTenant = {
   id: string;
   name: string;
   legalName: string | null;
   logoUrl: string | null;
   activeFiscalYearName: string | null;
+  // سال مالی برای سوییچر سایدبار
+  fiscalYears?: ShellFiscalYear[];
+  selectedFiscalYearId?: string | null;
 };
 
 type TenantShellContextValue = {

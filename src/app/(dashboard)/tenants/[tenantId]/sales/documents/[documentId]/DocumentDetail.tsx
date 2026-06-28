@@ -348,8 +348,21 @@ export function DocumentDetail({
                           <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{l.product_id.slice(0, 8)}</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(l.quantity)}</td>
-                      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(l.unit_price)}</td>
+                      <td className="px-3 py-2 text-end tabular-nums">
+                        {l.unit_name && Number(l.conversion_factor ?? '1') !== 1 ? (
+                          <span>
+                            {formatNumber(l.unit_quantity ?? l.quantity)}
+                            <span className="text-xs text-[var(--text-tertiary)]"> {l.unit_name}</span>
+                          </span>
+                        ) : (
+                          formatNumber(l.quantity)
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-end tabular-nums">
+                        {l.unit_name && Number(l.conversion_factor ?? '1') !== 1
+                          ? formatNumber(Number(l.unit_price) * Number(l.conversion_factor))
+                          : formatNumber(l.unit_price)}
+                      </td>
                       <td className="px-3 py-2 text-end tabular-nums text-[var(--danger)]">
                         {Number(l.discount_amount) > 0 ? `-${formatNumber(l.discount_amount)}` : '—'}
                       </td>

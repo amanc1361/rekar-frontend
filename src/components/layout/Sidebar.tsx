@@ -7,7 +7,7 @@ import {
   ChevronLeft, ArrowLeft, X,
 } from 'lucide-react';
 import {
-  APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, TENANT_DETAIL_COPY, getTenantNavSections,
+  APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, getTenantNavSections,
 } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { cn } from '@/lib/utils';
@@ -85,25 +85,36 @@ export function Sidebar() {
 }
 
 function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
-  const activeFiscalYear = tenant.activeFiscalYearName ?? TENANT_DETAIL_COPY.noActiveFiscalYear;
+  const selectedId = tenant.selectedFiscalYearId ?? null;
+  const selected = (tenant.fiscalYears ?? []).find((fy) => fy.id === selectedId);
+  const fyName = selected?.name ?? tenant.activeFiscalYearName ?? '—';
 
   return (
-    <div className="p-3 justify-center items-center border-t border-[var(--sidebar-border)]">
+    <div className="p-3 border-t border-[var(--sidebar-border)]">
       <Link
         href="/tenants"
         className="flex items-center gap-2 rounded-md bg-[var(--bg-secondary)] px-3 py-2.5 transition-colors hover:bg-[var(--interactive-hover)]"
-        title={`${tenant.name} - ${activeFiscalYear}`}
+        title={`${tenant.name} — سال مالی ${fyName}`}
       >
         {tenant.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={tenant.logoUrl}
             alt={tenant.name}
-            className="w-6 h-6 rounded object-contain shrink-0"
+            className="w-7 h-7 rounded object-contain shrink-0"
           />
-        ) : null}
-        <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
-          {tenant.name} - {activeFiscalYear}
+        ) : (
+          <span className="w-7 h-7 rounded bg-[var(--bg-tertiary)] flex items-center justify-center text-sm font-bold text-[var(--text-secondary)] shrink-0">
+            {tenant.name.charAt(0)}
+          </span>
+        )}
+        <span className="flex-1 min-w-0">
+          <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
+            {tenant.name}
+          </span>
+          <span className="block truncate text-xs text-[var(--text-muted)] tabular-nums">
+            سال مالی: {fyName}
+          </span>
         </span>
       </Link>
     </div>

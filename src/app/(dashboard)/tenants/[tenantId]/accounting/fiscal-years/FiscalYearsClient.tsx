@@ -4,7 +4,7 @@ import { useState, useTransition, useActionState, useEffect, useRef } from 'reac
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X, Sparkles, FileText,
+  Plus, Calendar, Edit, Trash2, Lock, Unlock, Save, X, Sparkles, FileText, CheckCircle2,
 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
@@ -13,15 +13,27 @@ import {
   createFiscalYearAction, updateFiscalYearAction, deleteFiscalYearAction,
   closeFiscalYearAction, reopenFiscalYearAction, initialFormState,
 } from '@/features/accounting/actions';
+import { selectFiscalYearAction } from '@/features/accounting/context/actions';
 import { useActiveFiscalYear } from '@/features/accounting/hooks/active_fiscal_year';
 import type { FiscalYearAccounting } from '@/types/api';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
-import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
+import { cn } from '@/lib/utils';
+import { formatJalali, isoToJalali, jalaliToIso, todayIsoDate, getJalaliMonthLength } from '@/lib/utils/jalali';
 
 type Props = {
   tenantId: string;
   initialList: FiscalYearAccounting[];
+  selectedFiscalYearId?: string | null;
 };
+
+// پیش‌فرض منطقی برای سال مالی: ابتدای فروردین تا پایان اسفند سال جاری شمسی
+function defaultFiscalYearRange(): { start: string; end: string; name: string } {
+  const today = isoToJalali(todayIsoDate());
+  const year = today?.year ?? 1404;
+  const start = jalaliToIso({ year, month: 1, day: 1 });
+  const end = jalaliToIso({ year, month: 12, day: getJalaliMonthLength(year, 12) });
+  return { start, end, name: String(year) };
+}
 
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' }> = {
   open: { label: 'باز', variant: 'success' },
@@ -35,14 +47,15 @@ function formatJalaliDate(isoDate: string): string {
   return jalaliDate ? formatJalali(jalaliDate) : isoDate;
 }
 
-export function FiscalYearsClient({ tenantId, initialList }: Props) {
+export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId = null }: Props) {
   const router = useRouter();
   const { refresh: refreshActiveFY } = useActiveFiscalYear();
   const [showForm, setShowForm] = useState(initialList.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const fyDefaults = defaultFiscalYearRange();
+  const [startDate, setStartDate] = useState(fyDefaults.start);
+  const [endDate, setEndDate] = useState(fyDefaults.end);
 
   const action = createFiscalYearAction.bind(null, tenantId);
   const [state, formAction, pending] = useActionState(action, initialFormState);
@@ -104,7 +117,7 @@ export function FiscalYearsClient({ tenantId, initialList }: Props) {
               )}
 
               <FormField label="نام" required htmlFor="fy_name" error={state.fieldErrors?.name}>
-                <Input id="fy_name" name="name" placeholder="۱۴۰۳" required />
+                <Input id="fy_name" name="name" placeholder="۱۴۰۳" defaultValue={fyDefaults.name} required />
               </FormField>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -171,14 +184,14 @@ export function FiscalYearsClient({ tenantId, initialList }: Props) {
           </p>
         </div>
       ) : initialList.length > 0 && (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
+        <div className="rounded-lg border border-[var(--border-primary)] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-3 py-2 text-start">نام</th>
-                <th className="px-3 py-2 text-start">دوره</th>
-                <th className="px-3 py-2 text-start w-24">وضعیت</th>
-                <th className="px-3 py-2 w-44"></th>
+                <th className="px-4 py-3 text-start font-medium">نام</th>
+                <th className="px-4 py-3 text-start font-medium">دوره</th>
+                <th className="px-4 py-3 text-start font-medium w-28">وضعیت</th>
+                <th className="px-4 py-3 text-end font-medium">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -196,6 +209,7 @@ export function FiscalYearsClient({ tenantId, initialList }: Props) {
                     key={fy.id}
                     fy={fy}
                     tenantId={tenantId}
+                    isActive={fy.id === selectedFiscalYearId}
                     onEdit={() => { setEditingId(fy.id); setActionError(null); }}
                     onActionError={setActionError}
                   />
@@ -212,16 +226,25 @@ export function FiscalYearsClient({ tenantId, initialList }: Props) {
 // ── ReadRow ────────────────────────────────────────────────────
 
 function ReadRow({
-  fy, tenantId, onEdit, onActionError,
+  fy, tenantId, isActive, onEdit, onActionError,
 }: {
   fy: FiscalYearAccounting;
   tenantId: string;
+  isActive: boolean;
   onEdit: () => void;
   onActionError: (msg: string | null) => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const s = statusLabels[fy.status] ?? statusLabels.open;
+
+  const handleSetActive = () => {
+    onActionError(null);
+    startTransition(async () => {
+      await selectFiscalYearAction(tenantId, fy.id);
+      router.refresh();
+    });
+  };
 
   const handleDelete = () => {
     if (!confirm(`سال مالی "${fy.name}" حذف خواهد شد. این عمل غیرقابل بازگشت است.`)) return;
@@ -262,12 +285,37 @@ function ReadRow({
   const isClosingOrInProgress = fy.status === 'closing' || isInProgress;
 
   return (
-    <tr className="border-b border-[var(--border-primary)] last:border-0">
-      <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{fy.name}</td>
-      <td className="px-3 py-2 text-[var(--text-secondary)]" dir="ltr">
-        {formatJalaliDate(fy.start_date)} → {formatJalaliDate(fy.end_date)}
+    <tr
+      className={cn(
+        'border-b border-[var(--border-primary)] last:border-0 transition-colors',
+        isActive
+          ? 'bg-[color-mix(in_srgb,var(--color-brand-500)_5%,transparent)]'
+          : 'hover:bg-[var(--bg-secondary)]'
+      )}
+    >
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-2">
+          {isActive && (
+            <span
+              className="w-1 h-5 rounded-full bg-[var(--color-brand-500)] shrink-0"
+              aria-hidden
+            />
+          )}
+          <span className="font-semibold text-[var(--text-primary)] tabular-nums text-base">
+            {fy.name}
+          </span>
+          {isActive && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-brand-600)] bg-[color-mix(in_srgb,var(--color-brand-500)_12%,transparent)] px-2 py-0.5 rounded-full">
+              <CheckCircle2 size={11} />
+              فعال
+            </span>
+          )}
+        </div>
       </td>
-      <td className="px-3 py-2">
+      <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums" dir="ltr">
+        {formatJalaliDate(fy.start_date)} <span className="text-[var(--text-tertiary)] mx-1">←</span> {formatJalaliDate(fy.end_date)}
+      </td>
+      <td className="px-4 py-3">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant={s.variant}>{s.label}</Badge>
           {isInProgress && (
@@ -277,40 +325,21 @@ function ReadRow({
           )}
         </div>
       </td>
-      <td className="px-3 py-2">
-        <div className="flex items-center justify-end gap-1">
-          {fy.status === 'open' && !isInProgress && (
-            <>
-              <button
-                type="button"
-                onClick={onEdit}
-                disabled={pending}
-                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
-                aria-label="ویرایش"
-                title="ویرایش"
-              >
-                <Edit size={13} />
-              </button>
-              <Link
-                href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
-                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--warning)] hover:bg-[var(--interactive-hover)]"
-                aria-label="بستن سال مالی"
-                title="شروع فرایند بستن سال مالی"
-              >
-                <Lock size={13} />
-              </Link>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={pending}
-                className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)]"
-                aria-label="حذف"
-                title="حذف"
-              >
-                <Trash2 size={13} />
-              </button>
-            </>
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-2">
+          {!isActive && (
+            <button
+              type="button"
+              onClick={handleSetActive}
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium border border-[var(--color-brand-500)] text-[var(--color-brand-600)] hover:bg-[color-mix(in_srgb,var(--color-brand-500)_10%,transparent)] disabled:opacity-50 transition-colors"
+              title="این سال مالی را فعال کن (روی کل سیستم اعمال می‌شود)"
+            >
+              <CheckCircle2 size={14} />
+              فعال‌سازی
+            </button>
           )}
+
           {isClosingOrInProgress && (
             <Link href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}>
               <Button variant="outline" size="sm" iconStart={<Sparkles size={13} />}>
@@ -318,16 +347,52 @@ function ReadRow({
               </Button>
             </Link>
           )}
-          {fy.status === 'closed' && (
-            <Link
-              href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
-              className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)]"
-              aria-label="بازکردن"
-              title="مدیریت بستن / بازکردن سال مالی"
-            >
-              <Unlock size={13} />
-            </Link>
-          )}
+
+          {/* گروه آیکن‌های عملیات */}
+          <div className="flex items-center rounded-md border border-[var(--border-primary)] overflow-hidden divide-x divide-x-reverse divide-[var(--border-primary)]">
+            {fy.status === 'open' && !isInProgress && (
+              <>
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  disabled={pending}
+                  className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)] transition-colors"
+                  aria-label="ویرایش"
+                  title="ویرایش"
+                >
+                  <Edit size={14} />
+                </button>
+                <Link
+                  href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
+                  className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--warning)] hover:bg-[var(--interactive-hover)] transition-colors"
+                  aria-label="بستن سال مالی"
+                  title="شروع فرایند بستن سال مالی"
+                >
+                  <Lock size={14} />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={pending}
+                  className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)] transition-colors"
+                  aria-label="حذف"
+                  title="حذف"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </>
+            )}
+            {fy.status === 'closed' && (
+              <Link
+                href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
+                className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)] transition-colors"
+                aria-label="بازکردن"
+                title="مدیریت بستن / بازکردن سال مالی"
+              >
+                <Unlock size={14} />
+              </Link>
+            )}
+          </div>
         </div>
       </td>
     </tr>

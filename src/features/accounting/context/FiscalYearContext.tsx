@@ -42,7 +42,15 @@ export function FiscalYearProvider({ tenantId, selected, all, children }: Provid
 
 /**
  * Hook to read the active fiscal year context.
- * Returns null-tolerant data — UI should handle the case where no fiscal year exists.
+ * Returns null if used outside a provider (e.g. Topbar on non-tenant pages),
+ * so consumers like the global switcher can render nothing gracefully.
+ */
+export function useFiscalYearOptional(): Ctx | null {
+  return useContext(FiscalYearContext);
+}
+
+/**
+ * Strict version — throws if used outside a provider.
  */
 export function useFiscalYear(): Ctx {
   const ctx = useContext(FiscalYearContext);

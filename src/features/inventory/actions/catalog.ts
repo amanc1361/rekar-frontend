@@ -8,9 +8,9 @@ import {
   listProductsApi, searchProductsApi, getProductApi,
   createProductApi, updateProductApi, deleteProductApi,
   deleteProductImageApi,
-  type CreateProductInput, type UpdateProductInput,
+  type CreateProductInput, type UpdateProductInput, type ProductUnitInput,
 } from '../api';
-import type { ProductCategory, Product, InvDocType, InvDocStatus } from '@/types/api';
+import type { ProductCategory, Product, ProductUnit, InvDocType, InvDocStatus } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 
 function errorToResult<T>(e: unknown): ActionResult<T> {
@@ -167,6 +167,30 @@ export async function deleteProductImageAction(
   try {
     await deleteProductImageApi({ accessToken, tenantId }, productId);
     return { status: 'success', data: undefined as void };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+// ── Product Units (واحدهای فرعی) ────────────────────────────────
+
+export async function listProductUnitsAction(tenantId: string, productId: string): Promise<ActionResult<ProductUnit[]>> {
+  try {
+    const data = await apiAuthed<ProductUnit[]>(`/inventory/products/${productId}/units`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+export async function replaceProductUnitsAction(
+  tenantId: string, productId: string, units: ProductUnitInput[]
+): Promise<ActionResult<ProductUnit[]>> {
+  try {
+    const data = await apiAuthed<ProductUnit[]>(`/inventory/products/${productId}/units`, {
+      tenantId, method: 'PUT', body: { units },
+    });
+    return { status: 'success', data };
   } catch (e) {
     return errorToResult(e);
   }

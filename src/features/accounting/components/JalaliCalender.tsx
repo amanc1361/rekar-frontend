@@ -124,6 +124,13 @@ export function JalaliDateInput({
   const selectedDate = useMemo(() => isoToJalali(value), [value]);
   const todayIso = todayIsoDate();
   const todayJalali = useMemo(() => isoToJalali(todayIso), [todayIso]);
+  // بازه‌ی سال‌ها برای انتخاب سریع از منوی کشویی (حول سال جاری)
+  const yearOptions = useMemo(() => {
+    const base = todayJalali?.year ?? 1403;
+    const years: number[] = [];
+    for (let y = base + 5; y >= base - 20; y -= 1) years.push(y);
+    return years;
+  }, [todayJalali]);
   const [isOpen, setIsOpen] = useState(false);
   const [textValue, setTextValue] = useState(selectedDate ? formatJalali(selectedDate) : '');
   const [viewDate, setViewDate] = useState<JalaliDate>(
@@ -349,10 +356,36 @@ export function JalaliDateInput({
     }, 0);
   }
 
+  function focusNextFormField() {
+    const inputEl = inputRef.current;
+    if (!inputEl) return;
+    const form = inputEl.form;
+    // مجموعه‌ی فیلدهای قابل فوکوس فرم را بگیر و به فیلد بعدی برو
+    const focusable = Array.from(
+      (form ?? document).querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null || el === inputEl);
+    const idx = focusable.indexOf(inputEl);
+    if (idx >= 0 && idx + 1 < focusable.length) {
+      focusable[idx + 1].focus();
+      if (focusable[idx + 1] instanceof HTMLInputElement) {
+        (focusable[idx + 1] as HTMLInputElement).select?.();
+      }
+    } else {
+      inputEl.blur();
+    }
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter') {
+      // همیشه جلوی submit/رفتار پیش‌فرض را بگیر تا Enter فقط تاریخ را ثبت کند
+      event.preventDefault();
       const committed = commitText({ closeOnSuccess: true });
-      if (!committed) event.preventDefault();
+      if (committed) {
+        // ثبت موفق → به کنترل بعدی فرم برو
+        window.requestAnimationFrame(() => focusNextFormField());
+      }
     }
     if (event.key === 'Escape') setIsOpen(false);
     if (event.key === 'ArrowDown') {
@@ -436,16 +469,9 @@ export function JalaliDateInput({
     setViewDate(nextViewDate);
   }
 
-  function commitViewYear(nextText = yearText) {
-    const normalized = toEnglishDigits(nextText).replace(/\D/g, '');
-    const nextYear = Number(normalized);
-
-    if (!Number.isInteger(nextYear) || normalized.length !== 4 || nextYear < 1200 || nextYear > 1600) {
-      setYearText(toPersianDigits(viewDate.year));
-      setIsEditingYear(false);
-      return;
-    }
-
+  // تغییر مستقیم سال (برای select و دکمه‌های سال قبل/بعد)
+  function commitYear(nextYear: number) {
+    if (!Number.isInteger(nextYear) || nextYear < 1200 || nextYear > 1600) return;
     setLocalError(null);
     setYearText(toPersianDigits(nextYear));
     setIsEditingYear(false);
@@ -456,31 +482,25 @@ export function JalaliDateInput({
     }));
   }
 
-  function handleViewYearChange(nextValue: string) {
-    const normalized = toEnglishDigits(nextValue).replace(/\D/g, '').slice(0, 4);
-    setYearText(toPersianDigits(normalized));
-    setLocalError(null);
-
-    if (normalized.length === 4) {
-      const nextYear = Number(normalized);
-      if (nextYear >= 1200 && nextYear <= 1600) {
-        setViewDate((current) => ({
-          ...current,
-          year: nextYear,
-          day: Math.min(current.day, getJalaliMonthLength(nextYear, current.month)),
-        }));
-      }
-    }
-  }
-
   return (
     <div ref={rootRef} onBlur={handleBlur} className={cn('relative', className)}>
       {name && <input type="hidden" name={name} value={value} />}
-      <div className="relative">
-        <CalendarDays
-          size={16}
-          className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
-        />
+      <div className="relative min-w-[7.5rem]">
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (disabled) return;
+            setIsOpen((open) => !open);
+            inputRef.current?.focus();
+          }}
+          className="absolute start-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-secondary)] disabled:pointer-events-none"
+          aria-label="باز کردن تقویم"
+        >
+          <CalendarDays size={16} />
+        </button>
         <input
           ref={inputRef}
           id={id}
@@ -495,7 +515,7 @@ export function JalaliDateInput({
           autoComplete="off"
           dir="ltr"
           className={cn(
-            'h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 ps-10 text-sm tabular-nums',
+            'h-11 w-full rounded-md border bg-[var(--bg-primary)] pe-3 ps-10 text-sm tabular-nums',
             'text-left text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]',
             'transition-colors disabled:cursor-not-allowed disabled:opacity-50',
             'focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-[var(--bg-primary)]',
@@ -521,12 +541,12 @@ export function JalaliDateInput({
           }}
           dir="rtl"
         >
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-3 flex items-center gap-1.5">
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setViewDate(addJalaliMonths(viewDate, -1))}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
               aria-label="ماه قبل"
             >
               <ChevronRight size={16} />
@@ -535,45 +555,54 @@ export function JalaliDateInput({
             <select
               value={viewDate.month}
               onChange={(event) => commitMonth(Number(event.target.value))}
-              className="h-8 min-w-28 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm"
+              className="h-8 flex-1 min-w-0 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1.5 text-sm cursor-pointer"
+              aria-label="ماه"
             >
               {JALALI_MONTH_NAMES.map((monthName, index) => (
                 <option key={monthName} value={index + 1}>{monthName}</option>
               ))}
             </select>
 
-            <input
-              value={yearText}
-              onChange={(event) => handleViewYearChange(event.target.value)}
-              onBlur={() => commitViewYear()}
-              onFocus={(event) => {
-                setIsEditingYear(true);
-                event.target.select();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  commitViewYear(event.currentTarget.value);
-                }
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  setYearText(toPersianDigits(viewDate.year));
-                  setIsEditingYear(false);
-                  inputRef.current?.focus();
-                }
-              }}
-              inputMode="numeric"
-              className="h-8 w-20 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-center text-sm tabular-nums"
-              dir="ltr"
-              aria-label="سال"
-            />
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => commitYear(viewDate.year - 1)}
+                className="flex h-8 w-6 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+                aria-label="سال قبل"
+              >
+                <ChevronRight size={14} />
+              </button>
+              <select
+                value={viewDate.year}
+                onChange={(event) => commitYear(Number(event.target.value))}
+                className="h-8 w-[4.5rem] rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1 text-center text-sm tabular-nums cursor-pointer"
+                aria-label="سال"
+              >
+                {/* اگر سال انتخاب‌شده خارج از بازه بود، آن را هم اضافه کن */}
+                {!yearOptions.includes(viewDate.year) && (
+                  <option value={viewDate.year}>{toPersianDigits(viewDate.year)}</option>
+                )}
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>{toPersianDigits(y)}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => commitYear(viewDate.year + 1)}
+                className="flex h-8 w-6 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+                aria-label="سال بعد"
+              >
+                <ChevronLeft size={14} />
+              </button>
+            </div>
 
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setViewDate(addJalaliMonths(viewDate, 1))}
-              className="ms-auto flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]"
               aria-label="ماه بعد"
             >
               <ChevronLeft size={16} />

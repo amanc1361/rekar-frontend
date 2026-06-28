@@ -595,6 +595,12 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       description: 'گردش یک کالا در یک انبار',
     },
     {
+      href: `/tenants/${tenantId}/inventory/reports/goods-movement`,
+      icon: FileText,
+      title: 'گردش کالا',
+      description: 'خلاصه‌ی ورود و خروج همه‌ی کالاها در یک بازه',
+    },
+    {
       href: `/tenants/${tenantId}/inventory/reports/low-stock`,
       icon: TrendingDown,
       title: 'هشدار کمبود',

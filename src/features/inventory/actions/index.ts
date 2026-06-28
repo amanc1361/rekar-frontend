@@ -3,6 +3,7 @@ export {
   listProductsAction, searchProductsAction, getProductAction,
   createProductAction, updateProductAction, deleteProductAction,
   getUploadCredentialsAction, deleteProductImageAction,
+  listProductUnitsAction, replaceProductUnitsAction,
 } from './catalog';
 
 export {
@@ -18,7 +19,7 @@ export {
 } from './documents';
 
 export {
-  listStockAction, productStockAction, kardexAction, lowStockAction, valuationAction,
+  listStockAction, productStockAction, lastPurchasePriceAction, goodsMovementAction, kardexAction, lowStockAction, valuationAction,
 } from './stock';
 
 export { initialFormState } from './types';

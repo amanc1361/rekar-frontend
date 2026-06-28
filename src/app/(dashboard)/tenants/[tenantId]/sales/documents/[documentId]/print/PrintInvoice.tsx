@@ -19,6 +19,23 @@ type Props = {
 
 const DASH = '—';
 
+function qtyDisplay(l: { quantity: string; unit_name?: string; unit_quantity?: string; conversion_factor?: string }): string {
+  const factor = Number(l.conversion_factor ?? '1') || 1;
+  if (l.unit_name && factor !== 1) {
+    const uq = l.unit_quantity && Number(l.unit_quantity) > 0 ? l.unit_quantity : String((Number(l.quantity) || 0) / factor);
+    return `${formatNumber(uq)} ${l.unit_name}`;
+  }
+  return formatNumber(l.quantity);
+}
+
+function unitPriceDisplay(l: { unit_price: string; unit_name?: string; conversion_factor?: string }): string {
+  const factor = Number(l.conversion_factor ?? '1') || 1;
+  if (l.unit_name && factor !== 1) {
+    return formatNumber(Number(l.unit_price) * factor);
+  }
+  return formatNumber(l.unit_price);
+}
+
 // ارتفاع‌های قابل‌استفاده‌ی بدنه‌ی جدول در هر صفحه (px @96dpi، A4=1123px)
 // A4 = 297mm ≈ 1123px. با کسر header/meta/جمع/امضا، فضای بدنه:
 const FIRST_BODY_H = 560;  // صفحه اول: header کامل + بلوک طرف معامله
@@ -206,8 +223,8 @@ export function PrintInvoice({ document, customer, products, tenantName }: Props
                   )}
                   {l.description && <div className="desc">{l.description}</div>}
                 </td>
-                <td className="qty">{formatNumber(l.quantity)}</td>
-                <td className="amt">{formatNumber(l.unit_price)}</td>
+                <td className="qty">{qtyDisplay(l)}</td>
+                <td className="amt">{unitPriceDisplay(l)}</td>
                 <td className={Number(l.discount_amount) > 0 ? "amt" : "amt dash"}>{Number(l.discount_amount) > 0 ? formatNumber(l.discount_amount) : DASH}</td>
                 <td className={Number(l.tax_amount) > 0 ? "amt" : "amt dash"}>{Number(l.tax_amount) > 0 ? formatNumber(l.tax_amount) : DASH}</td>
                 <td className="amt total">{formatNumber(l.line_total)}</td>

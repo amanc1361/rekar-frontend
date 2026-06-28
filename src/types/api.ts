@@ -541,6 +541,15 @@ export type Product = {
   revenue_account_id: string | null;
   is_active: boolean;
   created_at: string;
+  units?: ProductUnit[];
+};
+
+export type ProductUnit = {
+  id: string;
+  unit_name: string;
+  conversion_to_base: string;
+  barcode: string;
+  is_active: boolean;
 };
 
 export type Warehouse = {
@@ -694,6 +703,7 @@ export type InventorySettings = {
   default_inventory_loss_account_id: string | null;
   auto_post_journal: boolean;
   require_counterparty: boolean;
+  allow_negative_stock: boolean;
   updated_at: string;
 };
 
@@ -749,6 +759,9 @@ export type SalesDocLine = {
   item_discount_type?: string;
   item_discount_value?: string;
   item_discount_amount?: string;
+  unit_name?: string;
+  unit_quantity?: string;
+  conversion_factor?: string;
 };
 
 export type SalesDocument = {

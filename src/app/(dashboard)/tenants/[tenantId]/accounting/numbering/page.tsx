@@ -2,6 +2,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { listFiscalYearsAction, getNumberingGapsAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { NumberingClient } from './NumberingClient';
+import { resolveFiscalYearId } from '@/features/accounting/server/resolveFiscalYear';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -26,7 +27,7 @@ export default async function NumberingPage({ params, searchParams }: Props) {
   }
 
   // پیدا کردن سال انتخاب شده — یا از query یا اولین باز
-  let selectedFy = sp.fy;
+  let selectedFy = await resolveFiscalYearId(tenantId, sp.fy);
   if (!selectedFy) {
     const openFy = fyR.data.find((y) => y.status === 'open');
     selectedFy = openFy?.id || fyR.data[0]?.id;

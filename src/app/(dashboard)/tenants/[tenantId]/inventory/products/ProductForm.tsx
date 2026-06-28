@@ -12,7 +12,7 @@ import {
 } from '@/features/inventory/actions';
 import { ProductImageUpload } from '@/features/inventory/components/ProductImageUpload';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
-import { PRODUCT_TYPE_LABELS, VALUATION_LABELS } from '@/features/inventory/helpers';
+import { PRODUCT_TYPE_LABELS, VALUATION_LABELS, COMMON_UNITS, ALL_COMMON_UNITS } from '@/features/inventory/helpers';
 import type { Product, ProductCategory } from '@/types/api';
 
 type Props = {
@@ -42,6 +42,10 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '');
   const [productType, setProductType] = useState(product?.product_type ?? 'goods');
   const [baseUnit, setBaseUnit] = useState(product?.base_unit ?? 'عدد');
+  // اگر واحد فعلی در لیست رایج نباشد، حالت «سایر» (تایپ دستی) فعال می‌شود
+  const [customUnit, setCustomUnit] = useState(
+    product?.base_unit ? !ALL_COMMON_UNITS.includes(product.base_unit) : false
+  );
   const [valuationMethod, setValuationMethod] = useState(product?.valuation_method ?? 'weighted_average');
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
   const [trackingMode, setTrackingMode] = useState(product?.tracking_mode ?? 'none');
@@ -229,7 +233,49 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
               </select>
             </FormField>
             <FormField label="واحد اندازه‌گیری" required htmlFor="p_unit">
-              <Input id="p_unit" value={baseUnit} onChange={(e) => setBaseUnit(e.target.value)} placeholder="عدد، کیلوگرم، متر" required />
+              {customUnit ? (
+                <div className="flex gap-2">
+                  <Input
+                    id="p_unit"
+                    value={baseUnit}
+                    onChange={(e) => setBaseUnit(e.target.value)}
+                    placeholder="واحد دلخواه را بنویسید"
+                    required
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => { setCustomUnit(false); setBaseUnit('عدد'); }}
+                  >
+                    لیست
+                  </Button>
+                </div>
+              ) : (
+                <select
+                  id="p_unit"
+                  value={baseUnit}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') {
+                      setCustomUnit(true);
+                      setBaseUnit('');
+                    } else {
+                      setBaseUnit(e.target.value);
+                    }
+                  }}
+                  className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]"
+                  required
+                >
+                  {COMMON_UNITS.map((g) => (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.units.map((u) => (
+                        <option key={u} value={u}>{u}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  <option value="__custom__">واحد دیگر (تایپ دستی)…</option>
+                </select>
+              )}
             </FormField>
           </div>
 

@@ -111,15 +111,26 @@ export function DocumentForm({
 
   const [lines, setLines] = useState<EditableSalesLine[]>(() => {
     if (document && document.lines.length > 0) {
-      return document.lines.map((l) => ({
-        uid: l.id,
-        product: productMap.get(l.product_id) ?? null,
-        quantity: l.quantity,
-        unit_price: l.unit_price,
-        discount_pct: l.discount_pct,
-        tax_rate: l.tax_rate,
-        description: l.description,
-      }));
+      return document.lines.map((l) => {
+        const factor = Number(l.conversion_factor || '1') || 1;
+        const hasUnit = l.unit_name && factor !== 1;
+        const product = productMap.get(l.product_id) ?? null;
+        const displayQty = hasUnit
+          ? (l.unit_quantity && Number(l.unit_quantity) > 0 ? l.unit_quantity : String((Number(l.quantity) || 0) / factor))
+          : l.quantity;
+        const displayPrice = hasUnit ? String((Number(l.unit_price) || 0) * factor) : l.unit_price;
+        return {
+          uid: l.id,
+          product,
+          quantity: displayQty,
+          unit_price: displayPrice,
+          discount_pct: l.discount_pct,
+          tax_rate: l.tax_rate,
+          description: l.description,
+          unitName: hasUnit ? l.unit_name : (product?.base_unit),
+          conversionFactor: String(factor),
+        };
+      });
     }
     return [emptySalesLine(defaultTaxRate), emptySalesLine(defaultTaxRate)];
   });
@@ -252,14 +263,22 @@ export function DocumentForm({
       // Phase 3
       sales_agent_id: primaryAgent?.id ?? null,
       commission_shares: buildSharesPayload(primaryAgent, primaryShare, extraShares),
-      lines: validLines.map((l) => ({
-        product_id: l.product!.id,
-        quantity: l.quantity,
-        unit_price: l.unit_price,
-        discount_pct: l.discount_pct || '0',
-        tax_rate: l.tax_rate || '0',
-        description: l.description,
-      })),
+      lines: validLines.map((l) => {
+        const factor = Number(l.conversionFactor || '1') || 1;
+        const qtyInBase = (Number(l.quantity) || 0) * factor;
+        const pricePerBase = factor !== 1 ? (Number(l.unit_price || '0') / factor) : Number(l.unit_price || '0');
+        return {
+          product_id: l.product!.id,
+          quantity: String(qtyInBase),
+          unit_price: String(pricePerBase),
+          discount_pct: l.discount_pct || '0',
+          tax_rate: l.tax_rate || '0',
+          description: l.description,
+          unit_name: l.unitName && l.unitName !== l.product!.base_unit ? l.unitName : '',
+          unit_quantity: l.quantity,
+          conversion_factor: String(factor),
+        };
+      }),
     };
 
     startTransition(async () => {

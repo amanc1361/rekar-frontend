@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui';
 import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from '@/features/notification/components/NotificationBell';
 import { useTenantShell } from './TenantShellContext';
+import { TopbarFiscalYearSwitcher } from './TopbarFiscalYearSwitcher';
 import { logoutAction } from '@/features/auth/actions';
 import type { User } from '@/types/api';
 
@@ -56,6 +57,8 @@ export function Topbar({ user }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
+        <TopbarFiscalYearSwitcher />
+        <div className="w-px h-5 bg-[var(--border-primary)] mx-1 hidden sm:block" aria-hidden="true" />
         <NotificationBell />
         <ThemeToggle />
 

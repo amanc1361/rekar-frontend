@@ -5,10 +5,11 @@ import { writeSelectedFiscalYearId, clearSelectedFiscalYearId } from './cookie';
 
 export async function selectFiscalYearAction(tenantId: string, fyId: string): Promise<void> {
   await writeSelectedFiscalYearId(tenantId, fyId);
-  revalidatePath(`/tenants/${tenantId}`);
+  // 'layout' تا کل زیردرخت صفحات tenant (اسناد، گزارش‌ها و...) با سال جدید بازخوانی شود
+  revalidatePath(`/tenants/${tenantId}`, 'layout');
 }
 
 export async function clearSelectedFiscalYearAction(tenantId: string): Promise<void> {
   await clearSelectedFiscalYearId(tenantId);
-  revalidatePath(`/tenants/${tenantId}`);
+  revalidatePath(`/tenants/${tenantId}`, 'layout');
 }

@@ -3,6 +3,7 @@ import { listFiscalYearsAction, listAdjustingAction } from '@/features/accountin
 import { Alert } from '@/components/ui';
 import { AdjustingListClient } from './AdjustingListClient';
 import type { AdjustmentStatus } from '@/features/accounting/api';
+import { resolveFiscalYearId } from '@/features/accounting/server/resolveFiscalYear';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -25,7 +26,7 @@ export default async function AdjustingPage({ params, searchParams }: Props) {
     );
   }
 
-  let selectedFy = sp.fy;
+  let selectedFy = await resolveFiscalYearId(tenantId, sp.fy);
   if (!selectedFy) {
     const openFy = fyR.data.find((y) => y.status === 'open');
     selectedFy = openFy?.id || fyR.data[0]?.id;

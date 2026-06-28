@@ -108,6 +108,9 @@ export type CreateSalesDocInput = {
     // Phase 1
     item_discount_type?: 'percentage' | 'fixed' | '';
     item_discount_value?: string;
+    unit_name?: string;
+    unit_quantity?: string;
+    conversion_factor?: string;
   }>;
 };
 

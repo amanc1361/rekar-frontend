@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Calendar, ChevronDown, Check, Plus } from 'lucide-react';
-import { useFiscalYear } from './FiscalYearContext';
+import { useFiscalYearOptional } from './FiscalYearContext';
 import { cn } from '@/lib/utils';
 
 const statusLabel: Record<string, string> = {
@@ -14,7 +14,7 @@ const statusLabel: Record<string, string> = {
 };
 
 export function FiscalYearSwitcher() {
-  const { selected, all, switchTo, switching, tenantId } = useFiscalYear();
+  const ctx = useFiscalYearOptional();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -27,6 +27,10 @@ export function FiscalYearSwitcher() {
       return () => document.removeEventListener('mousedown', onClick);
     }
   }, [open]);
+
+  // خارج از provider (مثلاً صفحات بدون tenant) چیزی نشان نده
+  if (!ctx) return null;
+  const { selected, all, switchTo, switching, tenantId } = ctx;
 
   if (all.length === 0) {
     return (

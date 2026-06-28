@@ -251,6 +251,52 @@ export async function productStockApi(args: AuthArgs, productId: string): Promis
   });
 }
 
+export async function lastPurchasePriceApi(args: AuthArgs, productId: string): Promise<{
+  found: boolean; unit_cost: string; date: string | null;
+}> {
+  return apiFetch(`/inventory/products/${productId}/last-purchase-price`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export type GoodsMovementRow = {
+  product_id: string; product_code: string; product_name: string; base_unit: string;
+  opening_qty: string; opening_value: string;
+  in_qty: string; in_value: string;
+  out_qty: string; out_value: string;
+  closing_qty: string; closing_value: string;
+};
+
+export type ProductUnitInput = {
+  unit_name: string;
+  conversion_to_base: string;
+  barcode?: string;
+};
+
+export async function listProductUnitsApi(args: AuthArgs, productId: string): Promise<import('@/types/api').ProductUnit[]> {
+  return apiFetch(`/inventory/products/${productId}/units`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function replaceProductUnitsApi(
+  args: AuthArgs, productId: string, units: ProductUnitInput[]
+): Promise<import('@/types/api').ProductUnit[]> {
+  return apiFetch(`/inventory/products/${productId}/units`, {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    method: 'PUT', body: { units },
+  });
+}
+
+export async function goodsMovementApi(
+  args: AuthArgs,
+  opts: { warehouse_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
+): Promise<GoodsMovementRow[]> {
+  return apiFetch<GoodsMovementRow[]>('/inventory/reports/goods-movement', {
+    accessToken: args.accessToken, tenantId: args.tenantId, query: opts,
+  });
+}
+
 export async function kardexApi(
   args: AuthArgs, productId: string,
   opts: { warehouse_id?: string; from_date?: string; to_date?: string } = {}
@@ -279,6 +325,7 @@ export type UpdateSettingsInput = {
   default_inventory_loss_account_id?: string;
   auto_post_journal: boolean;
   require_counterparty: boolean;
+  allow_negative_stock: boolean;
 };
 
 export async function getInventorySettingsApi(args: AuthArgs): Promise<InventorySettings> {

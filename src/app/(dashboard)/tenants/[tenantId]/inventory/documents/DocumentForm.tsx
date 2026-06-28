@@ -120,12 +120,20 @@ export function DocumentForm({ tenantId, mode, document, initialType, fiscalYear
       destination_warehouse_id: destWhId || null,
       reference, description,
       counterparty_account_id: counterpartyAccountId || null,
-      lines: validLines.map((l) => ({
-        product_id: l.product!.id,
-        quantity: l.quantity,
-        unit_cost: incoming ? (l.unit_cost || '0') : '0',
-        description: l.description,
-      })),
+      lines: validLines.map((l) => {
+        const factor = Number(l.conversionFactor || '1') || 1;
+        const qtyInBase = (Number(l.quantity) || 0) * factor;
+        // اگر قیمت per واحد انتخابی وارد شده، به per واحد پایه تبدیل می‌شود
+        const costPerBase = incoming && factor !== 1
+          ? (Number(l.unit_cost || '0') / factor)
+          : Number(l.unit_cost || '0');
+        return {
+          product_id: l.product!.id,
+          quantity: String(qtyInBase),
+          unit_cost: incoming ? String(costPerBase) : '0',
+          description: l.description,
+        };
+      }),
     };
 
     startTransition(async () => {

@@ -5,6 +5,7 @@ import {
 } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { NewRevaluationClient } from './NewRevaluationClient';
+import { resolveFiscalYearId } from '@/features/accounting/server/resolveFiscalYear';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -27,7 +28,7 @@ export default async function NewRevaluationPage({ params, searchParams }: Props
     );
   }
 
-  let selectedFy = sp.fy;
+  let selectedFy = await resolveFiscalYearId(tenantId, sp.fy);
   if (!selectedFy) {
     const openFy = fyR.data.find((y) => y.status === 'open');
     selectedFy = openFy?.id || fyR.data[0]?.id;

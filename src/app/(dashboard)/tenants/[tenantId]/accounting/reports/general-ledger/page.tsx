@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs } from "@/components/layout";
 import { listFiscalYearsAction } from "@/features/accounting/actions";
+import { resolveFiscalYearId } from "@/features/accounting/server/resolveFiscalYear";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { getTenantAction } from "@/features/tenant/actions";
@@ -26,6 +27,7 @@ export default async function GeneralLedgerPage({
     getTenantAction(tenantId),
     requireUser(),
   ]);
+  const effectiveFy = await resolveFiscalYearId(tenantId, sp.fy);
   return (
     <AccountingPageContainer>
       {" "}
@@ -41,7 +43,7 @@ export default async function GeneralLedgerPage({
           tenantId={tenantId}
           fiscalYears={fyResult.data}
           initialAccountId={sp.account ?? null}
-          initialFyId={sp.fy ?? null}
+          initialFyId={effectiveFy ?? null}
           tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
           user={user}
         />

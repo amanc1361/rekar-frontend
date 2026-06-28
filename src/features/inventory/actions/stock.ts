@@ -31,6 +31,40 @@ export async function productStockAction(tenantId: string, productId: string): P
   }
 }
 
+export async function lastPurchasePriceAction(
+  tenantId: string, productId: string,
+): Promise<ActionResult<{ found: boolean; unit_cost: string; date: string | null }>> {
+  try {
+    const data = await apiAuthed<{ found: boolean; unit_cost: string; date: string | null }>(
+      `/inventory/products/${productId}/last-purchase-price`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export type GoodsMovementRow = {
+  product_id: string; product_code: string; product_name: string; base_unit: string;
+  opening_qty: string; opening_value: string;
+  in_qty: string; in_value: string;
+  out_qty: string; out_value: string;
+  closing_qty: string; closing_value: string;
+};
+
+export async function goodsMovementAction(
+  tenantId: string,
+  opts: { warehouse_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
+): Promise<ActionResult<GoodsMovementRow[]>> {
+  try {
+    const data = await apiAuthed<GoodsMovementRow[]>('/inventory/reports/goods-movement', {
+      tenantId, query: opts,
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
 export async function kardexAction(
   tenantId: string, productId: string,
   opts: { warehouse_id?: string; from_date?: string; to_date?: string } = {}

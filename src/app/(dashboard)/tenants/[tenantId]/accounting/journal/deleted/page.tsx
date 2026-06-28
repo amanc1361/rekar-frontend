@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { listDeletedJournalsAction } from '@/features/accounting/actions';
+import { resolveFiscalYearId } from '@/features/accounting/server/resolveFiscalYear';
 import { Alert } from '@/components/ui';
 import { DeletedJournalsClient } from './DeletedJournalsClient';
 
@@ -14,9 +15,10 @@ export default async function DeletedJournalsPage({ params, searchParams }: Prop
   const { tenantId } = await params;
   const sp = await searchParams;
   const page = sp.page ? parseInt(sp.page, 10) : 1;
+  const effectiveFy = await resolveFiscalYearId(tenantId, sp.fy);
 
   const r = await listDeletedJournalsAction(tenantId, {
-    fyId: sp.fy,
+    fyId: effectiveFy,
     page,
     perPage: 20,
   });

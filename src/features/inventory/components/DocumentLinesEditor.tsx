@@ -1,12 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
+import { lastPurchasePriceAction } from '@/features/inventory/actions';
 import { ProductPicker } from './ProductPicker';
 import type { Product } from '@/types/api';
+
+type LastPrice = { unit_cost: string; date: string | null };
 
 export type EditableLine = {
   uid: string;            // local-only key
@@ -14,6 +17,8 @@ export type EditableLine = {
   quantity: string;
   unit_cost: string;
   description: string;
+  unitName?: string;        // واحد انتخابی (واحد پایه یا فرعی)
+  conversionFactor?: string; // ضریب تبدیل به واحد پایه (پیش‌فرض ۱)
 };
 
 export function emptyLine(): EditableLine {
@@ -23,6 +28,8 @@ export function emptyLine(): EditableLine {
     quantity: '',
     unit_cost: '',
     description: '',
+    unitName: undefined,
+    conversionFactor: '1',
   };
 }
 
@@ -46,6 +53,9 @@ type Props = {
  * مجموع‌ها در پایین نمایش داده می‌شوند.
  */
 export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = true, unitCostLabel }: Props) {
+  // آخرین قیمت خرید هر کالا (نگاشت productId → قیمت)
+  const [lastPrices, setLastPrices] = useState<Record<string, LastPrice>>({});
+
   const totals = useMemo(() => {
     let totalQty = 0;
     let totalCost = 0;
@@ -62,6 +72,40 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
     const newLines = [...lines];
     newLines[idx] = { ...newLines[idx], ...patch };
     onChange(newLines);
+  };
+
+  // وقتی کالا انتخاب می‌شود و سند ورودی است، آخرین قیمت خرید را واکشی کن
+  const handleProductChange = useCallback((idx: number, p: Product | null) => {
+    // واحد پیش‌فرض = واحد پایه (ضریب ۱)
+    updateLine(idx, {
+      product: p,
+      unitName: p?.base_unit,
+      conversionFactor: '1',
+    });
+    if (showUnitCost && p && lastPrices[p.id] === undefined) {
+      lastPurchasePriceAction(tenantId, p.id).then((res) => {
+        if (res.status === 'success' && res.data.found) {
+          setLastPrices((prev) => ({
+            ...prev,
+            [p.id]: { unit_cost: res.data.unit_cost, date: res.data.date },
+          }));
+        }
+      }).catch(() => { /* بی‌صدا — راهنما اختیاری است */ });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, showUnitCost, tenantId, lastPrices]);
+
+  // تغییر واحد یک ردیف
+  const handleUnitChange = (idx: number, unitName: string) => {
+    const line = lines[idx];
+    const product = line.product;
+    if (!product) return;
+    let factor = '1';
+    if (unitName !== product.base_unit) {
+      const u = (product.units ?? []).find((x) => x.unit_name === unitName);
+      if (u) factor = u.conversion_to_base;
+    }
+    updateLine(idx, { unitName, conversionFactor: factor });
   };
 
   const removeLine = (idx: number) => {
@@ -109,7 +153,7 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
                     <ProductPicker
                       tenantId={tenantId}
                       value={line.product}
-                      onChange={(p) => updateLine(idx, { product: p })}
+                      onChange={(p) => handleProductChange(idx, p)}
                       excludeServices={true}
                     />
                   </td>
@@ -119,6 +163,27 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
                       onChange={(value) => updateLine(idx, { quantity: value })}
                       className="h-11 px-3"
                     />
+                    {line.product && (line.product.units ?? []).length > 0 && (
+                      <div className="mt-1 space-y-0.5">
+                        <select
+                          value={line.unitName ?? line.product.base_unit}
+                          onChange={(e) => handleUnitChange(idx, e.target.value)}
+                          className="w-full h-7 text-xs rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1"
+                        >
+                          <option value={line.product.base_unit}>{line.product.base_unit} (پایه)</option>
+                          {(line.product.units ?? []).map((u) => (
+                            <option key={u.id} value={u.unit_name}>
+                              {u.unit_name} (×{u.conversion_to_base})
+                            </option>
+                          ))}
+                        </select>
+                        {line.conversionFactor && line.conversionFactor !== '1' && !isNaN(qty) && qty > 0 && (
+                          <p className="text-[10px] text-[var(--text-tertiary)] text-center">
+                            = {formatNumber(qty * Number(line.conversionFactor))} {line.product.base_unit}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </td>
                   {showUnitCost && (
                     <td className="px-3 py-2">
@@ -127,6 +192,17 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
                         onChange={(value) => updateLine(idx, { unit_cost: value })}
                         className="h-11 px-3"
                       />
+                      {line.product && lastPrices[line.product.id] && (
+                        <button
+                          type="button"
+                          onClick={() => updateLine(idx, { unit_cost: lastPrices[line.product!.id].unit_cost })}
+                          className="mt-1 text-[11px] text-[var(--color-brand-600)] hover:underline whitespace-nowrap"
+                          title="کلیک کنید تا این قیمت اعمال شود"
+                        >
+                          آخرین خرید: {formatNumber(lastPrices[line.product.id].unit_cost)}
+                          {lastPrices[line.product.id].date ? ` (${lastPrices[line.product.id].date})` : ''}
+                        </button>
+                      )}
                     </td>
                   )}
                   {showUnitCost && (
