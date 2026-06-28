@@ -114,7 +114,7 @@ function BulkPromoteDialog({
                   onClick={() => setTarget(opt.v)}
                   className={`flex-1 px-3 py-2 rounded-lg text-sm border transition ${
                     target === opt.v
-                      ? 'bg-[var(--accent)] text-[var(--text-on-brand)] border-transparent font-medium'
+                      ? 'bg-[var(--brand-primary)] text-white border-transparent font-medium'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]'
                   }`}
                 >
@@ -139,7 +139,7 @@ function BulkPromoteDialog({
                   onClick={() => setFilterMode(opt.v)}
                   className={`flex-1 px-2.5 py-1.5 rounded-lg text-xs border transition ${
                     filterMode === opt.v
-                      ? 'bg-[var(--accent)] text-[var(--text-on-brand)] border-transparent font-medium'
+                      ? 'bg-[var(--brand-primary)] text-white border-transparent font-medium'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]'
                   }`}
                 >

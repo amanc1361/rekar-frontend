@@ -95,7 +95,7 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
               className={cn(
                 'inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors',
                 path.length === 0
-                  ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                  ? 'bg-[var(--brand-primary)] text-white font-medium'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
               )}
             >
@@ -110,7 +110,7 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
                   className={cn(
                     'inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors max-w-[200px] truncate',
                     idx === path.length - 1
-                      ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                      ? 'bg-[var(--brand-primary)] text-white font-medium'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
                   )}
                 >

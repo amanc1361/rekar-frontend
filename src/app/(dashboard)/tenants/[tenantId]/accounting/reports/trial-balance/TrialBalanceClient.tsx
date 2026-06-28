@@ -102,7 +102,7 @@ export function TrialBalanceClient({
                 onClick={() => setLevel(opt.v)}
                 className={`px-4 py-1.5 text-sm transition-colors ${
                   level === opt.v
-                    ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
                 }`}
               >
@@ -127,7 +127,7 @@ export function TrialBalanceClient({
                 onClick={() => setColumns(opt.v)}
                 className={`px-4 py-1.5 text-sm transition-colors ${
                   columns === opt.v
-                    ? 'bg-[var(--accent)] text-[var(--text-on-brand)] font-medium'
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
                 }`}
               >

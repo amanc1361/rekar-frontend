@@ -147,13 +147,13 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
       {/* راهنمای سطوح کدینگ استاندارد */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-2.5 text-xs">
         <span className="font-bold text-[var(--text-primary)]">ساختار کدینگ:</span>
-        <LevelChip color="#7c3aed" label="گروه" sample="۱۰" desc="۲ رقم" />
+        <LevelChip label="گروه" sample="۱۰" desc="۲ رقم" />
         <ChevronLegend />
-        <LevelChip color="#2563eb" label="کل" sample="۱۰۱" desc="۳ رقم" />
+        <LevelChip label="کل" sample="۱۰۱" desc="۳ رقم" />
         <ChevronLegend />
-        <LevelChip color="#059669" label="معین" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
+        <LevelChip label="معین" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
         <ChevronLegend />
-        <LevelChip color="#d97706" label="تفصیلی" sample="شناور" desc="مشتری، پروژه و..." />
+        <LevelChip label="شناور تفصیلی" desc="مشتری، پروژه و..." />
       </div>
 
       <div className="overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-xs">
@@ -322,15 +322,14 @@ function countByAccountType(nodes: AccountTreeNode[]): Partial<Record<AccountTyp
   return counts;
 }
 
-function LevelChip({ color, label, sample, desc }: { color: string; label: string; sample: string; desc: string }) {
+function LevelChip({ label, sample, desc }: { label: string; sample?: string; desc: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span
-        className="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold text-white font-mono"
-        style={{ background: color }}
-      >
-        {sample}
-      </span>
+      {sample && (
+        <span className="inline-flex items-center justify-center rounded-sm border border-[var(--color-brand-200)] bg-[color-mix(in_oklch,var(--color-brand-500)_8%,var(--bg-primary))] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-brand-700)]">
+          {sample}
+        </span>
+      )}
       <span className="text-[var(--text-primary)] font-medium">{label}</span>
       <span className="text-[var(--text-tertiary)]">({desc})</span>
     </span>

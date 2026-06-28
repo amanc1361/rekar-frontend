@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useEffect } from 'react';
 import { ChevronDown, ChevronLeft, FileText, FolderOpen, Folder } from 'lucide-react';
 import { cn, toFa } from '@/lib/utils';
-import { Badge } from '@/components/ui';
 import { ACCOUNT_TYPE_BADGES } from '@/features/accounting/helpers';
 import type { AccountTreeNode } from '@/types/api';
 
@@ -64,7 +63,6 @@ function AccountTreeNodeView({
 
   const Icon = node.is_postable ? FileText : open && hasChildren ? FolderOpen : Folder;
   const hierarchyTone = getHierarchyTone(depth);
-
   const typeLabel = ACCOUNT_TYPE_BADGES[node.account_type] || { label: node.account_type, variant: 'default' as const };
 
   return (
@@ -99,10 +97,7 @@ function AccountTreeNodeView({
         >
           <Icon
             size={16}
-            className={cn(
-              'shrink-0',
-              hierarchyTone
-            )}
+            className={cn('shrink-0', hierarchyTone)}
           />
           <span className="shrink-0 rounded-sm bg-[var(--bg-secondary)] px-2 py-1 font-mono text-xs tabular-nums text-[var(--text-secondary)] ring-1 ring-[var(--border-primary)]">
             {toFa(node.code)}
@@ -117,9 +112,9 @@ function AccountTreeNodeView({
           </span>
           <LevelBadge level={node.level} />
           {node.is_postable && (
-            <Badge variant={typeLabel.variant} className="ms-auto hidden shrink-0 sm:inline-flex">
+            <span className="ms-auto hidden shrink-0 rounded-sm border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] sm:inline-flex">
               {typeLabel.label}
-            </Badge>
+            </span>
           )}
           {!node.is_postable && hasChildren && (
             <span className="ms-auto hidden shrink-0 text-xs tabular-nums text-[var(--text-tertiary)] sm:inline">
@@ -152,25 +147,21 @@ function getHierarchyTone(depth: number): string {
   if (depth === 0) return 'text-[var(--color-brand-900)]';
   if (depth === 1) return 'text-[var(--color-brand-700)]';
   if (depth === 2) return 'text-[var(--color-brand-500)]';
-  if (depth === 3) return 'text-[var(--color-brand-300)]';
-  return 'text-[var(--color-brand-200)]';
+  return 'text-[var(--color-brand-300)]';
 }
 
 // نمایش سطح حساب در کدینگ استاندارد ایران
-const LEVEL_META: Record<number, { label: string; color: string }> = {
-  0: { label: 'طبقه', color: '#6b7280' },
-  1: { label: 'گروه', color: '#7c3aed' },
-  2: { label: 'کل', color: '#2563eb' },
-  3: { label: 'معین', color: '#059669' },
+const LEVEL_META: Record<number, { label: string }> = {
+  0: { label: 'طبقه' },
+  1: { label: 'گروه' },
+  2: { label: 'کل' },
+  3: { label: 'معین' },
 };
 
 function LevelBadge({ level }: { level: number }) {
-  const meta = LEVEL_META[level] ?? { label: 'معین', color: '#059669' };
+  const meta = LEVEL_META[level] ?? { label: 'معین' };
   return (
-    <span
-      className="hidden shrink-0 md:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium text-white"
-      style={{ background: meta.color }}
-    >
+    <span className="hidden shrink-0 items-center rounded-sm border border-[var(--color-brand-200)] bg-[color-mix(in_oklch,var(--color-brand-500)_8%,var(--bg-primary))] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-brand-700)] md:inline-flex">
       {meta.label}
     </span>
   );
