@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useTransition } from 'react';
-import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Eye, Database, ArrowLeft, BookOpen, FileText, Users, Download, Lightbulb } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Eye, Database, ArrowLeft, BookOpen, FileText, Users, Download, Lightbulb, Trash2, Clock } from 'lucide-react';
 import { Card, CardContent, Button, Alert } from '@/components/ui';
 import {
   inspectImportFileAction,
@@ -9,6 +9,8 @@ import {
   importVouchersAction,
   importFloatingSubsAction,
   listDimensionTypesAction,
+  listImportBatchesAction,
+  deleteImportBatchAction,
   type InspectResult,
   type ImportResult,
   type VoucherImportResult,
@@ -17,6 +19,7 @@ import {
   type VoucherColumnMapping,
   type FloatingSubColumnMapping,
   type DimensionTypeOption,
+  type ImportBatchSummary,
 } from '@/features/accounting/actions/sepidar_import';
 import { downloadAccountsSample, downloadVouchersSample, downloadSubsSample } from './importSamples';
 import { toFa } from '@/lib/utils';
@@ -107,12 +110,48 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
   const [isDryRun, setIsDryRun] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [batches, setBatches] = useState<ImportBatchSummary[]>([]);
+  const [deletingBatch, setDeletingBatch] = useState<string | null>(null);
+  const [batchNote, setBatchNote] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const switchMode = (m: Mode) => {
     setMode(m);
     setFile(null); setInspect(null); setResult(null); setError(null);
     setAccMapping({}); setVchMapping({}); setSubMapping({});
+  };
+
+  // بارگذاری دسته‌های ایمپورت اسناد (برای حذف گروهی یک ایمپورت نصفه/اشتباه)
+  const loadBatches = () => {
+    if (mode !== 'vouchers' || !fiscalYearId) return;
+    (async () => {
+      const r = await listImportBatchesAction(tenantId, fiscalYearId);
+      if (r.status === 'success') setBatches(r.data);
+    })();
+  };
+
+  useEffect(() => {
+    loadBatches();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, fiscalYearId]);
+
+  const deleteBatch = (batchId: string) => {
+    if (!window.confirm('کل اسناد این ایمپورت حذف شوند؟ اسناد پیش‌نویس و موقت به سطل زباله منتقل می‌شوند (قابل بازیابی). اسناد نهایی حذف نمی‌شوند.')) return;
+    setBatchNote(null); setError(null);
+    setDeletingBatch(batchId);
+    startTransition(async () => {
+      const r = await deleteImportBatchAction(tenantId, batchId);
+      setDeletingBatch(null);
+      if (r.status === 'success') {
+        const skipped = r.data.skipped_final > 0
+          ? ` (${toFa(r.data.skipped_final)} سند نهایی حذف نشد — برای آن‌ها از ابطال استفاده کنید)`
+          : '';
+        setBatchNote(`${toFa(r.data.deleted)} سند این ایمپورت حذف شد${skipped}.`);
+        loadBatches();
+      } else {
+        setError(r.message);
+      }
+    });
   };
 
   // بارگذاری نوع‌های تفصیلی برای حالت طرف‌حساب
@@ -188,11 +227,14 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
       setError('ستون‌های «شماره سند»، «تاریخ»، «کد حساب»، «بدهکار» و «بستانکار» الزامی است'); return;
     }
     if (!fiscalYearId) { setError('سال مالی را انتخاب کنید'); return; }
-    setError(null); setIsDryRun(dryRun);
+    setError(null); setBatchNote(null); setIsDryRun(dryRun);
     startTransition(async () => {
       const fd = new FormData(); fd.append('file', file);
       const r = await importVouchersAction(tenantId, fd, vchMapping, fiscalYearId, dryRun, inspect?.sheets[0], voucherStatus);
-      if (r.status === 'success') setResult(r.data); else { setError(r.message); setResult(null); }
+      if (r.status === 'success') {
+        setResult(r.data);
+        if (!dryRun) loadBatches();
+      } else { setError(r.message); setResult(null); }
     });
   };
 
@@ -246,6 +288,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
       )}
 
       {error && <Alert variant="danger">{error}</Alert>}
+      {batchNote && <Alert variant="success">{batchNote}</Alert>}
 
       {!inspect && (
         <>
@@ -487,6 +530,25 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
               <Alert variant="success">{toFa(result.created)} {mode === 'accounts' ? 'سرفصل' : mode === 'vouchers' ? 'سند' : 'طرف‌حساب'} با موفقیت وارد شد.</Alert>
             )}
 
+            {/* حذف کل این ایمپورت — اگر نتیجه‌ی اسناد باشد و batch id داشته باشد */}
+            {!isDryRun && isVoucherResult(result) && result.import_batch_id && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3 flex-wrap">
+                <div className="text-sm text-[var(--text-secondary)]">
+                  اگر این ایمپورت اشتباه بود یا ناقص ماند، می‌توانید همهٔ اسناد آن را یکجا حذف کنید.
+                </div>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  iconStart={<Trash2 size={14} />}
+                  loading={deletingBatch === result.import_batch_id}
+                  disabled={pending}
+                  onClick={() => deleteBatch(result.import_batch_id!)}
+                >
+                  حذف کل این ایمپورت
+                </Button>
+              </div>
+            )}
+
             {result.errors.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-[var(--text-primary)]">ردیف‌های دارای خطا ({toFa(result.errors.length)}):</p>
@@ -512,6 +574,62 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                 </div>
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ایمپورت‌های اخیر اسناد — امکان حذف گروهی حتی اگر درخواست قبلی timeout خورده باشد */}
+      {mode === 'vouchers' && batches.length > 0 && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Clock size={18} className="text-[var(--text-tertiary)]" />
+              <h2 className="font-semibold text-[var(--text-primary)]">ایمپورت‌های اخیر اسناد</h2>
+            </div>
+            <p className="text-sm text-[var(--text-tertiary)]">
+              اگر ایمپورتی ناقص ماند یا اشتباه بود، کل اسناد آن را از اینجا حذف کنید. اسناد پیش‌نویس/موقت به سطل زباله می‌روند (قابل بازیابی)؛ اسناد نهایی حذف نمی‌شوند.
+            </p>
+            <div className="rounded-lg border border-[var(--border-primary)] overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-3 py-2 text-start">تاریخ</th>
+                    <th className="px-3 py-2 text-start">شماره اسناد</th>
+                    <th className="px-3 py-2 text-center">تعداد</th>
+                    <th className="px-3 py-2 text-center">پیش‌نویس/موقت/نهایی</th>
+                    <th className="px-3 py-2 text-end"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {batches.map((b) => (
+                    <tr key={b.batch_id} className="border-t border-[var(--border-primary)]">
+                      <td className="px-3 py-2 whitespace-nowrap text-[var(--text-secondary)]">
+                        {new Date(b.created_at).toLocaleDateString('fa-IR')}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono text-xs tabular-nums">
+                        {toFa(b.min_document_number)} — {toFa(b.max_document_number)}
+                      </td>
+                      <td className="px-3 py-2 text-center tabular-nums">{toFa(b.total)}</td>
+                      <td className="px-3 py-2 text-center tabular-nums text-xs text-[var(--text-tertiary)]">
+                        {toFa(b.draft)} / {toFa(b.temp)} / {toFa(b.final)}
+                      </td>
+                      <td className="px-3 py-2 text-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconStart={<Trash2 size={14} />}
+                          loading={deletingBatch === b.batch_id}
+                          disabled={pending || (b.draft + b.temp === 0)}
+                          onClick={() => deleteBatch(b.batch_id)}
+                        >
+                          حذف
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       )}

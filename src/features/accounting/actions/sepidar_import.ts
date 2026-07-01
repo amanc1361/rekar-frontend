@@ -67,6 +67,20 @@ export type VoucherImportResult = {
   skipped: number;
   failed: number;
   errors: ImportRowError[];
+  import_batch_id?: string;
+};
+
+export type ImportBatchSummary = {
+  batch_id: string;
+  fiscal_year_id: string;
+  created_at: string;
+  total: number;
+  draft: number;
+  temp: number;
+  final: number;
+  voided: number;
+  min_document_number: number;
+  max_document_number: number;
 };
 
 export type FloatingSubColumnMapping = {
@@ -182,6 +196,57 @@ export async function importVouchersAction(
       return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت اسناد' };
     }
     return { status: 'success', data: payload.data as VoucherImportResult };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** لیست دسته‌های ایمپورت اسناد (برای حذف گروهی یک ایمپورت) */
+export async function listImportBatchesAction(
+  tenantId: string,
+  fiscalYearId?: string,
+): Promise<ActionResult<ImportBatchSummary[]>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+
+    const qs = fiscalYearId ? `?fiscal_year_id=${encodeURIComponent(fiscalYearId)}` : '';
+    const response = await fetch(`${API_URL}/accounting/import/batches${qs}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+    });
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در دریافت لیست ایمپورت‌ها' };
+    }
+    return { status: 'success', data: (payload.data.batches ?? []) as ImportBatchSummary[] };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** حذف گروهی سندهای یک دسته‌ی ایمپورت (draft/temp نرم‌حذف می‌شوند؛ نهایی‌ها می‌مانند) */
+export async function deleteImportBatchAction(
+  tenantId: string,
+  batchId: string,
+): Promise<ActionResult<{ deleted: number; skipped_final: number }>> {
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+
+    const response = await fetch(`${API_URL}/accounting/import/batches/${encodeURIComponent(batchId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+    });
+    const parsed = await readJsonSafe(response);
+    if (!parsed.ok) return { status: 'error', message: parsed.message };
+    const payload = parsed.payload;
+    if (!payload.success) {
+      return { status: 'error', message: payload.error?.message ?? 'خطا در حذف ایمپورت' };
+    }
+    return { status: 'success', data: payload.data as { deleted: number; skipped_final: number } };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
