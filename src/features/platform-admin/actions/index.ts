@@ -17,6 +17,7 @@ import type {
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
   AdminTenantListItem, AdminTenantDetail,
+  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput,
 } from '../types';
 
 const PA_COOKIE = 'pa_token';
@@ -348,6 +349,40 @@ export async function cancelSubscriptionAction(tenantId: string, reason: string)
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
     return { status: 'success', data: await adminCancelSubscriptionApi(token, tenantId, reason) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── حذف قطعی داده‌های شرکت ──
+export async function listPurgeDomainsAction(): Promise<R<PurgeDomain[]>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminListPurgeDomainsApi } = await import('../api');
+    return { status: 'success', data: await adminListPurgeDomainsApi(token) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function listTenantFiscalYearsAction(tenantId: string): Promise<R<FiscalYearItem[]>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminListTenantFiscalYearsApi } = await import('../api');
+    return { status: 'success', data: await adminListTenantFiscalYearsApi(token, tenantId) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function purgeTenantDataAction(tenantId: string, input: PurgeInput): Promise<R<PurgeResult>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminPurgeTenantApi } = await import('../api');
+    return { status: 'success', data: await adminPurgeTenantApi(token, tenantId, input) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }

@@ -156,6 +156,31 @@ export type PlanItem = {
   created_at: string;
 };
 
+// ── حذف قطعی داده‌های شرکت ──
+export type PurgeDomain = { code: string; name: string };
+
+export type FiscalYearItem = {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  status: string;
+  entry_count: number;
+};
+
+export type PurgeResult = {
+  full_reset: boolean;
+  total_rows: number;
+  by_table: Record<string, number>;
+};
+
+export type PurgeInput = {
+  fiscal_year_id?: string;
+  domains: string[];
+  full_reset: boolean;
+  confirm: string;
+};
+
 export type PlanInput = {
   code?: string;
   name: string;

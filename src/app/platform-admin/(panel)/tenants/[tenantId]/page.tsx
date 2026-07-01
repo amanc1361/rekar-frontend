@@ -4,6 +4,7 @@ import { getAdminTenantDetailAction, listAdminPlansAction } from '@/features/pla
 import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { SubscriptionManager } from '@/features/platform-admin/components/SubscriptionManager';
+import { PurgeManager } from '@/features/platform-admin/components/PurgeManager';
 
 export const metadata = { title: 'جزئیات شرکت' };
 
@@ -111,6 +112,9 @@ export default async function AdminTenantDetailPage({ params }: Props) {
           مدیریت دسترسی‌ها ←
         </Link>
       </div>
+
+      {/* منطقه‌ی خطر — حذف قطعی داده‌ها */}
+      <PurgeManager tenantId={t.id} tenantName={t.name} />
     </div>
   );
 }

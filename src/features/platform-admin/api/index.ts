@@ -7,9 +7,10 @@ import type {
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
   AdminTenantListItem, AdminTenantDetail,
+  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput,
 } from '../types';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
 type Envelope<T> = { success: boolean; data: T; error?: { code: string; message: string } };
 
@@ -213,4 +214,20 @@ export const adminCancelSubscriptionApi = (token: string, tenantId: string, reas
   adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/subscription/cancel`, token, {
     method: 'POST',
     body: { reason },
+  });
+
+// ── حذف قطعی داده‌های شرکت ──
+export const adminListPurgeDomainsApi = (token: string) =>
+  adminFetch<{ domains: PurgeDomain[] }>('/platform-admin/purge/domains', token)
+    .then((d) => d.domains);
+
+export const adminListTenantFiscalYearsApi = (token: string, tenantId: string) =>
+  adminFetch<{ fiscal_years: FiscalYearItem[] }>(
+    `/platform-admin/tenants/${tenantId}/fiscal-years`, token)
+    .then((d) => d.fiscal_years);
+
+export const adminPurgeTenantApi = (token: string, tenantId: string, input: PurgeInput) =>
+  adminFetch<PurgeResult>(`/platform-admin/tenants/${tenantId}/purge`, token, {
+    method: 'POST',
+    body: input,
   });
