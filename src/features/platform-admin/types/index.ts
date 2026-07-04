@@ -108,14 +108,14 @@ export type EffectiveFeature = {
   feature_code: string;
   name: string;
   enabled: boolean;
-  source: 'plan' | 'override' | 'default_off';
+  source: 'plan' | 'override' | 'default_off' | 'global_off';
 };
 
 export type EffectiveModule = {
   code: string;
   name: string;
   enabled: boolean;
-  source: 'plan' | 'override' | 'default_off';
+  source: 'plan' | 'override' | 'default_off' | 'global_off';
   features: EffectiveFeature[];
 };
 

@@ -14,6 +14,7 @@ const SOURCE_LABEL: Record<string, string> = {
   plan: 'طبق پلن',
   override: 'تنظیم دستی',
   default_off: 'خارج پلن',
+  global_off: 'غیرفعال سراسری',
 };
 
 // سوییچ ساده‌ی روشن/خاموش (دکمه‌ی native، نه فرم‌سوییچ)
@@ -118,9 +119,10 @@ export function AccessManager({ tenantId, initial }: Props) {
         return (
           <div key={m.code} className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated,#fff)]">
             <div className="flex items-center gap-3 p-4">
+              {/* خاموشِ سراسری از پنل «کنترل سراسری ماژول‌ها» می‌آید و override تک‌شرکتی نمی‌تواند روشنش کند */}
               <Switch
                 on={m.enabled}
-                disabled={pending && busyKey === m.code}
+                disabled={m.source === 'global_off' || (pending && busyKey === m.code)}
                 onChange={(v) => toggleModule(m.code, v)}
               />
               <div className="flex-1 min-w-0">
@@ -161,14 +163,14 @@ export function AccessManager({ tenantId, initial }: Props) {
                   <div key={f.feature_code} className="flex items-center gap-3 py-2">
                     <Switch
                       on={f.enabled}
-                      disabled={!m.enabled || (pending && busyKey === f.feature_code)}
+                      disabled={!m.enabled || f.source === 'global_off' || (pending && busyKey === f.feature_code)}
                       onChange={(v) => toggleFeature(m.code, f.feature_code, v)}
                     />
                     <div className="flex-1 min-w-0">
                       <span className="text-sm text-[var(--text-secondary)]">{f.name}</span>
-                      {f.source === 'override' && (
+                      {(f.source === 'override' || f.source === 'global_off') && (
                         <span className="ms-2 text-[10px] rounded px-1.5 py-0.5 bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
-                          تنظیم دستی
+                          {SOURCE_LABEL[f.source]}
                         </span>
                       )}
                     </div>
