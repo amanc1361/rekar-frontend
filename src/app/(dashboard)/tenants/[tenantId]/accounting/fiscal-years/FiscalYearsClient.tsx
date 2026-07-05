@@ -120,6 +120,16 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
                 <Input id="fy_name" name="name" placeholder="۱۴۰۳" defaultValue={fyDefaults.name} required />
               </FormField>
 
+              <FormField label="شرح" htmlFor="fy_description" error={state.fieldErrors?.description}>
+                <textarea
+                  id="fy_description"
+                  name="description"
+                  rows={2}
+                  placeholder="توضیح اختیاری برای این سال مالی"
+                  className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm focus:outline-none focus:border-[var(--text-primary)] resize-none"
+                />
+              </FormField>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <FormField
                   label="تاریخ شروع"
@@ -189,6 +199,7 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
                 <th className="px-4 py-3 text-start font-medium">نام</th>
+                <th className="px-4 py-3 text-start font-medium">شرح</th>
                 <th className="px-4 py-3 text-start font-medium">دوره</th>
                 <th className="px-4 py-3 text-start font-medium w-28">وضعیت</th>
                 <th className="px-4 py-3 text-end font-medium">عملیات</th>
@@ -312,6 +323,9 @@ function ReadRow({
           )}
         </div>
       </td>
+      <td className="px-4 py-3 text-[var(--text-secondary)] max-w-xs truncate" title={fy.description ?? undefined}>
+        {fy.description || <span className="text-[var(--text-tertiary)]">—</span>}
+      </td>
       <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums" dir="ltr">
         {formatJalaliDate(fy.start_date)} <span className="text-[var(--text-tertiary)] mx-1">←</span> {formatJalaliDate(fy.end_date)}
       </td>
@@ -412,6 +426,7 @@ function EditRow({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(fy.name);
+  const [description, setDescription] = useState(fy.description ?? '');
   const [startDate, setStartDate] = useState(fy.start_date);
   const [endDate, setEndDate] = useState(fy.end_date);
 
@@ -424,6 +439,7 @@ function EditRow({
     startTransition(async () => {
       const result = await updateFiscalYearAction(tenantId, fy.id, {
         name: name.trim(),
+        description: description.trim() || undefined,
         start_date: startDate,
         end_date: endDate,
       });
@@ -436,6 +452,9 @@ function EditRow({
     <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
       <td className="px-3 py-2">
         <Input value={name} onChange={(e) => setName(e.target.value)} className="h-9" />
+      </td>
+      <td className="px-3 py-2">
+        <Input value={description} onChange={(e) => setDescription(e.target.value)} className="h-9" placeholder="شرح (اختیاری)" />
       </td>
       <td className="px-3 py-2">
         <div className="flex items-center gap-1" dir="ltr">

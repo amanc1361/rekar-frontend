@@ -107,6 +107,7 @@ export type CreateJournalFormData = z.input<typeof createJournalSchema>;
 export const createFiscalYearSchema = z
   .object({
     name: z.string().min(1, 'نام سال مالی الزامی است').max(50),
+    description: z.string().max(500, 'شرح نباید بیش از ۵۰۰ کاراکتر باشد').optional(),
     start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاریخ نامعتبر'),
     end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاریخ نامعتبر'),
   })

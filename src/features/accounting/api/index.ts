@@ -395,7 +395,7 @@ export async function getActiveFiscalYearApi(args: AuthArgs): Promise<FiscalYear
 
 export async function createFiscalYearAccApi(
   args: AuthArgs,
-  input: { name: string; start_date: string; end_date: string }
+  input: { name: string; description?: string; start_date: string; end_date: string }
 ): Promise<FiscalYearAccounting> {
   return apiFetch<FiscalYearAccounting>('/accounting/fiscal-years', {
     method: 'POST',
@@ -408,7 +408,7 @@ export async function createFiscalYearAccApi(
 export async function updateFiscalYearAccApi(
   args: AuthArgs,
   id: string,
-  input: { name: string; start_date: string; end_date: string }
+  input: { name: string; description?: string; start_date: string; end_date: string }
 ): Promise<FiscalYearAccounting> {
   return apiFetch<FiscalYearAccounting>(`/accounting/fiscal-years/${id}`, {
     method: 'PUT',

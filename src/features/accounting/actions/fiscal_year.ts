@@ -91,6 +91,7 @@ export async function createFiscalYearAction(
 ): Promise<FormState> {
   const parsed = createFiscalYearSchema.safeParse({
     name: formData.get('name'),
+    description: formData.get('description') || undefined,
     start_date: formData.get('start_date'),
     end_date: formData.get('end_date'),
   });
@@ -105,6 +106,7 @@ export async function createFiscalYearAction(
       { accessToken, tenantId },
       {
         name: parsed.data.name,
+        description: parsed.data.description,
         start_date: parsed.data.start_date,
         end_date: parsed.data.end_date,
       }
@@ -124,7 +126,7 @@ export async function createFiscalYearAction(
 export async function updateFiscalYearAction(
   tenantId: string,
   id: string,
-  input: { name: string; start_date: string; end_date: string }
+  input: { name: string; description?: string; start_date: string; end_date: string }
 ): Promise<ActionResult<FiscalYearAccounting>> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
