@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui';
 import { PrintButton, PrintHeader } from '@/components/print';
 import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { accountBrowseAction, generalLedgerAction } from '@/features/accounting/actions';
+import { levelName } from '@/features/accounting/accountLevels';
 import { formatNumber, cn, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, AccountBrowseNode, GLRow } from '@/types/api';
@@ -14,13 +15,6 @@ import type { FiscalYearAccounting, AccountBrowseNode, GLRow } from '@/types/api
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-};
-
-const LEVEL_LABELS: Record<number, string> = {
-  0: 'گروه',
-  1: 'کل',
-  2: 'معین',
-  3: 'تفصیلی',
 };
 
 export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
@@ -125,7 +119,7 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
           {current && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-[var(--text-tertiary)]">
-                {isLeafLevel ? 'ردیف‌های سند حساب' : `زیرمجموعه‌های ${LEVEL_LABELS[current.level] ?? ''}`}:
+                {isLeafLevel ? 'ردیف‌های سند حساب' : `زیرمجموعه‌های ${levelName(current.level)}`}:
               </span>
               <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{current.account_code}</span>
               <span className="font-medium text-[var(--text-primary)]">{current.account_name}</span>

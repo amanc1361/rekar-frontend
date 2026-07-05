@@ -92,7 +92,7 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
           هنوز سرفصلی تعریف نشده
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">
-          می‌توانید با یک کلیک، ۲۳۰ سرفصل استاندارد ایران (گروه ← کل ← معین) را اضافه کنید
+          می‌توانید با یک کلیک، ۲۳۰ سرفصل استاندارد ایران (گروه ← کل ← معین ← تفصیلی) را اضافه کنید
           یا سرفصل‌های خود را تک‌تک بسازید.
         </p>
 
@@ -147,11 +147,13 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
       {/* راهنمای سطوح کدینگ استاندارد */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-2.5 text-xs">
         <span className="font-bold text-[var(--text-primary)]">ساختار کدینگ:</span>
-        <LevelChip label="گروه" sample="۱۰" desc="۲ رقم" />
+        <LevelChip label="گروه" sample="۱" desc="۱ رقم" />
         <ChevronLegend />
-        <LevelChip label="کل" sample="۱۰۱" desc="۳ رقم" />
+        <LevelChip label="کل" sample="۱۰" desc="۲ رقم" />
         <ChevronLegend />
-        <LevelChip label="معین" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
+        <LevelChip label="معین" sample="۱۰۱" desc="۳ رقم" />
+        <ChevronLegend />
+        <LevelChip label="تفصیلی" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
         <ChevronLegend />
         <LevelChip label="شناور تفصیلی" desc="مشتری، پروژه و..." />
       </div>

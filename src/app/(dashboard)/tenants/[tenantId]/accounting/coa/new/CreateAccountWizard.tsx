@@ -23,12 +23,12 @@ type Props = {
 /**
  * CreateAccountWizard — ویزارد ساخت حساب معین مطابق ساختار استاندارد ایران
  *
- * سلسله‌مراتب: گروه (۲ رقم) ← کل (۳ رقم) ← معین (۴ رقم) ← تفصیلی (شناور)
+ * سلسله‌مراتب: گروه (۱ رقم) ← کل (۲ رقم) ← معین (۳ رقم، قابل ثبت) ← تفصیلیِ شناور
  *
  * مراحل:
- *  ۱. انتخاب گروه حساب (کارت‌های دسته‌بندی‌شده زیر طبقه‌های اصلی)
+ *  ۱. انتخاب گروه حساب (level 0: دارایی، بدهی، ...)
  *  ۲. انتخاب حساب کل زیر آن گروه — یا ساخت کل جدید
- *  ۳. مشخصات معین: نام، کد خودکار، تفصیلی‌های الزامی
+ *  ۳. مشخصات معین: نام، کد خودکار، تفصیلی‌های شناورِ الزامی
  *
  * نوع و ماهیت حساب از والد به ارث می‌رسد — کاربر درگیر آن نمی‌شود.
  */
@@ -65,7 +65,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
   const [dims, setDims] = useState<string[]>([]);
   const [codeLoading, setCodeLoading] = useState(false);
 
-  // طبقه‌های اصلی (level 0) و گروه‌های زیرشان (level 1)
+  // گروه‌های اصلیِ حساب (level 0: دارایی، بدهی، حقوق مالکانه، درآمد، هزینه، ...)
   const classes = useMemo(
     () => tree.filter(n => n.level === 0),
     [tree],
@@ -192,43 +192,33 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
             ابتدا مشخص کنید حساب جدید در کدام گروه قرار می‌گیرد. نوع و ماهیت
             حساب به‌صورت خودکار از گروه به ارث می‌رسد.
           </p>
-          {classes.map(cls => (
-            <div key={cls.id}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)] font-mono">
-                  {toFa(cls.code)}
-                </span>
-                <h2 className="font-bold text-[var(--text-primary)]">{cls.name}</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(cls.children.length > 0 ? cls.children : [cls]).map(g => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => selectGroup(g)}
-                    className={cn(
-                      'flex items-center justify-between text-right px-4 py-3 rounded-lg border transition-colors',
-                      'border-[var(--border-primary)] bg-[var(--bg-elevated)]',
-                      'hover:border-[var(--color-brand-500)] hover:bg-[var(--bg-secondary)]',
-                    )}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Layers size={15} className="text-[var(--text-tertiary)] shrink-0" />
-                      <span>
-                        <span className="block text-sm font-medium text-[var(--text-primary)]">
-                          {g.name}
-                        </span>
-                        <span className="block text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                          {toFa(g.children.length)} حساب کل · کد {toFa(g.code)}
-                        </span>
-                      </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {classes.map(cls => (
+              <button
+                key={cls.id}
+                type="button"
+                onClick={() => selectGroup(cls)}
+                className={cn(
+                  'flex items-center justify-between text-right px-4 py-3 rounded-lg border transition-colors',
+                  'border-[var(--border-primary)] bg-[var(--bg-elevated)]',
+                  'hover:border-[var(--color-brand-500)] hover:bg-[var(--bg-secondary)]',
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Layers size={15} className="text-[var(--text-tertiary)] shrink-0" />
+                  <span>
+                    <span className="block text-sm font-medium text-[var(--text-primary)]">
+                      {cls.name}
                     </span>
-                    <ChevronLeft size={15} className="text-[var(--text-tertiary)]" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+                    <span className="block text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                      {toFa(cls.children.length)} حساب کل · کد {toFa(cls.code)}
+                    </span>
+                  </span>
+                </span>
+                <ChevronLeft size={15} className="text-[var(--text-tertiary)]" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

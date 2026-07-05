@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { ChevronDown, ChevronLeft, FileText, FolderOpen, Folder } from 'lucide-react';
 import { cn, toFa } from '@/lib/utils';
 import { ACCOUNT_TYPE_BADGES } from '@/features/accounting/helpers';
+import { levelName } from '@/features/accounting/accountLevels';
 import type { AccountTreeNode } from '@/types/api';
 
 type Props = {
@@ -150,19 +151,11 @@ function getHierarchyTone(depth: number): string {
   return 'text-[var(--color-brand-300)]';
 }
 
-// نمایش سطح حساب در کدینگ استاندارد ایران
-const LEVEL_META: Record<number, { label: string }> = {
-  0: { label: 'طبقه' },
-  1: { label: 'گروه' },
-  2: { label: 'کل' },
-  3: { label: 'معین' },
-};
-
+// نمایش تیر حساب (گروه/کل/معین/تفصیلی) بر اساس سطح — از منبع واحد accountLevels
 function LevelBadge({ level }: { level: number }) {
-  const meta = LEVEL_META[level] ?? { label: 'معین' };
   return (
     <span className="hidden shrink-0 items-center rounded-sm border border-[var(--color-brand-200)] bg-[color-mix(in_oklch,var(--color-brand-500)_8%,var(--bg-primary))] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-brand-700)] md:inline-flex">
-      {meta.label}
+      {levelName(level)}
     </span>
   );
 }
