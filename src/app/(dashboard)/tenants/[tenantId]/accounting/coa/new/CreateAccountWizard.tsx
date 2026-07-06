@@ -13,7 +13,7 @@ import {
   nextAccountCodeAction,
 } from '@/features/accounting/actions';
 import { cn, toFa } from '@/lib/utils';
-import type { AccountTreeNode, AccountType } from '@/types/api';
+import type { AccountTreeNode } from '@/types/api';
 
 type Props = {
   tenantId: string;
@@ -21,17 +21,22 @@ type Props = {
 };
 
 /**
- * CreateAccountWizard — ویزارد ساخت حساب معین مطابق ساختار استاندارد ایران
+ * CreateAccountWizard — ویزارد ساخت حساب مطابق ساختار استاندارد ایران
  *
  * سلسله‌مراتب: گروه (۱ رقم) ← کل (۲ رقم) ← معین (۳ رقم، قابل ثبت) ← تفصیلیِ شناور
  *
- * مراحل:
- *  ۱. انتخاب گروه حساب (level 0: دارایی، بدهی، ...)
- *  ۲. انتخاب حساب کل زیر آن گروه — یا ساخت کل جدید
- *  ۳. مشخصات معین: نام، کد خودکار، تفصیلی‌های شناورِ الزامی
+ * کاربر در ابتدا نوع سرفصلی که می‌سازد را انتخاب می‌کند:
  *
- * نوع و ماهیت حساب از والد به ارث می‌رسد — کاربر درگیر آن نمی‌شود.
+ *  • حساب کل — زیرمجموعهٔ یک گروه (غیرقابل ثبت سند). مراحل:
+ *      ۱. انتخاب گروه   →   ۲. مشخصات کل (نام + کد) → ثبت
+ *
+ *  • حساب معین — قابل ثبت سند، زیر یک کل. مراحل:
+ *      ۱. انتخاب گروه   →   ۲. انتخاب/ساخت کل   →   ۳. مشخصات معین + تفصیلی الزامی
+ *
+ * نوع و ماهیت حساب از گروهِ والد به ارث می‌رسد — کاربر درگیر آن نمی‌شود.
  */
+
+type Kind = 'kol' | 'moein';
 
 // تفصیلی‌های سیستمی قابل الزام روی معین
 const DIMENSION_OPTIONS: { code: string; label: string; hint: string }[] = [
@@ -49,6 +54,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  const [kind, setKind] = useState<Kind>('moein');
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [group, setGroup] = useState<AccountTreeNode | null>(null);
   const [kol, setKol] = useState<AccountTreeNode | null>(null);
@@ -86,7 +92,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
     }
   }, [step, kol, newKolMode, newKolCode, tenantId]);
 
-  // پیشنهاد کد کل جدید: بزرگ‌ترین کد ۳رقمی زیر گروه + 1
+  // پیشنهاد کد کل جدید: بزرگ‌ترین کد فرزندِ گروه + 1
   const suggestNewKolCode = (g: AccountTreeNode): string => {
     const childCodes = g.children
       .map(c => parseInt(c.code, 10))
@@ -95,10 +101,28 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
     return String(Math.max(...childCodes) + 1);
   };
 
+  const selectKind = (k: Kind) => {
+    if (k === kind) return;
+    setKind(k);
+    // ریست کامل انتخاب‌ها با تغییر نوع سرفصل
+    setStep(1);
+    setGroup(null);
+    setKol(null);
+    setNewKolMode(false);
+    setNewKolName('');
+    setNewKolCode('');
+    setError(null);
+  };
+
   const selectGroup = (g: AccountTreeNode) => {
     setGroup(g);
     setKol(null);
     setNewKolMode(false);
+    if (kind === 'kol') {
+      // مسیر کل: مستقیم به مشخصات کل
+      setNewKolName('');
+      setNewKolCode(suggestNewKolCode(g));
+    }
     setStep(2);
   };
 
@@ -120,7 +144,38 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
     setDims(d => (d.includes(code) ? d.filter(x => x !== code) : [...d, code]));
   };
 
-  const submit = () => {
+  // ── ثبت حساب کل (مستقل) ──
+  const submitKol = () => {
+    if (!group) return;
+    setError(null);
+    if (!newKolName.trim()) {
+      setError('نام حساب کل را وارد کنید');
+      return;
+    }
+    if (!newKolCode.trim()) {
+      setError('کد حساب کل را وارد کنید');
+      return;
+    }
+    startTransition(async () => {
+      const res = await createAccountDirectAction(tenantId, {
+        parent_id: group.id,
+        code: newKolCode.trim(),
+        name: newKolName.trim(),
+        account_type: group.account_type,
+        nature: group.nature,
+        is_postable: false, // کل، والدِ معین است و مستقیماً سند نمی‌پذیرد
+      });
+      if (res.status === 'error') {
+        setError('ساخت حساب کل: ' + res.message);
+        return;
+      }
+      router.push(`/tenants/${tenantId}/accounting/coa`);
+      router.refresh();
+    });
+  };
+
+  // ── ثبت حساب معین (در صورت لزوم، ابتدا کلِ جدید) ──
+  const submitMoein = () => {
     if (!group) return;
     setError(null);
     startTransition(async () => {
@@ -171,59 +226,133 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
     });
   };
 
+  const kolStepValue = kol
+    ? `${kol.code} ${kol.name}`
+    : newKolMode || kind === 'kol'
+      ? `${newKolCode} ${newKolName || 'کل جدید'}`
+      : undefined;
+
   return (
     <div className="max-w-3xl">
       {/* نوار مراحل */}
       <StepBar
+        kind={kind}
         step={step}
         groupName={group ? `${group.code} ${group.name}` : undefined}
-        kolName={
-          kol ? `${kol.code} ${kol.name}`
-            : newKolMode ? `${newKolCode} ${newKolName || 'کل جدید'}` : undefined
-        }
+        kolName={kolStepValue}
       />
 
       {error && <Alert variant="danger" className="mb-4">{error}</Alert>}
 
-      {/* ─── مرحله ۱: انتخاب گروه ─── */}
+      {/* ─── مرحله ۱: نوع سرفصل + انتخاب گروه ─── */}
       {step === 1 && (
         <div className="space-y-6">
-          <p className="text-sm text-[var(--text-secondary)]">
-            ابتدا مشخص کنید حساب جدید در کدام گروه قرار می‌گیرد. نوع و ماهیت
-            حساب به‌صورت خودکار از گروه به ارث می‌رسد.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {classes.map(cls => (
-              <button
-                key={cls.id}
-                type="button"
-                onClick={() => selectGroup(cls)}
-                className={cn(
-                  'flex items-center justify-between text-right px-4 py-3 rounded-lg border transition-colors',
-                  'border-[var(--border-primary)] bg-[var(--bg-elevated)]',
-                  'hover:border-[var(--color-brand-500)] hover:bg-[var(--bg-secondary)]',
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Layers size={15} className="text-[var(--text-tertiary)] shrink-0" />
-                  <span>
-                    <span className="block text-sm font-medium text-[var(--text-primary)]">
-                      {cls.name}
-                    </span>
-                    <span className="block text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                      {toFa(cls.children.length)} حساب کل · کد {toFa(cls.code)}
+          {/* انتخاب نوع سرفصل */}
+          <div>
+            <p className="text-sm font-medium text-[var(--text-primary)] mb-2">
+              چه نوع سرفصلی می‌سازید؟
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <KindOption
+                active={kind === 'kol'}
+                onClick={() => selectKind('kol')}
+                icon={<FolderTree size={16} />}
+                title="حساب کل"
+                desc="زیرمجموعهٔ یک گروه — سرشاخهٔ معین‌ها (بدون ثبت مستقیم سند)"
+              />
+              <KindOption
+                active={kind === 'moein'}
+                onClick={() => selectKind('moein')}
+                icon={<FileText size={16} />}
+                title="حساب معین"
+                desc="قابل ثبت سند — زیر یک حساب کل"
+              />
+            </div>
+          </div>
+
+          {/* انتخاب گروه */}
+          <div className="space-y-3">
+            <p className="text-sm text-[var(--text-secondary)]">
+              {kind === 'kol'
+                ? 'حساب کل جدید در کدام گروه قرار می‌گیرد؟ نوع و ماهیت از گروه به ارث می‌رسد.'
+                : 'ابتدا مشخص کنید حساب جدید در کدام گروه قرار می‌گیرد. نوع و ماهیت حساب به‌صورت خودکار از گروه به ارث می‌رسد.'}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {classes.map(cls => (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => selectGroup(cls)}
+                  className={cn(
+                    'flex items-center justify-between text-right px-4 py-3 rounded-lg border transition-colors',
+                    'border-[var(--border-primary)] bg-[var(--bg-elevated)]',
+                    'hover:border-[var(--color-brand-500)] hover:bg-[var(--bg-secondary)]',
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Layers size={15} className="text-[var(--text-tertiary)] shrink-0" />
+                    <span>
+                      <span className="block text-sm font-medium text-[var(--text-primary)]">
+                        {cls.name}
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                        {toFa(cls.children.length)} حساب کل · کد {toFa(cls.code)}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <ChevronLeft size={15} className="text-[var(--text-tertiary)]" />
-              </button>
-            ))}
+                  <ChevronLeft size={15} className="text-[var(--text-tertiary)]" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* ─── مرحله ۲: انتخاب کل ─── */}
-      {step === 2 && group && (
+      {/* ─── مسیر کل: مرحله ۲ = مشخصات کل ─── */}
+      {step === 2 && kind === 'kol' && group && (
+        <div className="space-y-5">
+          <p className="text-sm text-[var(--text-secondary)]">
+            حساب کل جدید در گروه «{group.name}» ساخته می‌شود. زیر آن می‌توانید
+            بعداً حساب‌های معین تعریف کنید.
+          </p>
+
+          <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <FolderTree size={15} className="text-[var(--text-tertiary)]" />
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">حساب کل جدید</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <FormField label="کد کل" htmlFor="kol_code" hint="پیشنهاد خودکار">
+                <Input
+                  id="kol_code" dir="ltr" value={newKolCode}
+                  onChange={e => setNewKolCode(e.target.value)}
+                />
+              </FormField>
+              <div className="md:col-span-2">
+                <FormField label="نام حساب کل" required htmlFor="kol_name">
+                  <Input
+                    id="kol_name" placeholder="مثال: سپرده‌های بانکی"
+                    value={newKolName} onChange={e => setNewKolName(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <Button variant="ghost" onClick={() => setStep(1)} disabled={pending}>
+              <ChevronRight size={14} className="ms-1" />
+              بازگشت به گروه‌ها
+            </Button>
+            <Button variant="primary" onClick={submitKol} loading={pending}>
+              ساخت حساب کل
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── مسیر معین: مرحله ۲ = انتخاب کل ─── */}
+      {step === 2 && kind === 'moein' && group && (
         <div className="space-y-4">
           <p className="text-sm text-[var(--text-secondary)]">
             حساب کل را در گروه «{group.name}» انتخاب کنید — معین جدید زیر آن
@@ -279,8 +408,8 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
         </div>
       )}
 
-      {/* ─── مرحله ۳: مشخصات معین ─── */}
-      {step === 3 && group && (
+      {/* ─── مسیر معین: مرحله ۳ = مشخصات معین ─── */}
+      {step === 3 && kind === 'moein' && group && (
         <div className="space-y-5">
           {newKolMode && (
             <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-4">
@@ -399,7 +528,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
               <ChevronRight size={14} className="ms-1" />
               بازگشت
             </Button>
-            <Button variant="primary" onClick={submit} loading={pending}>
+            <Button variant="primary" onClick={submitMoein} loading={pending}>
               ساخت حساب معین
             </Button>
           </div>
@@ -409,16 +538,57 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
   );
 }
 
+// ─── انتخاب نوع سرفصل ─────────────────────────────────────────────
+
+function KindOption({
+  active, onClick, icon, title, desc,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex items-start gap-2.5 text-right px-4 py-3 rounded-lg border-2 transition-colors',
+        active
+          ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-500)]/10'
+          : 'border-[var(--border-primary)] bg-[var(--bg-elevated)] hover:border-[var(--color-brand-300)]',
+      )}
+    >
+      <span className={cn(
+        'mt-0.5 shrink-0',
+        active ? 'text-[var(--color-brand-600)]' : 'text-[var(--text-tertiary)]',
+      )}>
+        {icon}
+      </span>
+      <span>
+        <span className="block text-sm font-bold text-[var(--text-primary)]">{title}</span>
+        <span className="block text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-5">{desc}</span>
+      </span>
+    </button>
+  );
+}
+
 // ─── نوار مراحل ───────────────────────────────────────────────────
 
 function StepBar({
-  step, groupName, kolName,
-}: { step: 1 | 2 | 3; groupName?: string; kolName?: string }) {
-  const items = [
-    { n: 1, label: 'گروه حساب', value: groupName },
-    { n: 2, label: 'حساب کل', value: kolName },
-    { n: 3, label: 'حساب معین', value: undefined },
-  ];
+  kind, step, groupName, kolName,
+}: { kind: Kind; step: 1 | 2 | 3; groupName?: string; kolName?: string }) {
+  const items = kind === 'kol'
+    ? [
+        { n: 1, label: 'گروه حساب', value: groupName },
+        { n: 2, label: 'حساب کل', value: undefined },
+      ]
+    : [
+        { n: 1, label: 'گروه حساب', value: groupName },
+        { n: 2, label: 'حساب کل', value: kolName },
+        { n: 3, label: 'حساب معین', value: undefined },
+      ];
   return (
     <div className="flex items-center gap-2 mb-6 flex-wrap">
       {items.map((it, i) => (
