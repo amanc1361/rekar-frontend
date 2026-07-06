@@ -3,6 +3,8 @@ import { Package, ClipboardList, ArrowLeftRight, PackageCheck, BarChart3 } from 
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
 import { ProductionDashboardSummary } from '@/features/manufacturing/components/ProductionDashboardSummary';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -12,38 +14,45 @@ export const metadata = { title: 'تولید' };
 
 export default async function ManufacturingHub({ params }: Props) {
   const { tenantId } = await params;
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const links = [
     {
       href: `/tenants/${tenantId}/manufacturing/boms`,
       icon: Package,
       title: 'فرمول‌های ساخت',
       description: 'تعریف ترکیب مواد اولیه برای ساخت محصولات',
+      feat: 'prd.bom',
     },
     {
       href: `/tenants/${tenantId}/manufacturing/orders`,
       icon: ClipboardList,
       title: 'سفارش‌های تولید',
       description: 'برنامه‌ریزی و پیگیری سفارش‌های تولید',
+      feat: 'prd.orders',
     },
     {
       href: `/tenants/${tenantId}/manufacturing/reports`,
       icon: BarChart3,
       title: 'گزارش‌های تولید',
       description: 'بهای تمام‌شده، تحلیل ضایعات، مصرف مواد، پیشرفت سفارش‌ها',
+      feat: 'prd.reports',
     },
     {
       href: `/tenants/${tenantId}/manufacturing/material-issues`,
       icon: ArrowLeftRight,
       title: 'حواله‌های مصرف',
       description: 'فهرست حواله‌های صادر‌شده برای برداشت مواد اولیه',
+      feat: 'prd.material_issues',
     },
     {
       href: `/tenants/${tenantId}/manufacturing/receipts`,
       icon: PackageCheck,
       title: 'رسیدهای تولید',
       description: 'فهرست رسیدهای ثبت‌شده برای محصولات تولیدی',
+      feat: 'prd.receipts',
     },
-  ];
+  ].filter((l) => gate.isFeatureEnabled(l.feat));
 
   return (
     <TenantModulePageContainer>

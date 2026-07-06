@@ -3,6 +3,8 @@ import { ChevronLeft } from 'lucide-react';
 import { RouteBreadcrumbs } from '@/components/layout';
 import { ACCOUNTING_HUB_COPY, getAccountingHubSections } from '@/constants/app';
 import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 import { Card, CardContent, CardTitle, CardDescription } from '@/components/ui';
 
 type Props = {
@@ -16,7 +18,9 @@ export const metadata = {
 export default async function AccountingHubPage({ params }: Props) {
   const { tenantId } = await params;
 
-  const sections = getAccountingHubSections(tenantId);
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+  const sections = getAccountingHubSections(tenantId).filter((s) => gate.isFeatureEnabled(s.featureCode));
 
   return (
     <AccountingPageContainer>

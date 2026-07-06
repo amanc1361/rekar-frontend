@@ -14,6 +14,8 @@ import { TreasuryDashboard } from '@/features/treasury/components/TreasuryDashbo
 import { QuickTransactionButton } from '@/features/treasury/components/QuickTransactionButton';
 import { formatNumber } from '@/lib/utils';
 import { loadPermissions, hasPermission } from '@/features/rbac/server/guard';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = { params: Promise<{ tenantId: string }> };
 
@@ -45,15 +47,17 @@ export default async function TreasuryHubPage({ params }: Props) {
   const pendingIssued = issuedChequesR.status === 'success' ? issuedChequesR.data.total : 0;
 
   const permCtx = await loadPermissions(tenantId);
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const cards = [
-    { href: `/tenants/${tenantId}/treasury/cash-boxes`, perm: 'treasury:cash_box:read', icon: Wallet, title: 'صندوق‌ها', description: 'مدیریت صندوق‌های نقدی' },
-    { href: `/tenants/${tenantId}/treasury/bank-accounts`, perm: 'treasury:bank:read', icon: Landmark, title: 'حساب‌های بانکی', description: 'مدیریت بانک‌ها و حساب‌های فعال' },
-    { href: `/tenants/${tenantId}/treasury/cheques`, perm: 'treasury:cheque:read', icon: FileCheck2, title: 'چک‌ها', description: 'چک‌های دریافتی و پرداختی' },
-    { href: `/tenants/${tenantId}/treasury/transactions`, perm: 'treasury:transaction:read', icon: ArrowDownUp, title: 'تراکنش‌ها', description: 'دریافت و پرداخت' },
-    { href: `/tenants/${tenantId}/treasury/transfers`, perm: 'treasury:transfer:read', icon: ArrowLeftRight, title: 'انتقال داخلی', description: 'انتقال بین صندوق/بانک' },
-    { href: `/tenants/${tenantId}/treasury/reconciliation`, perm: 'treasury:reconcile:read', icon: ClipboardCheck, title: 'تطبیق بانکی', description: 'مطابقت صورت‌حساب' },
-    { href: `/tenants/${tenantId}/treasury/settings`, perm: 'treasury:settings:read', icon: Settings, title: 'تنظیمات', description: 'حساب‌های پیش‌فرض' },
-  ].filter((c) => hasPermission(permCtx, c.perm));
+    { href: `/tenants/${tenantId}/treasury/cash-boxes`, perm: 'treasury:cash_box:read', feat: 'tre.cashbox', icon: Wallet, title: 'صندوق‌ها', description: 'مدیریت صندوق‌های نقدی' },
+    { href: `/tenants/${tenantId}/treasury/bank-accounts`, perm: 'treasury:bank:read', feat: 'tre.bank', icon: Landmark, title: 'حساب‌های بانکی', description: 'مدیریت بانک‌ها و حساب‌های فعال' },
+    { href: `/tenants/${tenantId}/treasury/cheques`, perm: 'treasury:cheque:read', feat: 'tre.cheques', icon: FileCheck2, title: 'چک‌ها', description: 'چک‌های دریافتی و پرداختی' },
+    { href: `/tenants/${tenantId}/treasury/transactions`, perm: 'treasury:transaction:read', feat: 'tre.transactions', icon: ArrowDownUp, title: 'تراکنش‌ها', description: 'دریافت و پرداخت' },
+    { href: `/tenants/${tenantId}/treasury/transfers`, perm: 'treasury:transfer:read', feat: 'tre.transfers', icon: ArrowLeftRight, title: 'انتقال داخلی', description: 'انتقال بین صندوق/بانک' },
+    { href: `/tenants/${tenantId}/treasury/reconciliation`, perm: 'treasury:reconcile:read', feat: 'tre.reconcile', icon: ClipboardCheck, title: 'تطبیق بانکی', description: 'مطابقت صورت‌حساب' },
+    { href: `/tenants/${tenantId}/treasury/settings`, perm: 'treasury:settings:read', feat: 'tre.settings', icon: Settings, title: 'تنظیمات', description: 'حساب‌های پیش‌فرض' },
+  ].filter((c) => hasPermission(permCtx, c.perm) && gate.isFeatureEnabled(c.feat));
 
   return (
     <TenantModulePageContainer>

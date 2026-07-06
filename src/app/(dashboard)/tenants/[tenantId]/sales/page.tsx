@@ -10,6 +10,8 @@ import { formatNumber, toFa } from '@/lib/utils';
 import { salesSummaryAction } from '@/features/sales/actions';
 import { getCurrentFiscalYearAction } from '@/features/accounting/actions';
 import { loadPermissions, hasPermission } from '@/features/rbac/server/guard';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -28,16 +30,18 @@ export default async function SalesHubPage({ params }: Props) {
     : { status: 'success' as const, data: null };
 
   const permCtx = await loadPermissions(tenantId);
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const sections = [
-    { href: `/tenants/${tenantId}/sales/customers`, perm: 'sales:customer:read', icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
-    { href: `/tenants/${tenantId}/sales/documents?type=quote`, perm: 'sales:invoice:read', icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
-    { href: `/tenants/${tenantId}/sales/documents?type=order`, perm: 'sales:invoice:read', icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
-    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, perm: 'sales:invoice:read', icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی' },
-    { href: `/tenants/${tenantId}/sales/payments`, perm: 'sales:payment:read', icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
-    { href: `/tenants/${tenantId}/sales/reports`, perm: 'sales:report:read', icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی' },
-    { href: `/tenants/${tenantId}/sales/moadian`, perm: 'moadian:submit:read', icon: Building2, title: 'سامانه مؤدیان', description: 'ارسال صورتحساب‌ها به سازمان امور مالیاتی' },
-    { href: `/tenants/${tenantId}/sales/settings`, perm: 'sales:settings:read', icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار' },
-  ].filter((s) => hasPermission(permCtx, s.perm));
+    { href: `/tenants/${tenantId}/sales/customers`, perm: 'sales:customer:read', feat: 'sal.customers', icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
+    { href: `/tenants/${tenantId}/sales/documents?type=quote`, perm: 'sales:invoice:read', feat: 'sal.quotes', icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
+    { href: `/tenants/${tenantId}/sales/documents?type=order`, perm: 'sales:invoice:read', feat: 'sal.orders', icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
+    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, perm: 'sales:invoice:read', feat: 'sal.invoices', icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/sales/payments`, perm: 'sales:payment:read', feat: 'sal.payments', icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
+    { href: `/tenants/${tenantId}/sales/reports`, perm: 'sales:report:read', feat: 'sal.reports', icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی' },
+    { href: `/tenants/${tenantId}/sales/moadian`, perm: 'moadian:submit:read', feat: 'sal.moadian', icon: Building2, title: 'سامانه مؤدیان', description: 'ارسال صورتحساب‌ها به سازمان امور مالیاتی' },
+    { href: `/tenants/${tenantId}/sales/settings`, perm: 'sales:settings:read', feat: 'sal.settings', icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار' },
+  ].filter((s) => hasPermission(permCtx, s.perm) && gate.isFeatureEnabled(s.feat));
 
   const summary = summaryResult.status === 'success' ? summaryResult.data : null;
 

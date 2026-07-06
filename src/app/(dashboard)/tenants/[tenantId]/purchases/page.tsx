@@ -10,6 +10,8 @@ import { formatNumber, toFa } from '@/lib/utils';
 import { purchasesSummaryAction } from '@/features/purchases/actions';
 import { getCurrentFiscalYearAction } from '@/features/accounting/actions';
 import { loadPermissions, hasPermission } from '@/features/rbac/server/guard';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -28,15 +30,17 @@ export default async function PurchasesHubPage({ params }: Props) {
     : { status: 'error' as const, message: 'no FY' };
 
   const permCtx = await loadPermissions(tenantId);
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const sections = [
-    { href: `/tenants/${tenantId}/purchases/suppliers`, perm: 'purchases:supplier:read', icon: Truck, title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس، مانده پرداختنی' },
-    { href: `/tenants/${tenantId}/purchases/documents?type=order`, perm: 'purchases:invoice:read', icon: ClipboardList, title: 'سفارش‌های خرید', description: 'تعهد خرید بدون دریافت — برای پیگیری' },
-    { href: `/tenants/${tenantId}/purchases/documents?type=invoice`, perm: 'purchases:invoice:read', icon: ReceiptText, title: 'فاکتورهای خرید', description: 'فاکتور دائم — افزایش موجودی + سند مالی' },
-    { href: `/tenants/${tenantId}/purchases/payments`, perm: 'purchases:payment:read', icon: CreditCard, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان' },
-    { href: `/tenants/${tenantId}/purchases/documents?type=return`, perm: 'purchases:invoice:read', icon: RotateCcw, title: 'برگشت از خرید', description: 'مرجوعی به تأمین‌کننده — کاهش موجودی' },
-    { href: `/tenants/${tenantId}/purchases/reports`, perm: 'purchases:report:read', icon: BarChart3, title: 'گزارش‌ها', description: 'گزارش‌های خرید، ماهیانه، تأمین‌کنندگان برتر، سنی پرداختنی' },
-    { href: `/tenants/${tenantId}/purchases/settings`, perm: 'purchases:settings:read', icon: Settings, title: 'تنظیمات', description: 'حساب‌های پیش‌فرض، نرخ مالیات' },
-  ].filter((sec) => hasPermission(permCtx, sec.perm));
+    { href: `/tenants/${tenantId}/purchases/suppliers`, perm: 'purchases:supplier:read', feat: 'pur.suppliers', icon: Truck, title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس، مانده پرداختنی' },
+    { href: `/tenants/${tenantId}/purchases/documents?type=order`, perm: 'purchases:invoice:read', feat: 'pur.invoices', icon: ClipboardList, title: 'سفارش‌های خرید', description: 'تعهد خرید بدون دریافت — برای پیگیری' },
+    { href: `/tenants/${tenantId}/purchases/documents?type=invoice`, perm: 'purchases:invoice:read', feat: 'pur.invoices', icon: ReceiptText, title: 'فاکتورهای خرید', description: 'فاکتور دائم — افزایش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/purchases/payments`, perm: 'purchases:payment:read', feat: 'pur.payments', icon: CreditCard, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان' },
+    { href: `/tenants/${tenantId}/purchases/documents?type=return`, perm: 'purchases:invoice:read', feat: 'pur.invoices', icon: RotateCcw, title: 'برگشت از خرید', description: 'مرجوعی به تأمین‌کننده — کاهش موجودی' },
+    { href: `/tenants/${tenantId}/purchases/reports`, perm: 'purchases:report:read', feat: 'pur.reports', icon: BarChart3, title: 'گزارش‌ها', description: 'گزارش‌های خرید، ماهیانه، تأمین‌کنندگان برتر، سنی پرداختنی' },
+    { href: `/tenants/${tenantId}/purchases/settings`, perm: 'purchases:settings:read', feat: 'pur.settings', icon: Settings, title: 'تنظیمات', description: 'حساب‌های پیش‌فرض، نرخ مالیات' },
+  ].filter((sec) => hasPermission(permCtx, sec.perm) && gate.isFeatureEnabled(sec.feat));
 
   return (
     <TenantModulePageContainer>

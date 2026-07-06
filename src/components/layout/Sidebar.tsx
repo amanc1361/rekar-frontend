@@ -10,6 +10,7 @@ import {
   APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, getTenantNavSections,
 } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate, type FeatureGate } from '@/features/subscription/lib/entitlements';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
 import { useTenantShell, type ShellTenant } from './TenantShellContext';
@@ -153,34 +154,30 @@ function GlobalNav({ pathname }: { pathname: string }) {
 
 function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string }) {
   const allSections = useMemo(() => getTenantNavSections(tenantId), [tenantId]);
-  const [enabled, setEnabled] = useState<Map<string, boolean> | null>(null);
+  const [gate, setGate] = useState<FeatureGate | null>(null);
 
-  // واکشی وضعیت دسترسی ماژول‌ها برای این شرکت (یک‌بار)
+  // واکشی وضعیت دسترسی ماژول‌ها و زیرمجموعه‌ها برای این شرکت (یک‌بار)
   useEffect(() => {
     let active = true;
     getMyEntitlementsAction(tenantId).then((r) => {
       if (!active) return;
-      if (r.status === 'success') {
-        setEnabled(new Map(r.data.map((m) => [m.code, m.enabled])));
-      } else {
-        setEnabled(new Map()); // خطا → فیلتر نکن (همه نمایش)
-      }
-    }).catch(() => active && setEnabled(new Map()));
+      setGate(buildFeatureGate(r.status === 'success' ? r.data : null));
+    }).catch(() => active && setGate(buildFeatureGate(null)));
     return () => { active = false; };
   }, [tenantId]);
 
-  // حذف ماژول‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده (جلوگیری از پرش).
+  // حذف ماژول‌ها و زیرمجموعه‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده.
   const sections = useMemo(() => {
-    if (!enabled || enabled.size === 0) return allSections;
+    if (!gate || !gate.loaded) return allSections;
     return allSections.map((sec) => ({
       ...sec,
-      items: sec.items.filter((it) => {
-        if (!it.moduleCode) return true;
-        const e = enabled.get(it.moduleCode);
-        return e === undefined ? true : e;
-      }),
+      items: sec.items
+        .filter((it) => gate.isModuleEnabled(it.moduleCode))
+        .map((it) => it.children
+          ? { ...it, children: it.children.filter((c) => gate.isFeatureEnabled(c.featureCode)) }
+          : it),
     })).filter((sec) => sec.items.length > 0);
-  }, [allSections, enabled]);
+  }, [allSections, gate]);
 
   return (
     <div className="space-y-6">

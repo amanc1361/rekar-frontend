@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Users, Briefcase, Building2, Settings as SettingsIcon, FileText, ClipboardList, BadgeDollarSign, Calculator, Wallet, BarChart3 } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = { params: Promise<{ tenantId: string }> };
 
@@ -9,68 +11,80 @@ export const metadata = { title: 'حقوق و دستمزد' };
 
 export default async function PayrollHub({ params }: Props) {
   const { tenantId } = await params;
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const links = [
     {
       href: `/tenants/${tenantId}/payroll/employees`,
       icon: Users,
       title: 'پرسنل',
       description: 'مدیریت کارمندان، اطلاعات شخصی، بانکی و بیمه',
+      feat: 'pay.employees',
     },
     {
       href: `/tenants/${tenantId}/payroll/departments`,
       icon: Building2,
       title: 'دپارتمان‌ها',
       description: 'تعریف بخش‌های سازمانی',
+      feat: 'pay.organization',
     },
     {
       href: `/tenants/${tenantId}/payroll/positions`,
       icon: Briefcase,
       title: 'سمت‌ها',
       description: 'تعریف عناوین شغلی',
+      feat: 'pay.organization',
     },
     {
       href: `/tenants/${tenantId}/payroll/contracts`,
       icon: FileText,
       title: 'احکام استخدام',
       description: 'صدور و مدیریت احکام پرسنل، حقوق پایه و مزایا',
+      feat: 'pay.contracts',
     },
     {
       href: `/tenants/${tenantId}/payroll/calculator`,
       icon: Calculator,
       title: 'محاسبه‌گر فیش حقوقی',
       description: 'پیش‌نمایش محاسبه فیش بدون ذخیره — بررسی سناریوها',
+      feat: 'pay.calculator',
     },
     {
       href: `/tenants/${tenantId}/payroll/periods`,
       icon: ClipboardList,
       title: 'دوره‌های حقوقی',
       description: 'محاسبه و دائم‌سازی حقوق ماهانه — دوره، فیش‌ها، تأیید',
+      feat: 'pay.periods',
     },
     {
       href: `/tenants/${tenantId}/payroll/slips`,
       icon: BadgeDollarSign,
       title: 'فیش‌های حقوقی',
       description: 'مشاهده، ویرایش، چاپ و پرداخت فیش‌ها',
+      feat: 'pay.slips',
     },
     {
       href: `/tenants/${tenantId}/payroll/loans`,
       icon: Wallet,
       title: 'وام‌ها',
       description: 'مدیریت وام پرسنل — اقساط خودکار از فیش کسر می‌شود',
+      feat: 'pay.loans',
     },
     {
       href: `/tenants/${tenantId}/payroll/reports`,
       icon: BarChart3,
       title: 'گزارش‌های حقوق',
       description: 'خلاصه ماهانه/سالانه، خروجی بیمه DSK، مالیات و فایل بانکی',
+      feat: 'pay.reports',
     },
     {
       href: `/tenants/${tenantId}/payroll/settings`,
       icon: SettingsIcon,
       title: 'تنظیمات حقوق و دستمزد',
       description: 'نرخ بیمه و مالیات، پلکان مالیاتی، حداقل حقوق سالانه',
+      feat: 'pay.settings',
     },
-  ];
+  ].filter((l) => gate.isFeatureEnabled(l.feat));
 
   return (
     <TenantModulePageContainer>

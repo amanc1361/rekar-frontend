@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Building, Boxes, ClipboardList, LineChart, MinusCircle, Wrench, FileSpreadsheet } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = { params: Promise<{ tenantId: string }> };
 
@@ -10,50 +12,59 @@ export const metadata = { title: 'دارایی‌های ثابت' };
 export default async function FixedAssetsHubPage({ params }: Props) {
   const { tenantId } = await params;
 
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
   const links = [
     {
       href: `/tenants/${tenantId}/fixed-assets/assets`,
       icon: Building,
       title: 'دارایی‌ها',
       description: 'ثبت و مدیریت دارایی‌های ثابت، استهلاک، تعمیرات',
+      feat: 'fa.assets',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/categories`,
       icon: Boxes,
       title: 'گروه‌های دارایی',
       description: 'تعریف گروه‌بندی‌های مالی و پیش‌فرض‌های استهلاک',
+      feat: 'fa.categories',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/depreciation`,
       icon: ClipboardList,
       title: 'دوره‌های استهلاک',
       description: 'محاسبه و دائم‌سازی استهلاک ماهانه + صدور سند',
+      feat: 'fa.depreciation',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/schedule`,
       icon: LineChart,
       title: 'برنامه استهلاک سالانه',
       description: 'پیش‌بینی استهلاک ۱۲ ماه آینده برای همه دارایی‌ها',
+      feat: 'fa.depreciation',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/disposals`,
       icon: MinusCircle,
       title: 'واگذاری دارایی',
       description: 'فروش، اوراق، معدوم یا انتقال + صدور خودکار سود/زیان',
+      feat: 'fa.disposals',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/maintenance`,
       icon: Wrench,
       title: 'تعمیرات',
       description: 'ثبت تعمیرات با گزینه capitalize برای تعمیرات سرمایه‌ای',
+      feat: 'fa.maintenance',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/reports`,
       icon: FileSpreadsheet,
       title: 'گزارش‌ها',
       description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
+      feat: 'fa.reports',
     },
-  ];
+  ].filter((l) => gate.isFeatureEnabled(l.feat));
 
   return (
     <TenantModulePageContainer>

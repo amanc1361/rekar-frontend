@@ -2,6 +2,8 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { INVENTORY_HUB_COPY, getInventoryHubSections } from '@/constants/app';
+import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 import { Card, CardContent, CardTitle, CardDescription } from '@/components/ui';
 
 type Props = {
@@ -13,7 +15,9 @@ export const metadata = { title: INVENTORY_HUB_COPY.title };
 export default async function InventoryHubPage({ params }: Props) {
   const { tenantId } = await params;
 
-  const sections = getInventoryHubSections(tenantId);
+  const entRes = await getMyEntitlementsAction(tenantId);
+  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+  const sections = getInventoryHubSections(tenantId).filter((s) => gate.isFeatureEnabled(s.featureCode));
 
   return (
     <TenantModulePageContainer>
