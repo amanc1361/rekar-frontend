@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -19,8 +22,8 @@ type Props = {
 const STATUS_LABELS: Record<string, { label: string; variant: 'default' | 'success' | 'warning' | 'danger' }> = {
   draft:  { label: 'پیش‌نویس', variant: 'default' },
   temp:   { label: 'موقت', variant: 'warning' },
-  final:  { label: 'قطعی', variant: 'success' },
-  voided: { label: 'باطل', variant: 'danger' },
+  final:  { label: 'دائم', variant: 'success' },
+  voided: { label: 'لغوشده', variant: 'danger' },
 };
 
 export function DeletedJournalsClient({ tenantId, initial, fyFilter }: Props) {
@@ -31,8 +34,8 @@ export function DeletedJournalsClient({ tenantId, initial, fyFilter }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [restoredMsg, setRestoredMsg] = useState<string | null>(null);
 
-  const handleRestore = (entryId: string, docNum: number) => {
-    if (!confirm(`سند #${docNum} بازیابی شود؟`)) return;
+  const handleRestore = async (entryId: string, docNum: number) => {
+    if (!await confirmAction(`سند #${docNum} بازیابی شود؟`)) return;
     setError(null);
     setRestoredMsg(null);
     startTransition(async () => {

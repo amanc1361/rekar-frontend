@@ -38,7 +38,7 @@ export default async function NewRevaluationPage({ params, searchParams }: Props
     return (
       <TenantModulePageContainer>
         <RouteBreadcrumbs tenantId={tenantId} />
-        <Alert variant="warning">سال مالی فعالی یافت نشد</Alert>
+        <Alert variant="warning">دوره مالی فعالی یافت نشد</Alert>
       </TenantModulePageContainer>
     );
   }

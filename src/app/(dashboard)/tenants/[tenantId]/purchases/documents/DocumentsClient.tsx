@@ -78,7 +78,7 @@ export function DocumentsClient({
               <option value="">همه وضعیت‌ها</option>
               <option value="draft">پیش‌نویس</option>
               <option value="confirmed">تأیید شده</option>
-              <option value="voided">باطل</option>
+              <option value="voided">لغوشده</option>
             </select>
             <select
               value={supplierFilter}

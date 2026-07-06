@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useMemo, useTransition, useEffect } from 'react';
 import Link from 'next/link';
 import { CheckCircle, XCircle, Wallet, ExternalLink, X, CheckCircle2 } from 'lucide-react';
@@ -80,8 +83,8 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
     });
   };
 
-  const handleApprove = (c: Commission) => {
-    if (!confirm(`کمیسیون "${c.agent_name_snapshot}" را تأیید (مارک به‌عنوان قابل پرداخت) کنید؟`)) return;
+  const handleApprove = async (c: Commission) => {
+    if (!await confirmAction(`کمیسیون "${c.agent_name_snapshot}" را تأیید (مارک به‌عنوان قابل پرداخت) کنید؟`)) return;
     startTransition(async () => {
       const r = await approveCommissionAction(tenantId, c.id);
       if (r.status === 'success') {
@@ -90,8 +93,8 @@ export function CommissionsListClient({ tenantId, initialList }: Props) {
     });
   };
 
-  const handleCancel = (c: Commission) => {
-    if (!confirm('این کمیسیون لغو شود؟ کمیسیون پرداخت‌شده قابل لغو نیست.')) return;
+  const handleCancel = async (c: Commission) => {
+    if (!await confirmAction('این کمیسیون لغو شود؟ کمیسیون پرداخت‌شده قابل لغو نیست.')) return;
     startTransition(async () => {
       const r = await cancelCommissionAction(tenantId, c.id);
       if (r.status === 'success') {

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil, X as XIcon, Save, Activity, Trash2 } from 'lucide-react';
@@ -74,8 +77,8 @@ export function AssetDetailActions({ tenantId, asset }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm(`دارایی «${asset.name}» حذف شود؟`)) return;
+  async function onDelete() {
+    if (!await confirmAction(`دارایی «${asset.name}» حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deleteAssetAction(tenantId, asset.id);
       if (r.status === 'error') {

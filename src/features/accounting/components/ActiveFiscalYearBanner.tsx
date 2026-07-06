@@ -15,9 +15,9 @@ function formatJalaliDate(isoDate: string): string {
 }
 
 /**
- * ActiveFiscalYearBanner — نمایش سال مالی فعال در بالای صفحات حسابداری
+ * ActiveFiscalYearBanner — نمایش دوره مالی فعال در بالای صفحات حسابداری
  *
- * - وقتی سال مالی فعال وجود ندارد: هشدار با CTA به ساخت
+ * - وقتی دوره مالی فعال وجود ندارد: هشدار با CTA به ساخت
  * - وقتی هست: نمایش نام و دوره
  */
 export function ActiveFiscalYearBanner({ tenantId }: Props) {
@@ -30,9 +30,9 @@ export function ActiveFiscalYearBanner({ tenantId }: Props) {
           <div className="flex items-center gap-2">
             <AlertTriangle size={16} className="text-[var(--warning)] shrink-0" />
             <p className="text-sm text-[var(--text-primary)]">
-              <strong>سال مالی فعالی تعریف نشده است.</strong>
+              <strong>دوره مالی فعالی تعریف نشده است.</strong>
               <span className="text-[var(--text-secondary)] ms-1">
-                برای ثبت سند، ابتدا یک سال مالی بسازید.
+                برای ثبت سند، ابتدا یک دوره مالی بسازید.
               </span>
             </p>
           </div>
@@ -40,7 +40,7 @@ export function ActiveFiscalYearBanner({ tenantId }: Props) {
             href={`/tenants/${tenantId}/accounting/fiscal-years`}
             className="text-sm text-[var(--text-primary)] hover:underline font-medium shrink-0"
           >
-            ساخت سال مالی →
+            ساخت دوره مالی →
           </Link>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function ActiveFiscalYearBanner({ tenantId }: Props) {
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--bg-tertiary)] border border-[var(--border-primary)] shrink-0">
             <Calendar size={16} className="text-[var(--text-primary)]" />
           </span>
-          <span>سال مالی فعال:</span>
+          <span>دوره مالی فعال:</span>
           <span className="rounded-md bg-[var(--bg-primary)] border border-[var(--border-primary)] px-2 py-1 font-semibold text-[var(--text-primary)]">
             {fiscalYear.name}
           </span>
@@ -66,7 +66,7 @@ export function ActiveFiscalYearBanner({ tenantId }: Props) {
           href={`/tenants/${tenantId}/accounting/fiscal-years`}
           className="rounded-md border border-[var(--border-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-secondary)] hover:text-[var(--text-primary)]"
         >
-          مدیریت سال‌های مالی
+          مدیریت دوره های مالی
         </Link>
       </div>
     </div>

@@ -118,7 +118,7 @@ export default async function TenantDetailPage({ params }: Props) {
         </Card>
       )}
 
-      {/* خلاصه‌ی مدیریتی — فقط وقتی سال مالی فعال هست */}
+      {/* خلاصه‌ی مدیریتی — فقط وقتی دوره مالی فعال هست */}
       {active_fiscal_year && (
         <ManagementOverview tenantId={tenantId} fiscalYearId={active_fiscal_year.id} />
       )}

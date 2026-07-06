@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2, ExternalLink, Clock, CheckCircle2 } from 'lucide-react';
@@ -39,8 +42,8 @@ export function VisitsListClient({ tenantId, initialList }: Props) {
     return Math.round((counts.order_placed / list.length) * 100);
   }, [list, counts]);
 
-  const handleDelete = (v: VisitLog) => {
-    if (!confirm(`ویزیت "${v.customer_name}" در تاریخ ${formatIsoJalali(v.visit_date)} حذف شود؟`)) return;
+  const handleDelete = async (v: VisitLog) => {
+    if (!await confirmAction(`ویزیت "${v.customer_name}" در تاریخ ${formatIsoJalali(v.visit_date)} حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteVisitAction(tenantId, v.id);

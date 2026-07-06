@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -31,10 +34,10 @@ export function PaymentDetail({ tenantId, payment, customer, salesDoc }: Props) 
 
   const isVoided = payment.status === 'voided';
 
-  const handleVoid = () => {
+  const handleVoid = async () => {
     const reason = prompt('دلیل ابطال (اختیاری):');
     if (reason === null) return;
-    if (!confirm('این دریافت باطل خواهد شد.\n• سند حسابداری معکوس ساخته می‌شود.\n• مانده فاکتور به‌روزرسانی می‌شود.\nادامه می‌دهید؟')) return;
+    if (!await confirmAction('این دریافت لغو خواهد شد.\n• سند حسابداری معکوس ساخته می‌شود.\n• مانده فاکتور به‌روزرسانی می‌شود.\nادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await voidPaymentAction(tenantId, payment.id, reason);
@@ -51,7 +54,7 @@ export function PaymentDetail({ tenantId, payment, customer, salesDoc }: Props) 
             دریافت #{toFa(payment.payment_number)}
           </h1>
           <div className="mt-1">
-            {isVoided ? <Badge variant="danger">باطل</Badge> : <Badge variant="success">ثبت شده</Badge>}
+            {isVoided ? <Badge variant="danger">لغوشده</Badge> : <Badge variant="success">ثبت شده</Badge>}
           </div>
         </div>
         {!isVoided && (
@@ -78,7 +81,7 @@ export function PaymentDetail({ tenantId, payment, customer, salesDoc }: Props) 
       {isVoided && payment.reversal_journal_entry_id && (
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
-            <p>این دریافت باطل شده — سند معکوس به‌صورت خودکار ثبت شده است.</p>
+            <p>این دریافت لغو شده — سند معکوس به‌صورت خودکار ثبت شده است.</p>
             <Link href={`/tenants/${tenantId}/accounting/journal/${payment.reversal_journal_entry_id}`}
               className="font-medium text-[var(--text-primary)] hover:underline">
               <FileText size={12} className="inline me-1" /> مشاهده سند معکوس

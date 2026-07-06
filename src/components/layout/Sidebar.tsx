@@ -94,7 +94,7 @@ function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
       <Link
         href="/tenants"
         className="flex items-center gap-2 rounded-md bg-[var(--bg-secondary)] px-3 py-2.5 transition-colors hover:bg-[var(--interactive-hover)]"
-        title={`${tenant.name} — سال مالی ${fyName}`}
+        title={`${tenant.name} — دوره مالی ${fyName}`}
       >
         {tenant.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -113,7 +113,7 @@ function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
             {tenant.name}
           </span>
           <span className="block truncate text-xs text-[var(--text-muted)] tabular-nums">
-            سال مالی: {fyName}
+            دوره مالی: {fyName}
           </span>
         </span>
       </Link>

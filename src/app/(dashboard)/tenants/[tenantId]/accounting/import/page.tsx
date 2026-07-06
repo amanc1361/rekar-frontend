@@ -2,7 +2,7 @@ import { SepidarImportClient } from '@/features/accounting/components/SepidarImp
 import { listFiscalYearsAction } from '@/features/accounting/actions';
 import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
 
-export const metadata = { title: 'ایمپورت از Excel' };
+export const metadata = { title: 'بارگذاری از Excel' };
 
 export default async function ImportPage({
   params,

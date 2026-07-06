@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sparkles, Plus, X, Save } from 'lucide-react';
@@ -33,8 +36,8 @@ export function CategoryActions({ tenantId, hasItems }: Props) {
   const [salvage, setSalvage] = useState('0');
   const [error, setError] = useState<string | null>(null);
 
-  function onSeed() {
-    if (!confirm('۶ گروه پیش‌فرض (ساختمان، ماشین‌آلات، اثاثیه، وسایل نقلیه، ابزار، تجهیزات کامپیوتری) ایجاد می‌شوند. ادامه می‌دهید؟')) return;
+  async function onSeed() {
+    if (!await confirmAction('۶ گروه پیش‌فرض (ساختمان، ماشین‌آلات، اثاثیه، وسایل نقلیه، ابزار، تجهیزات کامپیوتری) ایجاد می‌شوند. ادامه می‌دهید؟')) return;
     startTransition(async () => {
       const r = await seedDefaultCategoriesAction(tenantId);
       if (r.status === 'error') {

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 import { useState, useTransition } from 'react';
@@ -36,8 +39,8 @@ export function ProjectsClient({ tenantId, initial, statusFilter }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`پروژه "${name}" حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`پروژه "${name}" حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteProjectAction(tenantId, id);

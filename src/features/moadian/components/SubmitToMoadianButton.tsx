@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -45,9 +48,9 @@ export function SubmitToMoadianButton({ tenantId, salesDocId }: Props) {
   // If user can't even read submissions, hide the widget entirely
   if (!canRead) return null;
 
-  function onSubmit() {
+  async function onSubmit() {
     setError(null);
-    if (!confirm('این صورتحساب به سامانه مؤدیان ارسال شود؟')) return;
+    if (!await confirmAction('این صورتحساب به سامانه مؤدیان ارسال شود؟')) return;
     startTransition(async () => {
       const r = await submitSalesDocAction(tenantId, salesDocId);
       if (r.status === 'error') setError(r.message);

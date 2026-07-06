@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Send, X } from 'lucide-react';
@@ -17,8 +20,8 @@ export function ReceiptActions({ tenantId, receiptId, status }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  function doPost() {
-    if (!confirm('این رسید ثبت قطعی شود؟ سند حسابداری به‌طور خودکار صادر خواهد شد و پیشرفت سفارش به‌روز می‌شود.')) return;
+  async function doPost() {
+    if (!await confirmAction('این رسید ثبت دائم شود؟ سند حسابداری به‌طور خودکار صادر خواهد شد و پیشرفت سفارش به‌روز می‌شود.')) return;
     startTransition(async () => {
       const r = await postReceiptAction(tenantId, receiptId);
       if (r.status === 'error') {
@@ -29,8 +32,8 @@ export function ReceiptActions({ tenantId, receiptId, status }: Props) {
     });
   }
 
-  function doCancel() {
-    if (!confirm('این رسید لغو شود؟')) return;
+  async function doCancel() {
+    if (!await confirmAction('این رسید لغو شود؟')) return;
     startTransition(async () => {
       const r = await cancelReceiptAction(tenantId, receiptId);
       if (r.status === 'error') {
@@ -45,7 +48,7 @@ export function ReceiptActions({ tenantId, receiptId, status }: Props) {
     <div className="flex gap-2">
       {status === 'draft' && (
         <Button size="sm" onClick={doPost} loading={pending} iconStart={<Send size={13} />}>
-          ثبت قطعی
+          ثبت دائم
         </Button>
       )}
       {status === 'posted' && (

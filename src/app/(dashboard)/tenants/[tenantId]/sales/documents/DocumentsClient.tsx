@@ -104,7 +104,7 @@ export function DocumentsClient({
       </div>
 
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-        <FormField label="سال مالی">
+        <FormField label="دوره مالی">
           <select value={fyId} onChange={(e) => setFyId(e.target.value)}
             className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
           >
@@ -126,7 +126,7 @@ export function DocumentsClient({
             <option value="">همه</option>
             <option value="draft">پیش‌نویس</option>
             <option value="confirmed">ثبت شده</option>
-            <option value="voided">باطل</option>
+            <option value="voided">لغوشده</option>
           </select>
         </FormField>
         <FormField label="مشتری">

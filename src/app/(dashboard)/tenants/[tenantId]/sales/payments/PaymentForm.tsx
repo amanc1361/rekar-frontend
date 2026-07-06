@@ -156,7 +156,7 @@ export function PaymentForm({
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="سال مالی" required>
+            <FormField label="دوره مالی" required>
               <select value={fyId} onChange={(e) => setFyId(e.target.value)}
                 className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
               >

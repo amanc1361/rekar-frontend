@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -63,8 +66,8 @@ export function ReconcileWorkspaceClient({
     setTransactions((cur) => cur.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   };
 
-  const handleReconcile = () => {
-    if (!confirm('با اجرای مغایرت‌گیری، این صورتحساب قفل می‌شود.\n\nادامه می‌دهید؟')) return;
+  const handleReconcile = async () => {
+    if (!await confirmAction('با اجرای مغایرت‌گیری، این صورتحساب قفل می‌شود.\n\nادامه می‌دهید؟')) return;
     setError(null);
     startReconcile(async () => {
       const r = await reconcileAction(tenantId, { statement_id: statement.id });
@@ -413,8 +416,8 @@ function MatchingPanel({
     });
   };
 
-  const handleIgnore = () => {
-    if (!confirm('این تراکنش به عنوان «نادیده» علامت‌گذاری شود؟')) return;
+  const handleIgnore = async () => {
+    if (!await confirmAction('این تراکنش به عنوان «نادیده» علامت‌گذاری شود؟')) return;
     setError(null);
     startTransition(async () => {
       const r = await ignoreBankTransactionAction(tenantId, tx.id);

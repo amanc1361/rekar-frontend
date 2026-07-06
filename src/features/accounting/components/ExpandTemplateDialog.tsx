@@ -89,7 +89,7 @@ export function ExpandTemplateDialog({ tenantId, template, fiscalYears, onClose 
             )}
           </div>
 
-          <FormField label="سال مالی" required htmlFor="exp_fy">
+          <FormField label="دوره مالی" required htmlFor="exp_fy">
             <select
               id="exp_fy"
               value={fiscalYearId}

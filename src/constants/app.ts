@@ -335,11 +335,11 @@ export const TENANT_DETAIL_COPY = {
   metadataTitle: 'جزئیات شرکت',
   breadcrumbsRoot: 'شرکت‌ها',
   ownerBadge: 'مالک',
-  activeFiscalYear: 'سال مالی فعال',
-  noActiveFiscalYear: 'سال مالی فعالی نیست',
-  manageFiscalYears: 'مدیریت سال‌های مالی',
-  noFiscalYearTitle: 'سال مالی فعالی ندارید',
-  noFiscalYearDescription: 'برای شروع کار باید یک سال مالی ایجاد کنید',
+  activeFiscalYear: 'دوره مالی فعال',
+  noActiveFiscalYear: 'دوره مالی فعالی نیست',
+  manageFiscalYears: 'مدیریت دوره های مالی',
+  noFiscalYearTitle: 'دوره مالی فعالی ندارید',
+  noFiscalYearDescription: 'برای شروع کار باید یک دوره مالی ایجاد کنید',
   create: 'ایجاد →',
   modulesTitle: 'ماژول‌های اصلی',
   managementTitle: 'مدیریت',
@@ -527,13 +527,13 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/accounting/fiscal-years`,
       icon: Calendar,
-      title: 'سال‌های مالی',
-      description: 'تعریف، ویرایش، بستن و بازکردن سال‌های مالی',
+      title: 'دوره های مالی',
+      description: 'تعریف، ویرایش، بستن و بازکردن دوره های مالی',
     },
     {
       href: `/tenants/${tenantId}/accounting/import`,
       icon: FileSpreadsheet,
-      title: 'ایمپورت از Excel',
+      title: 'بارگذاری از Excel',
       description: 'وارد کردن سرفصل‌ها از خروجی Excel هر نرم‌افزاری (سپیدار، محک، هلو، راهکاران)',
     },
   ];
@@ -621,8 +621,8 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/inventory/import`,
       icon: FileSpreadsheet,
-      title: 'ایمپورت انبار (کالا، موجودی، رسید و حواله)',
-      description: 'تعریف کالاها، ثبت موجودی اولیه، و ایمپورت رسید/حواله از خروجی هر نرم‌افزار',
+      title: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)',
+      description: 'تعریف کالاها، ثبت موجودی اولیه، و بارگذاری رسید/حواله از خروجی هر نرم‌افزار',
     },
   ];
 }
@@ -630,7 +630,7 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
 export const SALES_HUB_COPY = {
   title: 'فروش',
   description: 'مدیریت مشتریان، فاکتور فروش، دریافت‌ها — با اتصال خودکار به انبار و حسابداری',
-  activeFiscalYearWarning: 'برای آمار فروش، یک سال مالی فعال داشته باشید.',
+  activeFiscalYearWarning: 'برای آمار فروش، یک دوره مالی فعال داشته باشید.',
   totalSales: 'فروش کل',
   invoice: 'فاکتور',
   received: 'دریافت‌شده',
@@ -654,7 +654,7 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/sales/customers`, icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
     { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
     { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
-    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور قطعی — کاهش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی' },
     { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
     { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف' },
     { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم' },
@@ -822,7 +822,7 @@ export function getPayrollHubSections(tenantId: string): HubSection[] {
       href: `/tenants/${tenantId}/payroll/periods`,
       icon: ClipboardList,
       title: 'دوره‌های حقوقی',
-      description: 'محاسبه و قطعی‌سازی حقوق ماهانه',
+      description: 'محاسبه و دائم‌سازی حقوق ماهانه',
     },
     {
       href: `/tenants/${tenantId}/payroll/slips`,
@@ -881,7 +881,7 @@ export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
       href: `/tenants/${tenantId}/fixed-assets/depreciation`,
       icon: ClipboardList,
       title: 'دوره‌های استهلاک',
-      description: 'محاسبه و قطعی‌سازی استهلاک ماهانه',
+      description: 'محاسبه و دائم‌سازی استهلاک ماهانه',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/schedule`,

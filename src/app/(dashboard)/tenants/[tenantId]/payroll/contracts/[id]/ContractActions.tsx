@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -125,8 +128,8 @@ export function ContractActions({ tenantId, contract }: Props) {
     });
   }
 
-  function onActivate() {
-    if (!confirm('این حکم فعال شود؟ سایر احکام این پرسنل خودکار غیرفعال می‌شوند.')) return;
+  async function onActivate() {
+    if (!await confirmAction('این حکم فعال شود؟ سایر احکام این پرسنل خودکار غیرفعال می‌شوند.')) return;
     startTransition(async () => {
       const r = await activateContractAction(tenantId, contract.id);
       if (r.status === 'error') {
@@ -137,8 +140,8 @@ export function ContractActions({ tenantId, contract }: Props) {
     });
   }
 
-  function onDeactivate() {
-    if (!confirm('این حکم غیرفعال شود؟')) return;
+  async function onDeactivate() {
+    if (!await confirmAction('این حکم غیرفعال شود؟')) return;
     startTransition(async () => {
       const r = await deactivateContractAction(tenantId, contract.id);
       if (r.status === 'error') {
@@ -149,8 +152,8 @@ export function ContractActions({ tenantId, contract }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm('این حکم حذف شود؟')) return;
+  async function onDelete() {
+    if (!await confirmAction('این حکم حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteContractAction(tenantId, contract.id);
       if (r.status === 'error') {

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 import { useState, useTransition } from 'react';
@@ -37,8 +40,8 @@ export function CurrenciesClient({ tenantId, currencies, initialRates }: Props) 
     router.refresh();
   };
 
-  const handleDelete = (id: string, label: string) => {
-    if (!confirm(`نرخ ${label} حذف شود؟`)) return;
+  const handleDelete = async (id: string, label: string) => {
+    if (!await confirmAction(`نرخ ${label} حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteExchangeRateAction(tenantId, id);

@@ -44,7 +44,7 @@ function formatReportDate(isoDate: string): string {
 }
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function NumberCells({ totals }: { totals: GeneralLedgerPrintCarry }) {
@@ -440,7 +440,7 @@ export function GeneralLedgerPrintView({
               <span><b>نام حساب:</b> {report.account_name || account.name}</span>
               <span><b>سطح حساب:</b> {toFa(account.level)}</span>
               <span><b>مانده ابتدای دوره:</b> {formatNumber(report.opening_balance)}</span>
-              <span><b>سال مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
+              <span><b>دوره مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
               <span><b>وضعیت:</b> {statusLabel(filter.includeNonFinal)}</span>
             </div>
 

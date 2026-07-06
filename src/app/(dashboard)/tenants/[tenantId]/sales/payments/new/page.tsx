@@ -41,7 +41,7 @@ export default async function NewPaymentPage({ params, searchParams }: Props) {
       <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
-          برای ثبت دریافت، ابتدا یک سال مالی باز کنید.
+          برای ثبت دریافت، ابتدا یک دوره مالی باز کنید.
         </Alert>{" "}
       </TenantModulePageContainer>
     );

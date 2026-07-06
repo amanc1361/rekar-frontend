@@ -32,7 +32,7 @@ export default async function NewSalesDocPage({ params, searchParams }: Props) {
       <TenantModulePageContainer>
         {" "}
         <Alert variant="warning">
-          برای ثبت سند، ابتدا یک سال مالی باز کنید.
+          برای ثبت سند، ابتدا یک دوره مالی باز کنید.
         </Alert>{" "}
       </TenantModulePageContainer>
     );

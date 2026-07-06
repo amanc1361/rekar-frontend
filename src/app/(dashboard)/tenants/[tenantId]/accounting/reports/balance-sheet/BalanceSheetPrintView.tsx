@@ -26,7 +26,7 @@ type Props = {
 const DASH = '—';
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function amount(value: number | null): string {
@@ -526,7 +526,7 @@ export function BalanceSheetPrintView({
           </header>
 
           <div className="bs-print-meta">
-            <span>سال مالی: {selectedFiscalYear?.name ?? DASH}</span>
+            <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
             <span>وضعیت: {report.is_balanced ? 'تراز' : 'نامتوازن'}</span>
             <span>{statusLabel(includeNonFinal)}</span>
           </div>

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Ticket, Plus, ArrowRight, Edit2, Trash2, Percent } from 'lucide-react';
@@ -21,8 +24,8 @@ export function CouponsClient({ tenantId, initialCoupons }: Props) {
   const [pending, startTransition] = useTransition();
   const today = new Date().toISOString().slice(0, 10);
 
-  const handleDelete = (id: string, code: string) => {
-    if (!confirm(`کوپن «${code}» حذف شود؟`)) return;
+  const handleDelete = async (id: string, code: string) => {
+    if (!await confirmAction(`کوپن «${code}» حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteCouponAction(tenantId, id);

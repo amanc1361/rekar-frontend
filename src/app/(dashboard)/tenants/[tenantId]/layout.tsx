@@ -13,7 +13,7 @@ export default async function TenantLayout({ children, params }: Props) {
   const { tenantId } = await params;
   const { permissions, isOwner, tenantDetails } = await loadPermissions(tenantId);
 
-  // سال مالی جاری (انتخاب کاربر یا فعال بک‌اند) + لیست همه — برای سوییچر سراسری در سایدبار
+  // دوره مالی جاری (انتخاب کاربر یا فعال بک‌اند) + لیست همه — برای سوییچر سراسری در سایدبار
   const [allResult, activeResult] = await Promise.all([
     listFiscalYearsAction(tenantId),
     getActiveFiscalYearAction(tenantId),

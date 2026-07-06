@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -59,8 +62,8 @@ export function NotificationsListClient({
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm('این اعلان حذف شود؟')) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction('این اعلان حذف شود؟')) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteNotificationAction(tenantId, id);

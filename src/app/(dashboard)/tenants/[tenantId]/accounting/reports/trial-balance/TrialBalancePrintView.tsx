@@ -18,6 +18,7 @@ import type { ReportFilterValue } from '@/features/accounting/components/ReportF
 
 type Props = {
   report: TrialBalanceReport;
+  columns: 2 | 4 | 6;
   filter: ReportFilterValue;
   fiscalYears: FiscalYearAccounting[];
   tenant: Tenant | null;
@@ -85,33 +86,49 @@ function totalAmount(value: number): string {
 }
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function formatReportDate(isoDate: string): string {
   return formatIsoJalali(isoDate, DASH);
 }
 
-function PrintNumberCells({ totals }: { totals: TrialBalanceNumericTotals }) {
+function PrintNumberCells({ totals, columns }: { totals: TrialBalanceNumericTotals; columns: 2 | 4 | 6 }) {
   return (
     <>
-      <td className="amount debit">{totalAmount(totals.openingDebit)}</td>
-      <td className="amount credit">{totalAmount(totals.openingCredit)}</td>
-      <td className="amount debit">{totalAmount(totals.periodDebit)}</td>
-      <td className="amount credit">{totalAmount(totals.periodCredit)}</td>
+      {columns >= 6 && (
+        <>
+          <td className="amount debit">{totalAmount(totals.openingDebit)}</td>
+          <td className="amount credit">{totalAmount(totals.openingCredit)}</td>
+        </>
+      )}
+      {columns >= 4 && (
+        <>
+          <td className="amount debit">{totalAmount(totals.periodDebit)}</td>
+          <td className="amount credit">{totalAmount(totals.periodCredit)}</td>
+        </>
+      )}
       <td className="amount debit">{totalAmount(totals.closingDebit)}</td>
       <td className="amount credit">{totalAmount(totals.closingCredit)}</td>
     </>
   );
 }
 
-function RowNumberCells({ row }: { row: TrialBalanceRow }) {
+function RowNumberCells({ row, columns }: { row: TrialBalanceRow; columns: 2 | 4 | 6 }) {
   return (
     <>
-      <td className={amountClass(row.opening_debit, 'debit')}>{amount(row.opening_debit)}</td>
-      <td className={amountClass(row.opening_credit, 'credit')}>{amount(row.opening_credit)}</td>
-      <td className={amountClass(row.period_debit, 'debit')}>{amount(row.period_debit)}</td>
-      <td className={amountClass(row.period_credit, 'credit')}>{amount(row.period_credit)}</td>
+      {columns >= 6 && (
+        <>
+          <td className={amountClass(row.opening_debit, 'debit')}>{amount(row.opening_debit)}</td>
+          <td className={amountClass(row.opening_credit, 'credit')}>{amount(row.opening_credit)}</td>
+        </>
+      )}
+      {columns >= 4 && (
+        <>
+          <td className={amountClass(row.period_debit, 'debit')}>{amount(row.period_debit)}</td>
+          <td className={amountClass(row.period_credit, 'credit')}>{amount(row.period_credit)}</td>
+        </>
+      )}
       <td className={amountClass(row.closing_debit, 'debit')}>{amount(row.closing_debit)}</td>
       <td className={amountClass(row.closing_credit, 'credit')}>{amount(row.closing_credit)}</td>
     </>
@@ -120,7 +137,7 @@ function RowNumberCells({ row }: { row: TrialBalanceRow }) {
 
 function TrialBalancePrintTable({
   items, carryForward, showCarryForward, showFinalTotal, finalTotals,
-  pageTotals, carryToNext, showPageSubtotal,
+  pageTotals, carryToNext, showPageSubtotal, columns,
 }: {
   items: TrialBalancePrintItem[];
   carryForward: TrialBalanceNumericTotals;
@@ -130,6 +147,7 @@ function TrialBalancePrintTable({
   pageTotals: TrialBalanceNumericTotals;
   carryToNext: TrialBalanceNumericTotals;
   showPageSubtotal: boolean;
+  columns: 2 | 4 | 6;
 }) {
   return (
     <table className="trial-print-table">
@@ -137,15 +155,13 @@ function TrialBalancePrintTable({
         <tr>
           <th rowSpan={2} className="code">کد</th>
           <th rowSpan={2} className="account">نام حساب</th>
-          <th colSpan={2}>افتتاحیه</th>
-          <th colSpan={2}>گردش دوره</th>
+          {columns >= 6 && <th colSpan={2}>افتتاحیه</th>}
+          {columns >= 4 && <th colSpan={2}>گردش دوره</th>}
           <th colSpan={2}>مانده</th>
         </tr>
         <tr>
-          <th>بدهکار</th>
-          <th>بستانکار</th>
-          <th>بدهکار</th>
-          <th>بستانکار</th>
+          {columns >= 6 && <><th>بدهکار</th><th>بستانکار</th></>}
+          {columns >= 4 && <><th>بدهکار</th><th>بستانکار</th></>}
           <th>بدهکار</th>
           <th>بستانکار</th>
         </tr>
@@ -154,19 +170,19 @@ function TrialBalancePrintTable({
         {showCarryForward && (
           <tr className="carry-row">
             <td colSpan={2}>نقل از صفحه قبل</td>
-            <PrintNumberCells totals={carryForward} />
+            <PrintNumberCells totals={carryForward} columns={columns} />
           </tr>
         )}
 
         {items.length === 0 ? (
           <tr>
-            <td colSpan={8} className="empty">حسابی با گردش پیدا نشد</td>
+            <td colSpan={columns + 2} className="empty">حسابی با گردش پیدا نشد</td>
           </tr>
         ) : items.map((item, itemIndex) => {
           if (item.kind === 'group') {
             return (
               <tr key={`group-${item.key}-${itemIndex}`} className="group-row">
-                <td colSpan={8}>{item.label}</td>
+                <td colSpan={columns + 2}>{item.label}</td>
               </tr>
             );
           }
@@ -175,7 +191,7 @@ function TrialBalancePrintTable({
             <tr key={item.row.account_id}>
               <td className="code">{toFa(item.row.account_code)}</td>
               <td className="account">{item.row.account_name}</td>
-              <RowNumberCells row={item.row} />
+              <RowNumberCells row={item.row} columns={columns} />
             </tr>
           );
         })}
@@ -184,11 +200,11 @@ function TrialBalancePrintTable({
           <>
             <tr className="page-subtotal">
               <td colSpan={2}>جمع این صفحه</td>
-              <PrintNumberCells totals={pageTotals} />
+              <PrintNumberCells totals={pageTotals} columns={columns} />
             </tr>
             <tr className="carry-to">
               <td colSpan={2}>نقل به صفحه بعد</td>
-              <PrintNumberCells totals={carryToNext} />
+              <PrintNumberCells totals={carryToNext} columns={columns} />
             </tr>
           </>
         )}
@@ -196,7 +212,7 @@ function TrialBalancePrintTable({
         {showFinalTotal && (
           <tr className="total-row">
             <td colSpan={2}>جمع کل</td>
-            <PrintNumberCells totals={finalTotals} />
+            <PrintNumberCells totals={finalTotals} columns={columns} />
           </tr>
         )}
       </tbody>
@@ -204,14 +220,14 @@ function TrialBalancePrintTable({
   );
 }
 
-function TrialBalanceMeasureRows({ items }: { items: TrialBalancePrintItem[] }) {
+function TrialBalanceMeasureRows({ items, columns }: { items: TrialBalancePrintItem[]; columns: 2 | 4 | 6 }) {
   return (
     <>
       {items.map((it, i) => {
         if (it.kind === 'group') {
           return (
             <tr key={`m-tb-group-${it.key}-${i}`} data-measure-row>
-              <td colSpan={8} style={measureGroupCellStyle}>{it.label}</td>
+              <td colSpan={columns + 2} style={measureGroupCellStyle}>{it.label}</td>
             </tr>
           );
         }
@@ -220,10 +236,8 @@ function TrialBalanceMeasureRows({ items }: { items: TrialBalancePrintItem[] }) 
           <tr key={`m-tb-row-${it.row.account_id}-${i}`} data-measure-row>
             <td style={measureCodeCellStyle}>{toFa(it.row.account_code)}</td>
             <td style={measureAccountCellStyle}>{it.row.account_name}</td>
-            <td style={measureAmountCellStyle}>{amount(it.row.opening_debit)}</td>
-            <td style={measureAmountCellStyle}>{amount(it.row.opening_credit)}</td>
-            <td style={measureAmountCellStyle}>{amount(it.row.period_debit)}</td>
-            <td style={measureAmountCellStyle}>{amount(it.row.period_credit)}</td>
+            {columns >= 6 && <><td style={measureAmountCellStyle}>{amount(it.row.opening_debit)}</td><td style={measureAmountCellStyle}>{amount(it.row.opening_credit)}</td></>}
+            {columns >= 4 && <><td style={measureAmountCellStyle}>{amount(it.row.period_debit)}</td><td style={measureAmountCellStyle}>{amount(it.row.period_credit)}</td></>}
             <td style={measureAmountCellStyle}>{amount(it.row.closing_debit)}</td>
             <td style={measureAmountCellStyle}>{amount(it.row.closing_credit)}</td>
           </tr>
@@ -234,7 +248,7 @@ function TrialBalanceMeasureRows({ items }: { items: TrialBalancePrintItem[] }) 
 }
 
 export function TrialBalancePrintView({
-  report, filter, fiscalYears, tenant, user, printDateTime,
+  report, columns, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
   const tbItems = useMemo(() => buildTrialBalancePrintItems(report.rows), [report.rows]);
   const { measureRef: measureRefLandscape, pages: landscapeRanges, ready: landscapeReady } = useMeasuredPagination(tbItems.length, {
@@ -283,7 +297,7 @@ export function TrialBalancePrintView({
   const renderPortraitPages = (pagesToRender: typeof portraitPages) => pagesToRender.map((page, index) => (
     <div className="trial-print-page" key={`trial-print-page-portrait-${index + 1}`}>
       <div className="trial-print-meta">
-        <span>سال مالی: {selectedFiscalYear?.name ?? DASH}</span>
+        <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
         <span>وضعیت: <span className={report.is_balanced ? 'trial-print-pill' : 'trial-print-pill warn'}>{report.is_balanced ? 'تراز' : 'نامتوازن'}</span></span>
         <span>{statusLabel(filter.includeNonFinal)}</span>
       </div>
@@ -297,6 +311,7 @@ export function TrialBalancePrintView({
         showPageSubtotal={index < pagesToRender.length - 1}
         showFinalTotal={index === pagesToRender.length - 1 && report.rows.length > 0}
         finalTotals={totals}
+        columns={columns}
       />
 
       <div className="trial-print-spacer" />
@@ -318,15 +333,10 @@ export function TrialBalancePrintView({
         <colgroup>
           <col style={{ width: 48 }} />
           <col style={{ width: 112 }} />
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
+          {Array.from({ length: columns }, (_, index) => <col key={index} />)}
         </colgroup>
         <tbody ref={measureRefLandscape}>
-          <TrialBalanceMeasureRows items={tbItems} />
+          <TrialBalanceMeasureRows items={tbItems} columns={columns} />
         </tbody>
       </table>
 
@@ -337,15 +347,10 @@ export function TrialBalancePrintView({
         <colgroup>
           <col style={{ width: 48 }} />
           <col style={{ width: 112 }} />
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
+          {Array.from({ length: columns }, (_, index) => <col key={index} />)}
         </colgroup>
         <tbody ref={measureRefPortrait}>
-          <TrialBalanceMeasureRows items={tbItems} />
+          <TrialBalanceMeasureRows items={tbItems} columns={columns} />
         </tbody>
       </table>
 
@@ -732,7 +737,7 @@ export function TrialBalancePrintView({
           </div>
 
           <div className="trial-print-meta">
-            <span>سال مالی: {selectedFiscalYear?.name ?? DASH}</span>
+            <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
             <span>وضعیت: <span className={report.is_balanced ? 'trial-print-pill' : 'trial-print-pill warn'}>{report.is_balanced ? 'تراز' : 'نامتوازن'}</span></span>
             <span>{statusLabel(filter.includeNonFinal)}</span>
           </div>
@@ -746,6 +751,7 @@ export function TrialBalancePrintView({
             showPageSubtotal={index < pages.length - 1}
             showFinalTotal={index === pages.length - 1 && report.rows.length > 0}
             finalTotals={totals}
+            columns={columns}
           />
 
           <div className="trial-print-spacer" />

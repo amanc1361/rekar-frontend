@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -23,8 +26,8 @@ export function DevicesListClient({ tenantId, initialDevices }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`دستگاه «${name}» حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`دستگاه «${name}» حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteDeviceAction(tenantId, id);

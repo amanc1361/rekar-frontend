@@ -209,7 +209,7 @@ export function NewAdjustingClient({
               />
             </div>
             <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
               <select
                 value={fyId}
                 onChange={(e) => {
@@ -350,7 +350,7 @@ export function NewAdjustingClient({
             <div>
               <div className="text-sm font-medium">تکرارشونده</div>
               <div className="text-xs text-[var(--text-tertiary)]">
-                این تعدیل در سال‌های مالی بعد نیز پیشنهاد می‌شود (مثل استهلاک سالانه)
+                این تعدیل در دوره های مالی بعد نیز پیشنهاد می‌شود (مثل استهلاک سالانه)
               </div>
             </div>
           </label>

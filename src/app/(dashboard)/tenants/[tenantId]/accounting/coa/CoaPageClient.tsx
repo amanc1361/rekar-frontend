@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useTransition, type ReactNode } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, CircleDot, Layers3, Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 import { AccountTree } from '@/features/accounting/components/AccountTree';
 import { seedDefaultAccountsAction } from '@/features/accounting/actions';
 import { Alert, Button, Input } from '@/components/ui';
@@ -77,8 +77,6 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
 
   const filtered = filterTree(initialTree, search, accountType);
   const totalAccounts = countAccounts(initialTree);
-  const postableAccounts = countPostable(initialTree);
-  const activeAccounts = countActive(initialTree);
   const filteredAccounts = countAccounts(filtered);
   const accountTypeCounts = countByAccountType(initialTree);
 
@@ -125,38 +123,6 @@ export function CoaPageClient({ tenantId, initialTree }: Props) {
   return (
     <div className="space-y-4">
       {success && <Alert variant="success">{success}</Alert>}
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryItem
-          icon={<Layers3 size={16} />}
-          label="کل سرفصل‌ها"
-          value={totalAccounts}
-        />
-        <SummaryItem
-          icon={<CircleDot size={16} />}
-          label="قابل ثبت"
-          value={postableAccounts}
-        />
-        <SummaryItem
-          icon={<CheckCircle2 size={16} />}
-          label="فعال"
-          value={activeAccounts}
-        />
-      </div>
-
-      {/* راهنمای سطوح کدینگ استاندارد */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-2.5 text-xs">
-        <span className="font-bold text-[var(--text-primary)]">ساختار کدینگ:</span>
-        <LevelChip label="گروه" sample="۱" desc="۱ رقم" />
-        <ChevronLegend />
-        <LevelChip label="کل" sample="۱۰" desc="۲ رقم" />
-        <ChevronLegend />
-        <LevelChip label="معین" sample="۱۰۱" desc="۳ رقم" />
-        <ChevronLegend />
-        <LevelChip label="تفصیلی" sample="۱۰۱۱" desc="۴ رقم — ثبت سند" />
-        <ChevronLegend />
-        <LevelChip label="شناور تفصیلی" desc="مشتری، پروژه و..." />
-      </div>
 
       <div className="overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-xs">
         <div className="space-y-3 border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3">
@@ -262,52 +228,10 @@ function CategorySticker({
   );
 }
 
-function SummaryItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] p-4 shadow-xs">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs text-[var(--text-tertiary)]">{label}</p>
-        <p className="mt-0.5 text-lg font-semibold tabular-nums text-[var(--text-primary)]">
-          {toFa(value)}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function countAccounts(nodes: AccountTreeNode[]): number {
   let n = 0;
   for (const node of nodes) {
     n += 1 + countAccounts(node.children);
-  }
-  return n;
-}
-
-function countActive(nodes: AccountTreeNode[]): number {
-  let n = 0;
-  for (const node of nodes) {
-    if (node.is_active) n += 1;
-    n += countActive(node.children);
-  }
-  return n;
-}
-
-function countPostable(nodes: AccountTreeNode[]): number {
-  let n = 0;
-  for (const node of nodes) {
-    if (node.is_postable) n += 1;
-    n += countPostable(node.children);
   }
   return n;
 }
@@ -324,20 +248,3 @@ function countByAccountType(nodes: AccountTreeNode[]): Partial<Record<AccountTyp
   return counts;
 }
 
-function LevelChip({ label, sample, desc }: { label: string; sample?: string; desc: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {sample && (
-        <span className="inline-flex items-center justify-center rounded-sm border border-[var(--color-brand-200)] bg-[color-mix(in_oklch,var(--color-brand-500)_8%,var(--bg-primary))] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-brand-700)]">
-          {sample}
-        </span>
-      )}
-      <span className="text-[var(--text-primary)] font-medium">{label}</span>
-      <span className="text-[var(--text-tertiary)]">({desc})</span>
-    </span>
-  );
-}
-
-function ChevronLegend() {
-  return <span className="text-[var(--text-tertiary)]">←</span>;
-}

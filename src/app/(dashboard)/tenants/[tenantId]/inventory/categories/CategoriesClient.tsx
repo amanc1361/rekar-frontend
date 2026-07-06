@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useEffect, useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -215,8 +218,8 @@ function TreeRow({
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm(`دسته‌بندی "${node.name}" حذف می‌شود.\nنکته: دسته‌بندی‌های دارای فرزند یا کالا قابل حذف نیستند.`)) return;
+  const handleDelete = async () => {
+    if (!await confirmAction(`دسته‌بندی "${node.name}" حذف می‌شود.\nنکته: دسته‌بندی‌های دارای فرزند یا کالا قابل حذف نیستند.`)) return;
     onError(null);
     startTransition(async () => {
       const result = await deleteCategoryAction(tenantId, node.id);

@@ -661,6 +661,7 @@ type ReportFilter = {
   from_date?: string;
   to_date?: string;
   include_non_final?: boolean;
+  include_final?: boolean;
   level?: number;
 };
 
@@ -849,7 +850,8 @@ export function trialBalanceXlsxUrl(filter: ReportFilter): string {
   });
   if (filter.from_date) qs.set('from_date', filter.from_date);
   if (filter.to_date) qs.set('to_date', filter.to_date);
-  if (filter.include_non_final) qs.set('include_non_final', 'true');
+  qs.set('include_non_final', String(filter.include_non_final ?? false));
+  qs.set('include_final', String(filter.include_final ?? true));
   if (filter.level && filter.level > 0) qs.set('level', String(filter.level));
   return `/api/v1/accounting/reports/trial-balance?${qs.toString()}`;
 }
@@ -864,20 +866,24 @@ export function generalLedgerXlsxUrl(accountId: string, filter: ReportFilter): s
   return `/api/v1/accounting/reports/general-ledger/${accountId}?${qs.toString()}`;
 }
 
-export function balanceSheetXlsxUrl(fiscalYearId: string, asOfDate: string): string {
+export function balanceSheetXlsxUrl(fiscalYearId: string, asOfDate: string, includeNonFinal = false, includeFinal = true): string {
   const qs = new URLSearchParams({
     fiscal_year_id: fiscalYearId,
     as_of_date: asOfDate,
+    include_non_final: String(includeNonFinal),
+    include_final: String(includeFinal),
     format: 'xlsx',
   });
   return `/api/v1/accounting/reports/balance-sheet?${qs.toString()}`;
 }
 
-export function profitLossXlsxUrl(fiscalYearId: string, fromDate: string, toDate: string): string {
+export function profitLossXlsxUrl(fiscalYearId: string, fromDate: string, toDate: string, includeNonFinal = false, includeFinal = true): string {
   const qs = new URLSearchParams({
     fiscal_year_id: fiscalYearId,
     from_date: fromDate,
     to_date: toDate,
+    include_non_final: String(includeNonFinal),
+    include_final: String(includeFinal),
     format: 'xlsx',
   });
   return `/api/v1/accounting/reports/profit-loss?${qs.toString()}`;

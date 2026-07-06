@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2 } from 'lucide-react';
@@ -89,8 +92,8 @@ export function SupplierForm({ tenantId, mode, supplier, accounts }: Props) {
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm('این تامین‌کننده حذف شود؟')) return;
+  const handleDelete = async () => {
+    if (!await confirmAction('این تامین‌کننده حذف شود؟')) return;
     startTransition(async () => {
       const result = await deleteSupplierAction(tenantId, supplier!.id);
       if (result.status === 'success') {

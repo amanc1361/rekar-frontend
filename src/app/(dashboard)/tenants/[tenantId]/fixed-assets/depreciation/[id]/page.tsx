@@ -21,7 +21,7 @@ const JALALI_MONTHS = [
 const STATUS_LABEL: Record<DepreciationPeriodStatus, { label: string; variant: 'default' | 'info' | 'success' }> = {
   open:       { label: 'باز',         variant: 'default' },
   calculated: { label: 'محاسبه‌شده',    variant: 'info' },
-  finalized:  { label: 'قطعی‌شده',     variant: 'success' },
+  finalized:  { label: 'دائم‌شده',     variant: 'success' },
 };
 
 const METHOD_LABEL: Record<DepreciationMethod, string> = {
@@ -76,7 +76,7 @@ export default async function DepPeriodDetailPage({ params }: Props) {
 
       {p.status === 'finalized' && (
         <Alert variant="success" className="mb-4">
-          این دوره قطعی شده و سند حسابداری اضافه شده است
+          این دوره دائم شده و سند حسابداری اضافه شده است
           {p.finalized_at && (
             <> • در {formatDate(p.finalized_at)}</>
           )}

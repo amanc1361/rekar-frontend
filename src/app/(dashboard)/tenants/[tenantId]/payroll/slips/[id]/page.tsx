@@ -15,7 +15,7 @@ export const metadata = { title: 'فیش حقوقی' };
 
 const STATUS: Record<PayrollSlipStatus, { label: string; variant: 'default' | 'info' | 'success' | 'danger' }> = {
   draft:     { label: 'پیش‌نویس',   variant: 'default' },
-  finalized: { label: 'قطعی‌شده',   variant: 'info' },
+  finalized: { label: 'دائم‌شده',   variant: 'info' },
   paid:      { label: 'پرداخت‌شده', variant: 'success' },
   cancelled: { label: 'لغو شده',    variant: 'danger' },
 };

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -72,8 +75,8 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
     });
   }
 
-  function doCancel() {
-    if (!confirm('این سفارش لغو شود؟')) return;
+  async function doCancel() {
+    if (!await confirmAction('این سفارش لغو شود؟')) return;
     startTransition(async () => {
       const r = await cancelOrderAction(tenantId, order.id);
       if (r.status === 'error') setMsg({ type: 'error', text: r.message });
@@ -81,8 +84,8 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
     });
   }
 
-  function doComplete() {
-    if (!confirm('این سفارش به‌عنوان تکمیل‌شده ثبت شود؟ پس از این، تغییر در آن امکان‌پذیر نیست.')) return;
+  async function doComplete() {
+    if (!await confirmAction('این سفارش به‌عنوان تکمیل‌شده ثبت شود؟ پس از این، تغییر در آن امکان‌پذیر نیست.')) return;
     startTransition(async () => {
       const r = await completeOrderAction(tenantId, order.id);
       if (r.status === 'error') setMsg({ type: 'error', text: r.message });
@@ -460,8 +463,8 @@ function IssueRow({
 }) {
   const [pending, startTransition] = useTransition();
 
-  function doPost() {
-    if (!confirm(`حواله ${issue.issue_no} ثبت قطعی شود؟ پس از ثبت قابل بازگشت نیست.`)) return;
+  async function doPost() {
+    if (!await confirmAction(`حواله ${issue.issue_no} ثبت دائم شود؟ پس از ثبت قابل بازگشت نیست.`)) return;
     startTransition(async () => {
       const r = await postIssueAction(tenantId, issue.id);
       if (r.status === 'error') {
@@ -472,8 +475,8 @@ function IssueRow({
     });
   }
 
-  function doCancel() {
-    if (!confirm(`حواله ${issue.issue_no} لغو شود؟`)) return;
+  async function doCancel() {
+    if (!await confirmAction(`حواله ${issue.issue_no} لغو شود؟`)) return;
     startTransition(async () => {
       const r = await cancelIssueAction(tenantId, issue.id);
       if (r.status === 'error') {
@@ -484,8 +487,8 @@ function IssueRow({
     });
   }
 
-  function doDelete() {
-    if (!confirm('این حواله حذف شود؟')) return;
+  async function doDelete() {
+    if (!await confirmAction('این حواله حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteIssueAction(tenantId, issue.id);
       if (r.status === 'error') {
@@ -513,7 +516,7 @@ function IssueRow({
           {issue.status === 'draft' && (
             <div className="flex gap-1">
               <Button size="sm" onClick={doPost} loading={pending} iconStart={<Send size={11} />}>
-                ثبت قطعی
+                ثبت دائم
               </Button>
               <Button variant="ghost" size="sm" onClick={doDelete} loading={pending}>
                 حذف
@@ -623,8 +626,8 @@ function ReceiptRow({
 }) {
   const [pending, startTransition] = useTransition();
 
-  function doPost() {
-    if (!confirm(`رسید ${receipt.receipt_no} ثبت قطعی شود؟`)) return;
+  async function doPost() {
+    if (!await confirmAction(`رسید ${receipt.receipt_no} ثبت دائم شود؟`)) return;
     startTransition(async () => {
       const r = await postReceiptAction(tenantId, receipt.id);
       if (r.status === 'error') {
@@ -635,8 +638,8 @@ function ReceiptRow({
     });
   }
 
-  function doCancel() {
-    if (!confirm(`رسید ${receipt.receipt_no} لغو شود؟`)) return;
+  async function doCancel() {
+    if (!await confirmAction(`رسید ${receipt.receipt_no} لغو شود؟`)) return;
     startTransition(async () => {
       const r = await cancelReceiptAction(tenantId, receipt.id);
       if (r.status === 'error') {
@@ -673,7 +676,7 @@ function ReceiptRow({
           </span>
           {receipt.status === 'draft' && (
             <Button size="sm" onClick={doPost} loading={pending} iconStart={<Send size={11} />}>
-              ثبت قطعی
+              ثبت دائم
             </Button>
           )}
           {receipt.status === 'posted' && (

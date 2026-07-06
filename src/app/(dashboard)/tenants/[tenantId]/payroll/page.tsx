@@ -44,7 +44,7 @@ export default async function PayrollHub({ params }: Props) {
       href: `/tenants/${tenantId}/payroll/periods`,
       icon: ClipboardList,
       title: 'دوره‌های حقوقی',
-      description: 'محاسبه و قطعی‌سازی حقوق ماهانه — دوره، فیش‌ها، تأیید',
+      description: 'محاسبه و دائم‌سازی حقوق ماهانه — دوره، فیش‌ها، تأیید',
     },
     {
       href: `/tenants/${tenantId}/payroll/slips`,

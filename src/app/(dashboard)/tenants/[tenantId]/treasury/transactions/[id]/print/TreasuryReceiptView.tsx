@@ -153,7 +153,7 @@ export function TreasuryReceiptView({
       <div className="treas-print-root">
         <div className="treas-page-sheet" style={{ position: 'relative' }}>
           {transaction.is_voided && (
-            <div className="voided-stamp">باطل شد</div>
+            <div className="voided-stamp">لغو شد</div>
           )}
 
           <div className="treas-head">

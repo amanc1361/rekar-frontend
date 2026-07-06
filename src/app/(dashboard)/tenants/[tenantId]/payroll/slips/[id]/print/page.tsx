@@ -20,7 +20,7 @@ const JALALI_MONTHS = [
 
 const STATUS_FA: Record<string, string> = {
   draft:     'پیش‌نویس',
-  finalized: 'قطعی‌شده',
+  finalized: 'دائم‌شده',
   paid:      'پرداخت‌شده',
   cancelled: 'لغو شده',
 };

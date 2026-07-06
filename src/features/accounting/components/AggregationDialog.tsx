@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * AggregationDialog — ادغام چندین سند قطعی به یک سند خلاصه
+ * AggregationDialog — ادغام چندین سند دائم به یک سند خلاصه
  *
  * کاربر:
  *   - دوره (روزانه / هفتگی / ماهانه)
@@ -88,7 +88,7 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <Alert variant="info">
             <p className="text-xs">
-              همه‌ی سندهای قطعی در بازه‌ی انتخاب شده در یک سند ادغامی خلاصه می‌شوند.
+              همه‌ی سندهای دائم در بازه‌ی انتخاب شده در یک سند ادغامی خلاصه می‌شوند.
               سندهای اصلی پاک نمی‌شوند ولی نمی‌توان دوباره آن‌ها را ادغام کرد.
             </p>
           </Alert>
@@ -96,7 +96,7 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
           {error && <Alert variant="danger">{error}</Alert>}
           {success && <Alert variant="success">{success}</Alert>}
 
-          <FormField label="سال مالی" required htmlFor="agg_fy">
+          <FormField label="دوره مالی" required htmlFor="agg_fy">
             <select
               id="agg_fy"
               value={fiscalYearId}

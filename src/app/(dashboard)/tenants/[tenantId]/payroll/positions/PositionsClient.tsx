@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Pencil, Trash2, Save, X as XIcon, Briefcase } from 'lucide-react';
@@ -87,8 +90,8 @@ export function PositionsClient({ tenantId, initialItems, departments }: Props) 
     });
   }
 
-  function onDelete(id: string) {
-    if (!confirm('این سمت حذف شود؟')) return;
+  async function onDelete(id: string) {
+    if (!await confirmAction('این سمت حذف شود؟')) return;
     startTransition(async () => {
       const r = await deletePositionAction(tenantId, id);
       if (r.status === 'error') {

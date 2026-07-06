@@ -6,7 +6,7 @@ type PrintHeaderProps = {
   title: string;
   /** نام شرکت */
   tenantName?: string;
-  /** نام سال مالی */
+  /** نام دوره مالی */
   fiscalYearName?: string;
   /** توضیحات دوره */
   period?: string;
@@ -46,7 +46,7 @@ export function PrintHeader({
         <h1 className="print-header__title">{title}</h1>
       </div>
       <div className="print-header__meta">
-        {fiscalYearName && <div>سال مالی: {fiscalYearName}</div>}
+        {fiscalYearName && <div>دوره مالی: {fiscalYearName}</div>}
         {period && <div>{period}</div>}
         {meta && <div>{meta}</div>}
         <div>تاریخ چاپ: <span dir="ltr">{todayJalali}</span> — {timeStr}</div>

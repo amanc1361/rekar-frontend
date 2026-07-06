@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChevronLeft, FolderOpen, FileText, Loader2, Eye, Pencil, Home } from 'lucide-react';
 import { Alert } from '@/components/ui';
 import { PrintButton, PrintHeader } from '@/components/print';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { accountBrowseAction, generalLedgerAction } from '@/features/accounting/actions';
 import { levelName } from '@/features/accounting/accountLevels';
 import { formatNumber, cn, toFa } from '@/lib/utils';
@@ -18,13 +18,7 @@ type Props = {
 };
 
 export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
-  const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [filter, setFilter] = useState<ReportFilterValue>({
-    fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
-    fromDate: '',
-    toDate: '',
-    includeNonFinal: false,
-  });
+  const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +34,7 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
         setRoots(result.data);
@@ -233,6 +228,7 @@ function LeafLedger({
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
         setRows(result.data.rows);

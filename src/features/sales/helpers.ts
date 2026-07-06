@@ -14,7 +14,7 @@ export const SALES_STATUS_LABELS: Record<SalesDocStatus, { label: string; varian
   draft:     { label: 'پیش‌نویس',  variant: 'default' },
   confirmed: { label: 'ثبت شده',   variant: 'success' },
   invoiced:  { label: 'فاکتور شده', variant: 'info' },
-  voided:    { label: 'باطل',      variant: 'danger' },
+  voided:    { label: 'لغوشده',      variant: 'danger' },
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {

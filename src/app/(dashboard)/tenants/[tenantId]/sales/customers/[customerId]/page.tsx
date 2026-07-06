@@ -168,7 +168,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                     </td>{" "}
                     <td className="px-3 py-2 text-xs">
                       {d.status === "voided" ? (
-                        <Badge variant="danger">باطل</Badge>
+                        <Badge variant="danger">لغوشده</Badge>
                       ) : d.status === "confirmed" ? (
                         <Badge variant="success">تأیید</Badge>
                       ) : (

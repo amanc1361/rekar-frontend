@@ -58,7 +58,7 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
         <Alert variant="warning">
           {" "}
           <p className="text-sm">
-            برای مشاهده اسناد، ابتدا یک سال مالی فعال داشته باشید.
+            برای مشاهده اسناد، ابتدا یک دوره مالی فعال داشته باشید.
           </p>{" "}
         </Alert>
       ) : docsResult.status === "error" ? (

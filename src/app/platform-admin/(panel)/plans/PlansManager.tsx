@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -119,8 +122,8 @@ export function PlansManager({ initialPlans, modules, features = [] }: Props) {
     });
   }
 
-  function onDelete(p: PlanItem) {
-    if (!confirm(`پلن «${p.name}» حذف شود؟`)) return;
+  async function onDelete(p: PlanItem) {
+    if (!await confirmAction(`پلن «${p.name}» حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deleteAdminPlanAction(p.id);
       if (r.status === 'error') {

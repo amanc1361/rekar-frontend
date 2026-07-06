@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -36,10 +39,10 @@ export function TenantsManager({ initialTenants, total, initialSearch, page }: P
     router.push(`/platform-admin/tenants${params.toString() ? '?' + params.toString() : ''}`);
   }
 
-  function toggleActive(t: AdminTenantListItem) {
+  async function toggleActive(t: AdminTenantListItem) {
     const next = !t.is_active;
     const action = next ? 'فعال‌سازی' : 'تعلیق';
-    if (!confirm(`شرکت «${t.name}» ${action} شود؟`)) return;
+    if (!await confirmAction(`شرکت «${t.name}» ${action} شود؟`)) return;
     setMsg(null);
     startTransition(async () => {
       const result = await setAdminTenantActiveAction(t.id, next);

@@ -55,7 +55,7 @@ export function TemplateBuilder({ tenantId }: Props) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [variables, setVariables] = useState<VarRow[]>([
-    { rowKey: 'v1', key: 'amount', label: 'مبلغ', type: 'number', required: true },
+    { rowKey: 'v1', key: '', label: '', type: 'number', required: true },
   ]);
   const [lines, setLines] = useState<LineRow[]>([newLine(), newLine()]);
 
@@ -116,8 +116,8 @@ export function TemplateBuilder({ tenantId }: Props) {
         <FormField label="نام قالب" required htmlFor="t_name">
           <Input id="t_name" value={name} onChange={(e) => setName(e.target.value)} placeholder="پرداخت اجاره ماهانه" required />
         </FormField>
-        <FormField label="توضیحات" htmlFor="t_desc" hint="اختیاری">
-          <Input id="t_desc" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <FormField label="توضیحات" htmlFor="t_desc">
+          <Input id="t_desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="اختیاری" />
         </FormField>
       </div>
 
@@ -126,14 +126,14 @@ export function TemplateBuilder({ tenantId }: Props) {
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium text-[var(--text-primary)]">متغیرهای قالب</h3>
           <p className="text-xs text-[var(--text-tertiary)]">
-            با {'{key}'} در ردیف‌ها استفاده کنید
+            متغیر را داخل آکولاد در ردیف‌ها استفاده کنید
           </p>
         </div>
         <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-2 py-2 text-start">کلید (key)</th>
+                <th className="px-2 py-2 text-start">کلید</th>
                 <th className="px-2 py-2 text-start">برچسب</th>
                 <th className="px-2 py-2 text-start w-28">نوع</th>
                 <th className="px-2 py-2 text-start w-20">الزامی</th>
@@ -144,7 +144,7 @@ export function TemplateBuilder({ tenantId }: Props) {
               {variables.map((v, idx) => (
                 <tr key={v.rowKey} className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-2 py-2">
-                    <Input dir="ltr" value={v.key} onChange={(e) => updateVar(idx, { key: e.target.value })} placeholder="amount" className="h-9" />
+                    <Input value={v.key} onChange={(e) => updateVar(idx, { key: e.target.value })} placeholder="نام متغیر را وارد کنید" className="h-9" />
                   </td>
                   <td className="px-2 py-2">
                     <Input value={v.label} onChange={(e) => updateVar(idx, { label: e.target.value })} placeholder="مبلغ" className="h-9" />
@@ -209,10 +209,10 @@ export function TemplateBuilder({ tenantId }: Props) {
                     </select>
                   </td>
                   <td className="px-2 py-2">
-                    <Input dir="ltr" value={l.amount_expr} onChange={(e) => updateLine(idx, { amount_expr: e.target.value })} placeholder="{amount}" className="h-9" />
+                    <Input value={l.amount_expr} onChange={(e) => updateLine(idx, { amount_expr: e.target.value })} placeholder="{مبلغ}" className="h-9" />
                   </td>
                   <td className="px-2 py-2">
-                    <Input value={l.description_expr} onChange={(e) => updateLine(idx, { description_expr: e.target.value })} placeholder="مثلاً: اجاره {month}" className="h-9" />
+                    <Input value={l.description_expr} onChange={(e) => updateLine(idx, { description_expr: e.target.value })} placeholder="مثلاً: اجاره {ماه}" className="h-9" />
                   </td>
                   <td className="px-2 py-2">
                     <button

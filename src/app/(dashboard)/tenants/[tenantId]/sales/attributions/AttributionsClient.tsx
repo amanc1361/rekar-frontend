@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { Plus, X, UserPlus } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent, FormField, Input } from '@/components/ui';
@@ -57,8 +60,8 @@ export function AttributionsClient({ tenantId, initialList, marketers, customers
     });
   };
 
-  const handleRevoke = (a: MarketerAttribution) => {
-    if (!confirm(`لغو ارجاع مشتری "${a.customer_name}" به بازاریاب "${a.marketer_name}"؟`)) return;
+  const handleRevoke = async (a: MarketerAttribution) => {
+    if (!await confirmAction(`لغو ارجاع مشتری "${a.customer_name}" به بازاریاب "${a.marketer_name}"؟`)) return;
     startTransition(async () => {
       const r = await revokeAttributionAction(tenantId, a.id);
       if (r.status === 'success') {

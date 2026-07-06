@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, Play, FileText, Sparkles } from 'lucide-react';
@@ -23,8 +26,8 @@ export function TemplatesListClient({ tenantId, initialTemplates, fiscalYears }:
   const [error, setError] = useState<string | null>(null);
   const [activeTemplate, setActiveTemplate] = useState<EntryTemplate | null>(null);
 
-  const handleDelete = (id: string) => {
-    if (!confirm('قالب حذف شود؟')) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction('قالب حذف شود؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteTemplateAction(tenantId, id);

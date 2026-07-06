@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -35,8 +38,8 @@ export function CostCentersClient({ tenantId, initial }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`مرکز هزینه "${name}" حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`مرکز هزینه "${name}" حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteCostCenterAction(tenantId, id);

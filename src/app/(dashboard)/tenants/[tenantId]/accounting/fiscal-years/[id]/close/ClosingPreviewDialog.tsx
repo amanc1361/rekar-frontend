@@ -125,7 +125,7 @@ export function ClosingPreviewDialog({
         {/* Footer */}
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-[var(--border-primary)]">
           <p className="text-xs text-[var(--text-tertiary)]">
-            با تأیید، سند به‌صورت قطعی ثبت می‌شود و قابل ویرایش نخواهد بود.
+            با تأیید، سند به‌صورت دائم ثبت می‌شود و قابل ویرایش نخواهد بود.
           </p>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={onClose} disabled={submitting}>

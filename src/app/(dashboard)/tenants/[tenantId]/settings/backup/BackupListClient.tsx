@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -46,8 +49,8 @@ export function BackupListClient({ tenantId, initialData }: Props) {
 
   const backups = initialData.data;
 
-  function onDelete(id: string) {
-    if (!confirm('پشتیبان حذف شود؟ فایل از سرور پاک می‌شود.')) return;
+  async function onDelete(id: string) {
+    if (!await confirmAction('پشتیبان حذف شود؟ فایل از سرور پاک می‌شود.')) return;
     setActionError(null);
     startTransition(async () => {
       const r = await deleteBackupAction(tenantId, id);

@@ -13,7 +13,7 @@ type XlsxLike = {
 };
 const XLSX = XLSXNs as unknown as XlsxLike;
 
-// تولید و دانلود فایل‌های نمونه‌ی Excel برای ایمپورت
+// تولید و دانلود فایل‌های نمونه‌ی Excel برای بارگذاری
 
 type SampleSpec = {
   fileName: string;

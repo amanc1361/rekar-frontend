@@ -31,7 +31,7 @@ export default async function NewPurchaseDocPage({ params, searchParams }: Props
   if (openFYs.length === 0) {
     return (
       <TenantModulePageContainer>
-        <Alert variant="warning">برای ثبت سند، ابتدا یک سال مالی باز کنید.</Alert>
+        <Alert variant="warning">برای ثبت سند، ابتدا یک دوره مالی باز کنید.</Alert>
       </TenantModulePageContainer>
     );
   }

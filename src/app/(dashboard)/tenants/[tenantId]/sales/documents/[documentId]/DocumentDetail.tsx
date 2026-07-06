@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -49,8 +52,8 @@ export function DocumentDetail({
   const isConfirmed = document.status === 'confirmed';
   const balance = Number(document.total_amount) - Number(document.paid_amount);
 
-  const handleConfirm = () => {
-    if (!confirm('این سند تأیید نهایی خواهد شد.\n• حواله انبار به‌صورت خودکار ساخته می‌شود.\n• سند حسابداری متناظر ثبت می‌شود.\nادامه می‌دهید؟')) return;
+  const handleConfirm = async () => {
+    if (!await confirmAction('این سند تأیید نهایی خواهد شد.\n• حواله انبار به‌صورت خودکار ساخته می‌شود.\n• سند حسابداری متناظر ثبت می‌شود.\nادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await confirmSalesDocAction(tenantId, document.id);
@@ -70,8 +73,8 @@ export function DocumentDetail({
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm('این پیش‌نویس حذف خواهد شد. ادامه می‌دهید؟')) return;
+  const handleDelete = async () => {
+    if (!await confirmAction('این پیش‌نویس حذف خواهد شد. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteSalesDocAction(tenantId, document.id);
@@ -83,8 +86,8 @@ export function DocumentDetail({
     });
   };
 
-  const handleConvert = () => {
-    if (!confirm('یک فاکتور جدید با ردیف‌های این سند ساخته می‌شود. ادامه می‌دهید؟')) return;
+  const handleConvert = async () => {
+    if (!await confirmAction('یک فاکتور جدید با ردیف‌های این سند ساخته می‌شود. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await convertToInvoiceAction(tenantId, document.id);
@@ -96,8 +99,8 @@ export function DocumentDetail({
     });
   };
 
-  const handleDuplicate = () => {
-    if (!confirm('یک کپی جدید از این سند به‌صورت پیش‌نویس ساخته می‌شود. ادامه می‌دهید؟')) return;
+  const handleDuplicate = async () => {
+    if (!await confirmAction('یک کپی جدید از این سند به‌صورت پیش‌نویس ساخته می‌شود. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await duplicateSalesDocAction(tenantId, document.id);
@@ -143,7 +146,7 @@ export function DocumentDetail({
                 <Button variant="outline" iconStart={<Edit size={14} />}>ویرایش</Button>
               </Link>
               <Button variant="primary" iconStart={<CheckCircle size={14} />} onClick={handleConfirm} loading={pending}>
-                تأیید قطعی
+                تأیید دائم
               </Button>
               <Button variant="ghost" iconStart={<Trash2 size={14} />} onClick={handleDelete} disabled={pending}>حذف</Button>
             </>
@@ -222,7 +225,7 @@ export function DocumentDetail({
         <Alert variant="info">
           <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
             <p>
-              این سند تأیید قطعی شده و سند حسابداری متناظر <strong>به‌صورت خودکار</strong> ثبت شده است.
+              این سند تأیید دائم شده و سند حسابداری متناظر <strong>به‌صورت خودکار</strong> ثبت شده است.
             </p>
             <div className="flex items-center gap-3">
               {document.inventory_doc_id && (
@@ -243,7 +246,7 @@ export function DocumentDetail({
       {document.status === 'voided' && document.reversal_journal_entry_id && (
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
-            <p>این سند باطل شده — سند معکوس به‌صورت خودکار ثبت شده.</p>
+            <p>این سند لغو شده — سند معکوس به‌صورت خودکار ثبت شده.</p>
             <Link href={`/tenants/${tenantId}/accounting/journal/${document.reversal_journal_entry_id}`}
               className="font-medium text-[var(--text-primary)] hover:underline">
               سند معکوس ←
@@ -265,7 +268,7 @@ export function DocumentDetail({
               <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(document.due_date ?? '')}</p>
             </div>
             <div>
-              <p className="text-xs text-[var(--text-tertiary)]">سال مالی</p>
+              <p className="text-xs text-[var(--text-tertiary)]">دوره مالی</p>
               <p className="mt-1 text-[var(--text-primary)]">{fy?.name ?? '—'}</p>
             </div>
             <div>

@@ -46,7 +46,7 @@ export default async function PaymentsPage({ params }: Props) {
         </F2ShortcutLinkButton>{" "}
       </div>{" "}
       {!activeFY ? (
-        <Alert variant="warning">ابتدا یک سال مالی فعال داشته باشید.</Alert>
+        <Alert variant="warning">ابتدا یک دوره مالی فعال داشته باشید.</Alert>
       ) : paymentsResult.status === "error" ? (
         <Alert variant="danger">{paymentsResult.message}</Alert>
       ) : (

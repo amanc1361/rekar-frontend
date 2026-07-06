@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
@@ -10,8 +13,8 @@ export function DeleteBOMButton({ tenantId, id }: { tenantId: string; id: string
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  function onClick() {
-    if (!confirm('این فرمول حذف شود؟')) return;
+  async function onClick() {
+    if (!await confirmAction('این فرمول حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteBOMAction(tenantId, id);
       if (r.status === 'error') {

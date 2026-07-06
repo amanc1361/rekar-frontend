@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -97,9 +100,9 @@ export function NewRevaluationClient({
     });
   };
 
-  const handleExecute = () => {
+  const handleExecute = async () => {
     if (!preview || preview.lines?.length === 0) return;
-    if (!confirm('با اجرای این عملیات، یک سند قطعی برای تعدیلات ارزی صادر می‌شود.\n\nادامه می‌دهید؟')) return;
+    if (!await confirmAction('با اجرای این عملیات، یک سند دائم برای تعدیلات ارزی صادر می‌شود.\n\nادامه می‌دهید؟')) return;
 
     setError(null);
     const rates: Record<string, string> = {};
@@ -136,7 +139,7 @@ export function NewRevaluationClient({
               تجدید ارزیابی با موفقیت ثبت شد
             </h2>
             <p className="text-sm text-[var(--text-secondary)] mb-6">
-              سند تعدیلات ارزی با شماره <span className="font-semibold tabular-nums">{toFa(executed.documentNumber)}</span> صادر و قطعی شد
+              سند تعدیلات ارزی با شماره <span className="font-semibold tabular-nums">{toFa(executed.documentNumber)}</span> صادر و دائم شد
             </p>
             <div className="flex items-center justify-center gap-2">
               <Link href={`/tenants/${tenantId}/accounting/journal/${executed.journalId}`}>
@@ -162,7 +165,7 @@ export function NewRevaluationClient({
             تجدید ارزیابی ارز جدید
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            سال مالی: {fiscalYearName}
+            دوره مالی: {fiscalYearName}
           </p>
         </div>
         <Link href={`/tenants/${tenantId}/accounting/fx?fy=${fiscalYearId}`}>
@@ -176,7 +179,7 @@ export function NewRevaluationClient({
             <AlertCircle size={36} className="mx-auto text-[var(--text-tertiary)] mb-3" />
             <h3 className="font-semibold text-[var(--text-primary)] mb-1">حساب ارزی یافت نشد</h3>
             <p className="text-sm text-[var(--text-secondary)]">
-              هیچ حساب با مانده غیرریالی در این سال مالی ثبت نشده است
+              هیچ حساب با مانده غیرریالی در این دوره مالی ثبت نشده است
             </p>
           </CardContent>
         </Card>
@@ -189,7 +192,7 @@ export function NewRevaluationClient({
                 <Info size={14} className="mt-0.5 shrink-0 text-[var(--info,#1e40af)]" />
                 <p className="text-xs leading-relaxed">
                   برای هر ارز موجود، نرخ جدید روز را وارد کنید. سپس روی «پیش‌نمایش» کلیک کنید
-                  تا محاسبات سود/زیان تسعیر را ببینید. در نهایت با «اجرا و صدور سند»، یک سند قطعی ثبت می‌شود.
+                  تا محاسبات سود/زیان تسعیر را ببینید. در نهایت با «اجرا و صدور سند»، یک سند دائم ثبت می‌شود.
                 </p>
               </div>
 

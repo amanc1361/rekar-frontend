@@ -19,7 +19,7 @@ const JALALI_MONTHS = [
 const STATUS_LABEL: Record<PayrollPeriodStatus, { label: string; variant: 'default' | 'info' | 'success' | 'warning' }> = {
   open:       { label: 'باز',          variant: 'default' },
   calculated: { label: 'محاسبه‌شده',     variant: 'info' },
-  finalized:  { label: 'قطعی‌شده',      variant: 'success' },
+  finalized:  { label: 'دائم‌شده',      variant: 'success' },
 };
 
 export default async function PeriodsListPage({ params }: Props) {
@@ -44,7 +44,7 @@ export default async function PeriodsListPage({ params }: Props) {
         <div>
           <h1 className="text-2xl font-bold">دوره‌های حقوقی</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">
-            مدیریت دوره ماهانه — محاسبه دسته‌جمعی، ویرایش فیش‌ها، قطعی‌سازی
+            مدیریت دوره ماهانه — محاسبه دسته‌جمعی، ویرایش فیش‌ها، دائم‌سازی
           </p>
         </div>
         <PeriodCreator tenantId={tenantId} />

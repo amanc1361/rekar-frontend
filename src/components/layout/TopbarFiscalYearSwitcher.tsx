@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * TopbarFiscalYearSwitcher — سوییچر سال مالی در نوار بالای برنامه
+ * TopbarFiscalYearSwitcher — سوییچر دوره مالی در نوار بالای برنامه
  *
  * داده را از TenantShellContext می‌گیرد (سراسری) و با selectFiscalYearAction
- * سال مالی را در cookie سراسری ذخیره می‌کند. بعد از تغییر، router.refresh()
+ * دوره مالی را در cookie سراسری ذخیره می‌کند. بعد از تغییر، router.refresh()
  * همه‌ی داده‌های سرور را با سال جدید بازخوانی می‌کند.
  *
  * طراحی: یک دکمه‌ی تک‌خطی، هم‌ارتفاع با سایر آیکن‌های نوار (h-9)، که با کلیک
@@ -66,7 +66,7 @@ export function TopbarFiscalYearSwitcher() {
         className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] transition-colors whitespace-nowrap shrink-0"
       >
         <Plus size={15} className="shrink-0" />
-        افزودن سال مالی
+        افزودن دوره مالی
       </Link>
     );
   }
@@ -83,7 +83,7 @@ export function TopbarFiscalYearSwitcher() {
           open && 'bg-[var(--interactive-hover)]',
           switching && 'opacity-60 cursor-wait'
         )}
-        title="تغییر سال مالی فعال"
+        title="تغییر دوره مالی فعال"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -92,7 +92,7 @@ export function TopbarFiscalYearSwitcher() {
         ) : (
           <CalendarDays size={16} className="shrink-0 text-[var(--text-muted)]" />
         )}
-        <span className="text-[var(--text-muted)] hidden md:inline">سال مالی</span>
+        <span className="text-[var(--text-muted)] hidden md:inline">دوره مالی</span>
         <span className="font-medium tabular-nums">{selected?.name ?? '—'}</span>
         <ChevronDown
           size={14}
@@ -106,7 +106,7 @@ export function TopbarFiscalYearSwitcher() {
           className="absolute top-[calc(100%+6px)] end-0 w-72 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg z-50 overflow-hidden"
         >
           <div className="px-3 py-2.5 text-xs font-medium text-[var(--text-muted)] border-b border-[var(--border-primary)]">
-            انتخاب سال مالی فعال
+            انتخاب دوره مالی فعال
           </div>
 
           <div className="max-h-80 overflow-y-auto p-1">
@@ -158,7 +158,7 @@ export function TopbarFiscalYearSwitcher() {
             className="flex items-center gap-2 px-3 py-2.5 text-xs text-[var(--text-secondary)] border-t border-[var(--border-primary)] hover:bg-[var(--interactive-hover)] transition-colors"
           >
             <Settings2 size={14} className="shrink-0" />
-            مدیریت سال‌های مالی
+            مدیریت دوره های مالی
           </Link>
         </div>
       )}

@@ -35,7 +35,7 @@ export default async function TopProductsPage({ params }: Props) {
         کالاهای پرفروش
       </h1>{" "}
       <p className="text-sm text-[var(--text-secondary)] mb-6">
-        {activeFY ? `سال مالی: ${activeFY.name}` : ""}
+        {activeFY ? `دوره مالی: ${activeFY.name}` : ""}
       </p>{" "}
       <div className="mb-4 flex justify-end">
         <TopProductsExport rows={rows} />

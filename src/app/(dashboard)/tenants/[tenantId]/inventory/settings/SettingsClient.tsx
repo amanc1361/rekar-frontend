@@ -19,7 +19,7 @@ type Props = {
 /**
  * SettingsClient — فرم تنظیمات حسابداری انبار
  *
- * هر سند انبار که قطعی می‌شود به‌صورت خودکار یک سند مالی تولید می‌کند.
+ * هر سند انبار که دائم می‌شود به‌صورت خودکار یک سند مالی تولید می‌کند.
  * این تنظیمات حساب‌های پیش‌فرض را تعریف می‌کنند تا در نبود حساب در محصول، استفاده شوند.
  */
 export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
@@ -80,7 +80,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
           <Info size={14} className="mt-0.5 shrink-0" />
           <div className="text-xs space-y-1">
             <p><strong>اولویت‌بندی حساب‌ها:</strong> اگر روی یک کالا حساب مشخص شده باشد، از آن استفاده می‌شود. در غیر این صورت از تنظیمات پیش‌فرض زیر استفاده می‌شود.</p>
-            <p><strong>اتصال خودکار:</strong> هنگام «قطعی کردن» سند انبار، یک سند حسابداری متناظر ساخته می‌شود.</p>
+            <p><strong>اتصال خودکار:</strong> هنگام «دائم کردن» سند انبار، یک سند حسابداری متناظر ساخته می‌شود.</p>
           </div>
         </div>
       </Alert>
@@ -94,7 +94,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts }: Props) {
             <div className="flex-1">
               <span className="text-sm font-medium text-[var(--text-primary)]">ثبت خودکار سند مالی</span>
               <p className="text-xs text-[var(--text-tertiary)] mt-0.5">
-                هنگام قطعی کردن سند انبار، سند حسابداری به‌صورت قطعی ثبت می‌شود. اگر خاموش باشد، فقط draft ساخته می‌شود تا کاربر دستی بررسی کند.
+                هنگام دائم کردن سند انبار، سند حسابداری به‌صورت دائم ثبت می‌شود. اگر خاموش باشد، فقط draft ساخته می‌شود تا کاربر دستی بررسی کند.
               </p>
             </div>
             <input

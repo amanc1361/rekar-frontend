@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Pencil, Trash2, Save, X as XIcon, Building2 } from 'lucide-react';
@@ -81,8 +84,8 @@ export function DepartmentsClient({ tenantId, initialItems }: Props) {
     });
   }
 
-  function onDelete(id: string) {
-    if (!confirm('این دپارتمان حذف شود؟')) return;
+  async function onDelete(id: string) {
+    if (!await confirmAction('این دپارتمان حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteDepartmentAction(tenantId, id);
       if (r.status === 'error') {

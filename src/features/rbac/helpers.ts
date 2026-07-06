@@ -46,7 +46,7 @@ export const ACTION_LABELS: Record<string, string> = {
   read: 'مشاهده',
   update: 'ویرایش',
   delete: 'حذف',
-  post: 'قطعی‌سازی',
+  post: 'دائم‌سازی',
   approve: 'تأیید',
   view: 'نمایش',
   export: 'خروجی',
@@ -59,7 +59,7 @@ export const ACTION_LABELS: Record<string, string> = {
 export const RESOURCE_LABELS: Record<string, string> = {
   account: 'سرفصل',
   journal: 'سند',
-  fiscal_year: 'سال مالی',
+  fiscal_year: 'دوره مالی',
   report: 'گزارش',
   product: 'کالا',
   receipt: 'رسید',

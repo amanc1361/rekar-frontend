@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, AlertTriangle, ShieldAlert, Loader2 } from 'lucide-react';
@@ -58,14 +61,14 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
 
   const confirmOk = confirm.trim() === tenantName.trim();
 
-  function runSelective() {
+  async function runSelective() {
     if (selected.size === 0) { setError('حداقل یک بخش را انتخاب کنید'); return; }
     if (!confirmOk) { setError('برای تأیید، نام شرکت را دقیقاً وارد کنید'); return; }
     const fyLabel = fyId
       ? fiscalYears.find((f) => f.id === fyId)?.name ?? 'انتخابی'
-      : 'همه‌ی سال‌های مالی';
-    if (!window.confirm(
-      `حذف قطعی ${toFa(selected.size)} بخش برای «${fyLabel}» در شرکت «${tenantName}»؟\nاین عمل غیرقابل بازگشت است.`
+      : 'همه‌ی دوره های مالی';
+    if (!await confirmAction(
+      `حذف دائم ${toFa(selected.size)} بخش برای «${fyLabel}» در شرکت «${tenantName}»؟\nاین عمل غیرقابل بازگشت است.`
     )) return;
     setError(null); setResult(null);
     startTransition(async () => {
@@ -80,10 +83,10 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
     });
   }
 
-  function runFullReset() {
+  async function runFullReset() {
     if (!confirmOk) { setError('برای تأیید، نام شرکت را دقیقاً وارد کنید'); return; }
-    if (!window.confirm(
-      `بازنشانی کامل شرکت «${tenantName}»؟\nهمه‌ی داده‌های کسب‌وکار (حسابداری، انبار، فروش، خرید، خزانه و…) به‌همراه کدینگ، کالاها، طرف‌حساب‌ها و سال‌های مالی برای همیشه حذف می‌شوند. خود شرکت، کاربران و اشتراک باقی می‌مانند.\n\nاین عمل غیرقابل بازگشت است.`
+    if (!await confirmAction(
+      `بازنشانی کامل شرکت «${tenantName}»؟\nهمه‌ی داده‌های کسب‌وکار (حسابداری، انبار، فروش، خرید، خزانه و…) به‌همراه کدینگ، کالاها، طرف‌حساب‌ها و دوره های مالی برای همیشه حذف می‌شوند. خود شرکت، کاربران و اشتراک باقی می‌مانند.\n\nاین عمل غیرقابل بازگشت است.`
     )) return;
     setError(null); setResult(null);
     startTransition(async () => {
@@ -101,7 +104,7 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
     <div className="rounded-xl border border-[var(--brand-danger)] bg-[color-mix(in_oklch,var(--brand-danger)_5%,transparent)] p-5">
       <div className="flex items-center gap-2 mb-1">
         <ShieldAlert size={18} className="text-[var(--brand-danger)]" />
-        <h2 className="text-sm font-semibold text-[var(--brand-danger)]">منطقه‌ی خطر — حذف قطعی داده‌ها</h2>
+        <h2 className="text-sm font-semibold text-[var(--brand-danger)]">منطقه‌ی خطر — حذف دائم داده‌ها</h2>
       </div>
       <p className="text-sm text-[var(--text-tertiary)] mb-4">
         حذف داده‌های این شرکت به‌صورت غیرقابل بازگشت. برای پاک‌سازی داده‌های تستی/اشتباه یا شروع دوباره.
@@ -139,15 +142,15 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
 
           {tab === 'selective' && (
             <div className="space-y-4">
-              {/* انتخاب سال مالی */}
+              {/* انتخاب دوره مالی */}
               <div>
-                <label className="block text-sm font-medium mb-1.5">سال مالی</label>
+                <label className="block text-sm font-medium mb-1.5">دوره مالی</label>
                 <select
                   value={fyId}
                   onChange={(e) => setFyId(e.target.value)}
                   className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2 text-sm h-11"
                 >
-                  <option value="">همه‌ی سال‌های مالی (شامل کدینگ و دیتای پایه‌ی بخش‌های انتخابی)</option>
+                  <option value="">همه‌ی دوره های مالی (شامل کدینگ و دیتای پایه‌ی بخش‌های انتخابی)</option>
                   {fiscalYears.map((fy) => (
                     <option key={fy.id} value={fy.id}>
                       {fy.name} — {toFa(fy.entry_count)} سند
@@ -155,7 +158,7 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
                   ))}
                 </select>
                 <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                  با انتخاب یک سال مالی، فقط تراکنش‌های همان سال حذف می‌شوند و کدینگ/کالا/طرف‌حساب حفظ می‌شود.
+                  با انتخاب یک دوره مالی، فقط تراکنش‌های همان دوره حذف می‌شوند و کدینگ/کالا/طرف‌حساب حفظ می‌شود.
                 </p>
               </div>
 
@@ -196,7 +199,7 @@ export function PurgeManager({ tenantId, tenantName }: Props) {
                   <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                   <div className="text-sm">
                     همه‌ی داده‌های کسب‌وکار این شرکت — حسابداری، انبار، فروش، خرید، خزانه، تولید، حقوق‌ودستمزد،
-                    دارایی ثابت، POS و مودیان — به‌همراه کدینگ، کالاها، طرف‌حساب‌ها و همه‌ی سال‌های مالی برای همیشه حذف می‌شوند.
+                    دارایی ثابت، POS و مودیان — به‌همراه کدینگ، کالاها، طرف‌حساب‌ها و همه‌ی دوره های مالی برای همیشه حذف می‌شوند.
                     خودِ شرکت، کاربران، نقش‌ها و اشتراک باقی می‌مانند.
                   </div>
                 </div>

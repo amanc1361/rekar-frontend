@@ -72,7 +72,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
         <div className="flex items-start gap-2">
           <Info size={14} className="mt-0.5 shrink-0" />
           <div className="text-xs space-y-1">
-            <p><strong>اتصال خودکار:</strong> فاکتور فروش پس از تأیید قطعی، خودکار حواله انبار + سند حسابداری می‌سازد.</p>
+            <p><strong>اتصال خودکار:</strong> فاکتور فروش پس از تأیید دائم، خودکار حواله انبار + سند حسابداری می‌سازد.</p>
             <p><strong>تأمین حساب‌ها:</strong> اگر روی مشتری حساب اختصاصی نباشد، از تنظیمات پیش‌فرض استفاده می‌شود.</p>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
             <div className="flex-1">
               <span className="text-sm font-medium text-[var(--text-primary)]">ثبت خودکار سند مالی</span>
               <p className="text-xs text-[var(--text-tertiary)] mt-0.5">
-                هنگام تأیید فاکتور، سند حسابداری به‌صورت قطعی ثبت می‌شود
+                هنگام تأیید فاکتور، سند حسابداری به‌صورت دائم ثبت می‌شود
               </p>
             </div>
             <input type="checkbox" checked={autoPost} onChange={(e) => setAutoPost(e.target.checked)} className="w-4 h-4 mt-1 ms-3" />
@@ -96,7 +96,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
             <div className="flex-1">
               <span className="text-sm font-medium text-[var(--text-primary)]">ساخت خودکار حواله انبار</span>
               <p className="text-xs text-[var(--text-tertiary)] mt-0.5">
-                هنگام تأیید فاکتور، حواله انبار خودکار ساخته و قطعی می‌شود (کاهش موجودی + ثبت COGS)
+                هنگام تأیید فاکتور، حواله انبار خودکار ساخته و دائم می‌شود (کاهش موجودی + ثبت COGS)
               </p>
             </div>
             <input type="checkbox" checked={autoInvDoc} onChange={(e) => setAutoInvDoc(e.target.checked)} className="w-4 h-4 mt-1 ms-3" />

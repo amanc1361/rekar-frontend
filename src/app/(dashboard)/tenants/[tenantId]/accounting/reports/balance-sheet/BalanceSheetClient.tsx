@@ -24,6 +24,7 @@ type AppliedBalanceSheetFilter = {
   fiscalYearId: string;
   asOfDate: string;
   includeNonFinal: boolean;
+  includeFinal: boolean;
 };
 
 export function BalanceSheetClient({
@@ -31,8 +32,11 @@ export function BalanceSheetClient({
 }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
-  const [asOfDate, setAsOfDate] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [includeNonFinal, setIncludeNonFinal] = useState(false);
+  const [asOfDate, setAsOfDate] = useState<string>(
+    (activeFY ?? fiscalYears[0])?.end_date.slice(0, 10) ?? '',
+  );
+  const [includeNonFinal, setIncludeNonFinal] = useState(true);
+  const [includeFinal, setIncludeFinal] = useState(true);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<BalanceSheetReport | null>(null);
@@ -42,10 +46,10 @@ export function BalanceSheetClient({
   const apply = () => {
     setError(null);
     startTransition(async () => {
-      const result = await balanceSheetAction(tenantId, fyId, asOfDate, includeNonFinal);
+      const result = await balanceSheetAction(tenantId, fyId, asOfDate, includeNonFinal, includeFinal);
       if (result.status === 'success') {
         setReport(result.data);
-        setAppliedFilter({ fiscalYearId: fyId, asOfDate, includeNonFinal });
+        setAppliedFilter({ fiscalYearId: fyId, asOfDate, includeNonFinal, includeFinal });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -53,7 +57,7 @@ export function BalanceSheetClient({
   };
 
   const download = () => {
-    window.open(balanceSheetXlsxUrl(fyId, asOfDate), '_blank');
+    window.open(balanceSheetXlsxUrl(fyId, asOfDate, includeNonFinal, includeFinal), '_blank');
   };
 
   const print = () => {
@@ -70,11 +74,15 @@ export function BalanceSheetClient({
     <div className="space-y-4">
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <FormField label="سال مالی" required htmlFor="bs_fy">
+          <FormField label="دوره مالی" required htmlFor="bs_fy">
             <select
               id="bs_fy"
               value={fyId}
-              onChange={(e) => setFyId(e.target.value)}
+              onChange={(e) => {
+                const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                setFyId(e.target.value);
+                setAsOfDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+              }}
               className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
             >
               {fiscalYears.map((f) => (
@@ -94,17 +102,23 @@ export function BalanceSheetClient({
               اعمال
             </Button>
             <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>
-              Excel
+              اکسل
             </Button>
             <Button variant="outline" iconStart={<Printer size={14} />} onClick={print} disabled={!report}>
               چاپ
             </Button>
           </div>
         </div>
-        <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
+        <div className="flex items-center gap-6 text-sm text-[var(--text-secondary)]">
+        <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={includeNonFinal} onChange={(e) => setIncludeNonFinal(e.target.checked)} className="w-4 h-4" />
-          شامل اسناد موقت
+          موقت
         </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={includeFinal} onChange={(e) => setIncludeFinal(e.target.checked)} className="w-4 h-4" />
+          دائم
+        </label>
+        </div>
       </div>
 
       {error && <Alert variant="danger">{error}</Alert>}

@@ -11,7 +11,7 @@ type Props = {
   params: Promise<{ tenantId: string; id: string }>;
 };
 
-export const metadata = { title: 'بستن سال مالی' };
+export const metadata = { title: 'بستن دوره مالی' };
 
 export default async function CloseFiscalYearPage({ params }: Props) {
   const { tenantId, id } = await params;

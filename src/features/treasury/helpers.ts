@@ -18,7 +18,7 @@ export function chequeStatusLabel(s: ChequeStatus): string {
     drafted: 'پیش‌نویس',
     issued: 'صادرشده',
     paid: 'پرداخت‌شده',
-    cancelled: 'باطل',
+    cancelled: 'لغوشده',
   };
   return labels[s] || s;
 }

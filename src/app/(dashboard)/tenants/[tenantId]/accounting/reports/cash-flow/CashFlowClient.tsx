@@ -27,11 +27,9 @@ type Props = {
 export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
-  const today = new Date().toISOString().slice(0, 10);
-  const monthAgo = new Date();
-  monthAgo.setDate(monthAgo.getDate() - 30);
-  const [fromDate, setFromDate] = useState<string>(monthAgo.toISOString().slice(0, 10));
-  const [toDate, setToDate] = useState<string>(today);
+  const defaultFY = activeFY ?? fiscalYears[0];
+  const [fromDate, setFromDate] = useState<string>(defaultFY?.start_date.slice(0, 10) ?? '');
+  const [toDate, setToDate] = useState<string>(defaultFY?.end_date.slice(0, 10) ?? '');
   const [method, setMethod] = useState<CashFlowMethod>('indirect');
 
   const [pending, startTransition] = useTransition();
@@ -69,11 +67,16 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
         <Card>
           <CardContent className="p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <FormField label="سال مالی" htmlFor="fy">
+              <FormField label="دوره مالی" htmlFor="fy">
                 <select
                   id="fy"
                   value={fyId}
-                  onChange={(e) => setFyId(e.target.value)}
+                  onChange={(e) => {
+                    const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                    setFyId(e.target.value);
+                    setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+                    setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+                  }}
                   className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm focus:outline-none focus:border-[var(--text-primary)]"
                 >
                   {fiscalYears.map((f) => (

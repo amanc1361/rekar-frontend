@@ -21,12 +21,12 @@ const JALALI_MONTHS = [
 const PERIOD_STATUS: Record<PayrollPeriodStatus, { label: string; variant: 'default' | 'info' | 'success' }> = {
   open:       { label: 'باز',       variant: 'default' },
   calculated: { label: 'محاسبه‌شده', variant: 'info' },
-  finalized:  { label: 'قطعی‌شده',  variant: 'success' },
+  finalized:  { label: 'دائم‌شده',  variant: 'success' },
 };
 
 const SLIP_STATUS: Record<PayrollSlipStatus, { label: string; variant: 'default' | 'info' | 'success' | 'danger' }> = {
   draft:     { label: 'پیش‌نویس',   variant: 'default' },
-  finalized: { label: 'قطعی‌شده',   variant: 'info' },
+  finalized: { label: 'دائم‌شده',   variant: 'info' },
   paid:      { label: 'پرداخت‌شده', variant: 'success' },
   cancelled: { label: 'لغو شده',    variant: 'danger' },
 };

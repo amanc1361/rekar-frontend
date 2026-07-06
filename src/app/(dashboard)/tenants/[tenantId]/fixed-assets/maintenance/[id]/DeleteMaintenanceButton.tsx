@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
@@ -12,8 +15,8 @@ export function DeleteMaintenanceButton({ tenantId, id, maintNo }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  function onDelete() {
-    if (!confirm(`تعمیر ${maintNo} حذف شود؟`)) return;
+  async function onDelete() {
+    if (!await confirmAction(`تعمیر ${maintNo} حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deleteMaintenanceAction(tenantId, id);
       if (r.status === 'error') {

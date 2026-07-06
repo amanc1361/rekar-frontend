@@ -15,10 +15,10 @@ type ActiveFiscalYearContextValue = {
 const ActiveFiscalYearContext = createContext<ActiveFiscalYearContextValue | null>(null);
 
 /**
- * ActiveFiscalYearProvider — context برای نگه داشتن سال مالی فعال در سراسر صفحات حسابداری
+ * ActiveFiscalYearProvider — context برای نگه داشتن دوره مالی فعال در سراسر صفحات حسابداری
  *
  * هر صفحه‌ی فرزند می‌تواند با useActiveFiscalYear() مقدار را بگیرد بدون اینکه دوباره
- * از API بپرسد. هنگام موفقیت در ساخت/تغییر سال مالی، refresh() صدا زده می‌شود.
+ * از API بپرسد. هنگام موفقیت در ساخت/تغییر دوره مالی، refresh() صدا زده می‌شود.
  */
 export function ActiveFiscalYearProvider({
   tenantId, initialFiscalYear, children,

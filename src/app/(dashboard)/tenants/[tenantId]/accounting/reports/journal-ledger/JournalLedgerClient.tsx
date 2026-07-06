@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Alert, Badge } from '@/components/ui';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { journalLedgerAction } from '@/features/accounting/actions';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -19,18 +19,12 @@ type Props = {
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' | 'danger' }> = {
   draft: { label: 'پیش‌نویس', variant: 'default' },
   temp: { label: 'موقت', variant: 'warning' },
-  final: { label: 'قطعی', variant: 'success' },
-  voided: { label: 'باطل', variant: 'danger' },
+  final: { label: 'دائم', variant: 'success' },
+  voided: { label: 'لغوشده', variant: 'danger' },
 };
 
 export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Props) {
-  const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [filter, setFilter] = useState<ReportFilterValue>({
-    fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
-    fromDate: '',
-    toDate: '',
-    includeNonFinal: false,
-  });
+  const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +40,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Pro
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
         setEntries(result.data);

@@ -28,7 +28,7 @@ export default async function ManufacturingReportsHub({ params }: Props) {
       href: `/tenants/${tenantId}/manufacturing/reports/material-consumption`,
       icon: Boxes,
       title: 'مصرف مواد در دوره',
-      description: 'مواد اولیه‌ی مصرف‌شده در حواله‌های قطعی‌شده',
+      description: 'مواد اولیه‌ی مصرف‌شده در حواله‌های دائم‌شده',
     },
     {
       href: `/tenants/${tenantId}/manufacturing/reports/in-progress`,

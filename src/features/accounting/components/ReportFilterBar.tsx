@@ -13,7 +13,19 @@ export type ReportFilterValue = {
   fromDate: string;
   toDate: string;
   includeNonFinal: boolean;
+  includeFinal: boolean;
 };
+
+export function defaultReportFilter(fiscalYears: FiscalYearAccounting[]): ReportFilterValue {
+  const fiscalYear = fiscalYears.find((fy) => fy.status === 'open') ?? fiscalYears[0];
+  return {
+    fiscalYearId: fiscalYear?.id ?? '',
+    fromDate: fiscalYear?.start_date?.slice(0, 10) ?? '',
+    toDate: fiscalYear?.end_date?.slice(0, 10) ?? '',
+    includeNonFinal: true,
+    includeFinal: true,
+  };
+}
 
 type Props = {
   fiscalYears: FiscalYearAccounting[];
@@ -31,11 +43,11 @@ type Props = {
 /**
  * ReportFilterBar — نوار فیلتر مشترک بین همه گزارش‌ها
  *
- *  - انتخاب سال مالی
+ *  - انتخاب دوره مالی
  *  - بازه تاریخی (اختیاری بسته به گزارش)
  *  - چک‌باکس «شامل اسناد موقت» (اختیاری)
  *  - دکمه اعمال
- *  - دکمه دانلود Excel (اختیاری)
+ *  - دکمه دانلود اکسل (اختیاری)
  */
 export function ReportFilterBar({
   fiscalYears, value, onChange, onApply, onDownload, onPrint, printDisabled,
@@ -44,17 +56,25 @@ export function ReportFilterBar({
   return (
     <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-        <FormField label="سال مالی" required htmlFor="rf_fy">
+        <FormField label="دوره مالی" required htmlFor="rf_fy">
           <select
             id="rf_fy"
             value={value.fiscalYearId}
-            onChange={(e) => onChange({ ...value, fiscalYearId: e.target.value })}
+            onChange={(e) => {
+              const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+              onChange({
+                ...value,
+                fiscalYearId: e.target.value,
+                fromDate: fiscalYear?.start_date?.slice(0, 10) ?? '',
+                toDate: fiscalYear?.end_date?.slice(0, 10) ?? '',
+              });
+            }}
             className={cn(
               'h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
               'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
             )}
           >
-            {fiscalYears.length === 0 && <option value="">— سال مالی ندارید —</option>}
+            {fiscalYears.length === 0 && <option value="">— دوره مالی ندارید —</option>}
             {fiscalYears.map((fy) => (
               <option key={fy.id} value={fy.id}>{fy.name}</option>
             ))}
@@ -101,7 +121,7 @@ export function ReportFilterBar({
               onClick={onDownload}
               disabled={!value.fiscalYearId}
             >
-              Excel
+              اکسل
             </Button>
           )}
           {onPrint && (
@@ -118,15 +138,27 @@ export function ReportFilterBar({
       </div>
 
       {showNonFinalToggle && (
-        <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={value.includeNonFinal}
-            onChange={(e) => onChange({ ...value, includeNonFinal: e.target.checked })}
-            className="w-4 h-4"
-          />
-          شامل اسناد موقت (temp) — پیش‌فرض فقط قطعی (final) ها هستند
-        </label>
+        <div className="flex items-center gap-6 text-sm text-[var(--text-secondary)]">
+          <span className="text-[var(--text-tertiary)]">وضعیت اسناد:</span>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={value.includeNonFinal}
+              onChange={(e) => onChange({ ...value, includeNonFinal: e.target.checked })}
+              className="w-4 h-4"
+            />
+            موقت
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={value.includeFinal}
+              onChange={(e) => onChange({ ...value, includeFinal: e.target.checked })}
+              className="w-4 h-4"
+            />
+            دائم
+          </label>
+        </div>
       )}
     </div>
   );

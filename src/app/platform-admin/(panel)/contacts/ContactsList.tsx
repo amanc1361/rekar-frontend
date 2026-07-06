@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { Mail, Phone, Trash2, Check, Archive, Reply } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
@@ -53,8 +56,8 @@ export function ContactsList({
     });
   }
 
-  function remove(id: string) {
-    if (!confirm('این پیام حذف شود؟')) return;
+  async function remove(id: string) {
+    if (!await confirmAction('این پیام حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteContactAction(id);
       if (r.status === 'success') {

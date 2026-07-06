@@ -35,7 +35,7 @@ export default async function SalesByPeriodPage({ params }: Props) {
         فروش ماهیانه
       </h1>{" "}
       <p className="text-sm text-[var(--text-secondary)] mb-6">
-        {activeFY ? `سال مالی: ${activeFY.name}` : "سال مالی فعالی موجود نیست"}
+        {activeFY ? `دوره مالی: ${activeFY.name}` : "دوره مالی فعالی موجود نیست"}
       </p>{" "}
       {activeFY && rows.length > 0 && (
         <div className="mb-4 flex justify-end">
@@ -43,7 +43,7 @@ export default async function SalesByPeriodPage({ params }: Props) {
         </div>
       )}
       {!activeFY ? (
-        <Alert variant="warning">یک سال مالی فعال داشته باشید.</Alert>
+        <Alert variant="warning">یک دوره مالی فعال داشته باشید.</Alert>
       ) : rows.length === 0 ? (
         <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           {" "}

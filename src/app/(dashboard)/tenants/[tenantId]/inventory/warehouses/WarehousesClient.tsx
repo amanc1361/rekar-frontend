@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -177,8 +180,8 @@ function ReadWarehouseRow({ wh, tenantId, onEdit, onError }: {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = () => {
-    if (!confirm(`انبار "${wh.name}" حذف خواهد شد. مطمئن هستید؟`)) return;
+  const handleDelete = async () => {
+    if (!await confirmAction(`انبار "${wh.name}" حذف خواهد شد. مطمئن هستید؟`)) return;
     onError(null);
     startTransition(async () => {
       const result = await deleteWarehouseAction(tenantId, wh.id);

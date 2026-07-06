@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { Search, ShieldCheck, ShieldAlert, Power } from 'lucide-react';
 import { Badge, Input } from '@/components/ui';
@@ -28,10 +31,10 @@ export function UsersTable({
     });
   }
 
-  function onToggleActive(u: AdminUserListItem) {
+  async function onToggleActive(u: AdminUserListItem) {
     const next = !u.is_active;
     const verb = next ? 'فعال' : 'غیرفعال';
-    if (!confirm(`کاربر «${u.full_name}» ${verb} شود؟`)) return;
+    if (!await confirmAction(`کاربر «${u.full_name}» ${verb} شود؟`)) return;
     setError(null);
     setTogglingId(u.id);
     startTransition(async () => {

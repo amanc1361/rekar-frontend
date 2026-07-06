@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { RouteBreadcrumbs } from "@/components/layout";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -53,8 +54,8 @@ const statusLabels: Record<
 > = {
   draft: { label: "پیش‌نویس", variant: "default" },
   temp: { label: "موقت", variant: "warning" },
-  final: { label: "قطعی", variant: "success" },
-  voided: { label: "باطل", variant: "danger" },
+  final: { label: "دائم", variant: "success" },
+  voided: { label: "لغوشده", variant: "danger" },
 };
 
 function formatJalaliDate(isoDate: string): string {
@@ -108,13 +109,13 @@ export function JournalDetailClient({
     // آماده‌شدن صفحه‌بندی اندازه‌گیری‌شده، خودش چاپ را اجرا کند.
     window.dispatchEvent(new Event("rekar:print-request"));
   };
-  const handleAction = (
+  const handleAction = async (
     action: "promote" | "post" | "downgrade" | "delete" | "void",
   ) => {
     setError(null);
     if (
       action === "delete" &&
-      !confirm("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟")
+      !await confirmAction("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟")
     )
       return;
     if (action === "void" && !voidReason.trim()) {
@@ -364,7 +365,7 @@ export function JournalDetailClient({
                 onClick={() => handleAction("post")}
                 disabled={pending}
               >
-                ثبت قطعی
+                ثبت دائم
               </Button>
 
               <Button
@@ -403,8 +404,8 @@ export function JournalDetailClient({
         <Alert variant="warning" className="mb-4">
           <div className="space-y-3">
             <p className="text-sm">
-              آیا مطمئن هستید که می‌خواهید این سند را باطل کنید؟ شماره سند حفظ
-              می‌شود ولی سند به‌عنوان «باطل» علامت‌گذاری می‌گردد.
+              آیا مطمئن هستید که می‌خواهید این سند را لغو کنید؟ شماره سند حفظ
+              می‌شود ولی سند به‌عنوان «لغوشده» علامت‌گذاری می‌گردد.
             </p>
 
             <input
@@ -609,12 +610,12 @@ export function JournalDetailClient({
             <div>
               <p className="font-semibold mb-1">
                 {entry.source === 'closing'
-                  ? '🔒 این سند سیستمی است (بخشی از فرایند بستن سال مالی)'
+                  ? '🔒 این سند سیستمی است (بخشی از فرایند بستن دوره مالی)'
                   : '🌟 این سند افتتاحیه است (مانده ابتدای دوره)'}
               </p>
               <p className="text-xs leading-relaxed">
                 این سند به‌صورت خودکار توسط سامانه ایجاد شده و قابل ویرایش دستی نیست.
-                برای بازگرداندن آن، باید سال مالی مربوطه مجدداً باز شود.
+                برای بازگرداندن آن، باید دوره مالی مربوطه مجدداً باز شود.
               </p>
             </div>
           </div>

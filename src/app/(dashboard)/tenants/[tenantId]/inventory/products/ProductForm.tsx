@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2, Lock, ArrowLeft, Check } from 'lucide-react';
@@ -107,9 +110,9 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!product) return;
-    if (!confirm(`کالای "${product.name}" حذف خواهد شد. مطمئن هستید؟\n\nنکته: کالاهایی که حرکت موجودی دارند قابل حذف نیستند — به جای آن غیرفعال کنید.`)) return;
+    if (!await confirmAction(`کالای "${product.name}" حذف خواهد شد. مطمئن هستید؟\n\nنکته: کالاهایی که حرکت موجودی دارند قابل حذف نیستند — به جای آن غیرفعال کنید.`)) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteProductAction(tenantId, product.id);

@@ -146,7 +146,7 @@ export function renderFinancialStatementsPrint(args: Args) {
       ${nationalId && taxId ? ' &nbsp;|&nbsp; ' : ''}
       ${taxId ? `شناسه مالیاتی: ${escapeHtml(taxId)}` : ''}
     </div>
-    <div class="meta">سال مالی: ${escapeHtml(fiscalYearName)}</div>
+    <div class="meta">دوره مالی: ${escapeHtml(fiscalYearName)}</div>
   </div>
   ${logoTag}
 </div>

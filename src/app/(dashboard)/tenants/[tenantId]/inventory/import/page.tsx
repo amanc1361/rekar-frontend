@@ -3,7 +3,7 @@ import { listWarehousesAction } from '@/features/inventory/actions';
 import { listFiscalYearsAction } from '@/features/accounting/actions';
 import { TenantModulePageContainer } from '@/components/layout';
 
-export const metadata = { title: 'ایمپورت کالاها از Excel' };
+export const metadata = { title: 'بارگذاری کالاها از Excel' };
 
 export default async function ProductImportPage({
   params,

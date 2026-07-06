@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -66,17 +69,17 @@ export function AdjustingListClient({
     router.push(`/tenants/${tenantId}/accounting/adjusting-entries?${q.toString()}`);
   };
 
-  const handleAction = (
+  const handleAction = async (
     action: 'execute' | 'reverse' | 'cancel' | 'delete',
     id: string, title: string,
   ) => {
     const confirms: Record<string, string> = {
-      execute: `سند تعدیل برای "${title}" صادر شود؟\n\nاین کار یک سند قطعی ایجاد می‌کند.`,
+      execute: `سند تعدیل برای "${title}" صادر شود؟\n\nاین کار یک سند دائم ایجاد می‌کند.`,
       reverse: `سند معکوس برای "${title}" صادر شود؟`,
       cancel:  `تعدیل "${title}" لغو شود؟`,
       delete:  `تعدیل "${title}" حذف شود؟`,
     };
-    if (!confirm(confirms[action])) return;
+    if (!await confirmAction(confirms[action])) return;
 
     setError(null);
     setSuccess(null);
@@ -153,12 +156,12 @@ export function AdjustingListClient({
         </Alert>
       )}
 
-      {/* فیلتر سال مالی */}
+      {/* فیلتر دوره مالی */}
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px]">
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
               <div className="relative">
                 <select
                   value={selectedFyId}

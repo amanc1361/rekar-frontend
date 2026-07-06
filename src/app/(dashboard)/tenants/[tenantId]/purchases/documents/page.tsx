@@ -61,7 +61,7 @@ export default async function PurchasesDocumentsPage({ params, searchParams }: P
       </div>
 
       {!activeFY ? (
-        <Alert variant="warning">ابتدا یک سال مالی فعال داشته باشید.</Alert>
+        <Alert variant="warning">ابتدا یک دوره مالی فعال داشته باشید.</Alert>
       ) : docsResult.status === 'error' ? (
         <Alert variant="danger">{docsResult.message}</Alert>
       ) : (

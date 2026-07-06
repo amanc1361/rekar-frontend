@@ -24,16 +24,17 @@ const MONTH_NAMES = [
 ];
 
 export function VarianceClient({ tenantId, fiscalYears, defaultFyId, defaultType }: Props) {
+  const defaultFiscalYear = fiscalYears.find((fy) => fy.id === defaultFyId);
   const [fyId, setFyId] = useState(defaultFyId);
   const [accountType, setAccountType] = useState<'all' | 'revenue' | 'expense'>(defaultType || 'all');
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => defaultFiscalYear?.end_date.slice(0, 10) ?? '');
   const [report, setReport] = useState<VarianceReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   const handleRun = () => {
-    if (!fyId) { setError('سال مالی الزامی است'); return; }
+    if (!fyId) { setError('دوره مالی الزامی است'); return; }
     setError(null);
     startTransition(async () => {
       const r = await getVarianceReportAction(
@@ -79,9 +80,13 @@ export function VarianceClient({ tenantId, fiscalYears, defaultFyId, defaultType
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
               <select
-                value={fyId} onChange={(e) => setFyId(e.target.value)}
+                value={fyId} onChange={(e) => {
+                  const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                  setFyId(e.target.value);
+                  setAsOf(fiscalYear?.end_date.slice(0, 10) ?? '');
+                }}
                 disabled={pending}
                 className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               >

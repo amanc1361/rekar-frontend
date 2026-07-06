@@ -116,7 +116,7 @@ export function CashFlowPrintView({ report, tenant, fiscalYearName, printDateTim
               <span className="method">{methodLabel}</span>
             </div>
             <div className="cf-corner">
-              <div className="lbl">سال مالی</div>
+              <div className="lbl">دوره مالی</div>
               <div className="val">{fiscalYearName}</div>
             </div>
           </div>

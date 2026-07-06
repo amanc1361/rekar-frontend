@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -88,8 +91,8 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm('سند دوره‌ای حذف شود؟')) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction('سند دوره‌ای حذف شود؟')) return;
     startTransition(async () => {
       const result = await deleteRecurringAction(tenantId, id);
       if (result.status === 'success') {

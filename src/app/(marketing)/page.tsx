@@ -31,7 +31,7 @@ const HERO_METRICS = [
   { label: 'فروش ماه', value: '۱۲۸ م', change: '+۱۸٪', icon: TrendingUp },
   { label: 'مانده حساب‌ها', value: '۸۴ م', change: 'به‌روز', icon: CircleDollarSign },
   { label: 'اسناد امروز', value: '۲۶', change: 'آماده ثبت', icon: FileText },
-  { label: 'وضعیت شرکت', value: 'فعال', change: 'سال مالی ۱۴۰۳', icon: ShieldCheck },
+  { label: 'وضعیت شرکت', value: 'فعال', change: 'دوره مالی ۱۴۰۳', icon: ShieldCheck },
 ] as const;
 
 const HERO_ACTIVITY = [

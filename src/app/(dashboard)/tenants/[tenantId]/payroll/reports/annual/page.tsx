@@ -17,7 +17,7 @@ const PERIOD_STATUS: Record<string, { label: string; variant: 'default' | 'info'
   '':           { label: 'بدون دوره',  variant: 'default' },
   open:         { label: 'باز',        variant: 'default' },
   calculated:   { label: 'محاسبه‌شده',  variant: 'info' },
-  finalized:    { label: 'قطعی‌شده',   variant: 'success' },
+  finalized:    { label: 'دائم‌شده',   variant: 'success' },
 };
 
 export default async function AnnualSummaryPage({ params, searchParams }: Props) {
