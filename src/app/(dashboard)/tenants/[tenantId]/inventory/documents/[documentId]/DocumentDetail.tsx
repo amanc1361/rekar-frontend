@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -49,8 +52,8 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
   const totalCost = document.lines.reduce((sum, l) => sum + Number(l.total_cost), 0);
   const totalQty = document.lines.reduce((sum, l) => sum + Number(l.quantity), 0);
 
-  const handleConfirm = () => {
-    if (!confirm('این سند به‌صورت قطعی ثبت می‌شود. موجودی انبار به‌روزرسانی خواهد شد. ادامه می‌دهید؟')) return;
+  const handleConfirm = async () => {
+    if (!await confirmAction('این سند به‌صورت دائم ثبت می‌شود. موجودی انبار به‌روزرسانی خواهد شد. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await confirmDocumentAction(tenantId, document.id);
@@ -59,8 +62,8 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
     });
   };
 
-  const handleVoid = () => {
-    if (!confirm('این سند باطل خواهد شد. ادامه می‌دهید؟')) return;
+  const handleVoid = async () => {
+    if (!await confirmAction('این سند لغو خواهد شد. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await voidDocumentAction(tenantId, document.id);
@@ -69,8 +72,8 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm('این سند پیش‌نویس حذف خواهد شد. مطمئن هستید؟')) return;
+  const handleDelete = async () => {
+    if (!await confirmAction('این سند پیش‌نویس حذف خواهد شد. مطمئن هستید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteDocumentAction(tenantId, document.id);
@@ -117,7 +120,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
                 </Button>
               </Link>
               <Button variant="primary" iconStart={<CheckCircle size={14} />} onClick={handleConfirm} loading={pending}>
-                تأیید قطعی
+                تأیید دائم
               </Button>
               <Button variant="ghost" iconStart={<Trash2 size={14} />} onClick={handleDelete} disabled={pending}>
                 حذف
@@ -138,7 +141,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
         <Alert variant="info">
           <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
             <p>
-              این سند به‌صورت قطعی ثبت شده و سند حسابداری متناظر <strong>به‌صورت خودکار</strong> ساخته شده است.
+              این سند به‌صورت دائم ثبت شده و سند حسابداری متناظر <strong>به‌صورت خودکار</strong> ساخته شده است.
             </p>
             <Link
               href={`/tenants/${tenantId}/accounting/journal/${document.journal_entry_id}`}
@@ -154,7 +157,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
             <p>
-              این سند باطل شده و سند حسابداری معکوس به‌صورت خودکار ثبت شده است.
+              این سند لغو شده و سند حسابداری معکوس به‌صورت خودکار ثبت شده است.
             </p>
             <Link
               href={`/tenants/${tenantId}/accounting/journal/${document.reversal_journal_entry_id}`}
@@ -174,7 +177,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
               <p className="mt-1 text-[var(--text-primary)] tabular-nums" dir="ltr">{formatIsoJalali(document.document_date)}</p>
             </div>
             <div>
-              <p className="text-xs text-[var(--text-tertiary)]">سال مالی</p>
+              <p className="text-xs text-[var(--text-tertiary)]">دوره مالی</p>
               <p className="mt-1 text-[var(--text-primary)]">{fy?.name ?? '—'}</p>
             </div>
             {sourceWh && (

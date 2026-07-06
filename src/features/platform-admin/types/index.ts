@@ -156,7 +156,7 @@ export type PlanItem = {
   created_at: string;
 };
 
-// ── حذف قطعی داده‌های شرکت ──
+// ── حذف دائم داده‌های شرکت ──
 export type PurgeDomain = { code: string; name: string };
 
 export type FiscalYearItem = {

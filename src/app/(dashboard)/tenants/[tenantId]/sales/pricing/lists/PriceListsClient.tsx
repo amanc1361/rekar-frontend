@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Tags, Plus, ArrowRight, Edit2, Trash2, Package, Calendar, Star } from 'lucide-react';
@@ -20,8 +23,8 @@ export function PriceListsClient({ tenantId, initialLists }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`لیست «${name}» حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`لیست «${name}» حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deletePriceListAction(tenantId, id);

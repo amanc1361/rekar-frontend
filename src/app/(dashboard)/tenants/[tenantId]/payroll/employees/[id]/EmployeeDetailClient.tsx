@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -124,8 +127,8 @@ export function EmployeeDetailClient({ tenantId, employee, departments, position
     });
   }
 
-  function onDeactivate() {
-    if (!confirm('این پرسنل غیرفعال شود؟')) return;
+  async function onDeactivate() {
+    if (!await confirmAction('این پرسنل غیرفعال شود؟')) return;
     startTransition(async () => {
       const r = await deactivateEmployeeAction(tenantId, employee.id);
       if (r.status === 'error') {
@@ -136,8 +139,8 @@ export function EmployeeDetailClient({ tenantId, employee, departments, position
     });
   }
 
-  function onDelete() {
-    if (!confirm('این پرسنل حذف شود؟')) return;
+  async function onDelete() {
+    if (!await confirmAction('این پرسنل حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteEmployeeAction(tenantId, employee.id);
       if (r.status === 'error') {

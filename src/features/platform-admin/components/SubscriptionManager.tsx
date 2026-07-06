@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreditCard, Check, XCircle } from 'lucide-react';
@@ -28,13 +31,13 @@ export function SubscriptionManager({ tenantId, plans, currentStatus }: Props) {
   const [duration, setDuration] = useState(365);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  function activate() {
+  async function activate() {
     if (!planId) {
       setMsg({ type: 'error', text: 'یک پلن انتخاب کنید' });
       return;
     }
     const plan = plans.find((p) => p.id === planId);
-    if (!confirm(`اشتراک پلن «${plan?.name}» برای ${toFa(duration)} روز فعال/تمدید شود؟`)) return;
+    if (!await confirmAction(`اشتراک پلن «${plan?.name}» برای ${toFa(duration)} روز فعال/تمدید شود؟`)) return;
     setMsg(null);
     startTransition(async () => {
       const r = await manualSubscriptionAction(tenantId, planId, duration);

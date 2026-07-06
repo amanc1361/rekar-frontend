@@ -77,7 +77,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
               <select
                 value={fyId}
                 onChange={(e) => {

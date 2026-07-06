@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -103,10 +106,10 @@ export function FxClient({
         </Card>
       )}
 
-      {/* فیلتر سال مالی */}
+      {/* فیلتر دوره مالی */}
       <Card>
         <CardContent className="p-4">
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+          <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
           <div className="relative max-w-md">
             <select
               value={selectedFyId} onChange={(e) => handleFyChange(e.target.value)}
@@ -232,8 +235,8 @@ function RevaluationRow({ tenantId, rev }: { tenantId: string; rev: FxRevaluatio
     cancelled: { label: 'لغو شده',  variant: 'danger'  as const, icon: XCircle },
   }[rev.status] || { label: rev.status, variant: 'default' as const, icon: AlertCircle };
 
-  const handleCancel = () => {
-    if (!confirm('این تجدید ارزیابی لغو شود؟')) return;
+  const handleCancel = async () => {
+    if (!await confirmAction('این تجدید ارزیابی لغو شود؟')) return;
     startTransition(async () => {
       const r = await cancelFxRevaluationAction(tenantId, rev.id);
       if (r.status === 'success') router.refresh();

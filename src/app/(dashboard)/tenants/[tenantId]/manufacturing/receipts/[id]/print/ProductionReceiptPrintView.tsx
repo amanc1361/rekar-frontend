@@ -17,7 +17,7 @@ const DASH = '—';
 
 const STATUS_LABEL: Record<string, { label: string; bg: string; color: string }> = {
   draft:     { label: 'پیش‌نویس',  bg: '#fef3c7', color: '#92400e' },
-  posted:    { label: 'ثبت قطعی',   bg: '#dcfce7', color: '#15803d' },
+  posted:    { label: 'ثبت دائم',   bg: '#dcfce7', color: '#15803d' },
   cancelled: { label: 'لغو شده',    bg: '#fee2e2', color: '#991b1b' },
 };
 

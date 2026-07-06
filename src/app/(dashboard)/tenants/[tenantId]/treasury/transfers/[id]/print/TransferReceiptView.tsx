@@ -157,7 +157,7 @@ export function TransferReceiptView({ transfer, cashBoxes, bankAccounts, tenant 
 
       <div className="tr-print-root">
         <div className="tr-page-sheet">
-          {transfer.is_voided && <div className="voided-stamp">باطل شد</div>}
+          {transfer.is_voided && <div className="voided-stamp">لغو شد</div>}
 
           <div className="tr-head">
             <div className="tr-brand">

@@ -14,6 +14,7 @@ type Filter = {
   from_date?: string;
   to_date?: string;
   include_non_final?: boolean;
+  include_final?: boolean;
   level?: number;
 };
 
@@ -22,7 +23,8 @@ function filterQuery(filter: Filter): Record<string, string | undefined> {
     fiscal_year_id: filter.fiscal_year_id,
     from_date: filter.from_date,
     to_date: filter.to_date,
-    include_non_final: filter.include_non_final ? 'true' : undefined,
+    include_non_final: String(filter.include_non_final ?? false),
+    include_final: String(filter.include_final ?? true),
     level: filter.level && filter.level > 0 ? String(filter.level) : undefined,
   };
 }
@@ -94,7 +96,8 @@ export async function balanceSheetAction(
   tenantId: string,
   fiscalYearId: string,
   asOfDate: string,
-  includeNonFinal = false
+  includeNonFinal = false,
+  includeFinal = true,
 ): Promise<ActionResult<BalanceSheetReport>> {
   try {
     const data = await apiAuthed<BalanceSheetReport>(
@@ -104,7 +107,8 @@ export async function balanceSheetAction(
         query: {
           fiscal_year_id: fiscalYearId,
           as_of_date: asOfDate,
-          include_non_final: includeNonFinal ? 'true' : undefined,
+          include_non_final: String(includeNonFinal),
+          include_final: String(includeFinal),
         },
       }
     );
@@ -120,7 +124,8 @@ export async function profitLossAction(
   fromDate: string,
   toDate: string,
   includeNonFinal = false,
-  compare?: { fromDate: string; toDate: string; fiscalYearId?: string }
+  compare?: { fromDate: string; toDate: string; fiscalYearId?: string },
+  includeFinal = true,
 ): Promise<ActionResult<PnLReport>> {
   try {
     const data = await apiAuthed<PnLReport>(
@@ -131,7 +136,8 @@ export async function profitLossAction(
           fiscal_year_id: fiscalYearId,
           from_date: fromDate,
           to_date: toDate,
-          include_non_final: includeNonFinal ? 'true' : undefined,
+          include_non_final: String(includeNonFinal),
+          include_final: String(includeFinal),
           compare_from_date: compare?.fromDate || undefined,
           compare_to_date: compare?.toDate || undefined,
           compare_fiscal_year_id: compare?.fiscalYearId || undefined,

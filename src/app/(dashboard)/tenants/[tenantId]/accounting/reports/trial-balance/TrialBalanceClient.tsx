@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Alert } from '@/components/ui';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { trialBalanceAction } from '@/features/accounting/actions';
 import { trialBalanceXlsxUrl } from '@/features/accounting/api';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
@@ -21,13 +21,7 @@ type Props = {
 export function TrialBalanceClient({
   tenantId, fiscalYears, tenant, user,
 }: Props) {
-  const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [filter, setFilter] = useState<ReportFilterValue>({
-    fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
-    fromDate: '',
-    toDate: '',
-    includeNonFinal: false,
-  });
+  const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +39,7 @@ export function TrialBalanceClient({
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
         level: level > 0 ? level : undefined,
       });
       if (result.status === 'success') {
@@ -62,6 +57,7 @@ export function TrialBalanceClient({
       from_date: filter.fromDate || undefined,
       to_date: filter.toDate || undefined,
       include_non_final: filter.includeNonFinal,
+      include_final: filter.includeFinal,
       level: level > 0 ? level : undefined,
     });
     window.open(url, '_blank');
@@ -269,6 +265,7 @@ export function TrialBalanceClient({
 
           <TrialBalancePrintView
             report={report}
+            columns={columns}
             filter={appliedFilter ?? filter}
             fiscalYears={fiscalYears}
             tenant={tenant}

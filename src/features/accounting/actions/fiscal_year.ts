@@ -111,11 +111,11 @@ export async function createFiscalYearAction(
         end_date: parsed.data.end_date,
       }
     );
-    // ابطال cache روی تمام لایه‌های accounting تا hint سال مالی فعال محو شود
+    // ابطال cache روی تمام لایه‌های accounting تا hint دوره مالی فعال محو شود
     revalidatePath(`/tenants/${tenantId}`, 'layout');
     return {
       ok: true,
-      message: 'سال مالی با موفقیت ساخته شد',
+      message: 'دوره مالی با موفقیت ساخته شد',
       data: { id: created.id, name: created.name },
     };
   } catch (e) {

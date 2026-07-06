@@ -111,7 +111,7 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
         <CardContent className="p-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[120px]">
-              <label className="text-xs mb-1 block text-[var(--text-muted)]">سال مالی</label>
+              <label className="text-xs mb-1 block text-[var(--text-muted)]">دوره مالی</label>
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}

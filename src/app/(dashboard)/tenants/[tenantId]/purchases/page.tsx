@@ -31,7 +31,7 @@ export default async function PurchasesHubPage({ params }: Props) {
   const sections = [
     { href: `/tenants/${tenantId}/purchases/suppliers`, perm: 'purchases:supplier:read', icon: Truck, title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس، مانده پرداختنی' },
     { href: `/tenants/${tenantId}/purchases/documents?type=order`, perm: 'purchases:invoice:read', icon: ClipboardList, title: 'سفارش‌های خرید', description: 'تعهد خرید بدون دریافت — برای پیگیری' },
-    { href: `/tenants/${tenantId}/purchases/documents?type=invoice`, perm: 'purchases:invoice:read', icon: ReceiptText, title: 'فاکتورهای خرید', description: 'فاکتور قطعی — افزایش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/purchases/documents?type=invoice`, perm: 'purchases:invoice:read', icon: ReceiptText, title: 'فاکتورهای خرید', description: 'فاکتور دائم — افزایش موجودی + سند مالی' },
     { href: `/tenants/${tenantId}/purchases/payments`, perm: 'purchases:payment:read', icon: CreditCard, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان' },
     { href: `/tenants/${tenantId}/purchases/documents?type=return`, perm: 'purchases:invoice:read', icon: RotateCcw, title: 'برگشت از خرید', description: 'مرجوعی به تأمین‌کننده — کاهش موجودی' },
     { href: `/tenants/${tenantId}/purchases/reports`, perm: 'purchases:report:read', icon: BarChart3, title: 'گزارش‌ها', description: 'گزارش‌های خرید، ماهیانه، تأمین‌کنندگان برتر، سنی پرداختنی' },
@@ -50,7 +50,7 @@ export default async function PurchasesHubPage({ params }: Props) {
 
       {!fyId && (
         <Alert variant="warning" className="mb-6">
-          سال مالی فعالی پیدا نشد — ابتدا یک سال مالی باز کنید تا بتوانید فاکتور ثبت کنید.
+          دوره مالی فعالی پیدا نشد — ابتدا یک دوره مالی باز کنید تا بتوانید فاکتور ثبت کنید.
         </Alert>
       )}
 

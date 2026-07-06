@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play, Lock, Unlock, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
@@ -21,11 +24,11 @@ export function DepPeriodActions({ tenantId, period }: Props) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ calculated: number; skipped: number; total_dep: string; errors: string[] } | null>(null);
 
-  function onCalculate() {
+  async function onCalculate() {
     const msg = period.line_count > 0
       ? 'محاسبه مجدد فعلی پاک شده و دوباره انجام می‌شود. ادامه می‌دهید؟'
       : 'برای همه دارایی‌های فعال، استهلاک ماهانه محاسبه می‌شود. ادامه؟';
-    if (!confirm(msg)) return;
+    if (!await confirmAction(msg)) return;
     startTransition(async () => {
       const r = await batchCalculateAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -37,8 +40,8 @@ export function DepPeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onFinalize() {
-    if (!confirm(`دوره ${period.period_no} قطعی و سند حسابداری صادر شود؟`)) return;
+  async function onFinalize() {
+    if (!await confirmAction(`دوره ${period.period_no} دائم و سند حسابداری صادر شود؟`)) return;
     startTransition(async () => {
       const r = await finalizeDepPeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -49,8 +52,8 @@ export function DepPeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onReopen() {
-    if (!confirm('این دوره از قطعی خارج می‌شود و سند معکوس‌سازی می‌شود. ادامه؟')) return;
+  async function onReopen() {
+    if (!await confirmAction('این دوره از دائم خارج می‌شود و سند معکوس‌سازی می‌شود. ادامه؟')) return;
     startTransition(async () => {
       const r = await reopenDepPeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -61,8 +64,8 @@ export function DepPeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm(`دوره ${period.period_no} حذف شود؟`)) return;
+  async function onDelete() {
+    if (!await confirmAction(`دوره ${period.period_no} حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deleteDepPeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -83,7 +86,7 @@ export function DepPeriodActions({ tenantId, period }: Props) {
         )}
         {period.status === 'calculated' && (
           <Button variant="outline" onClick={onFinalize} loading={pending} iconStart={<Lock size={13} />}>
-            قطعی‌سازی و صدور سند
+            دائم‌سازی و صدور سند
           </Button>
         )}
         {period.status === 'finalized' && (

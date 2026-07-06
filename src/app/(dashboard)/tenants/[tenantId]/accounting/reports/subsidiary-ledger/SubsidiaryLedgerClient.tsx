@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
 import { Alert, FormField } from '@/components/ui';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
@@ -22,13 +22,7 @@ type Props = {
 };
 
 export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, tenant, user }: Props) {
-  const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [filter, setFilter] = useState<ReportFilterValue>({
-    fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
-    fromDate: '',
-    toDate: '',
-    includeNonFinal: false,
-  });
+  const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [account, setAccount] = useState<LedgerAccount | null>(null);
   const [dimensionTypeId, setDimensionTypeId] = useState<string>(dimensionTypes[0]?.id ?? '');
@@ -49,6 +43,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
         setReport(result.data);

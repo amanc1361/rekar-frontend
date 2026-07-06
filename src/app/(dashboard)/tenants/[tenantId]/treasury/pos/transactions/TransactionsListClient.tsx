@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition, useRef } from 'react';
 import Link from 'next/link';
@@ -56,8 +59,8 @@ export function TransactionsListClient({
     router.push(`/tenants/${tenantId}/treasury/pos/transactions?${params.toString()}`);
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm('این تراکنش حذف شود؟')) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction('این تراکنش حذف شود؟')) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteTransactionAction(tenantId, id);

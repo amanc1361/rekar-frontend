@@ -15,7 +15,7 @@ export default async function NumberingPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
 
-  // ابتدا لیست سال‌های مالی
+  // ابتدا لیست دوره های مالی
   const fyR = await listFiscalYearsAction(tenantId);
   if (fyR.status === 'error') {
     return (

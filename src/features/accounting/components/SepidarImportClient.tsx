@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useRef, useEffect, useTransition } from 'react';
 import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Eye, Database, ArrowLeft, BookOpen, FileText, Users, Download, Lightbulb, Trash2, Clock } from 'lucide-react';
 import { Card, CardContent, Button, Alert } from '@/components/ui';
@@ -73,7 +76,7 @@ const MODE_GUIDE: Record<Mode, {
     intro: 'هر ردیف فایل، یک آرتیکل (سطر) سند است. ردیف‌هایی که «شماره سند» یکسان دارند با هم یک سند می‌شوند. ⚠️ قبل از این کار باید سرفصل‌ها وارد شده باشند، و «کد حساب» باید یک حساب قابل‌ثبت (معین) باشد. اسناد باید متوازن باشند (جمع بدهکار = جمع بستانکار در هر سند).',
     columns: [
       { name: 'شماره سند', desc: 'ردیف‌های هم‌شماره یک سند می‌شوند' },
-      { name: 'تاریخ', desc: 'تاریخ سند (جلالی ۱۴۰۴/۰۱/۰۱ یا میلادی) — باید داخل بازه‌ی سال مالی باشد' },
+      { name: 'تاریخ', desc: 'تاریخ سند (جلالی ۱۴۰۴/۰۱/۰۱ یا میلادی) — باید داخل بازه‌ی دوره مالی باشد' },
       { name: 'کد حساب', desc: 'کد حساب معین/قابل‌ثبت (مثلاً ۱۱۱۲۰۱) که از قبل وارد شده باشد' },
       { name: 'بدهکار', desc: 'مبلغ بدهکار این ردیف' },
       { name: 'بستانکار', desc: 'مبلغ بستانکار این ردیف' },
@@ -83,7 +86,7 @@ const MODE_GUIDE: Record<Mode, {
   },
   subs: {
     title: 'طرف‌حساب‌ها (تفصیلی شناور)',
-    intro: 'مشتری، تأمین‌کننده، پرسنل، مرکز هزینه و سایر تفصیلی‌ها. نوع تفصیلی را پایین انتخاب می‌کنید و هر بار یک نوع را ایمپورت می‌کنید. اگر از سپیدار خروجی گرفته‌اید، فایل tafsil را بر اساس ستون «نوع تفصیلی» جدا کنید و هر گروه را با نوع متناظرش وارد کنید.',
+    intro: 'مشتری، تأمین‌کننده، پرسنل، مرکز هزینه و سایر تفصیلی‌ها. نوع تفصیلی را پایین انتخاب می‌کنید و هر بار یک نوع را بارگذاری می‌کنید. اگر از سپیدار خروجی گرفته‌اید، فایل tafsil را بر اساس ستون «نوع تفصیلی» جدا کنید و هر گروه را با نوع متناظرش وارد کنید.',
     columns: [
       { name: 'نام', desc: 'نام طرف‌حساب (مثلاً فروشگاه آفتاب) — تنها ستون الزامی' },
       { name: 'کد', desc: 'کد طرف‌حساب (اختیاری — اگر خالی بماند خودکار ساخته می‌شود)' },
@@ -121,7 +124,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
     setAccMapping({}); setVchMapping({}); setSubMapping({});
   };
 
-  // بارگذاری دسته‌های ایمپورت اسناد (برای حذف گروهی یک ایمپورت نصفه/اشتباه)
+  // بارگذاری دسته‌های اسناد (برای حذف گروهی یک بارگذاری نصفه/اشتباه)
   const loadBatches = () => {
     if (mode !== 'vouchers' || !fiscalYearId) return;
     (async () => {
@@ -135,8 +138,8 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, fiscalYearId]);
 
-  const deleteBatch = (batchId: string) => {
-    if (!window.confirm('کل اسناد این ایمپورت حذف شوند؟ اسناد پیش‌نویس و موقت به سطل زباله منتقل می‌شوند (قابل بازیابی). اسناد نهایی حذف نمی‌شوند.')) return;
+  const deleteBatch = async (batchId: string) => {
+    if (!await confirmAction('کل اسناد این بارگذاری حذف شوند؟ اسناد پیش‌نویس و موقت به سطل زباله منتقل می‌شوند (قابل بازیابی). اسناد نهایی حذف نمی‌شوند.')) return;
     setBatchNote(null); setError(null);
     setDeletingBatch(batchId);
     startTransition(async () => {
@@ -146,7 +149,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
         const skipped = r.data.skipped_final > 0
           ? ` (${toFa(r.data.skipped_final)} سند نهایی حذف نشد — برای آن‌ها از ابطال استفاده کنید)`
           : '';
-        setBatchNote(`${toFa(r.data.deleted)} سند این ایمپورت حذف شد${skipped}.`);
+        setBatchNote(`${toFa(r.data.deleted)} سند این بارگذاری حذف شد${skipped}.`);
         loadBatches();
       } else {
         setError(r.message);
@@ -226,7 +229,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
         m.debit === undefined || m.credit === undefined) {
       setError('ستون‌های «شماره سند»، «تاریخ»، «کد حساب»، «بدهکار» و «بستانکار» الزامی است'); return;
     }
-    if (!fiscalYearId) { setError('سال مالی را انتخاب کنید'); return; }
+    if (!fiscalYearId) { setError('دوره مالی را انتخاب کنید'); return; }
     setError(null); setBatchNote(null); setIsDryRun(dryRun);
     startTransition(async () => {
       const fd = new FormData(); fd.append('file', file);
@@ -244,13 +247,13 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
   return (
     <div className="space-y-5 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">ایمپورت از فایل Excel</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">بارگذاری از فایل Excel</h1>
         <p className="text-sm text-[var(--text-tertiary)] mt-1">
           از هر نرم‌افزاری (سپیدار، محک، هلو، راهکاران یا هر فرمت دلخواه) — ستون‌های فایل را به فیلدهای ریکار نگاشت کنید
         </p>
       </div>
 
-      {/* انتخاب نوع ایمپورت */}
+      {/* انتخاب نوع بارگذاری */}
       <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
         <button
           type="button"
@@ -263,15 +266,6 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
         </button>
         <button
           type="button"
-          onClick={() => switchMode('vouchers')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
-            mode === 'vouchers' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
-          }`}
-        >
-          <FileText size={16} /> اسناد حسابداری
-        </button>
-        <button
-          type="button"
           onClick={() => switchMode('subs')}
           className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
             mode === 'subs' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
@@ -279,11 +273,20 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
         >
           <Users size={16} /> طرف‌حساب‌ها
         </button>
+        <button
+          type="button"
+          onClick={() => switchMode('vouchers')}
+          className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
+            mode === 'vouchers' ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+          }`}
+        >
+          <FileText size={16} /> اسناد حسابداری
+        </button>
       </div>
 
       {mode === 'vouchers' && (
         <Alert variant="warning">
-          توجه: برای ایمپورت اسناد، ابتدا باید سرفصل‌های حساب وارد شده باشند (کدهای حساب باید در سیستم موجود باشند).
+          توجه: برای بارگذاری اسناد، ابتدا باید سرفصل‌های حساب وارد شده باشند (کدهای حساب باید در سیستم موجود باشند).
         </Alert>
       )}
 
@@ -298,7 +301,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
               {/* توضیح این حالت */}
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  ایمپورت {MODE_GUIDE[mode].title}
+                  بارگذاری {MODE_GUIDE[mode].title}
                 </h2>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">{MODE_GUIDE[mode].intro}</p>
               </div>
@@ -385,10 +388,10 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                 <Button variant="ghost" size="sm" onClick={reset} iconStart={<ArrowLeft size={14} />}>انتخاب فایل دیگر</Button>
               </div>
 
-              {/* انتخاب سال مالی برای اسناد */}
+              {/* انتخاب دوره مالی برای اسناد */}
               {mode === 'vouchers' && (
                 <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2 sm:items-center">
-                  <label className="text-sm">سال مالی <span className="text-[var(--danger)]">*</span></label>
+                  <label className="text-sm">دوره مالی <span className="text-[var(--danger)]">*</span></label>
                   <select
                     value={fiscalYearId}
                     onChange={(e) => setFiscalYearId(e.target.value)}
@@ -417,15 +420,15 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                 </div>
               )}
 
-              {/* انتخاب وضعیت نهایی اسناد هنگام ایمپورت */}
+              {/* انتخاب وضعیت نهایی اسناد هنگام بارگذاری */}
               {mode === 'vouchers' && (
                 <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2 sm:items-center">
-                  <label className="text-sm">وضعیت اسناد پس از ایمپورت</label>
+                  <label className="text-sm">وضعیت اسناد پس از بارگذاری</label>
                   <div className="flex flex-wrap gap-2">
                     {([
                       { v: 'draft', label: 'پیش‌نویس' },
                       { v: 'temp', label: 'موقت' },
-                      { v: 'final', label: 'نهایی (قطعی)' },
+                      { v: 'final', label: 'نهایی (دائم)' },
                     ] as const).map((opt) => (
                       <button
                         key={opt.v}
@@ -433,7 +436,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                         onClick={() => setVoucherStatus(opt.v)}
                         className={`px-3 py-1.5 rounded-lg text-sm border transition ${
                           voucherStatus === opt.v
-                            ? 'bg-[var(--accent)] text-[var(--text-on-brand)] border-transparent font-medium'
+                            ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] font-medium'
                             : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]'
                         }`}
                       >
@@ -497,7 +500,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                 <Button variant="primary"
                   onClick={() => mode === 'accounts' ? runAccounts(false) : mode === 'vouchers' ? runVouchers(false) : runSubs(false)}
                   loading={pending && !isDryRun} disabled={pending} iconStart={<Database size={16} />}>
-                  ایمپورت نهایی
+                  تأیید
                 </Button>
               </div>
             </CardContent>
@@ -511,7 +514,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
             <div className="flex items-center gap-2">
               {result.failed === 0 ? <CheckCircle2 size={20} className="text-[var(--success)]" /> : <AlertTriangle size={20} className="text-[var(--warning)]" />}
               <h2 className="font-semibold text-[var(--text-primary)]">
-                {isDryRun ? 'نتیجه‌ی پیش‌نمایش (بدون اعمال تغییر)' : 'ایمپورت انجام شد'}
+                {isDryRun ? 'نتیجه‌ی پیش‌نمایش (بدون اعمال تغییر)' : 'بارگذاری انجام شد'}
               </h2>
             </div>
 
@@ -524,17 +527,19 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
             </div>
 
             {isDryRun && result.failed === 0 && result.created > 0 && (
-              <Alert variant="success">پیش‌نمایش موفق بود. برای اعمال واقعی، «ایمپورت نهایی» را بزنید.</Alert>
+              <Alert variant="success">پیش‌نمایش موفق بود. برای اعمال واقعی، «تأیید» را بزنید.</Alert>
             )}
-            {!isDryRun && result.created > 0 && (
-              <Alert variant="success">{toFa(result.created)} {mode === 'accounts' ? 'سرفصل' : mode === 'vouchers' ? 'سند' : 'طرف‌حساب'} با موفقیت وارد شد.</Alert>
+            {!isDryRun && (
+              <Alert variant="success">
+                بارگذاری با موفقیت انجام شد؛ {toFa(result.created)} {mode === 'accounts' ? 'سرفصل' : mode === 'vouchers' ? 'سند' : 'طرف‌حساب'} ثبت شد.
+              </Alert>
             )}
 
-            {/* حذف کل این ایمپورت — اگر نتیجه‌ی اسناد باشد و batch id داشته باشد */}
+            {/* حذف کل این بارگذاری — اگر نتیجه‌ی اسناد باشد و batch id داشته باشد */}
             {!isDryRun && isVoucherResult(result) && result.import_batch_id && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3 flex-wrap">
                 <div className="text-sm text-[var(--text-secondary)]">
-                  اگر این ایمپورت اشتباه بود یا ناقص ماند، می‌توانید همهٔ اسناد آن را یکجا حذف کنید.
+                  اگر این بارگذاری اشتباه بود یا ناقص ماند، می‌توانید همهٔ اسناد آن را یکجا حذف کنید.
                 </div>
                 <Button
                   variant="danger"
@@ -544,7 +549,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
                   disabled={pending}
                   onClick={() => deleteBatch(result.import_batch_id!)}
                 >
-                  حذف کل این ایمپورت
+                  حذف کل این بارگذاری
                 </Button>
               </div>
             )}
@@ -578,16 +583,16 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
         </Card>
       )}
 
-      {/* ایمپورت‌های اخیر اسناد — امکان حذف گروهی حتی اگر درخواست قبلی timeout خورده باشد */}
+      {/* بارگذاری‌های اخیر اسناد — امکان حذف گروهی حتی اگر درخواست قبلی timeout خورده باشد */}
       {mode === 'vouchers' && batches.length > 0 && (
         <Card>
           <CardContent className="p-5 space-y-3">
             <div className="flex items-center gap-2">
               <Clock size={18} className="text-[var(--text-tertiary)]" />
-              <h2 className="font-semibold text-[var(--text-primary)]">ایمپورت‌های اخیر اسناد</h2>
+              <h2 className="font-semibold text-[var(--text-primary)]">بارگذاری‌های اخیر اسناد</h2>
             </div>
             <p className="text-sm text-[var(--text-tertiary)]">
-              اگر ایمپورتی ناقص ماند یا اشتباه بود، کل اسناد آن را از اینجا حذف کنید. اسناد پیش‌نویس/موقت به سطل زباله می‌روند (قابل بازیابی)؛ اسناد نهایی حذف نمی‌شوند.
+              اگر بارگذاری‌ای ناقص ماند یا اشتباه بود، کل اسناد آن را از اینجا حذف کنید. اسناد پیش‌نویس/موقت به سطل زباله می‌روند (قابل بازیابی)؛ اسناد نهایی حذف نمی‌شوند.
             </p>
             <div className="rounded-lg border border-[var(--border-primary)] overflow-x-auto">
               <table className="w-full text-sm">

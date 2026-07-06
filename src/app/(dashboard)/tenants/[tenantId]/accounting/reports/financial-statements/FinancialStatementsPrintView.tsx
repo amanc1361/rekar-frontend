@@ -88,7 +88,7 @@ export function FinancialStatementsPrintView({
             <div className="text-xs text-[var(--text-tertiary)] mt-1 space-y-0.5">
               {tenant?.national_id && <div>شناسه ملی: {tenant.national_id}</div>}
               {tenant?.tax_id && <div>شناسه مالیاتی: {tenant.tax_id}</div>}
-              <div>سال مالی: {fiscalYearName}</div>
+              <div>دوره مالی: {fiscalYearName}</div>
             </div>
           </div>
           {tenant?.logo_url && (

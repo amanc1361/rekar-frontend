@@ -13,7 +13,7 @@ export function getPurchaseStatusLabel(s: PurchaseDocStatus): string {
     case 'draft':     return 'پیش‌نویس';
     case 'confirmed': return 'تأیید شده';
     case 'invoiced':  return 'به فاکتور تبدیل شد';
-    case 'voided':    return 'باطل';
+    case 'voided':    return 'لغوشده';
   }
 }
 

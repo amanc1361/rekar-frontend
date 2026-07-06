@@ -100,7 +100,7 @@ export function NewDocumentForm({ customerId, docType }: Props) {
       return;
     }
     if (!fyId) {
-      setError('سال مالی فعال یافت نشد');
+      setError('دوره مالی فعال یافت نشد');
       return;
     }
 

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useActionState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, Search, X } from 'lucide-react';
@@ -58,8 +61,8 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
     return true;
   });
 
-  const handleDelete = (id: string) => {
-    if (!confirm('آیا مطمئن هستید؟')) return;
+  const handleDelete = async (id: string) => {
+    if (!await confirmAction('آیا مطمئن هستید؟')) return;
     setDeleteError(null);
     startTransition(async () => {
       const result = await deleteFloatingSubAction(tenantId, id);
@@ -202,7 +205,7 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
   );
 }
 
-// ─── فرم تفصیلی جدید با بخش پیشرفته قابل باز/بسته شدن ───
+// ─── فرم تفصیلی جدید ───
 function FloatingSubForm({
   activeType,
   formAction,
@@ -216,8 +219,6 @@ function FloatingSubForm({
   formPending: boolean;
   onCancel: () => void;
 }) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
-
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="dimension_type_id" value={activeType} />
@@ -227,43 +228,26 @@ function FloatingSubForm({
       )}
 
       <FormField
+        label="کد دستی"
+        htmlFor="fs_code"
+        error={formState.fieldErrors?.code}
+        hint="خالی بگذارید تا خودکار محاسبه شود"
+      >
+        <Input id="fs_code" name="code" placeholder="خودکار" autoFocus />
+      </FormField>
+
+      <FormField
         label="نام تفصیلی"
         required
         htmlFor="fs_name"
         error={formState.fieldErrors?.name}
-        hint="مثل: شرکت آلفا، احمد رضایی، پروژه ساختمان مرکزی"
       >
-        <Input id="fs_name" name="name" placeholder="نام..." required autoFocus />
+        <Input id="fs_name" name="name" placeholder="نام..." required />
       </FormField>
 
-      <FormField label="توضیحات" htmlFor="fs_description" hint="اختیاری">
-        <Input id="fs_description" name="description" />
+      <FormField label="توضیحات" htmlFor="fs_description">
+        <Input id="fs_description" name="description" placeholder="اختیاری" />
       </FormField>
-
-      {/* بخش پیشرفته — فقط کد دستی */}
-      <div className="border-t border-[var(--border-secondary)] pt-3">
-        <button
-          type="button"
-          onClick={() => setShowAdvanced((v) => !v)}
-          className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-        >
-          <span className={`transition-transform ${showAdvanced ? 'rotate-90' : ''}`}>›</span>
-          گزینه‌های پیشرفته
-        </button>
-
-        {showAdvanced && (
-          <div className="mt-3 space-y-3 ps-3 border-r-2 border-[var(--border-secondary)]">
-            <FormField
-              label="کد دستی"
-              htmlFor="fs_code"
-              error={formState.fieldErrors?.code}
-              hint="خالی بگذارید تا خودکار محاسبه شود"
-            >
-              <Input id="fs_code" name="code" placeholder="خودکار" />
-            </FormField>
-          </div>
-        )}
-      </div>
 
       <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-secondary)]">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={formPending}>

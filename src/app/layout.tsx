@@ -5,6 +5,7 @@ import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister
 import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
 import { GlobalButtonShortcuts } from '@/components/keyboard/GlobalButtonShortcuts';
 import { NumericInputGuard } from '@/components/keyboard/NumericInputGuard';
+import { ConfirmDialogHost } from '@/components/ui/ConfirmDialog';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -65,6 +66,7 @@ export default function RootLayout({
           <GlobalButtonShortcuts />
           <FormKeyboardNavigation />
           <NumericInputGuard />
+          <ConfirmDialogHost />
           {children}
         </ThemeProvider>
       </body>

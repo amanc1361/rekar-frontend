@@ -21,7 +21,7 @@ type Props = {
  * CopyJournalDialog — dialog برای کپی سند موجود
  *
  * کاربر تاریخ جدید و توضیحات (اختیاری) می‌دهد، سند جدید draft ساخته می‌شود
- * می‌تواند به همان سال مالی یا سال‌های قبلی کپی کند
+ * می‌تواند به همان دوره مالی یا دوره‌های قبلی کپی کند
  */
 export function CopyJournalDialog({ tenantId, source, fiscalYears, onClose }: Props) {
   const router = useRouter();
@@ -75,7 +75,7 @@ export function CopyJournalDialog({ tenantId, source, fiscalYears, onClose }: Pr
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           {error && <Alert variant="danger">{error}</Alert>}
 
-          <FormField label="سال مالی مقصد" required htmlFor="copy_fy">
+          <FormField label="دوره مالی مقصد" required htmlFor="copy_fy">
             <select
               id="copy_fy"
               value={targetFY}

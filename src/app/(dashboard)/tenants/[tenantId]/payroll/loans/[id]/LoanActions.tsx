@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -70,8 +73,8 @@ export function LoanActions({ tenantId, loan }: Props) {
     });
   }
 
-  function onCancel() {
-    if (!confirm('این وام لغو شود؟ پس از این، اقساط آن از فیش حقوقی کسر نخواهد شد.')) return;
+  async function onCancel() {
+    if (!await confirmAction('این وام لغو شود؟ پس از این، اقساط آن از فیش حقوقی کسر نخواهد شد.')) return;
     startTransition(async () => {
       const r = await cancelLoanAction(tenantId, loan.id);
       if (r.status === 'error') {
@@ -82,8 +85,8 @@ export function LoanActions({ tenantId, loan }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm('این وام به‌طور کامل حذف شود؟')) return;
+  async function onDelete() {
+    if (!await confirmAction('این وام به‌طور کامل حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteLoanAction(tenantId, loan.id);
       if (r.status === 'error') {

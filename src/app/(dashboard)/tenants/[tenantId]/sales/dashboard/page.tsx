@@ -24,7 +24,7 @@ export const metadata = { title: 'پیشخوان فروش' };
 export default async function SalesDashboardPage({ params }: Props) {
   const { tenantId } = await params;
 
-  // یافتن سال مالی فعال
+  // یافتن دوره مالی فعال
   const fyResult = await getActiveFiscalYearAction(tenantId);
   const activeFY = fyResult.status === 'success' ? fyResult.data : null;
 
@@ -34,7 +34,7 @@ export default async function SalesDashboardPage({ params }: Props) {
         <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="text-2xl font-bold mb-4">پیشخوان فروش</h1>
         <Alert variant="info">
-          ابتدا یک سال مالی فعال تنظیم کنید تا گزارش‌های فروش نمایش داده شود.
+          ابتدا یک دوره مالی فعال تنظیم کنید تا گزارش‌های فروش نمایش داده شود.
         </Alert>
       </TenantModulePageContainer>
     );
@@ -61,7 +61,7 @@ export default async function SalesDashboardPage({ params }: Props) {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">پیشخوان فروش</h1>
         <span className="text-xs text-[var(--text-tertiary)] flex items-center gap-1.5">
           <Calendar size={12} />
-          سال مالی {activeFY.name}
+          دوره مالی {activeFY.name}
         </span>
       </div>
       <p className="text-sm text-[var(--text-secondary)] mb-6">
@@ -106,7 +106,7 @@ export default async function SalesDashboardPage({ params }: Props) {
         <div className="flex items-baseline justify-between mb-4">
           <div>
             <h2 className="font-bold text-[var(--text-primary)]">روند فروش ماهانه</h2>
-            <p className="text-xs text-[var(--text-tertiary)] mt-0.5">مقایسه فروش، تخفیف و مالیات در ماه‌های سال مالی</p>
+            <p className="text-xs text-[var(--text-tertiary)] mt-0.5">مقایسه فروش، تخفیف و مالیات در ماه‌های دوره مالی</p>
           </div>
           <Link
             href={`/tenants/${tenantId}/sales/reports/by-period`}

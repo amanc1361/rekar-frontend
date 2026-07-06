@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -57,8 +60,8 @@ export function ChequeDetailClient({
     router.refresh();
   };
 
-  const handleDelete = () => {
-    if (!confirm(`چک شماره ${cheque.cheque_number} حذف شود؟`)) return;
+  const handleDelete = async () => {
+    if (!await confirmAction(`چک شماره ${cheque.cheque_number} حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteChequeAction(tenantId, cheque.id);

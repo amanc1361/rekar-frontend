@@ -354,7 +354,7 @@ export async function cancelSubscriptionAction(tenantId: string, reason: string)
   }
 }
 
-// ── حذف قطعی داده‌های شرکت ──
+// ── حذف دائم داده‌های شرکت ──
 export async function listPurgeDomainsAction(): Promise<R<PurgeDomain[]>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };

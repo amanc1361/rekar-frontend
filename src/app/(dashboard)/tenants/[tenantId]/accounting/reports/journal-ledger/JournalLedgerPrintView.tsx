@@ -28,8 +28,8 @@ const DASH = '—';
 const statusLabels: Record<JLRow['status'], string> = {
   draft: 'پیش‌نویس',
   temp: 'موقت',
-  final: 'قطعی',
-  voided: 'باطل',
+  final: 'دائم',
+  voided: 'لغوشده',
 };
 
 function amount(value: string | number): string {
@@ -45,7 +45,7 @@ function formatReportDate(isoDate: string): string {
 }
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function NumberCells({ totals }: { totals: JournalLedgerPrintCarry }) {
@@ -487,7 +487,7 @@ export function JournalLedgerPrintView({
             </header>
 
             <div className="jl-print-meta">
-              <span><b>سال مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
+              <span><b>دوره مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
               <span><b>تعداد اسناد:</b> {toFa(totals.documentCount)}</span>
               <span><b>تعداد ردیف‌ها:</b> {toFa(totals.rowCount)}</span>
               <span><b>وضعیت اسناد:</b> {statusLabel(filter.includeNonFinal)}</span>

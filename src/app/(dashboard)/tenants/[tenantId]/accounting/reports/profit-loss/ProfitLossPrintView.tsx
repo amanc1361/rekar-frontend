@@ -24,7 +24,7 @@ type Props = {
 const DASH = '—';
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function formatReportDate(isoDate: string): string {
@@ -475,7 +475,7 @@ export function ProfitLossPrintView({
           <div className="pl-print-meta">
             <span>از تاریخ: {formatReportDate(reportFromDate)}</span>
             <span>تا تاریخ: {formatReportDate(reportToDate)}</span>
-            <span>سال مالی: {selectedFiscalYear?.name ?? DASH}</span>
+            <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
             <span>{statusLabel(includeNonFinal)}</span>
           </div>
 

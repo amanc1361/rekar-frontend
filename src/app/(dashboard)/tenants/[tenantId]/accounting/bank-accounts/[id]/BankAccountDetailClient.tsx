@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,8 +29,8 @@ export function BankAccountDetailClient({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDeleteStatement = (id: string, label: string) => {
-    if (!confirm(`صورتحساب ${label} حذف شود؟`)) return;
+  const handleDeleteStatement = async (id: string, label: string) => {
+    if (!await confirmAction(`صورتحساب ${label} حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteBankStatementAction(tenantId, id);

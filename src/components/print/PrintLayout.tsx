@@ -53,7 +53,7 @@ export function PrintLayout({
           {subtitle && <div className="print-header__subtitle">{subtitle}</div>}
         </div>
         <div className="print-header__meta">
-          {fiscalYearName && <div>سال مالی: {fiscalYearName}</div>}
+          {fiscalYearName && <div>دوره مالی: {fiscalYearName}</div>}
           {period && <div>{period}</div>}
           {meta && <div>{meta}</div>}
           <div>تاریخ چاپ: <span dir="ltr">{todayJalali}</span> — {timeStr}</div>

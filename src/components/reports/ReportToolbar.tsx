@@ -8,7 +8,7 @@ type ReportToolbarProps = CSVExportConfig & {
   printTitle?: string;
   /** نام شرکت برای header print */
   printTenantName?: string;
-  /** سال مالی برای header print */
+  /** دوره مالی برای header print */
   printFiscalYearName?: string;
   /** دوره برای header print */
   printPeriod?: string;

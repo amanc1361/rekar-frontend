@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -131,8 +134,8 @@ export function SlipDetailClient({ tenantId, slip }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm('فیش حذف شود؟')) return;
+  async function onDelete() {
+    if (!await confirmAction('فیش حذف شود؟')) return;
     startTransition(async () => {
       const r = await deleteSlipAction(tenantId, slip.id);
       if (r.status === 'error') {

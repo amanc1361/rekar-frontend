@@ -97,7 +97,7 @@ export function PurchaseDocumentForm({
     setError(null);
 
     if (!supplier) { setError('انتخاب تامین‌کننده الزامی است'); return; }
-    if (!fyId) { setError('سال مالی الزامی است'); return; }
+    if (!fyId) { setError('دوره مالی الزامی است'); return; }
     if (!docDate) { setError('تاریخ سند الزامی است'); return; }
     if (needsWarehouse && !warehouseId) {
       setError('برای فاکتور و برگشت، انتخاب انبار الزامی است');
@@ -158,7 +158,7 @@ export function PurchaseDocumentForm({
                 {PURCHASE_DOC_TYPES.map((t) => <option key={t} value={t}>{getPurchaseDocTypeLabel(t)}</option>)}
               </select>
             </FormField>
-            <FormField label="سال مالی" required htmlFor="d_fy">
+            <FormField label="دوره مالی" required htmlFor="d_fy">
               <select id="d_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
                 className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
               >

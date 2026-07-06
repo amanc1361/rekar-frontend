@@ -131,7 +131,7 @@ export async function inspectImportFileAction(
   }
 }
 
-/** ایمپورت سرفصل‌ها با نگاشت ستونی که کاربر تعیین کرده */
+/** بارگذاری سرفصل‌ها با نگاشت ستونی که کاربر تعیین کرده */
 export async function importAccountsAction(
   tenantId: string,
   formData: FormData,
@@ -156,7 +156,7 @@ export async function importAccountsAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری' };
     }
     return { status: 'success', data: payload.data as ImportResult };
   } catch (e) {
@@ -164,7 +164,7 @@ export async function importAccountsAction(
   }
 }
 
-/** ایمپورت اسناد با نگاشت ستون + سال مالی */
+/** بارگذاری اسناد با نگاشت ستون + دوره مالی */
 export async function importVouchersAction(
   tenantId: string,
   formData: FormData,
@@ -193,7 +193,7 @@ export async function importVouchersAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت اسناد' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری اسناد' };
     }
     return { status: 'success', data: payload.data as VoucherImportResult };
   } catch (e) {
@@ -201,7 +201,7 @@ export async function importVouchersAction(
   }
 }
 
-/** لیست دسته‌های ایمپورت اسناد (برای حذف گروهی یک ایمپورت) */
+/** لیست دسته‌های بارگذاری اسناد (برای حذف گروهی یک بارگذاری) */
 export async function listImportBatchesAction(
   tenantId: string,
   fiscalYearId?: string,
@@ -219,7 +219,7 @@ export async function listImportBatchesAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در دریافت لیست ایمپورت‌ها' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در دریافت لیست بارگذاری‌ها' };
     }
     return { status: 'success', data: (payload.data.batches ?? []) as ImportBatchSummary[] };
   } catch (e) {
@@ -227,7 +227,7 @@ export async function listImportBatchesAction(
   }
 }
 
-/** حذف گروهی سندهای یک دسته‌ی ایمپورت (draft/temp نرم‌حذف می‌شوند؛ نهایی‌ها می‌مانند) */
+/** حذف گروهی سندهای یک دسته‌ی بارگذاری (draft/temp نرم‌حذف می‌شوند؛ نهایی‌ها می‌مانند) */
 export async function deleteImportBatchAction(
   tenantId: string,
   batchId: string,
@@ -244,7 +244,7 @@ export async function deleteImportBatchAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در حذف ایمپورت' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در حذف بارگذاری' };
     }
     return { status: 'success', data: payload.data as { deleted: number; skipped_final: number } };
   } catch (e) {
@@ -275,7 +275,7 @@ export async function listDimensionTypesAction(
   }
 }
 
-/** ایمپورت طرف‌حساب‌ها (تفصیلی شناور) */
+/** بارگذاری طرف‌حساب‌ها (تفصیلی شناور) */
 export async function importFloatingSubsAction(
   tenantId: string,
   formData: FormData,
@@ -300,7 +300,7 @@ export async function importFloatingSubsAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت طرف‌حساب‌ها' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری طرف‌حساب‌ها' };
     }
     return { status: 'success', data: payload.data as FloatingSubImportResult };
   } catch (e) {

@@ -25,12 +25,14 @@ export function FinancialStatementsClient({
   tenantId, fiscalYears, tenant, user,
 }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [fyId, setFyId] = useState(activeFY?.id ?? fiscalYears[0]?.id ?? '');
+  const defaultFY = activeFY ?? fiscalYears[0];
+  const [fyId, setFyId] = useState(defaultFY?.id ?? '');
   const [fromDate, setFromDate] = useState(
-    activeFY?.start_date?.slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+    defaultFY?.start_date?.slice(0, 10) ?? '',
   );
-  const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
-  const [includeNonFinal, setIncludeNonFinal] = useState(false);
+  const [toDate, setToDate] = useState(defaultFY?.end_date?.slice(0, 10) ?? '');
+  const [includeNonFinal, setIncludeNonFinal] = useState(true);
+  const [includeFinal, setIncludeFinal] = useState(true);
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -42,15 +44,15 @@ export function FinancialStatementsClient({
 
   function apply() {
     if (!fyId) {
-      setError('سال مالی را انتخاب کنید');
+      setError('دوره مالی را انتخاب کنید');
       return;
     }
     setError(null);
     startTransition(async () => {
       // ترازنامه به تاریخ پایان دوره
       const [bsResult, pnlResult] = await Promise.all([
-        balanceSheetAction(tenantId, fyId, toDate, includeNonFinal),
-        profitLossAction(tenantId, fyId, fromDate, toDate, includeNonFinal),
+        balanceSheetAction(tenantId, fyId, toDate, includeNonFinal, includeFinal),
+        profitLossAction(tenantId, fyId, fromDate, toDate, includeNonFinal, undefined, includeFinal),
       ]);
 
       if (bsResult.status === 'error') {
@@ -91,13 +93,18 @@ export function FinancialStatementsClient({
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <FormField label="سال مالی" required>
+            <FormField label="دوره مالی" required>
               <select
                 value={fyId}
-                onChange={(e) => setFyId(e.target.value)}
+                onChange={(e) => {
+                  const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                  setFyId(e.target.value);
+                  setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+                  setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+                }}
                 className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm"
               >
-                {fiscalYears.length === 0 && <option value="">سال مالی فعالی موجود نیست</option>}
+                {fiscalYears.length === 0 && <option value="">دوره مالی فعالی موجود نیست</option>}
                 {fiscalYears.map((f) => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
@@ -127,7 +134,16 @@ export function FinancialStatementsClient({
                   onChange={(e) => setIncludeNonFinal(e.target.checked)}
                   className="h-4 w-4 accent-[var(--brand-primary)]"
                 />
-                <span className="text-sm">شامل اسناد غیرقطعی</span>
+                <span className="text-sm">موقت</span>
+              </label>
+              <label className="flex items-center gap-2 h-10 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeFinal}
+                  onChange={(e) => setIncludeFinal(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--brand-primary)]"
+                />
+                <span className="text-sm">دائم</span>
               </label>
             </FormField>
           </div>

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -25,8 +28,8 @@ type Props = {
 const statusLabels: Record<string, { label: string; variant: 'success' | 'warning' | 'default' | 'danger' }> = {
   draft: { label: 'پیش نویس', variant: 'default' },
   temp: { label: 'موقت', variant: 'warning' },
-  final: { label: 'قطعی', variant: 'success' },
-  voided: { label: 'باطل', variant: 'danger' },
+  final: { label: 'دائم', variant: 'success' },
+  voided: { label: 'لغوشده', variant: 'danger' },
 };
 
 type JournalLineWithAccount = JournalEntry['lines'][number] & {
@@ -138,8 +141,8 @@ export function JournalListClient({
     }
   };
 
-  const handleDelete = (entry: JournalEntry) => {
-    if (!confirm('این سند پیش نویس حذف خواهد شد. مطمئنید؟')) return;
+  const handleDelete = async (entry: JournalEntry) => {
+    if (!await confirmAction('این سند پیش نویس حذف خواهد شد. مطمئنید؟')) return;
     startTransition(async () => {
       const result = await deleteJournalAction(tenantId, entry.id);
       if (result.status === 'error') {
@@ -269,8 +272,7 @@ export function JournalListClient({
             <option value="">همه وضعیت ها</option>
             <option value="draft">پیش نویس</option>
             <option value="temp">موقت</option>
-            <option value="final">قطعی</option>
-            <option value="voided">باطل</option>
+            <option value="final">دائم</option>
           </select>
 
           {fiscalYears.length > 1 && (

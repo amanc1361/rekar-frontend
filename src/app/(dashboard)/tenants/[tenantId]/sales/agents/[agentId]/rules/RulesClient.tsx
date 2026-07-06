@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2, X, Save, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -84,8 +87,8 @@ export function RulesClient({ tenantId, agent, initialRules }: Props) {
     });
   };
 
-  const handleDelete = (r: CommissionRule) => {
-    if (!confirm('حذف این قاعده کمیسیون؟')) return;
+  const handleDelete = async (r: CommissionRule) => {
+    if (!await confirmAction('حذف این قاعده کمیسیون؟')) return;
     startTransition(async () => {
       const res = await deleteRuleAction(tenantId, r.id);
       if (res.status === 'success') {

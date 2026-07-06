@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Link2, Unlink, CheckCircle2 } from 'lucide-react';
@@ -52,8 +55,8 @@ export function StatementDetailClient({ tenantId, statement, suggestions }: Prop
     });
   }
 
-  function onDelete() {
-    if (!confirm('این صورتحساب و تمام ردیف‌های آن حذف می‌شود. ادامه می‌دهید؟')) return;
+  async function onDelete() {
+    if (!await confirmAction('این صورتحساب و تمام ردیف‌های آن حذف می‌شود. ادامه می‌دهید؟')) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteStatementAction(tenantId, statement.id);

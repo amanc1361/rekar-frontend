@@ -34,7 +34,7 @@ export default async function PayrollSettingsPage({ params, searchParams }: Prop
       <RouteBreadcrumbs tenantId={tenantId} />
       <h1 className="text-2xl font-bold mt-1 mb-1">تنظیمات حقوق و دستمزد</h1>
       <p className="text-sm text-[var(--text-tertiary)] mb-6">
-        برای هر سال مالی، نرخ‌های بیمه، پلکان مالیاتی، حداقل حقوق و سرفصل‌های پیش‌فرض را تنظیم کنید
+        برای هر دوره مالی، نرخ‌های بیمه، پلکان مالیاتی، حداقل حقوق و سرفصل‌های پیش‌فرض را تنظیم کنید
       </p>
       <SettingsClient
         tenantId={tenantId}

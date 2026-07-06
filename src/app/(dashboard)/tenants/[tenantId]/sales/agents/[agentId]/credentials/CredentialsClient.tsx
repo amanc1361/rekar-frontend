@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Trash2, Save, AlertCircle, ShieldCheck, Eye, EyeOff, Smartphone, LogOut, Copy, Check } from 'lucide-react';
@@ -77,8 +80,8 @@ export function CredentialsClient({
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm('اعتبار ورود این agent به‌طور دائم حذف می‌شود. ادامه می‌دهید؟')) return;
+  const handleDelete = async () => {
+    if (!await confirmAction('اعتبار ورود این agent به‌طور دائم حذف می‌شود. ادامه می‌دهید؟')) return;
     startTransition(async () => {
       const r = await deleteCredentialAction(tenantId, agent.id);
       if (r.status === 'success') {
@@ -92,8 +95,8 @@ export function CredentialsClient({
     });
   };
 
-  const handleRevokeAll = () => {
-    if (!confirm('همه session های فعال خارج می‌شوند. visitor مجبور به ورود مجدد خواهد بود. ادامه؟')) return;
+  const handleRevokeAll = async () => {
+    if (!await confirmAction('همه session های فعال خارج می‌شوند. visitor مجبور به ورود مجدد خواهد بود. ادامه؟')) return;
     startTransition(async () => {
       const r = await revokeAgentSessionsAction(tenantId, agent.id);
       if (r.status === 'success') {

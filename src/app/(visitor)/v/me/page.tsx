@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -36,7 +39,7 @@ function MeContent({
   const sync = useAutoSync();
 
   const handleLogout = async () => {
-    if (!confirm('آیا می‌خواهید از حساب خود خارج شوید؟ همه داده‌های محلی پاک می‌شوند.')) return;
+    if (!await confirmAction('آیا می‌خواهید از حساب خود خارج شوید؟ همه داده‌های محلی پاک می‌شوند.')) return;
     setLoading(true);
     try {
       await visitorLogout();

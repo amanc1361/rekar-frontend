@@ -35,7 +35,7 @@ const MODULES = [
     description: 'سرفصل‌ها، اسناد و گزارش‌های مالی را در یک جریان منظم مدیریت کنید.',
     icon: BookOpen,
     accentIcon: BarChart3,
-    capabilities: ['سرفصل‌ها', 'اسناد', 'گزارش‌ها', 'سال مالی'],
+    capabilities: ['سرفصل‌ها', 'اسناد', 'گزارش‌ها', 'دوره مالی'],
     stats: [
       { label: 'گزارش آماده', value: '۸' },
       { label: 'کنترل مغایرت', value: 'فعال' },

@@ -21,7 +21,7 @@ const DASH = '—';
 const STATUS_LABEL: Record<string, { label: string; bg: string; color: string }> = {
   draft:     { label: 'پیش‌نویس',  bg: '#fef3c7', color: '#92400e' },
   confirmed: { label: 'تأیید شده',  bg: '#dcfce7', color: '#15803d' },
-  voided:    { label: 'باطل',       bg: '#fee2e2', color: '#991b1b' },
+  voided:    { label: 'لغوشده',       bg: '#fee2e2', color: '#991b1b' },
 };
 
 export function InventoryDocPrintView({ document, warehouses, products, tenant = null, printDate }: Props) {

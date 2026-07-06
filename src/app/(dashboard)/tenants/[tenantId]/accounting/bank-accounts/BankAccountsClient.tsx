@@ -1,4 +1,7 @@
 'use client';
+
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 
@@ -46,8 +49,8 @@ export function BankAccountsClient({ tenantId, initialAccounts, ledgerAccounts }
     router.refresh();
   };
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`حساب «${name}» حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`حساب «${name}» حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteBankAccountAction(tenantId, id);

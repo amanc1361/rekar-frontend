@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -114,8 +117,8 @@ export function SettingsClient({ tenantId, tenant, settings, isOwner }: Props) {
     });
   }
 
-  function onRemoveLogo() {
-    if (!confirm('لوگو حذف شود؟')) return;
+  async function onRemoveLogo() {
+    if (!await confirmAction('لوگو حذف شود؟')) return;
     setLogoMsg(null);
     startLogoTransition(async () => {
       const r = await updateTenantInfoAction(tenantId, { name: tenant.name });
@@ -321,7 +324,7 @@ export function SettingsClient({ tenantId, tenant, settings, isOwner }: Props) {
                 </select>
               </FormField>
 
-              <FormField label="ماه شروع سال مالی" hint="شمسی: ۱ = فروردین">
+              <FormField label="ماه شروع دوره مالی" hint="شمسی: ۱ = فروردین">
                 <select
                   value={fyStart}
                   onChange={(e) => setFyStart(e.target.value)}

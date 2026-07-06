@@ -248,7 +248,7 @@ export function ReturnDialog({
                     </span>
                   </div>
                   <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                    مبلغ نهایی پس از محاسبه تخفیف و مالیات قطعی می‌شود
+                    مبلغ نهایی پس از محاسبه تخفیف و مالیات دائم می‌شود
                   </p>
                 </div>
               )}
@@ -256,7 +256,7 @@ export function ReturnDialog({
               <Alert variant="info">
                 <div className="text-xs space-y-0.5">
                   <p>• یک سند برگشت در حالت <strong>پیش‌نویس</strong> ساخته می‌شود.</p>
-                  <p>• پس از تأیید قطعی: موجودی کالاها به انبار <strong>برمی‌گردد</strong> و سند حسابداری معکوس به‌صورت خودکار ثبت می‌شود.</p>
+                  <p>• پس از تأیید دائم: موجودی کالاها به انبار <strong>برمی‌گردد</strong> و سند حسابداری معکوس به‌صورت خودکار ثبت می‌شود.</p>
                 </div>
               </Alert>
 

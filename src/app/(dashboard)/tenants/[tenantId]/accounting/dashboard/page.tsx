@@ -35,7 +35,7 @@ export default async function DashboardPage({ params, searchParams }: Props) {
     return (
       <TenantModulePageContainer>
         <RouteBreadcrumbs tenantId={tenantId} />
-        <Alert variant="warning">ابتدا یک سال مالی تعریف کنید</Alert>
+        <Alert variant="warning">ابتدا یک دوره مالی تعریف کنید</Alert>
       </TenantModulePageContainer>
     );
   }

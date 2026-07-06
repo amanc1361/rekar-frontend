@@ -126,7 +126,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
       setError('لطفاً ستون «کد کالا» و «تعداد» را مشخص کنید'); return;
     }
     if (!warehouseId) { setError('انبار مقصد را انتخاب کنید'); return; }
-    if (!fiscalYearId) { setError('سال مالی را انتخاب کنید'); return; }
+    if (!fiscalYearId) { setError('دوره مالی را انتخاب کنید'); return; }
     if (!dryRun && !counterparty) { setError('حساب طرف مقابل (معمولاً «حساب افتتاحیه» یا حقوق صاحبان سهام) را انتخاب کنید'); return; }
     setError(null); setIsDryRun(dryRun);
     startTransition(async () => {
@@ -144,7 +144,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
       setError('لطفاً ستون «شماره سند»، «کد کالا» و «تعداد» را مشخص کنید'); return;
     }
     if (!warehouseId) { setError('انبار را انتخاب کنید'); return; }
-    if (!fiscalYearId) { setError('سال مالی را انتخاب کنید'); return; }
+    if (!fiscalYearId) { setError('دوره مالی را انتخاب کنید'); return; }
     if (!dryRun && !counterparty) { setError('حساب طرف مقابل را انتخاب کنید (برای سند حسابداری رسید/حواله)'); return; }
     setError(null); setIsDryRun(dryRun);
     startTransition(async () => {
@@ -163,7 +163,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
   return (
     <div className="space-y-5 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">ایمپورت انبار از فایل Excel</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">بارگذاری انبار از فایل Excel</h1>
         <p className="text-sm text-[var(--text-tertiary)] mt-1">
           از هر نرم‌افزاری — اول کالاها را تعریف کنید، سپس موجودی اولیه‌ی آن‌ها را وارد کنید
         </p>
@@ -321,7 +321,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                 <Button variant="ghost" size="sm" onClick={reset} iconStart={<ArrowLeft size={14} />}>انتخاب فایل دیگر</Button>
               </div>
 
-              {/* انتخاب انبار + سال مالی + حساب طرف مقابل — موجودی اولیه و رسید/حواله */}
+              {/* انتخاب انبار + دوره مالی + حساب طرف مقابل — موجودی اولیه و رسید/حواله */}
               {(mode === 'opening' || mode === 'warehouse') && (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2 sm:items-center">
@@ -332,7 +332,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                     </select>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2 sm:items-center">
-                    <Label required>سال مالی</Label>
+                    <Label required>دوره مالی</Label>
                     <select value={fiscalYearId} onChange={(e) => setFiscalYearId(e.target.value)}
                       className="w-full rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-3 py-2 text-sm">
                       {fiscalYears.map((fy) => (<option key={fy.id} value={fy.id}>{fy.name} {fy.status === 'open' ? '(فعال)' : ''}</option>))}
@@ -403,7 +403,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                 </Button>
                 <Button variant="primary" onClick={() => mode === 'products' ? runProducts(false) : mode === 'opening' ? runOpening(false) : runWarehouse(false)}
                   loading={pending && !isDryRun} disabled={pending} iconStart={<Database size={16} />}>
-                  ایمپورت نهایی
+                  بارگذاری نهایی
                 </Button>
               </div>
             </CardContent>
@@ -417,7 +417,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
             <div className="flex items-center gap-2">
               {result.failed === 0 ? <CheckCircle2 size={20} className="text-[var(--success)]" /> : <AlertTriangle size={20} className="text-[var(--warning)]" />}
               <h2 className="font-semibold text-[var(--text-primary)]">
-                {isDryRun ? 'نتیجه‌ی پیش‌نمایش (بدون اعمال تغییر)' : 'ایمپورت انجام شد'}
+                {isDryRun ? 'نتیجه‌ی پیش‌نمایش (بدون اعمال تغییر)' : 'بارگذاری انجام شد'}
               </h2>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -431,7 +431,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
               <Stat label="خطا" value={result.failed} color="var(--danger)" />
             </div>
             {isDryRun && result.failed === 0 && (
-              <Alert variant="success">پیش‌نمایش موفق بود. برای اعمال واقعی، «ایمپورت نهایی» را بزنید.</Alert>
+              <Alert variant="success">پیش‌نمایش موفق بود. برای اعمال واقعی، «بارگذاری نهایی» را بزنید.</Alert>
             )}
             {!isDryRun && result.failed === 0 && (
               <Alert variant="success">

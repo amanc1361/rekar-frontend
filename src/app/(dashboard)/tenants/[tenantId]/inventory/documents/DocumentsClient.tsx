@@ -52,7 +52,7 @@ export function DocumentsClient({
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-        <FormField label="سال مالی" htmlFor="d_fy">
+        <FormField label="دوره مالی" htmlFor="d_fy">
           <select id="d_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
             className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
           >

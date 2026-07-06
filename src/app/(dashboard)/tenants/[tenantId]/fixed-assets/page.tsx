@@ -27,7 +27,7 @@ export default async function FixedAssetsHubPage({ params }: Props) {
       href: `/tenants/${tenantId}/fixed-assets/depreciation`,
       icon: ClipboardList,
       title: 'دوره‌های استهلاک',
-      description: 'محاسبه و قطعی‌سازی استهلاک ماهانه + صدور سند',
+      description: 'محاسبه و دائم‌سازی استهلاک ماهانه + صدور سند',
     },
     {
       href: `/tenants/${tenantId}/fixed-assets/schedule`,

@@ -216,7 +216,7 @@ export const adminCancelSubscriptionApi = (token: string, tenantId: string, reas
     body: { reason },
   });
 
-// ── حذف قطعی داده‌های شرکت ──
+// ── حذف دائم داده‌های شرکت ──
 export const adminListPurgeDomainsApi = (token: string) =>
   adminFetch<{ domains: PurgeDomain[] }>('/platform-admin/purge/domains', token)
     .then((d) => d.domains);

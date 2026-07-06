@@ -62,9 +62,9 @@ export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }:
               <div className="flex items-start gap-2">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                 <div className="text-xs leading-relaxed">
-                  <p className="font-semibold mb-1">⚠️ این سند قطعی شده است</p>
+                  <p className="font-semibold mb-1">⚠️ این سند دائم شده است</p>
                   <p>
-                    حذف سند قطعی در حسابرسی نقطه ضعف محسوب می‌شود. توصیه می‌کنیم
+                    حذف سند دائم در حسابرسی نقطه ضعف محسوب می‌شود. توصیه می‌کنیم
                     به‌جای حذف، از <strong>سند معکوس</strong> استفاده کنید.
                   </p>
                 </div>

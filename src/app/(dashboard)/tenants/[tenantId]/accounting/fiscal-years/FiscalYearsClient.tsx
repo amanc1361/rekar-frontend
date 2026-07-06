@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useActionState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,7 +29,7 @@ type Props = {
   selectedFiscalYearId?: string | null;
 };
 
-// پیش‌فرض منطقی برای سال مالی: ابتدای فروردین تا پایان اسفند سال جاری شمسی
+// پیش‌فرض منطقی برای دوره مالی: ابتدای فروردین تا پایان اسفند سال جاری شمسی
 function defaultFiscalYearRange(): { start: string; end: string; name: string } {
   const today = isoToJalali(todayIsoDate());
   const year = today?.year ?? 1404;
@@ -99,7 +102,7 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
               onClick={() => setShowForm(true)}
               aria-keyshortcuts="F2"
             >
-              سال مالی جدید
+              دوره مالی جدید
             </Button>
             <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
@@ -125,7 +128,7 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
                   id="fy_description"
                   name="description"
                   rows={2}
-                  placeholder="توضیح اختیاری برای این سال مالی"
+                  placeholder="توضیح اختیاری برای این دوره مالی"
                   className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm focus:outline-none focus:border-[var(--text-primary)] resize-none"
                 />
               </FormField>
@@ -176,7 +179,7 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
                   </Button>
                 )}
                 <Button type="submit" variant="primary" loading={pending}>
-                  ساخت سال مالی
+                  ساخت دوره مالی
                 </Button>
               </div>
             </form>
@@ -190,7 +193,7 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
         <div className="text-center py-12 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
           <Calendar size={28} className="mx-auto text-[var(--text-tertiary)]" />
           <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            هنوز سال مالی تعریف نشده است
+            هنوز دوره مالی تعریف نشده است
           </p>
         </div>
       ) : initialList.length > 0 && (
@@ -257,8 +260,8 @@ function ReadRow({
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm(`سال مالی "${fy.name}" حذف خواهد شد. این عمل غیرقابل بازگشت است.`)) return;
+  const handleDelete = async () => {
+    if (!await confirmAction(`دوره مالی "${fy.name}" حذف خواهد شد. این عمل غیرقابل بازگشت است.`)) return;
     onActionError(null);
     startTransition(async () => {
       const result = await deleteFiscalYearAction(tenantId, fy.id);
@@ -267,8 +270,8 @@ function ReadRow({
     });
   };
 
-  const handleClose = () => {
-    if (!confirm(`سال مالی "${fy.name}" بسته شود؟ پس از بستن، نمی‌توان سند جدید ثبت کرد.`)) return;
+  const handleClose = async () => {
+    if (!await confirmAction(`دوره مالی "${fy.name}" بسته شود؟ پس از بستن، نمی‌توان سند جدید ثبت کرد.`)) return;
     onActionError(null);
     startTransition(async () => {
       const result = await closeFiscalYearAction(tenantId, fy.id);
@@ -277,8 +280,8 @@ function ReadRow({
     });
   };
 
-  const handleReopen = () => {
-    if (!confirm(`سال مالی "${fy.name}" دوباره باز شود؟`)) return;
+  const handleReopen = async () => {
+    if (!await confirmAction(`دوره مالی "${fy.name}" دوباره باز شود؟`)) return;
     onActionError(null);
     startTransition(async () => {
       const result = await reopenFiscalYearAction(tenantId, fy.id);
@@ -347,7 +350,7 @@ function ReadRow({
               onClick={handleSetActive}
               disabled={pending}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium border border-[var(--color-brand-500)] text-[var(--color-brand-600)] hover:bg-[color-mix(in_srgb,var(--color-brand-500)_10%,transparent)] disabled:opacity-50 transition-colors"
-              title="این سال مالی را فعال کن (روی کل سیستم اعمال می‌شود)"
+              title="این دوره مالی را فعال کن (روی کل سیستم اعمال می‌شود)"
             >
               <CheckCircle2 size={14} />
               فعال‌سازی
@@ -379,8 +382,8 @@ function ReadRow({
                 <Link
                   href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
                   className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--warning)] hover:bg-[var(--interactive-hover)] transition-colors"
-                  aria-label="بستن سال مالی"
-                  title="شروع فرایند بستن سال مالی"
+                  aria-label="بستن دوره مالی"
+                  title="شروع فرایند بستن دوره مالی"
                 >
                   <Lock size={14} />
                 </Link>
@@ -401,7 +404,7 @@ function ReadRow({
                 href={`/tenants/${tenantId}/accounting/fiscal-years/${fy.id}/close`}
                 className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--success)] hover:bg-[var(--interactive-hover)] transition-colors"
                 aria-label="بازکردن"
-                title="مدیریت بستن / بازکردن سال مالی"
+                title="مدیریت بستن / بازکردن دوره مالی"
               >
                 <Unlock size={14} />
               </Link>

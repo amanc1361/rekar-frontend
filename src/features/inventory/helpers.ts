@@ -33,7 +33,7 @@ export const DOC_TYPE_SHORT: Record<InvDocType, string> = {
 export const DOC_STATUS_LABELS: Record<InvDocStatus, { label: string; variant: 'default' | 'success' | 'warning' | 'danger' }> = {
   draft:     { label: 'پیش‌نویس', variant: 'default' },
   confirmed: { label: 'تأیید شده', variant: 'success' },
-  voided:    { label: 'باطل',     variant: 'danger' },
+  voided:    { label: 'لغوشده',     variant: 'danger' },
 };
 
 // ── Product type labels ─────────────────────────────────────────

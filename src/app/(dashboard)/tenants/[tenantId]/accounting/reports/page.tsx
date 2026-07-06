@@ -100,7 +100,7 @@ export default async function ReportsHubPage({ params }: Props) {
       </h1>{" "}
       <p className="text-sm text-[var(--text-secondary)] mb-6">
         {" "}
-        تراز، دفاتر، ترازنامه و سود و زیان — همه با خروجی Excel{" "}
+        تراز، دفاتر، ترازنامه و سود و زیان — همه با خروجی اکسل{" "}
       </p>{" "}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {" "}

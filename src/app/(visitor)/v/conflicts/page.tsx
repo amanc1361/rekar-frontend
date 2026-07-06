@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -73,7 +76,7 @@ function ConflictsList() {
   };
 
   const handleDiscard = async (id: number) => {
-    if (!confirm('این آیتم برای همیشه حذف می‌شود. ادامه؟')) return;
+    if (!await confirmAction('این آیتم برای همیشه حذف می‌شود. ادامه؟')) return;
     const db = getDB();
     await db.outbox.delete(id);
     await refresh();

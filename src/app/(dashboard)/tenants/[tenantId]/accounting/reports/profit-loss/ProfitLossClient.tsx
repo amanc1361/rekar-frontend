@@ -25,6 +25,7 @@ type AppliedProfitLossFilter = {
   fromDate: string;
   toDate: string;
   includeNonFinal: boolean;
+  includeFinal: boolean;
 };
 
 export function ProfitLossClient({
@@ -33,12 +34,11 @@ export function ProfitLossClient({
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   // پیش‌فرض: یک ماه گذشته
-  const today = new Date().toISOString().slice(0, 10);
-  const monthAgo = new Date();
-  monthAgo.setDate(monthAgo.getDate() - 30);
-  const [fromDate, setFromDate] = useState<string>(monthAgo.toISOString().slice(0, 10));
-  const [toDate, setToDate] = useState<string>(today);
-  const [includeNonFinal, setIncludeNonFinal] = useState(false);
+  const defaultFY = activeFY ?? fiscalYears[0];
+  const [fromDate, setFromDate] = useState<string>(defaultFY?.start_date.slice(0, 10) ?? '');
+  const [toDate, setToDate] = useState<string>(defaultFY?.end_date.slice(0, 10) ?? '');
+  const [includeNonFinal, setIncludeNonFinal] = useState(true);
+  const [includeFinal, setIncludeFinal] = useState(true);
   // مقایسه‌ای
   const [compareEnabled, setCompareEnabled] = useState(false);
   const [compareFrom, setCompareFrom] = useState<string>('');
@@ -60,6 +60,7 @@ export function ProfitLossClient({
       const result = await profitLossAction(
         tenantId, fyId, fromDate, toDate, includeNonFinal,
         compareEnabled ? { fromDate: compareFrom, toDate: compareTo } : undefined,
+        includeFinal,
       );
       if (result.status === 'success') {
         setReport(result.data);
@@ -68,6 +69,7 @@ export function ProfitLossClient({
           fromDate,
           toDate,
           includeNonFinal,
+          includeFinal,
         });
       } else {
         setError(result.message ?? 'خطا');
@@ -76,7 +78,7 @@ export function ProfitLossClient({
   };
 
   const download = () => {
-    window.open(profitLossXlsxUrl(fyId, fromDate, toDate), '_blank');
+    window.open(profitLossXlsxUrl(fyId, fromDate, toDate, includeNonFinal, includeFinal), '_blank');
   };
 
   const print = () => {
@@ -96,11 +98,16 @@ export function ProfitLossClient({
     <div className="space-y-4">
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-          <FormField label="سال مالی" required htmlFor="pl_fy">
+          <FormField label="دوره مالی" required htmlFor="pl_fy">
             <select
               id="pl_fy"
               value={fyId}
-              onChange={(e) => setFyId(e.target.value)}
+              onChange={(e) => {
+                const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                setFyId(e.target.value);
+                setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+                setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+              }}
               className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
             >
               {fiscalYears.map((f) => (
@@ -116,14 +123,20 @@ export function ProfitLossClient({
           </FormField>
           <div className="md:col-span-2 flex items-center gap-2 justify-end">
             <Button variant="primary" onClick={apply} loading={pending} disabled={!fyId}>اعمال</Button>
-            <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>Excel</Button>
+            <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>اکسل</Button>
             <Button variant="outline" iconStart={<Printer size={14} />} onClick={print} disabled={!report}>چاپ</Button>
           </div>
         </div>
-        <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
+        <div className="flex items-center gap-6 text-sm text-[var(--text-secondary)]">
+        <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={includeNonFinal} onChange={(e) => setIncludeNonFinal(e.target.checked)} className="w-4 h-4" />
-          شامل اسناد موقت
+          موقت
         </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={includeFinal} onChange={(e) => setIncludeFinal(e.target.checked)} className="w-4 h-4" />
+          دائم
+        </label>
+        </div>
 
         {/* مقایسه‌ی دوره‌به‌دوره */}
         <div className="pt-3 border-t border-[var(--border-primary)] space-y-3">

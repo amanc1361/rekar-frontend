@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2, Lock, Tags } from 'lucide-react';
@@ -116,9 +119,9 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!customer) return;
-    if (!confirm(`مشتری "${customer.name}" حذف خواهد شد. مطمئن هستید؟`)) return;
+    if (!await confirmAction(`مشتری "${customer.name}" حذف خواهد شد. مطمئن هستید؟`)) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteCustomerAction(tenantId, customer.id);

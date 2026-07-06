@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import { Alert } from '@/components/ui';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, getAccountAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
@@ -23,12 +23,15 @@ type Props = {
 export function GeneralLedgerClient({
   tenantId, fiscalYears, initialAccountId, initialFyId, tenant, user,
 }: Props) {
-  const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [filter, setFilter] = useState<ReportFilterValue>({
-    fiscalYearId: initialFyId ?? activeFY?.id ?? fiscalYears[0]?.id ?? '',
-    fromDate: '',
-    toDate: '',
-    includeNonFinal: false,
+  const [filter, setFilter] = useState<ReportFilterValue>(() => {
+    const initial = defaultReportFilter(fiscalYears);
+    const fiscalYear = initialFyId ? fiscalYears.find((fy) => fy.id === initialFyId) : undefined;
+    return fiscalYear ? {
+      ...initial,
+      fiscalYearId: fiscalYear.id,
+      fromDate: fiscalYear.start_date.slice(0, 10),
+      toDate: fiscalYear.end_date.slice(0, 10),
+    } : initial;
   });
 
   const [account, setAccount] = useState<LedgerAccount | null>(null);
@@ -66,6 +69,7 @@ export function GeneralLedgerClient({
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
         setReport(result.data);

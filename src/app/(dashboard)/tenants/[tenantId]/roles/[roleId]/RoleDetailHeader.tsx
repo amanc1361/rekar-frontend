@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Edit, Lock, Save, X, Trash2 } from 'lucide-react';
@@ -50,8 +53,8 @@ export function RoleDetailHeader({ tenantId, role, canEdit }: Props) {
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm(`نقش "${role.name}" به‌طور کامل حذف خواهد شد. تمام کاربرانی که این نقش را دارند دسترسی‌های مربوطه را از دست می‌دهند. مطمئن هستید؟`)) return;
+  const handleDelete = async () => {
+    if (!await confirmAction(`نقش "${role.name}" به‌طور کامل حذف خواهد شد. تمام کاربرانی که این نقش را دارند دسترسی‌های مربوطه را از دست می‌دهند. مطمئن هستید؟`)) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteRoleAction(tenantId, role.id);

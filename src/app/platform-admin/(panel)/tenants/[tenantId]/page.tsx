@@ -113,7 +113,7 @@ export default async function AdminTenantDetailPage({ params }: Props) {
         </Link>
       </div>
 
-      {/* منطقه‌ی خطر — حذف قطعی داده‌ها */}
+      {/* منطقه‌ی خطر — حذف دائم داده‌ها */}
       <PurgeManager tenantId={t.id} tenantName={t.name} />
     </div>
   );

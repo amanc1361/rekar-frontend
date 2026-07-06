@@ -311,15 +311,12 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
             <div className="flex items-center gap-2">
               <FileText size={15} className="text-[var(--text-tertiary)]" />
               <h3 className="text-sm font-bold text-[var(--text-primary)]">حساب معین</h3>
-              <span className="text-[11px] text-[var(--text-tertiary)]">
-                (سند مستقیماً روی معین ثبت می‌شود)
-              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <FormField
                 label="کد معین" htmlFor="moein_code"
-                hint={codeLoading ? 'در حال محاسبه...' : 'خودکار — قابل ویرایش'}
+                hint={codeLoading ? 'در حال محاسبه...' : undefined}
               >
                 <Input
                   id="moein_code" dir="ltr" value={moeinCode}
@@ -329,16 +326,16 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
               <div className="md:col-span-2">
                 <FormField label="نام حساب معین" required htmlFor="moein_name">
                   <Input
-                    id="moein_name" placeholder="مثال: سپرده کوتاه‌مدت بانک ملت"
+                    id="moein_name"
                     value={moeinName} onChange={e => setMoeinName(e.target.value)}
                   />
                 </FormField>
               </div>
             </div>
 
-            <FormField label="توضیحات" htmlFor="moein_desc" hint="اختیاری">
+            <FormField label="توضیحات" htmlFor="moein_desc">
               <Input
-                id="moein_desc" value={moeinDesc}
+                id="moein_desc" value={moeinDesc} placeholder="اختیاری"
                 onChange={e => setMoeinDesc(e.target.value)}
               />
             </FormField>
@@ -384,7 +381,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
             </div>
             <p className="text-[11px] text-[var(--text-tertiary)] mt-3 flex items-center gap-1">
               <Sparkles size={11} />
-              خود تفصیلی‌ها (لیست مشتریان، پروژه‌ها و...) در بخش
+              سرفصل‌های تفصیلی در بخش
               {' '}
               <Link
                 href={`/tenants/${tenantId}/accounting/floating-subs`}
@@ -393,7 +390,7 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
                 حساب‌های تفصیلی
               </Link>
               {' '}
-              مدیریت می‌شوند — مشتری و تأمین‌کننده به‌صورت خودکار ساخته می‌شوند.
+              مدیریت می‌شوند.
             </p>
           </div>
 

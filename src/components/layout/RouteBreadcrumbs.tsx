@@ -41,7 +41,7 @@ const labelsBySection: Record<string, Record<string, string>> = {
     currencies: "ارزها و نرخ تبدیل",
     dashboard: "پیشخوان مدیریتی",
     deleted: "اسناد حذف‌شده",
-    "fiscal-years": "سال‌های مالی",
+    "fiscal-years": "دوره های مالی",
     "floating-subs": "تفصیلی شناور",
     fx: "تجدید ارزیابی ارز",
     journal: "اسناد حسابداری",

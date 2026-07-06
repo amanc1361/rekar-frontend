@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -51,15 +54,15 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
     });
   };
 
-  const handleCompact = () => {
+  const handleCompact = async () => {
     if (!selectedFyId || !report) return;
     const msg =
       `فشرده‌سازی شماره‌گذاری برای سال ${selectedFy?.name}؟\n\n` +
       `• فقط سندهای پیش‌نویس (draft) renumber می‌شوند\n` +
-      `• سندهای قطعی، موقت، و باطل شماره‌شان ثابت می‌ماند\n` +
+      `• سندهای دائم و موقت شماره‌شان ثابت می‌ماند\n` +
       `• این کار قابل بازگشت نیست\n\n` +
       `مطمئن هستید؟`;
-    if (!confirm(msg)) return;
+    if (!await confirmAction(msg)) return;
 
     setError(null);
     setCompactResult(null);
@@ -110,17 +113,17 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
               </p>
               <p className="mt-1">
                 در صورت تمایل، می‌توانید با استفاده از دکمه «فشرده‌سازی» شماره سندهای{' '}
-                <strong>پیش‌نویس</strong> را به‌صورت پیوسته شماره‌گذاری کنید. سندهای قطعی، موقت و باطل تغییر نمی‌کنند.
+                <strong>پیش‌نویس</strong> را به‌صورت پیوسته شماره‌گذاری کنید. سندهای دائم و موقت تغییر نمی‌کنند.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* انتخاب سال مالی */}
+      {/* انتخاب دوره مالی */}
       <Card>
         <CardContent className="p-4">
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">سال مالی</label>
+          <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">دوره مالی</label>
           <div className="relative max-w-md">
             <select
               value={selectedFyId}
@@ -236,7 +239,7 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
                 <div>
                   {isClosed && (
                     <div className="p-3 m-4 mb-0 rounded-md bg-[var(--warning-bg,#fef3c7)] text-xs">
-                      ⚠️ این سال مالی بسته است. فشرده‌سازی مجاز نیست.
+                      ⚠️ این دوره مالی بسته است. فشرده‌سازی مجاز نیست.
                     </div>
                   )}
                   <table className="w-full text-sm">

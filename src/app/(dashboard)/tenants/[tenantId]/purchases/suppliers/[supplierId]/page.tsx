@@ -214,7 +214,7 @@ export default async function SupplierDetailPage({ params }: Props) {
                       <td className="px-3 py-2 text-xs">{getPaymentMethodLabel(p.method)}</td>
                       <td className="px-3 py-2 text-end tabular-nums font-medium">{formatNumber(p.amount)}</td>
                       <td className="px-3 py-2">
-                        {p.is_voided ? <Badge variant="warning" size="sm">باطل</Badge> : <Badge variant="success" size="sm">ثبت شده</Badge>}
+                        {p.is_voided ? <Badge variant="warning" size="sm">لغوشده</Badge> : <Badge variant="success" size="sm">ثبت شده</Badge>}
                       </td>
                     </tr>
                   ))}

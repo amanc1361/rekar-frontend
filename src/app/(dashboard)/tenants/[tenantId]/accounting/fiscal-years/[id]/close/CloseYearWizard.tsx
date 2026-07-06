@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -131,9 +134,9 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
     });
   };
 
-  const handleReopen = () => {
-    const msg = 'با بازکردن این سال مالی، تمام سندهای سیستمی بستن (شامل اختتامیه و افتتاحیه) حذف می‌شوند و سال به حالت باز برمی‌گردد. مطمئن هستید؟';
-    if (!confirm(msg)) return;
+  const handleReopen = async () => {
+    const msg = 'با بازکردن این دوره مالی، تمام سندهای سیستمی بستن (شامل اختتامیه و افتتاحیه) حذف می‌شوند و دوره به حالت باز برمی‌گردد. مطمئن هستید؟';
+    if (!await confirmAction(msg)) return;
     setError(null);
     setReopenInfo(null);
     startTransition(async () => {
@@ -143,7 +146,7 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
         return;
       }
       const deleted = r.data.deleted_entries.join('، ');
-      setReopenInfo(`سال مالی با موفقیت باز شد. اسناد حذف‌شده: ${deleted || 'هیچ'}`);
+      setReopenInfo(`دوره مالی با موفقیت باز شد. اسناد حذف‌شده: ${deleted || 'هیچ'}`);
       setFy((cur) => ({
         ...cur,
         status: 'open',
@@ -165,7 +168,7 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            بستن سال مالی {fy.name}
+            بستن دوره مالی {fy.name}
             <FiscalYearStatusBadge status={fy.status} />
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 tabular-nums" dir="ltr">
@@ -199,10 +202,10 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
               </div>
               <div className="flex-1">
                 <h2 className="font-semibold text-[var(--text-primary)] mb-1">
-                  این سال مالی بسته است
+                  این دوره مالی بسته است
                 </h2>
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-3">
-                  سال مالی {fy.name} قبلاً به‌طور کامل بسته شده است. در صورت نیاز به اصلاح،
+                  دوره مالی {fy.name} قبلاً به‌طور کامل بسته شده است. در صورت نیاز به اصلاح،
                   می‌توانید آن را مجدداً باز کنید. این کار همه سندهای سیستمی بستن (اختتامیه + افتتاحیه سال بعد) را حذف می‌کند.
                 </p>
                 <Button
@@ -211,7 +214,7 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
                   onClick={handleReopen}
                   loading={pending}
                 >
-                  بازکردن مجدد سال مالی
+                  بازکردن مجدد دوره مالی
                 </Button>
               </div>
             </div>
@@ -237,11 +240,11 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
             </div>
             <div className="flex-1">
               <h2 className="font-semibold text-[var(--text-primary)] mb-1">
-                فرایند بستن سال مالی در ۳ مرحله
+                فرایند بستن دوره مالی در ۳ مرحله
               </h2>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                با تأیید هر مرحله، یک سند حسابداری قطعی به‌صورت خودکار ایجاد می‌شود.
-                پس از پایان مرحله سوم، می‌توانید سند افتتاحیه را در سال مالی بعد ثبت کنید.
+                با تأیید هر مرحله، یک سند حسابداری دائم به‌صورت خودکار ایجاد می‌شود.
+                پس از پایان مرحله سوم، می‌توانید سند افتتاحیه را در دوره مالی بعد ثبت کنید.
               </p>
             </div>
           </div>
@@ -281,7 +284,7 @@ export function CloseYearWizard({ tenantId, fy: initialFy, allYears, initialChec
             <div className="flex items-center gap-2">
               <Lock size={16} />
               <span className="font-semibold">
-                سال مالی {fy.name} با موفقیت بسته شد
+                دوره مالی {fy.name} با موفقیت بسته شد
               </span>
             </div>
             <div className="flex items-center gap-2">

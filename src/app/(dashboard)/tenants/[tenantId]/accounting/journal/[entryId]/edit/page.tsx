@@ -41,7 +41,7 @@ export default async function EditJournalPage({ params }: Props) {
         {" "}
         <Alert variant="warning">
           {" "}
-          این سند قفل شده یا باطل شده — برای اصلاح، یک سند معکوس بزنید{" "}
+          این سند قفل شده یا لغو شده — برای اصلاح، یک سند معکوس بزنید{" "}
         </Alert>{" "}
       </AccountingPageContainer>
     );

@@ -14,7 +14,7 @@ export default async function NewTransferPage({ params }: Props) {
       <TenantModulePageContainer>
       <div className="space-y-6">
         <div><h1 className="text-xl font-semibold">انتقال داخلی</h1></div>
-        <Alert variant="warning">ابتدا یک سال مالی فعال ایجاد کنید</Alert>
+        <Alert variant="warning">ابتدا یک دوره مالی فعال ایجاد کنید</Alert>
       </div>
       </TenantModulePageContainer>
     );

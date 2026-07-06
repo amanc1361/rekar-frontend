@@ -18,7 +18,7 @@ export type ShellTenant = {
   legalName: string | null;
   logoUrl: string | null;
   activeFiscalYearName: string | null;
-  // سال مالی برای سوییچر سایدبار
+  // دوره مالی برای سوییچر سایدبار
   fiscalYears?: ShellFiscalYear[];
   selectedFiscalYearId?: string | null;
 };

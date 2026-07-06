@@ -27,10 +27,10 @@ export default async function NewJournalPage({ params }: Props) {
         <Alert variant="danger">{fyResult.message}</Alert>{" "}
       </AccountingPageContainer>
     );
-  } // اگر هیچ سال مالی وجود ندارد، redirect کن
+  } // اگر هیچ دوره مالی وجود ندارد، redirect کن
   if (fyResult.data.length === 0) {
     redirect(`/tenants/${tenantId}/accounting/fiscal-years`);
-  } // اگر هیچ سال مالی باز نیست، نمی‌شود سند ثبت کرد
+  } // اگر هیچ دوره مالی باز نیست، نمی‌شود سند ثبت کرد
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
@@ -46,19 +46,19 @@ export default async function NewJournalPage({ params }: Props) {
           <div className="space-y-2">
             {" "}
             <p className="text-sm font-medium">
-              سال مالی باز برای ثبت سند وجود ندارد
+              دوره مالی باز برای ثبت سند وجود ندارد
             </p>{" "}
             <p className="text-xs">
               {" "}
-              همه‌ی سال‌های مالی شما بسته یا بایگانی شده‌اند. برای ثبت سند جدید،
-              باید یک سال مالی باز کنید یا یک سال جدید بسازید.{" "}
+              همه‌ی دوره های مالی شما بسته یا بایگانی شده‌اند. برای ثبت سند جدید،
+              باید یک دوره مالی باز کنید یا یک دوره جدید بسازید.{" "}
             </p>{" "}
             <Link
               href={`/tenants/${tenantId}/accounting/fiscal-years`}
               className="inline-block mt-2 text-sm font-medium text-[var(--text-primary)] hover:underline"
             >
               {" "}
-              مدیریت سال‌های مالی →{" "}
+              مدیریت دوره های مالی →{" "}
             </Link>{" "}
           </div>{" "}
         </Alert>{" "}

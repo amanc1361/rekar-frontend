@@ -32,7 +32,7 @@ export default async function SalesHubPage({ params }: Props) {
     { href: `/tenants/${tenantId}/sales/customers`, perm: 'sales:customer:read', icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار' },
     { href: `/tenants/${tenantId}/sales/documents?type=quote`, perm: 'sales:invoice:read', icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری' },
     { href: `/tenants/${tenantId}/sales/documents?type=order`, perm: 'sales:invoice:read', icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل' },
-    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, perm: 'sales:invoice:read', icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور قطعی — کاهش موجودی + سند مالی' },
+    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, perm: 'sales:invoice:read', icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی' },
     { href: `/tenants/${tenantId}/sales/payments`, perm: 'sales:payment:read', icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان' },
     { href: `/tenants/${tenantId}/sales/reports`, perm: 'sales:report:read', icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی' },
     { href: `/tenants/${tenantId}/sales/moadian`, perm: 'moadian:submit:read', icon: Building2, title: 'سامانه مؤدیان', description: 'ارسال صورتحساب‌ها به سازمان امور مالیاتی' },
@@ -52,7 +52,7 @@ export default async function SalesHubPage({ params }: Props) {
       </div>
 
       {!activeFY ? (
-        <Alert variant="warning" className="mb-6">برای آمار فروش، یک سال مالی فعال داشته باشید.</Alert>
+        <Alert variant="warning" className="mb-6">برای آمار فروش، یک دوره مالی فعال داشته باشید.</Alert>
       ) : summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <Card>

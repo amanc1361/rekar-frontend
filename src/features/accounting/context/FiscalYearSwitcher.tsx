@@ -39,7 +39,7 @@ export function FiscalYearSwitcher() {
         className="flex items-center gap-2 h-9 px-3 rounded-md border border-dashed border-[var(--border-primary)] text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
       >
         <Plus size={14} />
-        <span>ایجاد سال مالی</span>
+        <span>ایجاد دوره مالی</span>
       </Link>
     );
   }
@@ -58,7 +58,7 @@ export function FiscalYearSwitcher() {
       >
         <Calendar size={14} className="text-[var(--text-muted)]" />
         <span className="font-medium">
-          {selected ? selected.name : 'سال مالی انتخاب نشده'}
+          {selected ? selected.name : 'دوره مالی انتخاب نشده'}
         </span>
         <ChevronDown size={14} className={cn('text-[var(--text-muted)] transition-transform', open && 'rotate-180')} />
       </button>
@@ -66,7 +66,7 @@ export function FiscalYearSwitcher() {
       {open && (
         <div className="absolute end-0 mt-1 w-72 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-lg z-50 overflow-hidden">
           <div className="px-3 py-2 text-xs text-[var(--text-muted)] border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-            سال مالی فعال در همه فرم‌ها
+            دوره مالی فعال در همه فرم‌ها
           </div>
           <div className="max-h-72 overflow-y-auto">
             {all.map((fy) => {
@@ -112,7 +112,7 @@ export function FiscalYearSwitcher() {
             href={`/tenants/${tenantId}/accounting/fiscal-years`}
             className="block px-3 py-2 text-xs text-[var(--text-muted)] border-t border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]"
           >
-            مدیریت سال‌های مالی ←
+            مدیریت دوره های مالی ←
           </Link>
         </div>
       )}

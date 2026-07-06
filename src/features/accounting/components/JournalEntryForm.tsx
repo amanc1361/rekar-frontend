@@ -93,8 +93,8 @@ export function JournalEntryForm({
   );
   const [entryDate, setEntryDate] = useState<string>(() => {
     if (initialEntry) return initialEntry.entry_date;
-    // پیش‌فرض هوشمند: اگر امروز در محدوده‌ی سال مالی فعال است، امروز را استفاده کن
-    // در غیر این صورت، اولین روز سال مالی فعال
+    // پیش‌فرض هوشمند: اگر امروز در محدوده‌ی دوره مالی فعال است، امروز را استفاده کن
+    // در غیر این صورت، اولین روز دوره مالی فعال
     const todayStr = new Date().toISOString().slice(0, 10);
     const activeFY = defaultFiscalYear;
     if (!activeFY) return todayStr;
@@ -391,7 +391,7 @@ export function JournalEntryForm({
 
     // اعتبارسنجی
     if (!fiscalYearId) {
-      showValidationError('سال مالی را انتخاب کنید');
+      showValidationError('دوره مالی را انتخاب کنید');
       return;
     }
     if (!entryDate || !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)) {
@@ -399,12 +399,12 @@ export function JournalEntryForm({
       return;
     }
     if (!effectiveFiscalYear) {
-      showValidationError('سال مالی فعال برای ثبت سند پیدا نشد');
+      showValidationError('دوره مالی فعال برای ثبت سند پیدا نشد');
       return;
     }
     if (entryDate < effectiveFiscalYear.start_date || entryDate > effectiveFiscalYear.end_date) {
       showValidationError(
-        `تاریخ سند باید در بازه سال مالی فعال باشد (${formatFiscalDate(effectiveFiscalYear.start_date)} تا ${formatFiscalDate(effectiveFiscalYear.end_date)})`
+        `تاریخ سند باید در بازه دوره مالی فعال باشد (${formatFiscalDate(effectiveFiscalYear.start_date)} تا ${formatFiscalDate(effectiveFiscalYear.end_date)})`
       );
       return;
     }

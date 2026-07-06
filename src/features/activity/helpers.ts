@@ -6,7 +6,7 @@ export const ACTION_LABELS: Record<string, string> = {
   delete: 'حذف',
   confirm: 'تأیید',
   void: 'ابطال',
-  post: 'قطعی‌سازی',
+  post: 'دائم‌سازی',
   cancel: 'لغو',
   login: 'ورود',
 };

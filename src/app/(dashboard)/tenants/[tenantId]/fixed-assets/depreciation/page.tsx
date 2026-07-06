@@ -19,7 +19,7 @@ const JALALI_MONTHS = [
 const STATUS_LABEL: Record<DepreciationPeriodStatus, { label: string; variant: 'default' | 'info' | 'success' }> = {
   open:       { label: 'باز',         variant: 'default' },
   calculated: { label: 'محاسبه‌شده',    variant: 'info' },
-  finalized:  { label: 'قطعی‌شده',     variant: 'success' },
+  finalized:  { label: 'دائم‌شده',     variant: 'success' },
 };
 
 export default async function DepPeriodsListPage({ params }: Props) {
@@ -44,7 +44,7 @@ export default async function DepPeriodsListPage({ params }: Props) {
         <div>
           <h1 className="text-2xl font-bold">دوره‌های استهلاک</h1>
           <p className="text-sm text-[var(--text-tertiary)] mt-1">
-            مدیریت دوره‌های ماهانه استهلاک — محاسبه، قطعی‌سازی و صدور سند
+            مدیریت دوره‌های ماهانه استهلاک — محاسبه، دائم‌سازی و صدور سند
           </p>
         </div>
         <DepPeriodCreator tenantId={tenantId} />

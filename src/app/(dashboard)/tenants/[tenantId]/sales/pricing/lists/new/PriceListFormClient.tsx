@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -248,8 +251,8 @@ function ItemsSection({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const handleDelete = (itemId: string, productName: string) => {
-    if (!confirm(`قیمت "${productName}" حذف شود؟`)) return;
+  const handleDelete = async (itemId: string, productName: string) => {
+    if (!await confirmAction(`قیمت "${productName}" حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteItemAction(tenantId, priceListId, itemId);

@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { Plus, CreditCard, Edit2, Trash2, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
@@ -60,8 +63,8 @@ export function PaymentGatewaysManager({ tenantId, initial }: Props) {
     });
   };
 
-  const handleDelete = (id: string, providerName: string) => {
-    if (!confirm(`از حذف درگاه "${providerName}" مطمئن هستید؟`)) return;
+  const handleDelete = async (id: string, providerName: string) => {
+    if (!await confirmAction(`از حذف درگاه "${providerName}" مطمئن هستید؟`)) return;
     setMessage(null);
     startTransition(async () => {
       const result = await deletePaymentGatewayAction(tenantId, id);

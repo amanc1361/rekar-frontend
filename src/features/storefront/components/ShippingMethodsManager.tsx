@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, Truck, Pencil, X } from 'lucide-react';
@@ -96,8 +99,8 @@ export function ShippingMethodsManager({ tenantId, methods }: Props) {
     });
   }
 
-  function remove(m: ShippingMethod) {
-    if (!confirm(`روش ارسال «${m.name}» حذف شود؟`)) return;
+  async function remove(m: ShippingMethod) {
+    if (!await confirmAction(`روش ارسال «${m.name}» حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deleteShippingMethodAction(tenantId, m.id);
       if (r.status === 'success') router.refresh();

@@ -47,7 +47,7 @@ function BulkPromoteDialog({
   const submit = () => {
     setError(null);
     setResult(null);
-    if (!fyId) { setError('سال مالی را انتخاب کنید'); return; }
+    if (!fyId) { setError('دوره مالی را انتخاب کنید'); return; }
 
     const params: Parameters<typeof bulkPromoteJournalsAction>[1] = {
       fiscal_year_id: fyId,
@@ -86,9 +86,9 @@ function BulkPromoteDialog({
             اسناد پیش‌نویس را در محدوده‌ی انتخابی، به‌صورت یکجا به وضعیت موقت یا نهایی تبدیل کنید.
           </p>
 
-          {/* سال مالی */}
+          {/* دوره مالی */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">سال مالی</label>
+            <label className="text-sm font-medium">دوره مالی</label>
             <select
               value={fyId}
               onChange={(e) => setFyId(e.target.value)}
@@ -106,7 +106,7 @@ function BulkPromoteDialog({
             <div className="flex gap-2">
               {([
                 { v: 'temp', label: 'موقت' },
-                { v: 'final', label: 'نهایی (قطعی)' },
+                { v: 'final', label: 'نهایی (دائم)' },
               ] as const).map((opt) => (
                 <button
                   key={opt.v}

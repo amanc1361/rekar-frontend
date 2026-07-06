@@ -43,7 +43,7 @@ export function PurchasePaymentsClient({ tenantId, initialList, customers, fisca
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-        <FormField label="سال مالی">
+        <FormField label="دوره مالی">
           <select value={fyId} onChange={(e) => setFyId(e.target.value)}
             className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
           >
@@ -80,7 +80,7 @@ export function PurchasePaymentsClient({ tenantId, initialList, customers, fisca
       <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 text-sm flex items-center justify-between">
         <p className="text-[var(--text-tertiary)]">{toFa(list.length)} دریافت</p>
         <p>
-          <span className="text-[var(--text-tertiary)] me-2">جمع (به‌جز باطل‌شده‌ها):</span>
+          <span className="text-[var(--text-tertiary)] me-2">جمع (به‌جز لغوشده‌ها):</span>
           <strong className="tabular-nums">{formatNumber(totalAmount)}</strong>
         </p>
       </div>
@@ -130,7 +130,7 @@ export function PurchasePaymentsClient({ tenantId, initialList, customers, fisca
                       ) : '—'}
                     </td>
                     <td className="px-3 py-2">
-                      {p.is_voided ? <Badge variant="danger">باطل</Badge> : <Badge variant="success">ثبت شده</Badge>}
+                      {p.is_voided ? <Badge variant="danger">لغوشده</Badge> : <Badge variant="success">ثبت شده</Badge>}
                     </td>
                   </tr>
                 );

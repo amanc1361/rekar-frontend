@@ -29,7 +29,7 @@ export default async function TreasuryHubPage({ params }: Props) {
     listChequesAction(tenantId, { direction: 'issued', status: 'issued', per_page: 1 }),
   ]);
 
-  // پیشخوان خزانه (نیازمند سال مالی فعال)
+  // پیشخوان خزانه (نیازمند دوره مالی فعال)
   const fyR = await getActiveFiscalYearAction(tenantId);
   const dashboardR = fyR.status === 'success' && fyR.data
     ? await getTreasuryDashboardAction(tenantId, fyR.data.id)

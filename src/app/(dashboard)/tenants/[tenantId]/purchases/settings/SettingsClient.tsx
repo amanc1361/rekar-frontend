@@ -62,7 +62,7 @@ export function SettingsClient({ tenantId, initialSettings, accounts, warehouses
         <div className="flex items-start gap-2">
           <Info size={14} className="mt-0.5 shrink-0" />
           <div className="text-xs space-y-1">
-            <p><strong>اتصال خودکار:</strong> فاکتور خرید پس از تأیید قطعی، خودکار <strong>رسید انبار</strong> + سند حسابداری می‌سازد.</p>
+            <p><strong>اتصال خودکار:</strong> فاکتور خرید پس از تأیید دائم، خودکار <strong>رسید انبار</strong> + سند حسابداری می‌سازد.</p>
             <p><strong>بهای تمام شده:</strong> قیمت خرید مستقیماً به‌عنوان بهای موجودی به انبار اعمال می‌شود.</p>
             <p><strong>تأمین حساب‌ها:</strong> اگر روی تامین‌کننده حساب اختصاصی نباشد، از تنظیمات پیش‌فرض استفاده می‌شود.</p>
           </div>

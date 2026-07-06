@@ -26,7 +26,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
   const [error, setError] = useState<string | null>(null);
   const [selectedNextFy, setSelectedNextFy] = useState<string>('');
 
-  // پیشنهاد سال بعد: سال مالی باز بعدی، یا اگر نبود اولین باز موجود
+  // پیشنهاد دوره بعد: دوره مالی باز بعدی، یا اگر نبود اولین باز موجود
   const candidateYears = allYears.filter(
     (y) => y.id !== fy.id && y.status === 'open' && !y.opening_entry_id &&
            new Date(y.start_date) >= new Date(fy.end_date)
@@ -34,7 +34,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
 
   const handleCreate = () => {
     if (!selectedNextFy) {
-      setError('لطفاً سال مالی مقصد را انتخاب کنید');
+      setError('لطفاً دوره مالی مقصد را انتخاب کنید');
       return;
     }
     setError(null);
@@ -68,7 +68,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
                 <Badge variant="success">انجام شد</Badge>
               </div>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                سند افتتاحیه در سال مالی بعد ثبت شده است.
+                سند افتتاحیه در دوره مالی بعد ثبت شده است.
               </p>
             </div>
           </div>
@@ -94,7 +94,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
                   صدور سند افتتاحیه سال بعد
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-                  انتقال مانده حساب‌های ترازنامه‌ای به سال مالی بعد به‌عنوان مانده ابتدای دوره.
+                  انتقال مانده حساب‌های ترازنامه‌ای به دوره مالی بعد به‌عنوان مانده ابتدای دوره.
                 </p>
               </div>
             </div>
@@ -118,12 +118,12 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
                     <div className="flex items-start gap-2">
                       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                       <div>
-                        <p className="font-semibold">سال مالی مقصد یافت نشد</p>
+                        <p className="font-semibold">دوره مالی مقصد یافت نشد</p>
                         <p className="text-xs mt-1">
-                          ابتدا باید یک سال مالی باز با تاریخ شروع پس از {formatIsoJalali(fy.end_date)} وجود داشته باشد.
+                          ابتدا باید یک دوره مالی باز با تاریخ شروع پس از {formatIsoJalali(fy.end_date)} وجود داشته باشد.
                         </p>
                         <Link href={`/tenants/${tenantId}/accounting/fiscal-years`} className="text-xs underline mt-2 inline-block">
-                          ایجاد سال مالی جدید ←
+                          ایجاد دوره مالی جدید ←
                         </Link>
                       </div>
                     </div>
@@ -132,7 +132,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">
-                        سال مالی مقصد <span className="text-[var(--danger)]">*</span>
+                        دوره مالی مقصد <span className="text-[var(--danger)]">*</span>
                       </label>
                       <div className="relative">
                         <select
@@ -154,7 +154,7 @@ export function OpeningStep({ fy, allYears, tenantId, enabled, openingDone, onAf
                         />
                       </div>
                       <p className="text-xs text-[var(--text-tertiary)] mt-1.5">
-                        سند افتتاحیه به‌صورت قطعی در تاریخ شروع سال مالی مقصد ثبت می‌شود.
+                        سند افتتاحیه به‌صورت دائم در تاریخ شروع دوره مالی مقصد ثبت می‌شود.
                       </p>
                     </div>
 

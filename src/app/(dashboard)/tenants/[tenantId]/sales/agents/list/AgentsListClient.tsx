@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -46,8 +49,8 @@ export function AgentsListClient({ tenantId, initialAgents }: Props) {
     });
   };
 
-  const handleDelete = (a: SalesAgent) => {
-    if (!confirm(`حذف ویزیتور "${a.full_name}"؟ این عملیات قابل بازگشت نیست. اگر کمیسیون ثبت شده باشد، نمی‌توان حذف کرد. می‌توانید آن را غیرفعال کنید.`)) return;
+  const handleDelete = async (a: SalesAgent) => {
+    if (!await confirmAction(`حذف ویزیتور "${a.full_name}"؟ این عملیات قابل بازگشت نیست. اگر کمیسیون ثبت شده باشد، نمی‌توان حذف کرد. می‌توانید آن را غیرفعال کنید.`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteAgentAction(tenantId, a.id);

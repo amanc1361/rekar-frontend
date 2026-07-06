@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -56,8 +59,8 @@ export function BudgetsClient({
     router.refresh();
   };
 
-  const handleDelete = (id: string, name: string) => {
-    if (!confirm(`بودجه «${name}» حذف شود؟`)) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!await confirmAction(`بودجه «${name}» حذف شود؟`)) return;
     setError(null);
     startTransition(async () => {
       const r = await deleteBudgetAction(tenantId, id);
@@ -113,7 +116,7 @@ export function BudgetsClient({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <Card>
           <CardContent className="p-4">
-            <label className="block text-xs text-[var(--text-tertiary)] mb-1">سال مالی</label>
+            <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
             <div className="relative">
               <select
                 value={selectedFyId} onChange={(e) => handleFyChange(e.target.value)}

@@ -30,7 +30,7 @@ function navCommands(tenantId: string): Nav[] {
     { id: 'nav-dash', label: 'پیشخوان حسابداری', icon: <LayoutDashboard size={16} />, href: `${b}/accounting/dashboard`, group: 'رفتن به', keywords: 'dashboard آمار نمودار' },
     { id: 'nav-journal', label: 'اسناد حسابداری', icon: <BookOpen size={16} />, href: `${b}/accounting/journal`, group: 'رفتن به', keywords: 'سند روزنامه ثبت آرتیکل' },
     { id: 'nav-coa', label: 'دفتر حساب‌ها (کدینگ)', icon: <BookOpen size={16} />, href: `${b}/accounting/coa`, group: 'رفتن به', keywords: 'حساب کدینگ کل معین تفصیلی سرفصل' },
-    { id: 'nav-acc-import', label: 'ایمپورت از Excel (حسابداری)', icon: <FileSpreadsheet size={16} />, href: `${b}/accounting/import`, group: 'رفتن به', keywords: 'ایمپورت اکسل سرفصل سند طرف‌حساب مهاجرت' },
+    { id: 'nav-acc-import', label: 'بارگذاری از Excel (حسابداری)', icon: <FileSpreadsheet size={16} />, href: `${b}/accounting/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل سرفصل سند طرف‌حساب مهاجرت' },
     { id: 'nav-recon', label: 'مغایرت‌گیری بانکی', icon: <Landmark size={16} />, href: `${b}/accounting/bank-statements`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب بانک مغایرت' },
     { id: 'nav-treasury', label: 'خزانه‌داری', icon: <Wallet size={16} />, href: `${b}/treasury`, group: 'رفتن به', keywords: 'صندوق بانک نقد' },
     { id: 'nav-tx', label: 'دریافت و پرداخت', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transactions`, group: 'رفتن به', keywords: 'تراکنش دریافت پرداخت خزانه' },
@@ -46,7 +46,7 @@ function navCommands(tenantId: string): Nav[] {
     { id: 'nav-suppliers', label: 'تأمین‌کنندگان', icon: <Truck size={16} />, href: `${b}/purchases/suppliers`, group: 'رفتن به', keywords: 'تأمین‌کننده فروشنده' },
     { id: 'nav-products', label: 'کالاها', icon: <Package size={16} />, href: `${b}/inventory/products`, group: 'رفتن به', keywords: 'کالا محصول جنس' },
     { id: 'nav-stock', label: 'موجودی انبار', icon: <Boxes size={16} />, href: `${b}/inventory/stock`, group: 'رفتن به', keywords: 'موجودی انبار' },
-    { id: 'nav-inv-import', label: 'ایمپورت انبار (کالا، موجودی، رسید و حواله)', icon: <FileSpreadsheet size={16} />, href: `${b}/inventory/import`, group: 'رفتن به', keywords: 'ایمپورت اکسل کالا موجودی اولیه رسید حواله انبار' },
+    { id: 'nav-inv-import', label: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)', icon: <FileSpreadsheet size={16} />, href: `${b}/inventory/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل کالا موجودی اولیه رسید حواله انبار' },
     { id: 'nav-count', label: 'انبارگردانی', icon: <Boxes size={16} />, href: `${b}/inventory/stock-counts`, group: 'رفتن به', keywords: 'انبارگردانی شمارش' },
     { id: 'nav-inv-reports', label: 'گزارش‌های انبار', icon: <BarChart3 size={16} />, href: `${b}/inventory/reports/kardex`, group: 'رفتن به', keywords: 'کاردکس گزارش انبار' },
   ];

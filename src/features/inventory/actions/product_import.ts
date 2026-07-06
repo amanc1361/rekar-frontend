@@ -98,7 +98,7 @@ export async function importProductsAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت کالاها' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری کالاها' };
     }
     return { status: 'success', data: payload.data as ProductImportResult };
   } catch (e) {
@@ -106,7 +106,7 @@ export async function importProductsAction(
   }
 }
 
-// ─── ایمپورت موجودی اولیه ────────────────────────────────────────
+// ─── بارگذاری موجودی اولیه ────────────────────────────────────────
 
 export type OpeningStockColumnMapping = {
   product_code?: number;
@@ -151,7 +151,7 @@ export async function importOpeningStockAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت موجودی اولیه' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری موجودی اولیه' };
     }
     return { status: 'success', data: payload.data as OpeningStockResult };
   } catch (e) {
@@ -159,7 +159,7 @@ export async function importOpeningStockAction(
   }
 }
 
-// ─── ایمپورت رسید/حواله انبار ────────────────────────────────────
+// ─── بارگذاری رسید/حواله انبار ────────────────────────────────────
 
 export type WarehouseDocColumnMapping = {
   doc_number?: number;
@@ -209,7 +209,7 @@ export async function importWarehouseDocsAction(
     if (!parsed.ok) return { status: 'error', message: parsed.message };
     const payload = parsed.payload;
     if (!payload.success) {
-      return { status: 'error', message: payload.error?.message ?? 'خطا در ایمپورت رسید/حواله' };
+      return { status: 'error', message: payload.error?.message ?? 'خطا در بارگذاری رسید/حواله' };
     }
     return { status: 'success', data: payload.data as WarehouseDocResult };
   } catch (e) {

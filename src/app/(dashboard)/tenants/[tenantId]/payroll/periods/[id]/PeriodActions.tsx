@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play, Lock, Unlock, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
@@ -22,11 +25,11 @@ export function PeriodActions({ tenantId, period }: Props) {
   const [batchResult, setBatchResult] = useState<{ created: number; skipped: number; errors: string[] } | null>(null);
   const [showResult, setShowResult] = useState(false);
 
-  function onCalculate() {
+  async function onCalculate() {
     const msg = period.slip_count > 0
       ? `محاسبه دسته‌جمعی فیش‌های پیش‌نویس فعلی را پاک کرده و فیش‌های جدید می‌سازد. ادامه می‌دهید؟`
       : 'برای همه پرسنل فعال با حکم فعال، فیش حقوقی محاسبه می‌شود. ادامه می‌دهید؟';
-    if (!confirm(msg)) return;
+    if (!await confirmAction(msg)) return;
 
     startTransition(async () => {
       const r = await batchCalculatePeriodAction(tenantId, period.id);
@@ -40,8 +43,8 @@ export function PeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onFinalize() {
-    if (!confirm(`دوره ${period.period_no} قطعی شود؟ پس از قطعی‌سازی، ویرایش فیش‌ها ممکن نیست.`)) return;
+  async function onFinalize() {
+    if (!await confirmAction(`دوره ${period.period_no} دائم شود؟ پس از دائم‌سازی، ویرایش فیش‌ها ممکن نیست.`)) return;
     startTransition(async () => {
       const r = await finalizePeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -52,8 +55,8 @@ export function PeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onReopen() {
-    if (!confirm('این دوره از حالت قطعی خارج می‌شود تا ویرایش ممکن باشد. ادامه می‌دهید؟')) return;
+  async function onReopen() {
+    if (!await confirmAction('این دوره از حالت دائم خارج می‌شود تا ویرایش ممکن باشد. ادامه می‌دهید؟')) return;
     startTransition(async () => {
       const r = await reopenPeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -64,8 +67,8 @@ export function PeriodActions({ tenantId, period }: Props) {
     });
   }
 
-  function onDelete() {
-    if (!confirm(`دوره ${period.period_no} و همه فیش‌های آن حذف شود؟`)) return;
+  async function onDelete() {
+    if (!await confirmAction(`دوره ${period.period_no} و همه فیش‌های آن حذف شود؟`)) return;
     startTransition(async () => {
       const r = await deletePeriodAction(tenantId, period.id);
       if (r.status === 'error') {
@@ -86,7 +89,7 @@ export function PeriodActions({ tenantId, period }: Props) {
         )}
         {period.status === 'calculated' && (
           <Button variant="outline" onClick={onFinalize} loading={pending} iconStart={<Lock size={13} />}>
-            قطعی‌سازی
+            دائم‌سازی
           </Button>
         )}
         {period.status === 'finalized' && (

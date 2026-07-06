@@ -86,7 +86,7 @@ export default async function BankPaymentReportPage({ params, searchParams }: Pr
 
       {period.status !== 'finalized' && (
         <Alert variant="warning" className="mb-4">
-          فقط دوره‌های قطعی‌شده (finalized) فیش‌هایشان در فایل پرداخت ظاهر می‌شوند. این دوره هنوز قطعی نشده است.
+          فقط دوره‌های دائم‌شده (finalized) فیش‌هایشان در فایل پرداخت ظاهر می‌شوند. این دوره هنوز دائم نشده است.
         </Alert>
       )}
 
@@ -105,7 +105,7 @@ export default async function BankPaymentReportPage({ params, searchParams }: Pr
       {rows.length === 0 ? (
         <Card>
           <CardContent className="p-10 text-center text-sm text-[var(--text-tertiary)]">
-            فیش قطعی‌شده‌ای برای پرداخت وجود ندارد
+            فیش دائم‌شده‌ای برای پرداخت وجود ندارد
           </CardContent>
         </Card>
       ) : (

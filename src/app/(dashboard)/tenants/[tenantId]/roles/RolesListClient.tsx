@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -57,8 +60,8 @@ export function RolesListClient({ tenantId, initialRoles, isOwner }: Props) {
     return () => { cancelled = true; };
   }, [tenantId, initialRoles]);
 
-  const handleDelete = (roleId: string) => {
-    if (!confirm('این نقش حذف خواهد شد. مطمئنید؟')) return;
+  const handleDelete = async (roleId: string) => {
+    if (!await confirmAction('این نقش حذف خواهد شد. مطمئنید؟')) return;
     setError(null);
     startTransition(async () => {
       const result = await deleteRoleAction(tenantId, roleId);

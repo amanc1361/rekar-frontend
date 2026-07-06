@@ -1,5 +1,8 @@
 'use client';
 
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+
+
 import { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { Upload, X, ImageIcon, AlertCircle, Check } from 'lucide-react';
@@ -71,7 +74,7 @@ export function ProductImageUpload({
   };
 
   const handleDelete = async () => {
-    if (!confirm('عکس محصول حذف شود؟')) return;
+    if (!await confirmAction('عکس محصول حذف شود؟')) return;
     setError(null);
     setUploading(true);
     try {

@@ -54,7 +54,7 @@ function formatReportDate(isoDate: string): string {
 }
 
 function statusLabel(includeNonFinal: boolean): string {
-  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد قطعی';
+  return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
 }
 
 function NumberCells({ totals }: { totals: SubsidiaryLedgerPrintTotals }) {
@@ -450,7 +450,7 @@ export function SubsidiaryLedgerPrintView({
             <span><b>نوع تفصیلی:</b> {dimensionType?.name ?? report.group_by ?? DASH}</span>
             <span><b>تعداد حساب تفصیلی:</b> {toFa(report.groups.length)}</span>
             <span><b>جمع مانده معین:</b> {formatNumber(totals.closingBalance)}</span>
-            <span><b>سال مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
+            <span><b>دوره مالی:</b> {selectedFiscalYear?.name ?? DASH}</span>
             <span><b>وضعیت:</b> {statusLabel(filter.includeNonFinal)}</span>
           </div>
 

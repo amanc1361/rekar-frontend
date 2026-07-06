@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Save, Trash2, Lock, ScrollText } from 'lucide-react';
+import { Save, Trash2, Lock, ScrollText, X, AlertTriangle } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -23,6 +23,7 @@ export function EditAccountForm({ tenantId, account, parentOptions }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const [name, setName] = useState(account.name);
   const [description, setDescription] = useState(account.description ?? '');
@@ -51,16 +52,25 @@ export function EditAccountForm({ tenantId, account, parentOptions }: Props) {
     });
   };
 
+  useEffect(() => {
+    if (!showDeleteDialog) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !pending) setShowDeleteDialog(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showDeleteDialog, pending]);
+
   const handleDelete = () => {
-    if (!confirm(`سرفصل "${account.name}" حذف خواهد شد. مطمئن هستید؟\n\nنکته: سرفصل‌هایی که فرزند یا سند دارند قابل حذف نیستند — به جای آن می‌توانید غیرفعال کنید.`)) {
-      return;
-    }
     setError(null);
     startTransition(async () => {
       const result = await deleteAccountAction(tenantId, account.id);
       if (result.status === 'success') {
         router.push(`/tenants/${tenantId}/accounting/coa`);
       } else {
+        setShowDeleteDialog(false);
         setError(result.message ?? 'خطا در حذف');
       }
     });
@@ -149,7 +159,7 @@ export function EditAccountForm({ tenantId, account, parentOptions }: Props) {
           type="button"
           variant="ghost"
           iconStart={<Trash2 size={14} />}
-          onClick={handleDelete}
+          onClick={() => setShowDeleteDialog(true)}
           disabled={pending || account.is_system}
         >
           حذف سرفصل
@@ -168,6 +178,77 @@ export function EditAccountForm({ tenantId, account, parentOptions }: Props) {
           </Button>
         </div>
       </div>
+
+      {showDeleteDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => !pending && setShowDeleteDialog(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            aria-describedby="delete-account-description"
+            className="w-full max-w-md overflow-hidden rounded-lg bg-[var(--bg-primary)] shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-5 py-4">
+              <h2
+                id="delete-account-title"
+                className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]"
+              >
+                <Trash2 size={18} className="text-[var(--danger)]" />
+                حذف سرفصل
+              </h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                iconStart={<X size={16} />}
+                onClick={() => setShowDeleteDialog(false)}
+                disabled={pending}
+              >
+                بستن
+              </Button>
+            </div>
+
+            <div id="delete-account-description" className="space-y-4 p-5">
+              <p className="text-sm leading-7 text-[var(--text-secondary)]">
+                آیا از حذف سرفصل <strong className="text-[var(--text-primary)]">«{account.name}»</strong> مطمئن هستید؟
+              </p>
+              <Alert variant="warning">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <p className="text-xs leading-6">
+                    سرفصل‌هایی که فرزند یا سند دارند قابل حذف نیستند. در این شرایط می‌توانید سرفصل را غیرفعال کنید.
+                  </p>
+                </div>
+              </Alert>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-primary)] px-5 py-4">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowDeleteDialog(false)}
+                disabled={pending}
+              >
+                انصراف
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                iconStart={<Trash2 size={14} />}
+                onClick={handleDelete}
+                loading={pending}
+                autoFocus
+              >
+                تأیید حذف
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

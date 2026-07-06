@@ -38,7 +38,7 @@ export default async function TopCustomersPage({ params }: Props) {
         ← گزارش‌ها
       </PageBackLink>
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">تامین‌کنندهان برتر</h1>
-      <p className="text-sm text-[var(--text-secondary)] mb-6">{activeFY ? `سال مالی: ${activeFY.name}` : ''}</p>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">{activeFY ? `دوره مالی: ${activeFY.name}` : ''}</p>
 
       <div className="mb-4 flex justify-end"><TopSuppliersExport rows={rows} /></div>
       {rows.length === 0 ? (
