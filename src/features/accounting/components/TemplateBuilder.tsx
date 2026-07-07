@@ -7,12 +7,14 @@ import {
   Alert, Button, FormField, Input,
 } from '@/components/ui';
 import { cn, toFa } from '@/lib/utils';
-import { createTemplateAction } from '../actions';
+import { AccountPicker } from './AccountPicker';
+import { createTemplateAction, updateTemplateAction } from '../actions';
 import type { CreateTemplateInput } from '../api';
+import type { EntryTemplate, LedgerAccount } from '@/types/api';
 
 type LineRow = {
   rowKey: string;
-  account_code: string;
+  account: LedgerAccount | null;
   side: 'debit' | 'credit';
   amount_expr: string;
   description_expr: string;
@@ -26,38 +28,74 @@ type VarRow = {
   required: boolean;
 };
 
+let rowSeq = 0;
+const nextKey = () => `r${rowSeq++}`;
+
 const newLine = (): LineRow => ({
-  rowKey: Math.random().toString(36).slice(2),
-  account_code: '', side: 'debit', amount_expr: '', description_expr: '',
+  rowKey: nextKey(),
+  account: null, side: 'debit', amount_expr: '', description_expr: '',
 });
 const newVar = (): VarRow => ({
-  rowKey: Math.random().toString(36).slice(2),
+  rowKey: nextKey(),
   key: '', label: '', type: 'number', required: true,
 });
 
+// همه‌ی توکن‌های {...} داخل یک عبارت
+function extractTokens(expr: string): string[] {
+  const out: string[] = [];
+  const re = /\{([^}]+)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(expr)) !== null) {
+    out.push(m[1].trim());
+  }
+  return out;
+}
+
 type Props = {
   tenantId: string;
+  initialTemplate?: EntryTemplate;
+  initialAccounts?: Record<string, LedgerAccount>;
 };
 
 /**
- * TemplateBuilder — ساخت قالب سند
+ * TemplateBuilder — ساخت و ویرایش قالب سند
  *
  * کاربر:
  *   1. اسم قالب
- *   2. متغیرها (مثل amount, month) — placeholder در amount_expr و description_expr
- *   3. ردیف‌های قالب با کد سرفصل + side + amount_expr (می‌تواند {amount} باشد)
+ *   2. متغیرها (مثل «مبلغ»، «ماه») — داخل آکولاد در عبارت‌ها استفاده می‌شوند
+ *   3. ردیف‌های قالب: انتخاب سرفصل + بدهکار/بستانکار + عبارت مبلغ + عبارت شرح
  */
-export function TemplateBuilder({ tenantId }: Props) {
+export function TemplateBuilder({ tenantId, initialTemplate, initialAccounts }: Props) {
   const router = useRouter();
+  const isEdit = !!initialTemplate;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [variables, setVariables] = useState<VarRow[]>([
-    { rowKey: 'v1', key: '', label: '', type: 'number', required: true },
-  ]);
-  const [lines, setLines] = useState<LineRow[]>([newLine(), newLine()]);
+  const [name, setName] = useState(initialTemplate?.name ?? '');
+  const [description, setDescription] = useState(initialTemplate?.description ?? '');
+  const [variables, setVariables] = useState<VarRow[]>(() => {
+    if (initialTemplate && initialTemplate.variables.length > 0) {
+      return initialTemplate.variables.map((v) => ({
+        rowKey: nextKey(),
+        key: v.key, label: v.label, type: v.type, required: v.required,
+      }));
+    }
+    return [{ rowKey: nextKey(), key: '', label: '', type: 'number', required: true }];
+  });
+  const [lines, setLines] = useState<LineRow[]>(() => {
+    if (initialTemplate && initialTemplate.template_data.length > 0) {
+      return initialTemplate.template_data.map((l) => ({
+        rowKey: nextKey(),
+        account: initialAccounts?.[l.account_code] ?? null,
+        side: l.side,
+        amount_expr: l.amount_expr,
+        description_expr: l.description_expr ?? '',
+      }));
+    }
+    return [newLine(), newLine()];
+  });
+
+  const definedKeys = variables.map((v) => v.key.trim()).filter(Boolean);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,14 +104,24 @@ export function TemplateBuilder({ tenantId }: Props) {
     if (!name.trim()) { setError('نام قالب الزامی است'); return; }
     if (lines.length < 2) { setError('قالب حداقل ۲ ردیف باید داشته باشد'); return; }
 
+    const knownKeys = new Set(definedKeys);
+
     for (const [idx, line] of lines.entries()) {
-      if (!line.account_code.trim()) {
-        setError('ردیف ' + toFa(idx + 1) + ': کد سرفصل را وارد کنید');
+      const n = toFa(idx + 1);
+      if (!line.account) {
+        setError('ردیف ' + n + ': سرفصل را انتخاب کنید');
         return;
       }
       if (!line.amount_expr.trim()) {
-        setError('ردیف ' + toFa(idx + 1) + ': عبارت مبلغ را وارد کنید');
+        setError('ردیف ' + n + ': عبارت مبلغ را وارد کنید');
         return;
+      }
+      // هر توکن استفاده‌شده باید یک متغیر تعریف‌شده باشد
+      for (const tok of [...extractTokens(line.amount_expr), ...extractTokens(line.description_expr)]) {
+        if (!knownKeys.has(tok)) {
+          setError('ردیف ' + n + ': متغیر «' + tok + '» تعریف نشده است — آن را در بخش متغیرها اضافه کنید');
+          return;
+        }
       }
     }
 
@@ -81,7 +129,7 @@ export function TemplateBuilder({ tenantId }: Props) {
       name: name.trim(),
       description: description.trim() || undefined,
       template_data: lines.map((l) => ({
-        account_code: l.account_code.trim(),
+        account_code: l.account!.code,
         side: l.side,
         amount_expr: l.amount_expr.trim(),
         description_expr: l.description_expr.trim(),
@@ -99,9 +147,12 @@ export function TemplateBuilder({ tenantId }: Props) {
     };
 
     startTransition(async () => {
-      const result = await createTemplateAction(tenantId, input);
+      const result = isEdit
+        ? await updateTemplateAction(tenantId, initialTemplate!.id, input)
+        : await createTemplateAction(tenantId, input);
       if (result.ok) {
         router.push(`/tenants/${tenantId}/accounting/templates`);
+        router.refresh();
       } else {
         setError(result.message ?? 'خطا در ذخیره');
       }
@@ -126,15 +177,15 @@ export function TemplateBuilder({ tenantId }: Props) {
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium text-[var(--text-primary)]">متغیرهای قالب</h3>
           <p className="text-xs text-[var(--text-tertiary)]">
-            متغیر را داخل آکولاد در ردیف‌ها استفاده کنید
+            متغیر را داخل آکولاد در عبارت‌ها استفاده کنید — مثلاً {'{مبلغ}'}
           </p>
         </div>
         <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-2 py-2 text-start">کلید</th>
-                <th className="px-2 py-2 text-start">برچسب</th>
+                <th className="px-2 py-2 text-start">نام متغیر</th>
+                <th className="px-2 py-2 text-start">برچسب نمایشی</th>
                 <th className="px-2 py-2 text-start w-28">نوع</th>
                 <th className="px-2 py-2 text-start w-20">الزامی</th>
                 <th className="px-2 py-2 w-10"></th>
@@ -144,10 +195,10 @@ export function TemplateBuilder({ tenantId }: Props) {
               {variables.map((v, idx) => (
                 <tr key={v.rowKey} className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-2 py-2">
-                    <Input value={v.key} onChange={(e) => updateVar(idx, { key: e.target.value })} placeholder="نام متغیر را وارد کنید" className="h-9" />
+                    <Input value={v.key} onChange={(e) => updateVar(idx, { key: e.target.value })} placeholder="مبلغ" className="h-9" />
                   </td>
                   <td className="px-2 py-2">
-                    <Input value={v.label} onChange={(e) => updateVar(idx, { label: e.target.value })} placeholder="مبلغ" className="h-9" />
+                    <Input value={v.label} onChange={(e) => updateVar(idx, { label: e.target.value })} placeholder="مبلغ اجاره" className="h-9" />
                   </td>
                   <td className="px-2 py-2">
                     <select
@@ -180,12 +231,22 @@ export function TemplateBuilder({ tenantId }: Props) {
 
       {/* Lines section */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium text-[var(--text-primary)]">ردیف‌های قالب</h3>
-        <div className="rounded-md border border-[var(--border-primary)] overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">ردیف‌های قالب</h3>
+          {definedKeys.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--text-tertiary)]">
+              <span>متغیرهای موجود:</span>
+              {definedKeys.map((k) => (
+                <code key={k} className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[var(--text-secondary)]">{`{${k}}`}</code>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
+          <table className="w-full text-sm" style={{ minWidth: 720 }}>
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-2 py-2 text-start w-32">کد سرفصل</th>
+                <th className="px-2 py-2 text-start" style={{ width: 280 }}>سرفصل</th>
                 <th className="px-2 py-2 text-start w-28">سمت</th>
                 <th className="px-2 py-2 text-start">عبارت مبلغ</th>
                 <th className="px-2 py-2 text-start">عبارت شرح</th>
@@ -194,32 +255,37 @@ export function TemplateBuilder({ tenantId }: Props) {
             </thead>
             <tbody>
               {lines.map((l, idx) => (
-                <tr key={l.rowKey} className="border-b border-[var(--border-primary)] last:border-0">
+                <tr key={l.rowKey} className="border-b border-[var(--border-primary)] last:border-0 align-top">
                   <td className="px-2 py-2">
-                    <Input dir="ltr" value={l.account_code} onChange={(e) => updateLine(idx, { account_code: e.target.value })} placeholder="1011" className="h-9" />
+                    <AccountPicker
+                      tenantId={tenantId}
+                      value={l.account}
+                      onChange={(acc) => updateLine(idx, { account: acc })}
+                      postableOnly
+                    />
                   </td>
                   <td className="px-2 py-2">
                     <select
                       value={l.side}
                       onChange={(e) => updateLine(idx, { side: e.target.value as 'debit' | 'credit' })}
-                      className={cn('h-9 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm border-[var(--border-primary)]')}
+                      className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm border-[var(--border-primary)]')}
                     >
                       <option value="debit">بدهکار</option>
                       <option value="credit">بستانکار</option>
                     </select>
                   </td>
                   <td className="px-2 py-2">
-                    <Input value={l.amount_expr} onChange={(e) => updateLine(idx, { amount_expr: e.target.value })} placeholder="{مبلغ}" className="h-9" />
+                    <Input value={l.amount_expr} onChange={(e) => updateLine(idx, { amount_expr: e.target.value })} placeholder="{مبلغ}" className="h-10" />
                   </td>
                   <td className="px-2 py-2">
-                    <Input value={l.description_expr} onChange={(e) => updateLine(idx, { description_expr: e.target.value })} placeholder="مثلاً: اجاره {ماه}" className="h-9" />
+                    <Input value={l.description_expr} onChange={(e) => updateLine(idx, { description_expr: e.target.value })} placeholder="مثلاً: اجاره {ماه}" className="h-10" />
                   </td>
                   <td className="px-2 py-2">
                     <button
                       type="button"
                       onClick={() => removeLine(idx)}
                       disabled={lines.length <= 2}
-                      className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="w-7 h-10 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -239,7 +305,7 @@ export function TemplateBuilder({ tenantId }: Props) {
           انصراف
         </Button>
         <Button type="submit" variant="primary" loading={pending}>
-          ذخیره قالب
+          {isEdit ? 'ذخیره تغییرات' : 'ذخیره قالب'}
         </Button>
       </div>
     </form>

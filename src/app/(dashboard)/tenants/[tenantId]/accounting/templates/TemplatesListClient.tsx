@@ -5,7 +5,7 @@ import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trash2, Play, FileText, Sparkles } from 'lucide-react';
+import { Trash2, Play, FileText, Sparkles, Pencil } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, CardTitle,
 } from '@/components/ui';
@@ -99,6 +99,15 @@ export function TemplatesListClient({ tenantId, initialTemplates, fiscalYears }:
                 >
                   استفاده
                 </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  iconStart={<Pencil size={12} />}
+                  onClick={() => router.push(`/tenants/${tenantId}/accounting/templates/${t.id}/edit`)}
+                >
+                  ویرایش
+                </Button>
+                <span className="flex-1" />
                 <button
                   type="button"
                   onClick={() => handleDelete(t.id)}

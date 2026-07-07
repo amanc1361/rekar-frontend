@@ -4,7 +4,8 @@ import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
-  createRecurringApi, deleteRecurringApi, runDueRecurringApi,
+  createRecurringApi, updateRecurringApi, deleteRecurringApi, runDueRecurringApi,
+  type RecurringInput,
 } from '../api';
 import type { RecurringEntry, RunDueResponse } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
@@ -54,6 +55,26 @@ export async function createRecurringAction(
       ok: true,
       message: 'سند دوره‌ای با موفقیت ساخته شد',
       data: { id: created.id, name: created.name },
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function updateRecurringAction(
+  tenantId: string,
+  id: string,
+  input: RecurringInput
+): Promise<FormState> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { ok: false, message: 'لطفاً مجدداً وارد شوید' };
+
+  try {
+    const updated = await updateRecurringApi({ accessToken, tenantId }, id, input);
+    return {
+      ok: true,
+      message: 'سند دوره‌ای با موفقیت ویرایش شد',
+      data: { id: updated.id, name: updated.name },
     };
   } catch (e) {
     return errorToFormState(e);

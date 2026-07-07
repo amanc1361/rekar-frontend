@@ -86,6 +86,33 @@ export async function getAccountAction(
   }
 }
 
+/**
+ * resolveAccountsByCodesAction — نگاشت کد سرفصل → حساب کامل
+ * برای پیش‌پرکردن AccountPicker در حالت ویرایش قالب استفاده می‌شود
+ */
+export async function resolveAccountsByCodesAction(
+  tenantId: string,
+  codes: string[]
+): Promise<Record<string, LedgerAccount>> {
+  const unique = Array.from(new Set(codes.filter((c) => c && c.trim())));
+  const map: Record<string, LedgerAccount> = {};
+  await Promise.all(
+    unique.map(async (code) => {
+      try {
+        const data = await apiAuthed<LedgerAccount[]>('/accounting/accounts/search', {
+          tenantId,
+          query: { q: code, postable_only: 'false', limit: 10 },
+        });
+        const exact = data.find((a) => a.code === code);
+        if (exact) map[code] = exact;
+      } catch {
+        // اگر یک کد پیدا نشد، ردیف بدون سرفصل نمایش داده می‌شود
+      }
+    })
+  );
+  return map;
+}
+
 export async function searchAccountsAction(
   tenantId: string,
   query: string,

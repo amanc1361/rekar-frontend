@@ -4,7 +4,7 @@ import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
-  createTemplateApi, deleteTemplateApi, expandTemplateApi,
+  createTemplateApi, updateTemplateApi, deleteTemplateApi, expandTemplateApi,
   type CreateTemplateInput,
 } from '../api';
 import type { EntryTemplate, JournalEntry } from '@/types/api';
@@ -58,6 +58,26 @@ export async function createTemplateAction(
       ok: true,
       message: 'قالب با موفقیت ساخته شد',
       data: { id: created.id, name: created.name },
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function updateTemplateAction(
+  tenantId: string,
+  id: string,
+  input: CreateTemplateInput
+): Promise<FormState> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { ok: false, message: 'لطفاً مجدداً وارد شوید' };
+
+  try {
+    const updated = await updateTemplateApi({ accessToken, tenantId }, id, input);
+    return {
+      ok: true,
+      message: 'قالب با موفقیت ویرایش شد',
+      data: { id: updated.id, name: updated.name },
     };
   } catch (e) {
     return errorToFormState(e);

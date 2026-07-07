@@ -3,6 +3,7 @@ export {
   listAccountsAction,
   getAccountAction,
   searchAccountsAction,
+  resolveAccountsByCodesAction,
   createAccountAction,
   createAccountDirectAction,
   updateAccountAction,
@@ -147,6 +148,7 @@ export {
   listTemplatesAction,
   getTemplateAction,
   createTemplateAction,
+  updateTemplateAction,
   deleteTemplateAction,
   expandTemplateAction,
 } from './templates';
@@ -154,6 +156,7 @@ export {
 export {
   listRecurringAction,
   createRecurringAction,
+  updateRecurringAction,
   deleteRecurringAction,
   runDueRecurringAction,
 } from './recurring';

@@ -549,6 +549,19 @@ export async function createTemplateApi(
   });
 }
 
+export async function updateTemplateApi(
+  args: AuthArgs,
+  id: string,
+  input: CreateTemplateInput
+): Promise<EntryTemplate> {
+  return apiFetch<EntryTemplate>(`/accounting/templates/${id}`, {
+    method: 'PUT',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
 export async function deleteTemplateApi(args: AuthArgs, id: string): Promise<void> {
   return apiFetch<void>(`/accounting/templates/${id}`, {
     method: 'DELETE',
@@ -603,6 +616,37 @@ export async function createRecurringApi(
 ): Promise<RecurringEntry> {
   return apiFetch<RecurringEntry>('/accounting/recurring', {
     method: 'POST',
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+    body: input,
+  });
+}
+
+export type RecurringInput = {
+  template_id: string;
+  name: string;
+  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  day_of_month?: number;
+  day_of_week?: number;
+  start_date: string;
+  end_date?: string;
+  variable_values?: Record<string, string>;
+};
+
+export async function getRecurringApi(args: AuthArgs, id: string): Promise<RecurringEntry> {
+  return apiFetch<RecurringEntry>(`/accounting/recurring/${id}`, {
+    accessToken: args.accessToken,
+    tenantId: args.tenantId,
+  });
+}
+
+export async function updateRecurringApi(
+  args: AuthArgs,
+  id: string,
+  input: RecurringInput
+): Promise<RecurringEntry> {
+  return apiFetch<RecurringEntry>(`/accounting/recurring/${id}`, {
+    method: 'PUT',
     accessToken: args.accessToken,
     tenantId: args.tenantId,
     body: input,
