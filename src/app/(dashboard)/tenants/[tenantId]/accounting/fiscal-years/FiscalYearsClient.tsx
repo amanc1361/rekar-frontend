@@ -330,7 +330,9 @@ function ReadRow({
         {fy.description || <span className="text-[var(--text-tertiary)]">—</span>}
       </td>
       <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums" dir="ltr">
-        {formatJalaliDate(fy.start_date)} <span className="text-[var(--text-tertiary)] mx-1">←</span> {formatJalaliDate(fy.end_date)}
+        <span style={{ unicodeBidi: 'isolate' }}>{formatJalaliDate(fy.start_date)}</span>
+        <span className="text-[var(--text-tertiary)] mx-1">→</span>
+        <span style={{ unicodeBidi: 'isolate' }}>{formatJalaliDate(fy.end_date)}</span>
       </td>
       <td className="px-4 py-3">
         <div className="flex items-center gap-2 flex-wrap">

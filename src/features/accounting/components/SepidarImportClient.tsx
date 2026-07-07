@@ -4,7 +4,7 @@ import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
 import { useState, useRef, useEffect, useTransition } from 'react';
-import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Eye, Database, ArrowLeft, BookOpen, FileText, Users, Download, Lightbulb, Trash2, Clock } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Eye, Database, ArrowLeft, BookOpen, FileText, Users, Download, Lightbulb, Trash2, Clock, X } from 'lucide-react';
 import { Card, CardContent, Button, Alert } from '@/components/ui';
 import {
   inspectImportFileAction,
@@ -30,6 +30,12 @@ import type { FiscalYearAccounting } from '@/types/api';
 
 type Props = { tenantId: string; fiscalYears: FiscalYearAccounting[] };
 type Mode = 'accounts' | 'vouchers' | 'subs';
+type ImportOutcome = {
+  title: string;
+  message: string;
+  variant: 'success' | 'warning' | 'danger';
+  result?: ImportResult | VoucherImportResult | FloatingSubImportResult;
+};
 
 const ACCOUNT_FIELDS: { key: keyof ColumnMapping; label: string; required: boolean; hint: string }[] = [
   { key: 'fullcode', label: 'کد کامل حساب', required: true, hint: 'کد یکتای حساب (مثلاً ۱۰۱۱)' },
@@ -110,6 +116,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
   const [dimTypeId, setDimTypeId] = useState('');
   const [voucherStatus, setVoucherStatus] = useState<'draft' | 'temp' | 'final'>('draft');
   const [result, setResult] = useState<ImportResult | VoucherImportResult | FloatingSubImportResult | null>(null);
+  const [importOutcome, setImportOutcome] = useState<ImportOutcome | null>(null);
   const [isDryRun, setIsDryRun] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -120,7 +127,7 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
 
   const switchMode = (m: Mode) => {
     setMode(m);
-    setFile(null); setInspect(null); setResult(null); setError(null);
+    setFile(null); setInspect(null); setResult(null); setError(null); setImportOutcome(null);
     setAccMapping({}); setVchMapping({}); setSubMapping({});
   };
 
@@ -182,12 +189,18 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
     startTransition(async () => {
       const fd = new FormData(); fd.append('file', file);
       const r = await importFloatingSubsAction(tenantId, fd, subMapping, dimTypeId, dryRun, inspect?.sheets[0]);
-      if (r.status === 'success') setResult(r.data); else { setError(r.message); setResult(null); }
+      if (r.status === 'success') {
+        setResult(r.data);
+        if (!dryRun) showImportResult(r.data, 'subs');
+      } else {
+        setError(r.message); setResult(null);
+        if (!dryRun) showImportError(r.message);
+      }
     });
   };
 
   const doInspect = (f: File) => {
-    setError(null); setResult(null);
+    setError(null); setResult(null); setImportOutcome(null);
     startTransition(async () => {
       const fd = new FormData();
       fd.append('file', f);
@@ -218,7 +231,13 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
     startTransition(async () => {
       const fd = new FormData(); fd.append('file', file);
       const r = await importAccountsAction(tenantId, fd, accMapping, dryRun, inspect?.sheets[0]);
-      if (r.status === 'success') setResult(r.data); else { setError(r.message); setResult(null); }
+      if (r.status === 'success') {
+        setResult(r.data);
+        if (!dryRun) showImportResult(r.data, 'accounts');
+      } else {
+        setError(r.message); setResult(null);
+        if (!dryRun) showImportError(r.message);
+      }
     });
   };
 
@@ -236,13 +255,59 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
       const r = await importVouchersAction(tenantId, fd, vchMapping, fiscalYearId, dryRun, inspect?.sheets[0], voucherStatus);
       if (r.status === 'success') {
         setResult(r.data);
+        if (!dryRun) showImportResult(r.data, 'vouchers');
         if (!dryRun) loadBatches();
-      } else { setError(r.message); setResult(null); }
+      } else {
+        setError(r.message); setResult(null);
+        if (!dryRun) showImportError(r.message);
+      }
     });
   };
 
-  const reset = () => { setFile(null); setInspect(null); setResult(null); setError(null); setAccMapping({}); setVchMapping({}); };
+  const reset = () => { setFile(null); setInspect(null); setResult(null); setError(null); setImportOutcome(null); setAccMapping({}); setVchMapping({}); };
   const isVoucherResult = (r: ImportResult | VoucherImportResult): r is VoucherImportResult => 'total_vouchers' in r;
+  const modeUnit = (m: Mode) => m === 'accounts' ? 'سرفصل' : m === 'vouchers' ? 'سند' : 'طرف‌حساب';
+
+  const showImportResult = (
+    data: ImportResult | VoucherImportResult | FloatingSubImportResult,
+    currentMode: Mode
+  ) => {
+    const unit = modeUnit(currentMode);
+    if (data.failed === 0 && data.skipped === 0) {
+      setImportOutcome({
+        variant: 'success',
+        title: 'بارگذاری موفق بود',
+        message: `${toFa(data.created)} ${unit} با موفقیت ثبت شد.`,
+        result: data,
+      });
+      return;
+    }
+
+    if (data.created > 0) {
+      setImportOutcome({
+        variant: 'warning',
+        title: 'بارگذاری با خطا انجام شد',
+        message: `${toFa(data.created)} ${unit} ثبت شد، اما ${toFa(data.failed)} ردیف خطا داشت و ${toFa(data.skipped)} ردیف رد شد.`,
+        result: data,
+      });
+      return;
+    }
+
+    setImportOutcome({
+      variant: data.failed > 0 ? 'danger' : 'warning',
+      title: data.failed > 0 ? 'بارگذاری ناموفق بود' : 'موردی ثبت نشد',
+      message: `هیچ ${unit}ی ثبت نشد. ${toFa(data.failed)} ردیف خطا داشت و ${toFa(data.skipped)} ردیف رد شد.`,
+      result: data,
+    });
+  };
+
+  const showImportError = (message: string) => {
+    setImportOutcome({
+      variant: 'danger',
+      title: 'بارگذاری ناموفق بود',
+      message,
+    });
+  };
 
   return (
     <div className="space-y-5 max-w-4xl">
@@ -581,6 +646,75 @@ export function SepidarImportClient({ tenantId, fiscalYears }: Props) {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {importOutcome && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-outcome-title"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-primary)] px-5 py-4">
+              <div className="flex items-center gap-2">
+                {importOutcome.variant === 'success' ? (
+                  <CheckCircle2 size={20} className="text-[var(--success)]" />
+                ) : importOutcome.variant === 'warning' ? (
+                  <AlertTriangle size={20} className="text-[var(--warning)]" />
+                ) : (
+                  <AlertTriangle size={20} className="text-[var(--danger)]" />
+                )}
+                <h2 id="import-outcome-title" className="text-base font-semibold text-[var(--text-primary)]">
+                  {importOutcome.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportOutcome(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
+                aria-label="بستن"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-5 py-4">
+              <Alert variant={importOutcome.variant}>
+                {importOutcome.message}
+              </Alert>
+
+              {importOutcome.result && (
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border border-[var(--border-primary)] p-3">
+                    <div className="text-lg font-bold tabular-nums text-[var(--success)]">{toFa(importOutcome.result.created)}</div>
+                    <div className="mt-1 text-xs text-[var(--text-tertiary)]">ثبت‌شده</div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--border-primary)] p-3">
+                    <div className="text-lg font-bold tabular-nums text-[var(--text-tertiary)]">{toFa(importOutcome.result.skipped)}</div>
+                    <div className="mt-1 text-xs text-[var(--text-tertiary)]">رد شده</div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--border-primary)] p-3">
+                    <div className="text-lg font-bold tabular-nums text-[var(--danger)]">{toFa(importOutcome.result.failed)}</div>
+                    <div className="mt-1 text-xs text-[var(--text-tertiary)]">خطا</div>
+                  </div>
+                </div>
+              )}
+
+              {importOutcome.result?.errors?.[0] && (
+                <p className="text-xs leading-6 text-[var(--text-tertiary)]">
+                  اولین خطا: {importOutcome.result.errors[0].message}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end border-t border-[var(--border-primary)] px-5 py-3">
+              <Button type="button" onClick={() => setImportOutcome(null)}>
+                متوجه شدم
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* بارگذاری‌های اخیر اسناد — امکان حذف گروهی حتی اگر درخواست قبلی timeout خورده باشد */}
