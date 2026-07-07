@@ -1,15 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import {
-  Card, CardContent, CardHeader, CardTitle, Avatar, Badge, Button,
+  Card, CardContent, CardHeader, CardTitle, Avatar, Badge, Button, Alert,
 } from '@/components/ui';
-import { Shield } from 'lucide-react';
+import { Shield, Copy, Check, XCircle, Mail, Phone, Clock } from 'lucide-react';
 import { formatDate, formatPhone, cn } from '@/lib/utils';
 import { AssignRolesDialog } from '@/features/rbac/components/AssignRolesDialog';
 import { RoleBadge } from '@/features/rbac/components/RoleBadge';
 import { getMemberRolesAction } from '@/features/rbac/actions';
-import type { Role } from '@/types/api';
+import { revokeInvitationAction } from '@/features/tenant/actions';
+import type { Role, TenantInvitation } from '@/types/api';
 
 type Member = {
   id: string;
@@ -27,6 +29,7 @@ type Props = {
   tenantId: string;
   members: Member[];
   isOwner: boolean;
+  invitations?: TenantInvitation[];
 };
 
 /**
@@ -35,10 +38,48 @@ type Props = {
  * برای هر عضو، نقش‌های فعلی به‌صورت inline نمایش داده می‌شود (lazy load).
  * مالک شرکت می‌تواند نقش‌های هر عضو را تغییر دهد.
  */
-export function MembersPageClient({ tenantId, members, isOwner }: Props) {
+export function MembersPageClient({ tenantId, members, isOwner, invitations = [] }: Props) {
+  const router = useRouter();
   // memberId → roles map (lazy loaded)
   const [memberRoles, setMemberRoles] = useState<Record<string, Role[]>>({});
   const [activeMember, setActiveMember] = useState<Member | null>(null);
+
+  // دعوت‌های در انتظار (نه پذیرفته‌شده، نه لغوشده)
+  const pending = invitations.filter((i) => !i.accepted_at && !i.revoked_at);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [, startRevoke] = useTransition();
+
+  const copyLink = async (inv: TenantInvitation) => {
+    if (!inv.accept_path) return;
+    const link = `${window.location.origin}${inv.accept_path}`;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch { /* ignore */ }
+      document.body.removeChild(ta);
+    }
+    setCopiedId(inv.id);
+    setTimeout(() => setCopiedId((c) => (c === inv.id ? null : c)), 2000);
+  };
+
+  const revoke = (inv: TenantInvitation) => {
+    setRevokeError(null);
+    setRevokingId(inv.id);
+    startRevoke(async () => {
+      const res = await revokeInvitationAction(tenantId, inv.id);
+      setRevokingId(null);
+      if (res.status === 'error') {
+        setRevokeError(res.message ?? 'خطا در لغو دعوت‌نامه');
+        return;
+      }
+      router.refresh();
+    });
+  };
 
   // Bulk-load roles for all members on mount
   useEffect(() => {
@@ -65,6 +106,68 @@ export function MembersPageClient({ tenantId, members, isOwner }: Props) {
 
   return (
     <>
+      {pending.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{`دعوت‌های در انتظار (${pending.length})`}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {revokeError && (
+              <div className="px-6 pt-4">
+                <Alert variant="danger">{revokeError}</Alert>
+              </div>
+            )}
+            <ul className="divide-y divide-[var(--border-primary)]">
+              {pending.map((inv) => {
+                const target = inv.email || inv.phone || '';
+                const isEmail = !!inv.email;
+                return (
+                  <li key={inv.id} className="px-6 py-4 flex items-center gap-4 flex-wrap">
+                    <div className="w-9 h-9 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center text-[var(--text-tertiary)] shrink-0">
+                      {isEmail ? <Mail size={16} /> : <Phone size={16} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                        {inv.full_name || 'کاربر دعوت‌شده'}
+                      </p>
+                      <p className="text-xs text-[var(--text-tertiary)] ltr-content tabular-nums truncate">
+                        {isEmail ? target : formatPhone(target)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
+                        <Clock size={12} /> انقضا {formatDate(inv.expires_at)}
+                      </span>
+                      {inv.accept_path && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          iconStart={copiedId === inv.id ? <Check size={12} /> : <Copy size={12} />}
+                          onClick={() => copyLink(inv)}
+                        >
+                          {copiedId === inv.id ? 'کپی شد' : 'کپی لینک'}
+                        </Button>
+                      )}
+                      {isOwner && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconStart={<XCircle size={12} />}
+                          onClick={() => revoke(inv)}
+                          loading={revokingId === inv.id}
+                        >
+                          لغو
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>{`${members.length} عضو`}</CardTitle>

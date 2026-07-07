@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { listMembersAction, getTenantAction } from '@/features/tenant/actions';
+import {
+  listMembersAction, getTenantAction, getSeatsAction, listInvitationsAction,
+} from '@/features/tenant/actions';
 import { RouteBreadcrumbs, TenantManagementPageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { MembersHeader } from './MembersHeader';
@@ -13,9 +15,11 @@ type Props = {
 
 export default async function MembersPage({ params }: Props) {
   const { tenantId } = await params;
-  const [tenantResult, membersResult] = await Promise.all([
+  const [tenantResult, membersResult, seatsResult, invitationsResult] = await Promise.all([
     getTenantAction(tenantId),
     listMembersAction(tenantId),
+    getSeatsAction(tenantId),
+    listInvitationsAction(tenantId),
   ]);
 
   if (tenantResult.status === 'error') {
@@ -31,7 +35,11 @@ export default async function MembersPage({ params }: Props) {
       <div className="space-y-6">
       <RouteBreadcrumbs tenantId={tenantId} />
 
-      <MembersHeader tenantId={tenantId} isOwner={tenantResult.data.is_owner} />
+      <MembersHeader
+        tenantId={tenantId}
+        isOwner={tenantResult.data.is_owner}
+        seats={seatsResult.status === 'success' ? seatsResult.data : null}
+      />
 
       {membersResult.status === 'error' && (
         <Alert variant="danger">{membersResult.message}</Alert>
@@ -42,6 +50,7 @@ export default async function MembersPage({ params }: Props) {
           tenantId={tenantId}
           members={membersResult.data}
           isOwner={tenantResult.data.is_owner}
+          invitations={invitationsResult.status === 'success' ? invitationsResult.data : []}
         />
       )}
       </div>

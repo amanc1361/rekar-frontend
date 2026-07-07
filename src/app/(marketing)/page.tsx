@@ -18,7 +18,13 @@ import { LandingFAQ } from '@/components/marketing/LandingFAQ';
 import { LandingModuleShowcase } from '@/components/marketing/LandingModuleShowcase';
 import { Button } from '@/components/ui';
 import { LANDING_FEATURES, LANDING_PAGE_COPY, LANDING_PRICING_PLANS } from '@/constants/app';
+import {
+  fetchPublicCatalog,
+  type PublicCatalogModule,
+  type PublicCatalogPlan,
+} from '@/features/marketing/publicCatalog';
 import { cn } from '@/lib/utils';
+import { toPersianDigits } from '@/lib/utils/jalali';
 
 const TRUST_ITEMS = [
   { label: 'چندشرکتی', icon: Building2 },
@@ -40,18 +46,72 @@ const HERO_ACTIVITY = [
   'سند حسابداری امروز بدون مغایرت ثبت شد',
 ] as const;
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const catalog = await fetchPublicCatalog();
+
   return (
     <>
       <HeroSection />
       <TrustStrip />
       <FeaturesSection />
-      <LandingModuleShowcase />
-      <PricingSection />
+      <LandingModuleShowcase modules={catalog.modules} />
+      <PricingSection plans={catalog.plans} modules={catalog.modules} />
       <LandingFAQ />
       <FinalCTA />
     </>
   );
+}
+
+/** قیمت ریال → رشته عدد فارسی به تومان (بدون پسوند). صفر یعنی رایگان. */
+function rialToTomanDigits(priceIrr: number): string {
+  return toPersianDigits(new Intl.NumberFormat('fa-IR').format(Math.floor(priceIrr / 10)));
+}
+
+/** دوره پلن → متن نمایش کنار قیمت. */
+function planPeriodLabel(durationDays: number): string {
+  if (durationDays === 30 || durationDays === 31) return 'تومان / ماهانه';
+  if (durationDays === 365 || durationDays === 366) return 'تومان / سالانه';
+  return `تومان / ${toPersianDigits(durationDays)} روزه`;
+}
+
+type LandingPricingPlan = {
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  features: readonly string[];
+  highlighted: boolean;
+};
+
+/** پلن‌های واقعی کاتالوگ → شکل کارت قیمت‌گذاری لندینگ. */
+function mapCatalogPlans(
+  plans: PublicCatalogPlan[],
+  modules: PublicCatalogModule[]
+): LandingPricingPlan[] {
+  const moduleNameByCode = new Map(modules.map((m) => [m.code, m.name]));
+  const sorted = [...plans].sort((a, b) => a.display_order - b.display_order);
+  // مانند طرح ثابت، پلن قبل از آخر به‌عنوان «پیشنهادی» برجسته می‌شود.
+  const highlightIndex = sorted.length >= 3 ? sorted.length - 2 : -1;
+
+  return sorted.map((plan, index) => {
+    const isFree = plan.final_price <= 0;
+    const features: string[] = [];
+    if (plan.max_users > 0) {
+      features.push(`تا ${toPersianDigits(plan.max_users)} کاربر`);
+    }
+    for (const code of plan.modules) {
+      features.push(moduleNameByCode.get(code) ?? code);
+    }
+
+    return {
+      name: plan.name,
+      price: isFree ? 'رایگان' : rialToTomanDigits(plan.final_price),
+      period: isFree ? '' : planPeriodLabel(plan.duration_days),
+      description: plan.description,
+      features,
+      highlighted: index === highlightIndex,
+    };
+  });
 }
 
 function HeroSection() {
@@ -267,7 +327,18 @@ function FeatureCard({
   );
 }
 
-function PricingSection() {
+function PricingSection({
+  plans,
+  modules,
+}: {
+  plans: PublicCatalogPlan[];
+  modules: PublicCatalogModule[];
+}) {
+  const mapped = mapCatalogPlans(plans, modules);
+  // در صورت خالی بودن کاتالوگ (بک‌اند خاموش یا بدون پلن) به محتوای ثابت برگرد.
+  const displayPlans: readonly LandingPricingPlan[] =
+    mapped.length > 0 ? mapped : LANDING_PRICING_PLANS;
+
   return (
     <section id="pricing" className="relative overflow-hidden border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-28">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_24%,color-mix(in_oklch,var(--accent)_12%,transparent),transparent_28%)]" />
@@ -279,7 +350,7 @@ function PricingSection() {
         />
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
-          {LANDING_PRICING_PLANS.map((plan) => (
+          {displayPlans.map((plan) => (
             <PricingCard key={plan.name} {...plan} />
           ))}
         </div>

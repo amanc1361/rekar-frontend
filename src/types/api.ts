@@ -100,6 +100,38 @@ export type TenantMember = {
   joined_at: string;
 };
 
+/** دعوت‌نامه عضویت — token/accept_path فقط برای دعوت‌های در انتظار مقدار دارند */
+export type TenantInvitation = {
+  id: string;
+  tenant_id: string;
+  phone?: string;
+  email?: string;
+  full_name?: string;
+  channel: string;
+  token?: string;
+  accept_path?: string;
+  expires_at: string;
+  accepted_at?: string | null;
+  revoked_at?: string | null;
+  created_at: string;
+};
+
+/** وضعیت مصرف/سقف کاربران اشتراک — limit<=0 یعنی نامحدود */
+export type SeatUsage = {
+  used: number;
+  limit: number;
+  unlimited: boolean;
+  available: boolean;
+};
+
+/** ورودی ساخت مستقیم کاربر توسط مالک (با رمز عبور) */
+export type CreateMemberInput = {
+  full_name: string;
+  phone?: string;
+  email?: string;
+  password: string;
+};
+
 // ── RBAC types ───────────────────────────────────────────────────
 
 export type Role = {

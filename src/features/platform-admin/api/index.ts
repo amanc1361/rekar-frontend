@@ -177,6 +177,20 @@ export const adminSetFeatureActiveApi = (token: string, id: string, isActive: bo
       method: 'PUT', body: { is_active: isActive },
     });
 
+export const adminSetModulePriceApi = (
+  token: string, code: string, body: { price_irr: number; discount_percent: number },
+) =>
+  adminFetch<AdminModule>(`/platform-admin/modules/${code}/price`, token, {
+    method: 'PUT', body,
+  });
+
+export const adminSetFeaturePriceApi = (
+  token: string, id: string, body: { price_irr: number; discount_percent: number },
+) =>
+  adminFetch<import('../types').ModuleFeature>(`/platform-admin/features/${id}/price`, token, {
+    method: 'PUT', body,
+  });
+
 export const adminDeleteTenantOverrideApi = (
   token: string,
   tenantId: string,

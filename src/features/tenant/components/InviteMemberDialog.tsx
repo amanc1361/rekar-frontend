@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserPlus, X, Phone, Mail, CheckCircle2, Send } from 'lucide-react';
+import { UserPlus, X, Phone, Mail, CheckCircle2, Send, Copy, Check, Link2, KeyRound } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { inviteMemberAction } from '@/features/tenant/actions';
+import { inviteMemberAction, createMemberAction } from '@/features/tenant/actions';
 
 type Props = {
   tenantId: string;
@@ -16,28 +16,53 @@ type Props = {
 };
 
 type Method = 'phone' | 'email';
+type Mode = 'invite' | 'create';
 
 export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [mode, setMode] = useState<Mode>('invite');
   const [method, setMethod] = useState<Method>('phone');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ kind: 'added' | 'invited'; message: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<
+    | { kind: 'added'; message: string }
+    | { kind: 'invited'; message: string; link: string; channel: string }
+    | null
+  >(null);
 
   if (!open) return null;
 
   const reset = () => {
-    setPhone(''); setEmail(''); setFullName('');
-    setError(null); setResult(null);
+    setPhone(''); setEmail(''); setFullName(''); setPassword('');
+    setError(null); setResult(null); setCopied(false);
   };
   const handleClose = () => { reset(); onClose(); };
   const handleDone = () => { reset(); router.refresh(); onClose(); };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const copyLink = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      // fallback برای مرورگرهای بدون clipboard API
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch { /* ignore */ }
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleInvite = () => {
     setError(null); setResult(null);
 
     const input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email' } = {
@@ -58,12 +83,51 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
         setError(res.message ?? 'خطا در ارسال دعوت');
         return;
       }
-      const kind = (res.data as { kind?: string })?.kind === 'invited' ? 'invited' : 'added';
-      const message = (res.data as { message?: string })?.message ?? (kind === 'added'
-        ? 'کاربر با موفقیت به شرکت اضافه شد'
-        : 'دعوت‌نامه ارسال شد');
-      setResult({ kind, message });
+      const data = res.data;
+      if (data.kind === 'invited') {
+        const acceptPath = data.invitation?.accept_path ?? '';
+        const link = acceptPath ? `${window.location.origin}${acceptPath}` : '';
+        setResult({
+          kind: 'invited',
+          message: data.message ?? 'دعوت‌نامه ارسال شد',
+          link,
+          channel: data.invitation?.channel === 'email' ? 'ایمیل' : 'پیامک',
+        });
+      } else {
+        setResult({ kind: 'added', message: data.message ?? 'کاربر با موفقیت به شرکت اضافه شد' });
+      }
     });
+  };
+
+  const handleCreate = () => {
+    setError(null); setResult(null);
+
+    if (!fullName.trim()) { setError('نام و نام خانوادگی الزامی است'); return; }
+    if (method === 'phone' && !phone.trim()) { setError('شماره موبایل الزامی است'); return; }
+    if (method === 'email' && !email.trim()) { setError('ایمیل الزامی است'); return; }
+    if (password.length < 8) { setError('رمز عبور باید حداقل ۸ کاراکتر باشد'); return; }
+
+    const input = {
+      full_name: fullName.trim(),
+      password,
+      phone: method === 'phone' ? phone.trim() : (phone.trim() || undefined),
+      email: method === 'email' ? email.trim() : (email.trim() || undefined),
+    };
+
+    startTransition(async () => {
+      const res = await createMemberAction(tenantId, input);
+      if (res.status === 'error') {
+        setError(res.message ?? 'خطا در ساخت کاربر');
+        return;
+      }
+      setResult({ kind: 'added', message: 'کاربر با موفقیت ساخته و به شرکت اضافه شد' });
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === 'invite') handleInvite();
+    else handleCreate();
   };
 
   if (result) {
@@ -80,17 +144,47 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
               {result.kind === 'added' ? <CheckCircle2 size={32} /> : <Send size={28} />}
             </div>
             <h3 className="text-lg font-bold mb-2">
-              {result.kind === 'added' ? 'عضو اضافه شد' : 'دعوت‌نامه ارسال شد'}
+              {result.kind === 'added' ? 'عضو اضافه شد' : 'دعوت‌نامه ساخته شد'}
             </h3>
             <p className="text-sm text-[var(--text-secondary)] mb-1">{result.message}</p>
+
             {result.kind === 'invited' && (
-              <p className="text-xs text-[var(--text-tertiary)] mb-5">
-                لینک دعوت برای ۷ روز معتبر است. کاربر پس از کلیک روی لینک،
-                حساب خود را تکمیل می‌کند و خودکار عضو شرکت می‌شود.
-              </p>
+              <>
+                <p className="text-xs text-[var(--text-tertiary)] mb-4">
+                  لینک دعوت برای ۷ روز معتبر است. کاربر پس از کلیک روی لینک،
+                  حساب خود را تکمیل می‌کند و خودکار عضو شرکت می‌شود.
+                </p>
+
+                {result.link && (
+                  <div className="text-start mb-4">
+                    <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
+                      <Link2 size={13} /> لینک دعوت (برای ارسال دستی)
+                    </p>
+                    <div className="flex items-stretch gap-2">
+                      <div className="flex-1 min-w-0 rounded-md border border-[var(--border-primary)] bg-[var(--bg-subtle,var(--bg-elevated))] px-3 py-2 text-xs text-[var(--text-secondary)] ltr-content truncate" dir="ltr" title={result.link}>
+                        {result.link}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyLink(result.link)}
+                        iconStart={copied ? <Check size={13} /> : <Copy size={13} />}
+                      >
+                        {copied ? 'کپی شد' : 'کپی لینک دعوت'}
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-[11px] text-[var(--text-tertiary)]">
+                      این لینک از طریق {result.channel} نیز ارسال شد (در صورت پیکربندی سرویس).
+                      می‌توانید آن را دستی هم برای کاربر بفرستید.
+                    </p>
+                  </div>
+                )}
+              </>
             )}
+
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={reset} className="flex-1">دعوت دیگر</Button>
+              <Button variant="ghost" onClick={reset} className="flex-1">مورد دیگر</Button>
               <Button variant="primary" onClick={handleDone} className="flex-1">بستن</Button>
             </div>
           </CardContent>
@@ -109,12 +203,40 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
                 <UserPlus size={16} />
               </div>
               <div>
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">دعوت عضو جدید</h2>
-                <p className="text-xs text-[var(--text-tertiary)]">با شماره موبایل یا ایمیل</p>
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">افزودن کاربر</h2>
+                <p className="text-xs text-[var(--text-tertiary)]">دعوت‌نامه یا ساخت مستقیم حساب</p>
               </div>
             </div>
             <button type="button" onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] transition-colors" aria-label="بستن">
               <X size={16} />
+            </button>
+          </div>
+
+          {/* Mode tabs */}
+          <div className="flex border-b border-[var(--border-primary)]">
+            <button
+              type="button"
+              onClick={() => { setMode('invite'); setError(null); }}
+              className={cn(
+                'flex-1 flex items-center justify-center gap-2 h-11 text-sm transition-colors',
+                mode === 'invite'
+                  ? 'text-[var(--color-brand-700)] font-semibold border-b-2 border-[var(--color-brand-500)] -mb-px'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <Send size={14} /> دعوت با لینک
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode('create'); setError(null); }}
+              className={cn(
+                'flex-1 flex items-center justify-center gap-2 h-11 text-sm transition-colors',
+                mode === 'create'
+                  ? 'text-[var(--color-brand-700)] font-semibold border-b-2 border-[var(--color-brand-500)] -mb-px'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <KeyRound size={14} /> ساخت مستقیم کاربر
             </button>
           </div>
 
@@ -144,34 +266,51 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
               </button>
             </div>
 
-            <FormField label="نام و نام خانوادگی (اختیاری)" htmlFor="i_name">
+            <FormField label={`نام و نام خانوادگی${mode === 'invite' ? ' (اختیاری)' : ''}`} required={mode === 'create'} htmlFor="i_name">
               <Input id="i_name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="مثلاً: علی رضایی" maxLength={150} />
-              <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
-                اگر کاربر در سامانه نیست، این نام در فرم ثبت‌نام پیش‌نمایش می‌شود.
-              </p>
+              {mode === 'invite' && (
+                <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
+                  اگر کاربر در سامانه نیست، این نام در فرم ثبت‌نام پیش‌نمایش می‌شود.
+                </p>
+              )}
             </FormField>
 
             {method === 'phone' ? (
               <FormField label="شماره موبایل" required htmlFor="i_phone">
                 <Input id="i_phone" type="tel" inputMode="numeric" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" autoFocus />
-                <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
-                  اگر کاربر در سامانه موجود باشد، فوراً اضافه می‌شود.
-                  در غیر این صورت، لینک دعوت برای او پیامک می‌شود.
-                </p>
+                {mode === 'invite' && (
+                  <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
+                    اگر کاربر در سامانه موجود باشد، فوراً اضافه می‌شود.
+                    در غیر این صورت، لینک دعوت برای او پیامک می‌شود.
+                  </p>
+                )}
               </FormField>
             ) : (
               <FormField label="ایمیل" required htmlFor="i_email">
                 <Input id="i_email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="user@example.com" autoFocus />
+                {mode === 'invite' && (
+                  <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
+                    اگر کاربر در سامانه موجود باشد، فوراً اضافه می‌شود.
+                    در غیر این صورت، لینک دعوت به این ایمیل ارسال می‌شود.
+                  </p>
+                )}
+              </FormField>
+            )}
+
+            {mode === 'create' && (
+              <FormField label="رمز عبور" required htmlFor="i_password">
+                <Input id="i_password" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر" autoComplete="new-password" />
                 <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">
-                  اگر کاربر در سامانه موجود باشد، فوراً اضافه می‌شود.
-                  در غیر این صورت، لینک دعوت به این ایمیل ارسال می‌شود.
+                  کاربر بلافاصله ساخته و عضو شرکت می‌شود. رمز را به‌صورت امن به او تحویل دهید.
                 </p>
               </FormField>
             )}
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" onClick={handleClose} disabled={pending}>انصراف</Button>
-              <Button type="submit" variant="primary" iconStart={<UserPlus size={14} />} loading={pending}>ارسال دعوت</Button>
+              <Button type="submit" variant="primary" iconStart={<UserPlus size={14} />} loading={pending}>
+                {mode === 'invite' ? 'ارسال دعوت' : 'ساخت کاربر'}
+              </Button>
             </div>
           </form>
         </CardContent>

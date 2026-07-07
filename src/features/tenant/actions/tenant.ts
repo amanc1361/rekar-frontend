@@ -6,10 +6,14 @@ import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
 import {
   createTenantApi, inviteMemberApi, updateTenantApi, updateSettingsApi, uploadLogoApi,
+  createMemberApi, revokeInvitationApi,
   type TenantListItem,
 } from '../api';
 import { createTenantSchema } from '../validation';
-import type { Tenant, TenantMember, TenantWithDetails } from '@/types/api';
+import type {
+  Tenant, TenantMember, TenantWithDetails,
+  TenantInvitation, SeatUsage, CreateMemberInput,
+} from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 import type { FormState } from './types';
 
@@ -113,6 +117,62 @@ export async function inviteMemberAction(
   try {
     const data = await inviteMemberApi(accessToken, tenantId, input);
     return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Create member directly (owner, with password) ─────────────────
+
+export async function createMemberAction(
+  tenantId: string,
+  input: CreateMemberInput
+): Promise<ActionResult<TenantMember>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const data = await createMemberApi(accessToken, tenantId, input);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Seat usage (subscription user limit) ──────────────────────────
+
+export async function getSeatsAction(tenantId: string): Promise<ActionResult<SeatUsage>> {
+  try {
+    const data = await apiAuthed<SeatUsage>(`/tenants/${tenantId}/members/seats`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── List invitations ──────────────────────────────────────────────
+
+export async function listInvitationsAction(
+  tenantId: string
+): Promise<ActionResult<TenantInvitation[]>> {
+  try {
+    const data = await apiAuthed<TenantInvitation[]>(`/tenants/${tenantId}/invitations`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── Revoke invitation ─────────────────────────────────────────────
+
+export async function revokeInvitationAction(
+  tenantId: string,
+  invitationId: string
+): Promise<ActionResult<null>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    await revokeInvitationApi(accessToken, tenantId, invitationId);
+    return { status: 'success', data: null };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

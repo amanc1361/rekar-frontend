@@ -2,17 +2,22 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Grid3x3, UserPlus } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Grid3x3, UserPlus, Users, Infinity as InfinityIcon } from 'lucide-react';
+import { Button, Badge } from '@/components/ui';
+import { toFa } from '@/lib/utils';
 import { InviteMemberDialog } from '@/features/tenant/components/InviteMemberDialog';
+import type { SeatUsage } from '@/types/api';
 
 type Props = {
   tenantId: string;
   isOwner: boolean;
+  seats: SeatUsage | null;
 };
 
-export function MembersHeader({ tenantId, isOwner }: Props) {
+export function MembersHeader({ tenantId, isOwner, seats }: Props) {
   const [inviteOpen, setInviteOpen] = useState(false);
+
+  const seatFull = seats != null && !seats.unlimited && !seats.available;
 
   return (
     <>
@@ -23,17 +28,34 @@ export function MembersHeader({ tenantId, isOwner }: Props) {
             مدیریت کاربران، نقش‌ها و دسترسی‌ها
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          {seats && (
+            <Badge variant={seatFull ? 'warning' : 'default'}>
+              {seats.unlimited ? (
+                <span className="inline-flex items-center gap-1">
+                  <InfinityIcon size={12} /> کاربر نامحدود
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Users size={12} /> {toFa(seats.used)} از {toFa(seats.limit)} کاربر
+                </span>
+              )}
+            </Badge>
+          )}
+
           <Link href={`/tenants/${tenantId}/permission-matrix`}>
             <Button variant="outline" iconStart={<Grid3x3 size={14} />}>
               ماتریس دسترسی
             </Button>
           </Link>
+
           {isOwner && (
             <Button
               variant="primary"
               iconStart={<UserPlus size={14} />}
               onClick={() => setInviteOpen(true)}
+              disabled={seatFull}
+              title={seatFull ? 'سقف کاربران اشتراک شما پر شده است' : undefined}
             >
               دعوت کاربر
             </Button>
@@ -41,11 +63,19 @@ export function MembersHeader({ tenantId, isOwner }: Props) {
         </div>
       </div>
 
-      <InviteMemberDialog
-        tenantId={tenantId}
-        open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
-      />
+      {isOwner && seatFull && (
+        <p className="text-xs text-[var(--warning,#b45309)]">
+          به سقف کاربران اشتراک خود رسیده‌اید. برای افزودن کاربر بیشتر، اشتراک را ارتقا دهید.
+        </p>
+      )}
+
+      {isOwner && (
+        <InviteMemberDialog
+          tenantId={tenantId}
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
     </>
   );
 }

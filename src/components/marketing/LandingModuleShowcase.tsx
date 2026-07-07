@@ -2,24 +2,32 @@
 
 import { useState } from 'react';
 import {
+  BadgeDollarSign,
   BarChart3,
+  Blocks,
   BookOpen,
   Boxes,
+  Building,
   CheckCircle2,
+  Factory,
   FileText,
+  Globe,
   Landmark,
   Package,
   Receipt,
   ShoppingBag,
   ShoppingCart,
   Truck,
+  Wallet,
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
+import type { PublicCatalogModule } from '@/features/marketing/publicCatalog';
 import { cn } from '@/lib/utils';
+import { toPersianDigits } from '@/lib/utils/jalali';
 
 type ModuleShowcaseItem = {
-  id: 'accounting' | 'inventory' | 'sales' | 'purchases' | 'treasury';
+  id: string;
   title: string;
   description: string;
   icon: LucideIcon;
@@ -27,6 +35,47 @@ type ModuleShowcaseItem = {
   capabilities: readonly string[];
   stats: readonly { label: string; value: string }[];
 };
+
+/** آیکن هر ماژول بر اساس کد آن (مطابق ماژول‌های بک‌اند). */
+const MODULE_ICONS: Record<string, { icon: LucideIcon; accentIcon: LucideIcon }> = {
+  ACC: { icon: BookOpen, accentIcon: BarChart3 },
+  INV: { icon: Package, accentIcon: Boxes },
+  SAL: { icon: Receipt, accentIcon: ShoppingCart },
+  PURCHASES: { icon: ShoppingBag, accentIcon: Truck },
+  TREASURY: { icon: Wallet, accentIcon: Landmark },
+  PRD: { icon: Factory, accentIcon: Boxes },
+  PAY: { icon: BadgeDollarSign, accentIcon: WalletCards },
+  FA: { icon: Building, accentIcon: BarChart3 },
+  STOREFRONT: { icon: Globe, accentIcon: ShoppingBag },
+};
+
+/** قیمت ریال → عدد فارسی به تومان (بدون پسوند). */
+function rialToTomanDigits(priceIrr: number): string {
+  return toPersianDigits(new Intl.NumberFormat('fa-IR').format(Math.floor(priceIrr / 10)));
+}
+
+/** ماژول‌های واقعی کاتالوگ → آیتم‌های نمایشی showcase. */
+function mapCatalogModules(modules: PublicCatalogModule[]): ModuleShowcaseItem[] {
+  return modules.map((m) => {
+    const icons = MODULE_ICONS[m.code] ?? { icon: Blocks, accentIcon: Blocks };
+    const capabilities =
+      m.features.length > 0 ? m.features.map((f) => f.name) : [m.name];
+    const priceValue = m.final_price > 0 ? `${rialToTomanDigits(m.final_price)} تومان` : 'رایگان';
+
+    return {
+      id: m.code,
+      title: m.name,
+      description: m.description,
+      icon: icons.icon,
+      accentIcon: icons.accentIcon,
+      capabilities,
+      stats: [
+        { label: 'قیمت ماژول', value: priceValue },
+        { label: 'امکانات', value: toPersianDigits(m.features.length) },
+      ],
+    };
+  });
+}
 
 const MODULES = [
   {
@@ -91,9 +140,13 @@ const MODULES = [
   },
 ] as const satisfies readonly ModuleShowcaseItem[];
 
-export function LandingModuleShowcase() {
-  const [activeId, setActiveId] = useState<ModuleShowcaseItem['id']>('accounting');
-  const activeModule = MODULES.find((module) => module.id === activeId) ?? MODULES[0];
+export function LandingModuleShowcase({ modules }: { modules?: PublicCatalogModule[] }) {
+  // در صورت خالی بودن کاتالوگ (بک‌اند خاموش) به ماژول‌های ثابت برگرد.
+  const items: readonly ModuleShowcaseItem[] =
+    modules && modules.length > 0 ? mapCatalogModules(modules) : MODULES;
+
+  const [activeId, setActiveId] = useState<string>(items[0].id);
+  const activeModule = items.find((module) => module.id === activeId) ?? items[0];
   const AccentIcon = activeModule.accentIcon;
 
   return (
@@ -110,7 +163,7 @@ export function LandingModuleShowcase() {
             </p>
 
             <div className="grid gap-3 pt-4">
-              {MODULES.map((module) => (
+              {items.map((module) => (
                 <ModuleTab
                   key={module.id}
                   module={module}

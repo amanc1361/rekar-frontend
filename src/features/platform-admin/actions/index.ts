@@ -303,6 +303,38 @@ export async function setFeatureActiveAction(id: string, isActive: boolean): Pro
   }
 }
 
+export async function setModulePriceAction(
+  code: string, priceIrr: number, discountPercent: number,
+): Promise<R<AdminModule>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminSetModulePriceApi } = await import('../api');
+    return {
+      status: 'success',
+      data: await adminSetModulePriceApi(token, code, { price_irr: priceIrr, discount_percent: discountPercent }),
+    };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function setFeaturePriceAction(
+  id: string, priceIrr: number, discountPercent: number,
+): Promise<R<import('../types').ModuleFeature>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminSetFeaturePriceApi } = await import('../api');
+    return {
+      status: 'success',
+      data: await adminSetFeaturePriceApi(token, id, { price_irr: priceIrr, discount_percent: discountPercent }),
+    };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
 // ── Tenant management ──
 export async function listAdminTenantsAction(search?: string, page = 1): Promise<R<ListResult<AdminTenantListItem>>> {
   const token = await getAdminToken();

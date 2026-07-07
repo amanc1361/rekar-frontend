@@ -1,5 +1,8 @@
 import { apiFetch } from '@/lib/api';
-import type { Tenant, TenantWithDetails, TenantMember } from '@/types/api';
+import type {
+  Tenant, TenantWithDetails, TenantMember,
+  TenantInvitation, SeatUsage, CreateMemberInput,
+} from '@/types/api';
 
 export type TenantListItem = {
   tenant: Tenant;
@@ -60,16 +63,7 @@ export type SmartInviteResult = {
   kind: 'added' | 'invited';
   message: string;
   member?: TenantMember;
-  invitation?: {
-    id: string;
-    tenant_id: string;
-    phone?: string;
-    email?: string;
-    full_name?: string;
-    channel: string;
-    expires_at: string;
-    created_at: string;
-  };
+  invitation?: TenantInvitation;
 };
 
 export async function inviteMemberApi(
@@ -80,6 +74,55 @@ export async function inviteMemberApi(
   return apiFetch<SmartInviteResult>(`/tenants/${tenantId}/members/invite`, {
     method: 'POST',
     body: input,
+    accessToken,
+    tenantId,
+  });
+}
+
+// ساخت مستقیم کاربر با رمز عبور (مالک) — POST /members
+export async function createMemberApi(
+  accessToken: string,
+  tenantId: string,
+  input: CreateMemberInput
+): Promise<TenantMember> {
+  return apiFetch<TenantMember>(`/tenants/${tenantId}/members`, {
+    method: 'POST',
+    body: input,
+    accessToken,
+    tenantId,
+  });
+}
+
+// سقف/مصرف کاربران اشتراک — GET /members/seats
+export async function getSeatsApi(
+  accessToken: string,
+  tenantId: string
+): Promise<SeatUsage> {
+  return apiFetch<SeatUsage>(`/tenants/${tenantId}/members/seats`, {
+    accessToken,
+    tenantId,
+  });
+}
+
+// لیست دعوت‌نامه‌ها — GET /invitations (token/accept_path فقط برای در انتظار)
+export async function listInvitationsApi(
+  accessToken: string,
+  tenantId: string
+): Promise<TenantInvitation[]> {
+  return apiFetch<TenantInvitation[]>(`/tenants/${tenantId}/invitations`, {
+    accessToken,
+    tenantId,
+  });
+}
+
+// لغو دعوت‌نامه — DELETE /invitations/{invitationId}
+export async function revokeInvitationApi(
+  accessToken: string,
+  tenantId: string,
+  invitationId: string
+): Promise<void> {
+  return apiFetch<void>(`/tenants/${tenantId}/invitations/${invitationId}`, {
+    method: 'DELETE',
     accessToken,
     tenantId,
   });

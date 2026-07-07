@@ -101,6 +101,9 @@ export type AdminModule = {
   description: string;
   sort_order: number;
   is_active: boolean;
+  price_irr: number;
+  discount_percent: number;
+  final_price: number;
 };
 
 // ── کنترل نمایش ماژول/زیرمجموعه per-tenant ──
@@ -136,6 +139,9 @@ export type ModuleFeature = {
   description: string;
   sort_order: number;
   is_active: boolean;
+  price_irr: number;
+  discount_percent: number;
+  final_price: number;
 };
 
 export type PlanItem = {

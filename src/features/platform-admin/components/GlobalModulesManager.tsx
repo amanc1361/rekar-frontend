@@ -1,15 +1,23 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Boxes, ChevronDown, ChevronLeft, Loader2 } from 'lucide-react';
-import { Alert } from '@/components/ui';
-import { setModuleActiveAction, setFeatureActiveAction } from '@/features/platform-admin/actions';
+import { Alert, Button, Input } from '@/components/ui';
+import {
+  setModuleActiveAction, setFeatureActiveAction,
+  setModulePriceAction, setFeaturePriceAction,
+} from '@/features/platform-admin/actions';
+import { toFa } from '@/lib/utils';
 import type { AdminModule, ModuleFeature } from '@/features/platform-admin/types';
 
 type Props = {
   initialModules: AdminModule[];
   initialFeatures: ModuleFeature[];
 };
+
+function toToman(irr: number): string {
+  return toFa(Math.round(irr / 10).toLocaleString('en-US'));
+}
 
 // سوییچ ساده
 function Toggle({
@@ -29,6 +37,70 @@ function Toggle({
         style={{ insetInlineStart: checked ? '1.5rem' : '0.25rem' }}
       />
     </button>
+  );
+}
+
+// ویرایش قیمت (تومان) + تخفیف٪ — قیمت به ریال ذخیره می‌شود (تومان×۱۰)
+function PriceEditor({
+  priceIrr, discountPercent, finalPrice, busy, disabled, onSave,
+}: {
+  priceIrr: number;
+  discountPercent: number;
+  finalPrice: number;
+  busy: boolean;
+  disabled?: boolean;
+  onSave: (priceIrr: number, discountPercent: number) => void;
+}) {
+  const [toman, setToman] = useState(String(Math.round(priceIrr / 10)));
+  const [disc, setDisc] = useState(String(discountPercent));
+
+  // همگام‌سازی با مقدار جدید پس از ذخیره
+  useEffect(() => { setToman(String(Math.round(priceIrr / 10))); }, [priceIrr]);
+  useEffect(() => { setDisc(String(discountPercent)); }, [discountPercent]);
+
+  const dirty = Number(toman) * 10 !== priceIrr || Number(disc) !== discountPercent;
+
+  return (
+    <div className="flex items-end gap-2 flex-wrap">
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-[var(--text-tertiary)]">قیمت (تومان)</span>
+        <Input
+          type="number"
+          value={toman}
+          onChange={(e) => setToman(e.target.value)}
+          dir="ltr"
+          min={0}
+          disabled={busy || disabled}
+          className="w-28 text-sm"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-[var(--text-tertiary)]">تخفیف٪</span>
+        <Input
+          type="number"
+          value={disc}
+          onChange={(e) => setDisc(e.target.value)}
+          dir="ltr"
+          min={0}
+          max={100}
+          disabled={busy || disabled}
+          className="w-16 text-sm"
+        />
+      </label>
+      <span className="text-xs text-[var(--text-tertiary)] pb-2.5 whitespace-nowrap">
+        نهایی: <span className="font-semibold text-[var(--text-secondary)] tabular-nums">{toToman(finalPrice)}</span> تومان
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        loading={busy}
+        disabled={busy || disabled || !dirty}
+        onClick={() => onSave(Number(toman) * 10, Number(disc))}
+      >
+        ذخیره قیمت
+      </Button>
+    </div>
   );
 }
 
@@ -78,6 +150,36 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
     });
   }
 
+  function saveModulePrice(m: AdminModule, priceIrr: number, discountPercent: number) {
+    setBusy(`mp:${m.code}`);
+    setMsg(null);
+    startTransition(async () => {
+      const r = await setModulePriceAction(m.code, priceIrr, discountPercent);
+      if (r.status === 'success') {
+        setModules((prev) => prev.map((x) => (x.code === m.code ? { ...x, ...r.data } : x)));
+        setMsg({ type: 'success', text: `قیمت ماژول «${m.name}» ذخیره شد` });
+      } else {
+        setMsg({ type: 'error', text: r.message });
+      }
+      setBusy(null);
+    });
+  }
+
+  function saveFeaturePrice(f: ModuleFeature, priceIrr: number, discountPercent: number) {
+    setBusy(`fp:${f.id}`);
+    setMsg(null);
+    startTransition(async () => {
+      const r = await setFeaturePriceAction(f.id, priceIrr, discountPercent);
+      if (r.status === 'success') {
+        setFeatures((prev) => prev.map((x) => (x.id === f.id ? { ...x, ...r.data } : x)));
+        setMsg({ type: 'success', text: `قیمت زیرمجموعه «${f.name}» ذخیره شد` });
+      } else {
+        setMsg({ type: 'error', text: r.message });
+      }
+      setBusy(null);
+    });
+  }
+
   return (
     <div className="space-y-4">
       <Alert variant="info">
@@ -92,6 +194,7 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
           const feats = featByModule[m.code] ?? [];
           const isOpen = expanded[m.code] ?? false;
           const moduleBusy = busy === `m:${m.code}`;
+          const modulePriceBusy = busy === `mp:${m.code}`;
           return (
             <div
               key={m.code}
@@ -143,34 +246,60 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                 )}
               </div>
 
+              {/* ویرایش قیمت ماژول */}
+              <div className="flex justify-end px-4 pb-3 border-t border-dashed border-[var(--border-primary)] pt-3">
+                <PriceEditor
+                  priceIrr={m.price_irr}
+                  discountPercent={m.discount_percent}
+                  finalPrice={m.final_price}
+                  busy={modulePriceBusy}
+                  disabled={!!busy && !modulePriceBusy}
+                  onSave={(p, d) => saveModulePrice(m, p, d)}
+                />
+              </div>
+
               {/* زیرمجموعه‌ها */}
               {isOpen && feats.length > 0 && (
                 <div className="border-t border-[var(--border-primary)] bg-[var(--bg-tertiary)]">
                   {feats.map((f) => {
                     const featBusy = busy === `f:${f.id}`;
+                    const featPriceBusy = busy === `fp:${f.id}`;
                     return (
                       <div
                         key={f.id}
-                        className="flex items-center gap-3 py-2.5 ps-6 pe-4 sm:ps-14 border-b border-[var(--border-primary)] last:border-b-0"
+                        className="py-2.5 ps-6 pe-4 sm:ps-14 border-b border-[var(--border-primary)] last:border-b-0"
                       >
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm text-[var(--text-primary)] truncate max-w-full">{f.name}</span>
-                            <span className="font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{f.feature_code}</span>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm text-[var(--text-primary)] truncate max-w-full">{f.name}</span>
+                              <span className="font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{f.feature_code}</span>
+                            </div>
+                            {f.description && (
+                              <p className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{f.description}</p>
+                            )}
                           </div>
-                          {f.description && (
-                            <p className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{f.description}</p>
+                          {featBusy ? (
+                            <Loader2 size={16} className="animate-spin text-[var(--text-tertiary)]" />
+                          ) : (
+                            <Toggle
+                              checked={f.is_active}
+                              onChange={() => toggleFeature(f)}
+                              disabled={!!busy || !m.is_active}
+                            />
                           )}
                         </div>
-                        {featBusy ? (
-                          <Loader2 size={16} className="animate-spin text-[var(--text-tertiary)]" />
-                        ) : (
-                          <Toggle
-                            checked={f.is_active}
-                            onChange={() => toggleFeature(f)}
-                            disabled={!!busy || !m.is_active}
+                        {/* ویرایش قیمت زیرمجموعه */}
+                        <div className="flex justify-end mt-2">
+                          <PriceEditor
+                            priceIrr={f.price_irr}
+                            discountPercent={f.discount_percent}
+                            finalPrice={f.final_price}
+                            busy={featPriceBusy}
+                            disabled={!!busy && !featPriceBusy}
+                            onSave={(p, d) => saveFeaturePrice(f, p, d)}
                           />
-                        )}
+                        </div>
                       </div>
                     );
                   })}
