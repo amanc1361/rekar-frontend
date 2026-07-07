@@ -46,6 +46,19 @@ const HERO_ACTIVITY = [
   'سند حسابداری امروز بدون مغایرت ثبت شد',
 ] as const;
 
+const MODULE_LABELS: Record<string, string> = {
+  ACC: 'حسابداری',
+  INV: 'انبارداری',
+  SAL: 'فروش',
+  PURCHASES: 'خرید',
+  TREASURY: 'خزانه‌داری',
+  FA: 'دارایی ثابت',
+  PAY: 'حقوق و دستمزد',
+  PRD: 'تولید',
+  VISITOR_PORTAL: 'ویزیتور موبایل',
+  STOREFRONT: 'فروشگاه آنلاین',
+};
+
 export default async function LandingPage() {
   const catalog = await fetchPublicCatalog();
 
@@ -69,9 +82,9 @@ function rialToTomanDigits(priceIrr: number): string {
 
 /** دوره پلن → متن نمایش کنار قیمت. */
 function planPeriodLabel(durationDays: number): string {
-  if (durationDays === 30 || durationDays === 31) return 'تومان / ماهانه';
-  if (durationDays === 365 || durationDays === 366) return 'تومان / سالانه';
-  return `تومان / ${toPersianDigits(durationDays)} روزه`;
+  if (durationDays === 30 || durationDays === 31) return 'ماهانه';
+  if (durationDays === 365 || durationDays === 366) return 'سالانه';
+  return `${toPersianDigits(durationDays)} روزه`;
 }
 
 type LandingPricingPlan = {
@@ -89,23 +102,33 @@ function mapCatalogPlans(
   modules: PublicCatalogModule[]
 ): LandingPricingPlan[] {
   const moduleNameByCode = new Map(modules.map((m) => [m.code, m.name]));
-  const sorted = [...plans].sort((a, b) => a.display_order - b.display_order);
+  const sorted = plans
+    .filter((plan) => plan.is_active)
+    .sort((a, b) => a.display_order - b.display_order);
   // مانند طرح ثابت، پلن قبل از آخر به‌عنوان «پیشنهادی» برجسته می‌شود.
   const highlightIndex = sorted.length >= 3 ? sorted.length - 2 : -1;
 
   return sorted.map((plan, index) => {
-    const isFree = plan.final_price <= 0;
+    const isFree = plan.price_irr <= 0;
     const features: string[] = [];
-    if (plan.max_users > 0) {
+    if (plan.max_users === -1) {
+      features.push('کاربر نامحدود');
+    } else if (plan.max_users > 0) {
       features.push(`تا ${toPersianDigits(plan.max_users)} کاربر`);
     }
-    for (const code of plan.modules) {
-      features.push(moduleNameByCode.get(code) ?? code);
+
+    const moduleLabels = plan.modules
+      .map((code) => moduleNameByCode.get(code) ?? MODULE_LABELS[code] ?? code)
+      .filter((label, labelIndex, labels) => labels.indexOf(label) === labelIndex);
+
+    features.push(...moduleLabels.slice(0, 4));
+    if (moduleLabels.length > 4) {
+      features.push(`+ ${toPersianDigits(moduleLabels.length - 4)} ماژول دیگر`);
     }
 
     return {
       name: plan.name,
-      price: isFree ? 'رایگان' : rialToTomanDigits(plan.final_price),
+      price: isFree ? 'رایگان' : rialToTomanDigits(plan.price_irr),
       period: isFree ? '' : planPeriodLabel(plan.duration_days),
       description: plan.description,
       features,
@@ -342,14 +365,14 @@ function PricingSection({
   return (
     <section id="pricing" className="relative overflow-hidden border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-28">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_24%,color-mix(in_oklch,var(--accent)_12%,transparent),transparent_28%)]" />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="relative max-w-[96rem] mx-auto px-4 sm:px-6">
         <SectionHeading
           eyebrow="پلن‌ها"
           title={LANDING_PAGE_COPY.pricingTitle}
           description={LANDING_PAGE_COPY.pricingDescription}
         />
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 max-w-[90rem] mx-auto">
           {displayPlans.map((plan) => (
             <PricingCard key={plan.name} {...plan} />
           ))}
@@ -381,29 +404,38 @@ function PricingCard({
   return (
     <article
       className={cn(
-        'relative rounded-xl border bg-[var(--bg-elevated)] p-7 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg',
+        'relative grid h-full grid-rows-[28px_150px_100px_1fr_auto] rounded-xl border bg-[var(--bg-elevated)] p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg',
         highlighted
           ? 'border-[var(--color-brand-500)] ring-4 ring-[color-mix(in_oklch,var(--color-brand-500)_10%,transparent)]'
           : 'border-[var(--border-primary)] hover:border-[var(--border-secondary)]'
       )}
     >
-      {highlighted && (
-        <div className="absolute end-5 top-5 rounded-full bg-[var(--text-primary)] px-3 py-1 text-xs font-medium text-[var(--bg-primary)]">
+      <div className="flex items-start">
+        {highlighted && (
+        <div className="w-fit rounded-full bg-[var(--text-primary)] px-3 py-1 text-xs font-medium text-[var(--bg-primary)]">
           پیشنهادی
         </div>
-      )}
+        )}
+      </div>
 
-      <div className="pe-20">
+      <div>
         <h3 className="text-lg font-bold text-[var(--text-primary)]">{name}</h3>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{description}</p>
+        <p className="mt-2 line-clamp-4 text-sm leading-7 text-[var(--text-secondary)]">{description}</p>
       </div>
 
-      <div className="mt-7 mb-7">
-        <span className="text-4xl font-bold text-[var(--text-primary)]">{price}</span>
-        {period && <span className="text-sm text-[var(--text-secondary)] ms-2">{period}</span>}
+      <div className="flex items-center rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)] px-3 py-4">
+        {price === 'رایگان' ? (
+          <span className="text-3xl font-bold text-[var(--text-primary)]">{price}</span>
+        ) : (
+          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+            <span className="text-3xl font-bold text-[var(--text-primary)] tabular-nums">{price}</span>
+            <span className="text-sm font-medium text-[var(--text-secondary)]">تومان</span>
+            {period && <span className="text-xs text-[var(--text-tertiary)]">/ {period}</span>}
+          </div>
+        )}
       </div>
 
-      <ul className="space-y-3 mb-8">
+      <ul className="space-y-3 py-6">
         {features.map((feature) => (
           <li key={feature} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
             <CheckCircle2 size={17} className="shrink-0 text-[var(--color-brand-500)]" />

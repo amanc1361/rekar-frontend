@@ -228,7 +228,7 @@ function FloatingSubForm({
       )}
 
       <FormField
-        label="کد دستی"
+        label="کد سرفصل"
         htmlFor="fs_code"
         error={formState.fieldErrors?.code}
         hint="خالی بگذارید تا خودکار محاسبه شود"
