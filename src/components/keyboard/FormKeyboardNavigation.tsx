@@ -28,7 +28,9 @@ function focusNextControl(current: HTMLElement) {
   const container = current.closest('form') ?? document;
   const controls = getFocusableControls(container);
   const index = controls.indexOf(current);
-  const next = controls[index + 1];
+  // فقط فیلدهای قابل‌ویرایش به‌عنوان «فیلد بعدی» در نظر گرفته می‌شوند؛
+  // دکمه‌ها (مثل submit) نباید صرفاً فوکوس شوند، بلکه باید فرم را ارسال کنند.
+  const next = controls.slice(index + 1).find(isEditableControl);
 
   if (next) {
     next.focus();
@@ -41,7 +43,11 @@ function focusNextControl(current: HTMLElement) {
       if (!(element instanceof HTMLButtonElement || element instanceof HTMLInputElement)) return false;
       return element.type === 'submit';
     });
-    submitter?.click();
+    if (submitter) {
+      submitter.click();
+    } else {
+      container.requestSubmit();
+    }
   }
 }
 
