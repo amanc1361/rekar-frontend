@@ -49,8 +49,9 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
     });
   };
 
-  // چاپ به‌صورت استریم سمت سرور: صفحه‌ی آماده‌ی چاپ در تبِ جدید باز می‌شود.
-  // نیازی به بارگذاری همه‌ی اسناد در مرورگر نیست، پس در هر حجمی کار می‌کند.
+  // چاپ به‌صورت PDFِ تولیدشده روی سرور (Headless Chrome).
+  // مرورگرِ مشتری هیچ DOM/کار چاپی نمی‌سازد؛ فقط یک فایل PDF باز می‌شود که
+  // نمایشگرِ PDF آن را lazy مدیریت می‌کند — پس در هر حجمی هنگ نمی‌کند.
   const print = () => {
     const f = appliedFilter ?? filter;
     if (!f.fiscalYearId) {
@@ -72,7 +73,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
         ? `از ${formatIsoJalali(f.fromDate)} تا ${formatIsoJalali(f.toDate)}`
         : fy?.name ?? '';
     if (period) params.set('period', period);
-    window.open(`/api/accounting/reports/journal-ledger/print?${params.toString()}`, '_blank');
+    window.open(`/api/accounting/reports/journal-ledger/print-pdf?${params.toString()}`, '_blank');
   };
 
   return (
