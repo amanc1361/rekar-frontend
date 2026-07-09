@@ -4,10 +4,9 @@ import { useState, useTransition } from 'react';
 import { Alert, Badge } from '@/components/ui';
 import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { journalLedgerAction } from '@/features/accounting/actions';
-import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
+import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, JLRow, Tenant, User } from '@/types/api';
-import { JournalLedgerPrintView } from './JournalLedgerPrintView';
 
 type Props = {
   tenantId: string;
@@ -23,14 +22,13 @@ const statusLabels: Record<string, { label: string; variant: 'success' | 'warnin
   voided: { label: 'لغوشده', variant: 'danger' },
 };
 
-export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Props) {
+export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
   const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [entries, setEntries] = useState<JLRow[] | null>(null);
   const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
-  const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
     setError(null);
@@ -51,15 +49,30 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Pro
     });
   };
 
+  // چاپ به‌صورت استریم سمت سرور: صفحه‌ی آماده‌ی چاپ در تبِ جدید باز می‌شود.
+  // نیازی به بارگذاری همه‌ی اسناد در مرورگر نیست، پس در هر حجمی کار می‌کند.
   const print = () => {
-    if (!entries || entries.length === 0) {
-      setError('ابتدا گزارش را دریافت کنید.');
+    const f = appliedFilter ?? filter;
+    if (!f.fiscalYearId) {
+      setError('ابتدا سال مالی را انتخاب کنید.');
       return;
     }
-
-    setPrintDateTime(formatDateTime(new Date()));
-    // چاپ پس از آماده‌شدن صفحه‌بندی اندازه‌گیری‌شده توسط PrintView انجام می‌شود
-    window.dispatchEvent(new Event('rekar:print-request'));
+    const fy = fiscalYears.find((y) => y.id === f.fiscalYearId);
+    const params = new URLSearchParams();
+    params.set('tenantId', tenantId);
+    params.set('fiscal_year_id', f.fiscalYearId);
+    if (f.fromDate) params.set('from_date', f.fromDate);
+    if (f.toDate) params.set('to_date', f.toDate);
+    params.set('include_non_final', String(f.includeNonFinal));
+    params.set('include_final', String(f.includeFinal));
+    const company = tenant?.legal_name || tenant?.name;
+    if (company) params.set('company', company);
+    const period =
+      f.fromDate && f.toDate
+        ? `از ${formatIsoJalali(f.fromDate)} تا ${formatIsoJalali(f.toDate)}`
+        : fy?.name ?? '';
+    if (period) params.set('period', period);
+    window.open(`/api/accounting/reports/journal-ledger/print?${params.toString()}`, '_blank');
   };
 
   return (
@@ -70,7 +83,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Pro
         onChange={setFilter}
         onApply={apply}
         onPrint={print}
-        printDisabled={!entries || entries.length === 0}
+        printDisabled={!filter.fiscalYearId}
         pending={pending}
       />
 
@@ -155,17 +168,6 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Pro
                 </div>
               ))}
             </div>
-          )}
-
-          {entries.length > 0 && (
-            <JournalLedgerPrintView
-              entries={entries}
-              filter={appliedFilter ?? filter}
-              fiscalYears={fiscalYears}
-              tenant={tenant}
-              user={user}
-              printDateTime={printDateTime}
-            />
           )}
         </>
       )}

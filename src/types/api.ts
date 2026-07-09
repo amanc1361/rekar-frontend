@@ -468,6 +468,33 @@ export type SLReport = {
   groups: SLGroup[];
 };
 
+// Floating Sub Ledger — کارت حساب تفصیل شناور (ریز هر تفصیل)
+export type FSLRow = {
+  entry_id: string;
+  document_number: number;
+  journal_number: number | null;
+  entry_date: string;
+  entry_description: string;
+  line_description: string;
+  account_code: string;
+  account_name: string;
+  debit: string;
+  credit: string;
+  running_balance: string;
+};
+
+export type FSLReport = {
+  floating_sub_id: string;
+  sub_code: string;
+  sub_name: string;
+  dimension_type: string;
+  opening_balance: string;
+  rows: FSLRow[];
+  total_debit: string;
+  total_credit: string;
+  closing_balance: string;
+};
+
 export type BSItem = {
   account_code: string;
   account_name: string;

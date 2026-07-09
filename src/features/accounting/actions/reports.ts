@@ -3,7 +3,7 @@
 import { getErrorMessage } from '@/lib/api';
 import { apiAuthed } from '@/lib/auth/session';
 import type {
-  TrialBalanceReport, GLReport, SLReport, JLRow,
+  TrialBalanceReport, GLReport, SLReport, FSLReport, JLRow,
   BalanceSheetReport, PnLReport, AccountBrowseNode,
 } from '@/types/api';
 import type { CashFlowReport, CashFlowMethod } from '../api';
@@ -69,6 +69,22 @@ export async function subsidiaryLedgerAction(
   try {
     const data = await apiAuthed<SLReport>(
       `/accounting/reports/subsidiary-ledger/${accountId}/${dimensionTypeId}`,
+      { tenantId, query: filterQuery(filter) }
+    );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function floatingSubLedgerAction(
+  tenantId: string,
+  floatingSubId: string,
+  filter: Filter
+): Promise<ActionResult<FSLReport>> {
+  try {
+    const data = await apiAuthed<FSLReport>(
+      `/accounting/reports/floating-sub-ledger/${floatingSubId}`,
       { tenantId, query: filterQuery(filter) }
     );
     return { status: 'success', data };

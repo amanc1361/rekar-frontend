@@ -170,6 +170,7 @@ export {
   trialBalanceAction,
   generalLedgerAction,
   subsidiaryLedgerAction,
+  floatingSubLedgerAction,
   journalLedgerAction,
   balanceSheetAction,
   profitLossAction,

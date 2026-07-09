@@ -54,6 +54,12 @@ export default async function ReportsHubPage({ params }: Props) {
       description: "لیست همه‌ی اسناد به ترتیب تاریخ",
     },
     {
+      href: `/tenants/${tenantId}/accounting/reports/floating-sub-ledger`,
+      icon: BookOpen,
+      title: "کارت حساب تفصیل",
+      description: "ریز گردش یک تفصیل شناور (طرف‌حساب) با مانده در گردش",
+    },
+    {
       href: `/tenants/${tenantId}/accounting/reports/balance-sheet`,
       icon: Building,
       title: "ترازنامه",
