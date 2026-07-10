@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
+import { flushSync } from 'react-dom';
 import { Alert, FormField } from '@/components/ui';
 import { ExportButton } from '@/components/reports/ExportButton';
 import {
@@ -9,9 +10,10 @@ import {
   type ReportFilterValue,
 } from '@/features/accounting/components/ReportFilterBar';
 import { floatingSubLedgerAction, listFloatingSubsAction } from '@/features/accounting/actions';
-import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, FSLReport, FloatingSub, DimensionType, Tenant } from '@/types/api';
+import { FloatingSubLedgerPrintView } from './FloatingSubLedgerPrintView';
 
 type Props = {
   tenantId: string;
@@ -31,6 +33,8 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<FSLReport | null>(null);
+  const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [printDateTime, setPrintDateTime] = useState('');
 
   // بارگذاری تفصیل‌های شناور بر اساس نوع تفصیلی + جستجو (با debounce سبک)
   useEffect(() => {
@@ -64,6 +68,7 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
       });
       if (result.status === 'success') {
         setReport(result.data);
+        setAppliedFilter({ ...filter });
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -71,29 +76,15 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
   };
 
   const print = () => {
-    if (!subId) {
-      setError('ابتدا یک تفصیل را انتخاب کنید.');
+    if (!report) {
+      setError('ابتدا گزارش را با دکمه اعمال بارگذاری کنید.');
       return;
     }
-    const fy = fiscalYears.find((y) => y.id === filter.fiscalYearId);
-    const params = new URLSearchParams();
-    params.set('tenantId', tenantId);
-    params.set('fiscal_year_id', filter.fiscalYearId);
-    if (filter.fromDate) params.set('from_date', filter.fromDate);
-    if (filter.toDate) params.set('to_date', filter.toDate);
-    params.set('include_non_final', String(filter.includeNonFinal));
-    params.set('include_final', String(filter.includeFinal));
-    const company = tenant?.legal_name || tenant?.name;
-    if (company) params.set('company', company);
-    const period =
-      filter.fromDate && filter.toDate
-        ? `از ${formatIsoJalali(filter.fromDate)} تا ${formatIsoJalali(filter.toDate)}`
-        : fy?.name ?? '';
-    if (period) params.set('period', period);
-    window.open(
-      `/api/accounting/reports/floating-sub-ledger/${subId}/print?${params.toString()}`,
-      '_blank',
-    );
+
+    flushSync(() => {
+      setPrintDateTime(formatDateTime(new Date()));
+    });
+    window.setTimeout(() => window.print(), 0);
   };
 
   const csv = useMemo(() => {
@@ -170,7 +161,7 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
         onChange={setFilter}
         onApply={apply}
         onPrint={print}
-        printDisabled={!subId}
+        printDisabled={!report || pending}
         pending={pending}
       />
 
@@ -240,6 +231,14 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
               </tbody>
             </table>
           </div>
+
+          <FloatingSubLedgerPrintView
+            report={report}
+            filter={appliedFilter ?? filter}
+            fiscalYears={fiscalYears}
+            tenant={tenant}
+            printDateTime={printDateTime}
+          />
         </>
       )}
     </div>
