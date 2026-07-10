@@ -16,10 +16,14 @@ type Props = {
     tenantId: string;
     entryId: string;
   }>;
+  searchParams?: Promise<{
+    fromReport?: string;
+  }>;
 };
 export const metadata = { title: "ویرایش سند" };
-export default async function EditJournalPage({ params }: Props) {
+export default async function EditJournalPage({ params, searchParams }: Props) {
   const { tenantId, entryId } = await params;
+  const resolvedSearchParams = await searchParams;
   const [entryResult, fyResult, accountsResult, tenantResult] = await Promise.all([
     getJournalAction(tenantId, entryId),
     listFiscalYearsAction(tenantId),
@@ -52,11 +56,16 @@ export default async function EditJournalPage({ params }: Props) {
       byID[a.id] = a;
     }
   }
+  const breadcrumbPath =
+    resolvedSearchParams?.fromReport === "account-browse"
+      ? `/tenants/${tenantId}/accounting/reports/account-browse/${entryId}/edit`
+      : undefined;
   return (
     <AccountingPageContainer>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
+        overridePathname={breadcrumbPath}
         labels={{
           [entryId]: `سند #${toFa(entryResult.data.document_number)}`,
         }}

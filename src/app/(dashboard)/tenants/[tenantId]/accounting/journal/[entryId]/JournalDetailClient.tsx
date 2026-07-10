@@ -44,6 +44,7 @@ type Props = {
   tenant?: Tenant | null;
   initialFiscalYears: FiscalYearAccounting[];
   accountsById: Record<string, LedgerAccount>;
+  fromReport?: string | null;
 };
 const statusLabels: Record<
   string,
@@ -76,7 +77,7 @@ function getAccountLabel(
 }
 
 export function JournalDetailClient({
-  tenantId, entry, tenant = null, accountsById,
+  tenantId, entry, tenant = null, accountsById, fromReport = null,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -96,6 +97,13 @@ export function JournalDetailClient({
     tenant?.national_id ? `شناسه ملی: ${toFa(tenant.national_id)}` : null,
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(" · ");
+  const breadcrumbPath =
+    fromReport === "account-browse"
+      ? `/tenants/${tenantId}/accounting/reports/account-browse/${entry.id}`
+      : undefined;
+  const editHref = `/tenants/${tenantId}/accounting/journal/${entry.id}/edit${
+    fromReport ? `?fromReport=${encodeURIComponent(fromReport)}` : ""
+  }`;
   // load fiscal years lazily (for copy dialog)
   const loadFiscalYears = async () => {
     if (fiscalYears.length === 0) {
@@ -246,6 +254,7 @@ export function JournalDetailClient({
     <AccountingPageContainer>
       <RouteBreadcrumbs
         tenantId={tenantId}
+        overridePathname={breadcrumbPath}
         labels={{ [entry.id]: `سند #${toFa(entry.document_number)}` }}
       />
 
@@ -276,7 +285,7 @@ export function JournalDetailClient({
 
           {(entry.status === "draft" || entry.status === "temp") && (
             <Link
-              href={`/tenants/${tenantId}/accounting/journal/${entry.id}/edit`}
+              href={editHref}
             >
               <Button
                 variant="outline"

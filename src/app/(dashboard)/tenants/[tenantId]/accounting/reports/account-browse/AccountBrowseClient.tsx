@@ -302,14 +302,14 @@ function LeafLedger({
               <td className="px-3 py-2">
                 <div className="flex items-center justify-center gap-2">
                   <Link
-                    href={`/tenants/${tenantId}/accounting/journal/${row.entry_id}`}
+                    href={`/tenants/${tenantId}/accounting/journal/${row.entry_id}?fromReport=account-browse`}
                     className="inline-flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent)]"
                     title="مشاهده سند"
                   >
                     <Eye size={14} />
                   </Link>
                   <Link
-                    href={`/tenants/${tenantId}/accounting/journal/${row.entry_id}/edit`}
+                    href={`/tenants/${tenantId}/accounting/journal/${row.entry_id}/edit?fromReport=account-browse`}
                     className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline text-xs"
                     title="ویرایش سند"
                   >
