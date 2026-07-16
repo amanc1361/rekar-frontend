@@ -109,7 +109,7 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
               <p className="font-semibold text-[var(--text-primary)] mb-1">درباره شماره‌گذاری اسناد</p>
               <p>
                 در روش استاندارد، شماره سندها پس از حذف یا ابطال <span className="font-semibold">ثابت</span>{' '}
-                می‌ماند و گپ ایجاد می‌شود. این رفتار با استانداردهای حسابرسی هم‌خوان است.
+                می‌ماند و گپ ایجاد می‌شود. این رفتار با استانداردهای حسابرسی هم‌خوان نیست.
               </p>
               <p className="mt-1">
                 در صورت تمایل، می‌توانید با استفاده از دکمه «فشرده‌سازی» شماره سندهای{' '}
