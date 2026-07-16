@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 type RouteBreadcrumbsProps = {
   tenantId: string;
   labels?: Record<string, string>;
+  overridePathname?: string;
 };
 
 type Crumb = {
@@ -140,6 +141,7 @@ const reportLabels: Record<string, string> = {
   "cash-flow": "جریان وجوه نقد",
   "dimensional-pnl": "سود و زیان ابعادی",
   "financial-statements": "صورت‌های مالی",
+  "floating-sub-ledger": "کارت حساب تفصیل",
   "general-ledger": "دفتر کل",
   "journal-ledger": "دفتر روزنامه",
   "profit-loss": "صورت سود و زیان",
@@ -356,9 +358,10 @@ function buildCrumbs(
 export function RouteBreadcrumbs({
   tenantId,
   labels = {},
+  overridePathname,
 }: RouteBreadcrumbsProps) {
   const pathname = usePathname();
-  const crumbs = buildCrumbs(pathname, tenantId, labels);
+  const crumbs = buildCrumbs(overridePathname ?? pathname, tenantId, labels);
 
   if (crumbs.length <= 1) return null;
 

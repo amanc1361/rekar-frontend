@@ -8,10 +8,12 @@ import type { LedgerAccount } from '@/types/api';
 
 type Props = {
   params: Promise<{ tenantId: string; entryId: string }>;
+  searchParams?: Promise<{ fromReport?: string }>;
 };
 
-export default async function JournalDetailPage({ params }: Props) {
+export default async function JournalDetailPage({ params, searchParams }: Props) {
   const { tenantId, entryId } = await params;
+  const resolvedSearchParams = await searchParams;
   const [result, accountsResult, tenantResult, fiscalYearsResult] = await Promise.all([
     getJournalAction(tenantId, entryId),
     listAccountsAction(tenantId, { postable: true }),
@@ -44,6 +46,7 @@ export default async function JournalDetailPage({ params }: Props) {
       tenant={tenantResult.status === 'success' ? tenantResult.data.tenant : null}
       initialFiscalYears={fiscalYearsResult.status === 'success' ? fiscalYearsResult.data : []}
       accountsById={accountsById}
+      fromReport={resolvedSearchParams?.fromReport}
     />
   );
 }
