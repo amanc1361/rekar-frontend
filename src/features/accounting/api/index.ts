@@ -1074,14 +1074,20 @@ export type DeletedListResult = {
   per_page: number;
 };
 
+export type SoftDeleteResult = {
+  deleted: boolean;
+  renumber_result?: CompactResult;
+};
+
 export async function softDeleteJournalApi(
   args: AuthArgs,
   entryId: string,
   reason: string,
-): Promise<{ deleted: boolean }> {
-  return apiFetch<{ deleted: boolean }>(`/accounting/journal/${entryId}/soft-delete`, {
+  renumber = false,
+): Promise<SoftDeleteResult> {
+  return apiFetch<SoftDeleteResult>(`/accounting/journal/${entryId}/soft-delete`, {
     method: 'POST',
-    body: { reason },
+    body: { reason, renumber },
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }
@@ -1161,6 +1167,19 @@ export async function compactNumberingApi(
 ): Promise<CompactResult> {
   return apiFetch<CompactResult>(`/accounting/fiscal-years/${fyId}/compact-numbering`, {
     method: 'POST',
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+}
+
+export async function renumberByDateApi(
+  args: AuthArgs,
+  fyId: string,
+  from: string,
+  to: string,
+): Promise<CompactResult> {
+  return apiFetch<CompactResult>(`/accounting/fiscal-years/${fyId}/renumber-by-date`, {
+    method: 'POST',
+    body: { from, to },
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }

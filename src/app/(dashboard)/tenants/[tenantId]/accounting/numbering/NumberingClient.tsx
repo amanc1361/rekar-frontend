@@ -8,13 +8,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Hash, AlertTriangle, CheckCircle2, RefreshCw, ChevronDown,
-  Sparkles, ArrowRight, Layers, FileText,
+  Sparkles, ArrowRight, Layers, FileText, CalendarRange,
 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import {
-  getNumberingGapsAction, compactNumberingAction,
+  getNumberingGapsAction, compactNumberingAction, renumberByDateAction,
 } from '@/features/accounting/actions';
 import type { FiscalYearAccounting } from '@/types/api';
 import type { GapReport, CompactResult } from '@/features/accounting/api';
@@ -32,6 +33,13 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [compactResult, setCompactResult] = useState<CompactResult | null>(null);
+
+  // شماره‌گذاری مجدد بر اساس بازه تاریخ
+  const [rangeFrom, setRangeFrom] = useState('');
+  const [rangeTo, setRangeTo] = useState('');
+  const [rangePending, startRangeTransition] = useTransition();
+  const [rangeResult, setRangeResult] = useState<CompactResult | null>(null);
+  const [rangeError, setRangeError] = useState<string | null>(null);
 
   const selectedFy = allYears.find((y) => y.id === selectedFyId);
   const isClosed = selectedFy?.status === 'closed' || selectedFy?.status === 'archived';
@@ -58,8 +66,8 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
     if (!selectedFyId || !report) return;
     const msg =
       `فشرده‌سازی شماره‌گذاری برای سال ${selectedFy?.name}؟\n\n` +
-      `• فقط سندهای پیش‌نویس (draft) renumber می‌شوند\n` +
-      `• سندهای دائم و موقت شماره‌شان ثابت می‌ماند\n` +
+      `• سندهای پیش‌نویس و موقت به‌ترتیب تاریخ و ساعت، پیوسته از ۱ شماره‌گذاری می‌شوند\n` +
+      `• سندهای دائم (قطعی) شماره‌شان ثابت می‌ماند\n` +
       `• این کار قابل بازگشت نیست\n\n` +
       `مطمئن هستید؟`;
     if (!await confirmAction(msg)) return;
@@ -74,6 +82,39 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
       }
       setCompactResult(r.data);
       // refresh report
+      const gr = await getNumberingGapsAction(tenantId, selectedFyId);
+      if (gr.status === 'success') setReport(gr.data);
+      router.refresh();
+    });
+  };
+
+  const handleRenumberRange = async () => {
+    if (!selectedFyId) return;
+    setRangeError(null);
+    setRangeResult(null);
+    if (!rangeFrom || !rangeTo) {
+      setRangeError('تاریخ شروع و پایان را وارد کنید');
+      return;
+    }
+    if (rangeFrom > rangeTo) {
+      setRangeError('تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد');
+      return;
+    }
+    const msg =
+      `شماره‌گذاری مجدد اسناد از ${formatIsoJalali(rangeFrom)} تا ${formatIsoJalali(rangeTo)}؟\n\n` +
+      `• فقط همان شماره‌هایی که اسناد این بازه اکنون دارند، بین خودشان بر اساس تاریخ و ساعت مرتب می‌شوند\n` +
+      `• اسناد خارج از این بازه هیچ تغییری نمی‌کنند\n` +
+      `• این کار قابل بازگشت نیست\n\n` +
+      `مطمئن هستید؟`;
+    if (!await confirmAction(msg)) return;
+
+    startRangeTransition(async () => {
+      const r = await renumberByDateAction(tenantId, selectedFyId, rangeFrom, rangeTo);
+      if (r.status === 'error') {
+        setRangeError(r.message);
+        return;
+      }
+      setRangeResult(r.data);
       const gr = await getNumberingGapsAction(tenantId, selectedFyId);
       if (gr.status === 'success') setReport(gr.data);
       router.refresh();
@@ -113,7 +154,8 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
               </p>
               <p className="mt-1">
                 در صورت تمایل، می‌توانید با استفاده از دکمه «فشرده‌سازی» شماره سندهای{' '}
-                <strong>پیش‌نویس</strong> را به‌صورت پیوسته شماره‌گذاری کنید. سندهای دائم و موقت تغییر نمی‌کنند.
+                <strong>پیش‌نویس و موقت</strong> را به‌ترتیب تاریخ و ساعت، به‌صورت پیوسته و بدون گپ شماره‌گذاری کنید.
+                سندهای <strong>دائم (قطعی)</strong> برای حفظ یکپارچگی حسابرسی تغییر نمی‌کنند.
               </p>
             </div>
           </div>
@@ -144,6 +186,63 @@ export function NumberingClient({ tenantId, allYears, selectedFyId, initialRepor
           </div>
         </CardContent>
       </Card>
+
+      {/* شماره‌گذاری مجدد بر اساس بازه تاریخ */}
+      {!isClosed && (
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-[var(--bg-secondary)] shrink-0">
+                <CalendarRange size={18} className="text-[var(--text-secondary)]" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[var(--text-primary)]">
+                  شماره‌گذاری مجدد بر اساس بازه تاریخ
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                  اسناد پیش‌نویس و موقتِ داخل بازه، بر اساس تاریخ و ساعت مرتب شده و{' '}
+                  <strong>در همان محدوده‌ی شماره‌های فعلی خودشان</strong> دوباره شماره‌گذاری می‌شوند.
+                  اسناد خارج از بازه دست‌نخورده می‌مانند.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 sm:items-end">
+              <div>
+                <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">از تاریخ</label>
+                <JalaliDateInput value={rangeFrom} onChange={setRangeFrom} disabled={rangePending} />
+              </div>
+              <div>
+                <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">تا تاریخ</label>
+                <JalaliDateInput value={rangeTo} onChange={setRangeTo} disabled={rangePending} />
+              </div>
+              <Button
+                variant="primary"
+                iconStart={<CalendarRange size={14} />}
+                onClick={handleRenumberRange}
+                loading={rangePending}
+                disabled={!rangeFrom || !rangeTo}
+              >
+                شماره‌گذاری بازه
+              </Button>
+            </div>
+
+            {rangeError && <Alert variant="danger">{rangeError}</Alert>}
+
+            {rangeResult && (
+              <Alert variant="success">
+                <p className="font-semibold flex items-center gap-2">
+                  <CheckCircle2 size={16} />
+                  شماره‌گذاری بازه انجام شد — {toFa(rangeResult.renumbered)} سند جابه‌جا شد
+                </p>
+                {rangeResult.renumbered === 0 && (
+                  <p className="text-xs mt-1">اسناد این بازه از قبل بر اساس تاریخ و ساعت مرتب بودند.</p>
+                )}
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {error && <Alert variant="danger">{error}</Alert>}
 

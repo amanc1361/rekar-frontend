@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, AlertTriangle, Trash2 } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { softDeleteJournalAction } from '@/features/accounting/actions';
 import type { JournalEntry } from '@/types/api';
 import { toFa } from '@/lib/utils';
+
+const RENUMBER_PREF_KEY = 'rekar:renumberAfterDelete';
 
 type Props = {
   tenantId: string;
@@ -18,8 +20,20 @@ type Props = {
 export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }: Props) {
   const router = useRouter();
   const [reason, setReason] = useState('');
+  const [renumber, setRenumber] = useState(true);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  // ترجیح کاربر برای «شماره‌گذاری از نو پس از حذف» را به خاطر می‌سپاریم
+  useEffect(() => {
+    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(RENUMBER_PREF_KEY) : null;
+    if (saved !== null) setRenumber(saved === '1');
+  }, []);
+
+  const toggleRenumber = (v: boolean) => {
+    setRenumber(v);
+    try { window.localStorage.setItem(RENUMBER_PREF_KEY, v ? '1' : '0'); } catch { /* ignore */ }
+  };
 
   const handleSubmit = () => {
     setError(null);
@@ -29,7 +43,7 @@ export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }:
       return;
     }
     startTransition(async () => {
-      const r = await softDeleteJournalAction(tenantId, entry.id, trimmed);
+      const r = await softDeleteJournalAction(tenantId, entry.id, trimmed, renumber);
       if (r.status === 'error') {
         setError(r.message);
         return;
@@ -100,6 +114,21 @@ export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }:
               حداقل ۵ کاراکتر. این دلیل در audit log ذخیره می‌شود.
             </p>
           </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={renumber}
+              disabled={pending}
+              onChange={(e) => toggleRenumber(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--text-primary)]"
+            />
+            <span className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <span className="font-semibold text-[var(--text-primary)]">پس از حذف، شماره‌گذاری اسناد از نو انجام شود</span>
+              <br />
+              شماره سند اسناد پیش‌نویس و موقت به‌صورت پیوسته (بدون گپ) بازچینی می‌شود تا شماره سندِ حذف‌شده جا نماند. اسناد دائم تغییر نمی‌کنند.
+            </span>
+          </label>
         </div>
 
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-[var(--border-primary)]">

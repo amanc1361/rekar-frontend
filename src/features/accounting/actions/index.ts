@@ -64,6 +64,7 @@ export {
   listDeletedJournalsAction,
   getNumberingGapsAction,
   compactNumberingAction,
+  renumberByDateAction,
 } from './soft_delete';
 
 // ── Cost Centers + Projects ──────────────────────────────
