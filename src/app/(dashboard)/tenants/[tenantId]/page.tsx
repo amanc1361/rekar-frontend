@@ -12,6 +12,7 @@ import {
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { getTenantAction } from '@/features/tenant/actions';
 import { Card, CardContent, Alert } from '@/components/ui';
+import { PageHeader, SectionHeader } from '@/components/layout';
 import { ManagementOverview } from '@/features/tenant/components/ManagementOverview';
 import { formatDate } from '@/lib/utils';
 
@@ -50,22 +51,14 @@ export default async function TenantDetailPage({ params }: Props) {
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-6">
-      {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="route-breadcrumbs mb-6">
-        <ol>
-          <li>
-            <Link href="/tenants" className="route-breadcrumb-link">
-              {TENANT_DETAIL_COPY.breadcrumbsRoot}
-            </Link>
-          </li>
-          <li>
-            <span className="route-breadcrumb-separator">/</span>
-            <span aria-current="page" className="route-breadcrumb-current">
-              {tenant.name}
-            </span>
-          </li>
-        </ol>
-      </nav>
+      {/* Header + breadcrumb */}
+      <PageHeader
+        breadcrumbs={[
+          { label: TENANT_DETAIL_COPY.breadcrumbsRoot, href: '/tenants' },
+          { label: tenant.name },
+        ]}
+        title={tenant.name}
+      />
 
       {/* Active fiscal year detail or alert */}
       {active_fiscal_year ? (
@@ -124,9 +117,7 @@ export default async function TenantDetailPage({ params }: Props) {
       )}
 
       {/* Modules */}
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
-        {TENANT_DETAIL_COPY.modulesTitle}
-      </h2>
+      <SectionHeader title={TENANT_DETAIL_COPY.modulesTitle} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
         {(await filterByEntitlements(tenantId, getTenantModuleSections(tenantId))).map((section) => (
           <ModuleCard key={section.href} {...section} />
@@ -134,9 +125,7 @@ export default async function TenantDetailPage({ params }: Props) {
       </div>
 
       {/* Management */}
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
-        {TENANT_DETAIL_COPY.managementTitle}
-      </h2>
+      <SectionHeader title={TENANT_DETAIL_COPY.managementTitle} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {getTenantManagementSections(tenantId, settings.language).map((section) => (
           <ModuleCard key={section.href} {...section} />
@@ -157,7 +146,7 @@ function ModuleCard({
 }) {
   return (
     <Link href={href} className="group">
-      <Card className="h-full hover:border-[var(--border-secondary)] hover:shadow-md group-hover:bg-[var(--bg-secondary)] transition-all">
+      <Card variant="interactive" className="h-full group-hover:bg-[var(--bg-secondary)]">
         <CardContent className="p-5 flex items-start gap-3">
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
             variant === 'muted'

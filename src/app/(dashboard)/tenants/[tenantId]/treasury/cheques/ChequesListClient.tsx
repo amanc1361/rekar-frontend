@@ -4,7 +4,8 @@ import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { FileSignature, Plus, Calendar, Settings, Search, AlertCircle, ArrowDownLeft, ArrowUpRight, Banknote, Eye } from 'lucide-react';
-import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import { Badge, Button, Card, CardContent, DataTable, EmptyState, type DataTableColumn } from '@/components/ui';
+import { PageHeader } from '@/components/layout';
 import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -40,31 +41,114 @@ export function ChequesListClient({
     router.push(`/tenants/${tenantId}/treasury/cheques?${params.toString()}`);
   };
 
+  const columns: DataTableColumn<Cheque>[] = [
+    {
+      key: 'direction',
+      header: <span className="sr-only">جهت</span>,
+      width: 'w-10',
+      align: 'center',
+      render: (c) => {
+        const isReceived = c.direction === 'received';
+        return (
+          <div
+            className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full ${
+              isReceived
+                ? 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]'
+                : 'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)]'
+            }`}
+            title={isReceived ? 'دریافتی' : 'پرداختی'}
+          >
+            {isReceived ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'number',
+      header: 'شماره / بانک',
+      render: (c) => (
+        <>
+          <div className="font-mono tabular-nums font-semibold text-sm">
+            {toFa(c.cheque_number)}
+          </div>
+          <div className="text-xs text-[var(--text-tertiary)]">{c.bank_name}</div>
+        </>
+      ),
+    },
+    {
+      key: 'counterparty',
+      header: 'طرف معامله',
+      render: (c) => (
+        <>
+          <div className="text-sm font-medium">{c.counterparty_name}</div>
+          {c.payer_name && (
+            <div className="text-xs text-[var(--text-tertiary)]">صاحب حساب: {c.payer_name}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'مبلغ',
+      numeric: true,
+      render: (c) => (
+        <>
+          <div className="font-bold tabular-nums">{formatNumber(c.amount)}</div>
+          {c.currency_code !== 'IRR' && (
+            <div className="text-xs text-[var(--text-tertiary)]">{c.currency_code}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'due',
+      header: 'سررسید',
+      width: 'w-32',
+      align: 'center',
+      render: (c) => {
+        const urgencyClass = getUrgencyClass(c.urgency);
+        return (
+          <>
+            <div className={`text-xs tabular-nums ${urgencyClass}`} dir="ltr">
+              {formatIsoJalali(c.due_date)}
+            </div>
+            <div className={`text-xs mt-0.5 ${urgencyClass}`}>
+              {formatUrgency(c.urgency, c.days_until_due)}
+            </div>
+          </>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-28',
+      align: 'center',
+      render: (c) => <StatusBadge status={c.status} />,
+    },
+  ];
+
   return (
     <div className="space-y-4 mt-1">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            مدیریت چک
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            ثبت، پیگیری و عملیات چک‌های دریافتی و پرداختی
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <PrintButton filename="cheques-list" />
-          <Link href={`/tenants/${tenantId}/treasury/cheques/calendar`}>
-            <Button variant="ghost" iconStart={<Calendar size={14} />}>تقویم سررسید</Button>
-          </Link>
-          <Link href={`/tenants/${tenantId}/treasury/cheques/settings`}>
-            <Button variant="ghost" iconStart={<Settings size={14} />}>تنظیمات</Button>
-          </Link>
-          <Link href={`/tenants/${tenantId}/treasury/cheques/new`}>
-            <Button variant="primary" iconStart={<Plus size={14} />}>چک جدید</Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="مدیریت چک"
+        description="ثبت، پیگیری و عملیات چک‌های دریافتی و پرداختی"
+        actions={
+          <>
+            <PrintButton filename="cheques-list" />
+            <Link href={`/tenants/${tenantId}/treasury/cheques/calendar`}>
+              <Button variant="ghost" iconStart={<Calendar size={14} />}>تقویم سررسید</Button>
+            </Link>
+            <Link href={`/tenants/${tenantId}/treasury/cheques/settings`}>
+              <Button variant="ghost" iconStart={<Settings size={14} />}>تنظیمات</Button>
+            </Link>
+            <Link href={`/tenants/${tenantId}/treasury/cheques/new`}>
+              <Button variant="primary" iconStart={<Plus size={14} />}>چک جدید</Button>
+            </Link>
+          </>
+        }
+      />
 
       {/* Stats */}
       {stats && <ChequeStatsBar stats={stats} />}
@@ -130,26 +214,32 @@ export function ChequesListClient({
       </Card>
 
       {/* List */}
-      {initialCheques.length === 0 ? (
-        <Card>
-          <CardContent className="p-12 text-center">
-            <FileSignature size={36} className="mx-auto text-[var(--text-tertiary)] mb-3" />
-            <h3 className="font-semibold text-[var(--text-primary)] mb-1">چکی یافت نشد</h3>
-            <p className="text-sm text-[var(--text-secondary)] mb-4">
-              با این فیلترها چکی وجود ندارد یا هنوز چکی ثبت نشده است
-            </p>
-            <Link href={`/tenants/${tenantId}/treasury/cheques/new`}>
-              <Button variant="primary" iconStart={<Plus size={14} />}>ثبت اولین چک</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ChequesTable tenantId={tenantId} cheques={initialCheques} />
-          </CardContent>
-        </Card>
-      )}
+      <DataTable
+        columns={columns}
+        rows={initialCheques}
+        rowKey={(c) => c.id}
+        caption="فهرست چک‌ها"
+        rowActionsLabel="مشاهده چک"
+        rowActions={(c) => (
+          <Link href={`/tenants/${tenantId}/treasury/cheques/${c.id}`}>
+            <Button variant="ghost" size="sm" iconStart={<Eye size={11} />}>
+              مشاهده
+            </Button>
+          </Link>
+        )}
+        empty={
+          <EmptyState
+            icon={FileSignature}
+            title="چکی یافت نشد"
+            description="با این فیلترها چکی وجود ندارد یا هنوز چکی ثبت نشده است"
+            action={
+              <Link href={`/tenants/${tenantId}/treasury/cheques/new`}>
+                <Button variant="primary" iconStart={<Plus size={14} />}>ثبت اولین چک</Button>
+              </Link>
+            }
+          />
+        }
+      />
     </div>
   );
 }
@@ -232,88 +322,6 @@ function FilterTab({
     >
       {children}
     </button>
-  );
-}
-
-// ── Cheques Table ───────────────────────────────────────────
-
-function ChequesTable({ tenantId, cheques }: { tenantId: string; cheques: Cheque[] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-          <tr>
-            <th className="px-3 py-2 text-center w-10"></th>
-            <th className="px-3 py-2 text-start">شماره / بانک</th>
-            <th className="px-3 py-2 text-start">طرف معامله</th>
-            <th className="px-3 py-2 text-end">مبلغ</th>
-            <th className="px-3 py-2 text-center w-32">سررسید</th>
-            <th className="px-3 py-2 text-center w-28">وضعیت</th>
-            <th className="px-3 py-2 text-end w-20"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {cheques.map((c) => (
-            <ChequeRow key={c.id} tenantId={tenantId} cheque={c} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ChequeRow({ tenantId, cheque }: { tenantId: string; cheque: Cheque }) {
-  const isReceived = cheque.direction === 'received';
-  const urgencyClass = getUrgencyClass(cheque.urgency);
-
-  return (
-    <tr className="border-t border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/30">
-      <td className="px-3 py-2.5 text-center">
-        <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full ${
-          isReceived
-            ? 'bg-[var(--success-bg,#dcfce7)] text-[var(--success,#15803d)]'
-            : 'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)]'
-        }`} title={isReceived ? 'دریافتی' : 'پرداختی'}>
-          {isReceived ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
-        </div>
-      </td>
-      <td className="px-3 py-2.5">
-        <div className="font-mono tabular-nums font-semibold text-sm">
-          {toFa(cheque.cheque_number)}
-        </div>
-        <div className="text-xs text-[var(--text-tertiary)]">{cheque.bank_name}</div>
-      </td>
-      <td className="px-3 py-2.5">
-        <div className="text-sm font-medium">{cheque.counterparty_name}</div>
-        {cheque.payer_name && (
-          <div className="text-xs text-[var(--text-tertiary)]">صاحب حساب: {cheque.payer_name}</div>
-        )}
-      </td>
-      <td className="px-3 py-2.5 text-end">
-        <div className="font-bold tabular-nums">{formatNumber(cheque.amount)}</div>
-        {cheque.currency_code !== 'IRR' && (
-          <div className="text-xs text-[var(--text-tertiary)]">{cheque.currency_code}</div>
-        )}
-      </td>
-      <td className="px-3 py-2.5 text-center">
-        <div className={`text-xs tabular-nums ${urgencyClass}`} dir="ltr">
-          {formatIsoJalali(cheque.due_date)}
-        </div>
-        <div className={`text-xs mt-0.5 ${urgencyClass}`}>
-          {formatUrgency(cheque.urgency, cheque.days_until_due)}
-        </div>
-      </td>
-      <td className="px-3 py-2.5 text-center">
-        <StatusBadge status={cheque.status} />
-      </td>
-      <td className="px-3 py-2.5 text-end">
-        <Link href={`/tenants/${tenantId}/treasury/cheques/${cheque.id}`}>
-          <Button variant="ghost" size="sm" iconStart={<Eye size={11} />}>
-            مشاهده
-          </Button>
-        </Link>
-      </td>
-    </tr>
   );
 }
 

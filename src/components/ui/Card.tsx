@@ -1,11 +1,26 @@
 import { cn } from '@/lib/utils';
 import type { HTMLAttributes } from 'react';
 
-export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+export type CardVariant = 'default' | 'muted' | 'elevated' | 'interactive';
+
+const cardVariants: Record<CardVariant, string> = {
+  default: 'bg-[var(--bg-elevated)] border border-[var(--border-primary)]',
+  muted: 'bg-[var(--bg-secondary)] border border-[var(--border-primary)]',
+  elevated: 'bg-[var(--bg-elevated)] border border-[var(--border-primary)] shadow-md',
+  interactive:
+    'bg-[var(--bg-elevated)] border border-[var(--border-primary)] cursor-pointer hover:border-[var(--border-secondary)] hover:shadow-md',
+};
+
+type CardProps = HTMLAttributes<HTMLDivElement> & {
+  variant?: CardVariant;
+};
+
+export function Card({ variant = 'default', className, ...rest }: CardProps) {
   return (
     <div
       className={cn(
-        'bg-[var(--bg-elevated)] border border-[var(--border-primary)] rounded-xl transition-all',
+        'rounded-xl transition-all',
+        cardVariants[variant],
         className
       )}
       {...rest}

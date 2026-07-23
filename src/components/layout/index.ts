@@ -1,8 +1,12 @@
 export { AuthShell } from './AuthShell';
 export { DashboardShell } from './DashboardShell';
 export { DashboardPageContainer } from './DashboardPageContainer';
+export { FormSection } from './FormSection';
 export { Logo } from './Logo';
 export { PageBackLink } from './PageBackLink';
+export { PageHeader } from './PageHeader';
+export type { Breadcrumb } from './PageHeader';
+export { SectionHeader } from './SectionHeader';
 export { RouteBreadcrumbs } from './RouteBreadcrumbs';
 export { Sidebar } from './Sidebar';
 export { TenantManagementPageContainer } from './TenantManagementPageContainer';

@@ -2,9 +2,12 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Search, Receipt, Filter } from 'lucide-react';
-import { Card, CardContent, Input, Badge } from '@/components/ui';
-import { cn, formatNumber, formatDate } from '@/lib/utils';
+import { Search, Receipt } from 'lucide-react';
+import {
+  DataTable, EmptyState, Input, Select, TableToolbar,
+  type DataTableColumn,
+} from '@/components/ui';
+import { cn, formatNumber, formatDate, toFa } from '@/lib/utils';
 import { PurchaseStatusBadge } from '@/features/purchases/components/PurchaseStatusBadge';
 import { getPurchaseDocTypeLabel } from '@/features/purchases/helpers';
 import type { PurchaseDocument, Supplier, FiscalYearAccounting } from '@/types/api';
@@ -51,108 +54,142 @@ export function DocumentsClient({
     });
   }, [initialDocuments, search, typeFilter, statusFilter, supplierFilter, supplierMap]);
 
+  const columns: DataTableColumn<PurchaseDocument>[] = [
+    {
+      key: 'number',
+      header: 'شماره',
+      width: 'w-20',
+      render: (d) => (
+        <Link
+          href={`/tenants/${tenantId}/purchases/documents/${d.id}`}
+          className="font-mono text-xs tabular-nums text-[var(--text-primary)] hover:underline"
+        >
+          #{toFa(d.document_number)}
+        </Link>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'نوع',
+      width: 'w-24',
+      render: (d) => <span className="text-xs">{getPurchaseDocTypeLabel(d.document_type)}</span>,
+    },
+    {
+      key: 'date',
+      header: 'تاریخ',
+      width: 'w-24',
+      render: (d) => (
+        <span className="text-xs text-[var(--text-secondary)] tabular-nums">
+          {formatDate(d.document_date)}
+        </span>
+      ),
+    },
+    {
+      key: 'supplier',
+      header: 'تامین‌کننده',
+      render: (d) => supplierMap.get(d.supplier_id)?.name ?? '—',
+    },
+    {
+      key: 'total',
+      header: 'مبلغ کل',
+      width: 'w-32',
+      numeric: true,
+      render: (d) => formatNumber(d.total_amount),
+    },
+    {
+      key: 'paid',
+      header: 'پرداخت‌شده',
+      width: 'w-32',
+      numeric: true,
+      render: (d) => {
+        const remaining = Number(d.total_amount) - Number(d.paid_amount);
+        return Number(d.paid_amount) > 0 ? (
+          <span className={cn(remaining > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]')}>
+            {formatNumber(d.paid_amount)}
+          </span>
+        ) : (
+          '—'
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-28',
+      align: 'center',
+      render: (d) => <PurchaseStatusBadge status={d.status} size="sm" />,
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-5 relative">
-              <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="جستجو شماره، تامین‌کننده، توضیحات..." className="ps-10" />
-            </div>
-            <select
+      <TableToolbar
+        search={
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="جستجو شماره، تامین‌کننده، توضیحات..."
+            iconStart={<Search size={14} />}
+            aria-label="جستجوی اسناد خرید"
+          />
+        }
+        filters={
+          <>
+            <Select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="md:col-span-2 h-10 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+              aria-label="نوع سند"
+              wrapperClassName="w-36"
             >
               <option value="">همه انواع</option>
               <option value="order">سفارش</option>
               <option value="invoice">فاکتور</option>
               <option value="return">برگشت</option>
-            </select>
-            <select
+            </Select>
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="md:col-span-2 h-10 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+              aria-label="وضعیت سند"
+              wrapperClassName="w-36"
             >
               <option value="">همه وضعیت‌ها</option>
               <option value="draft">پیش‌نویس</option>
               <option value="confirmed">تأیید شده</option>
               <option value="voided">لغوشده</option>
-            </select>
-            <select
+            </Select>
+            <Select
               value={supplierFilter}
               onChange={(e) => setSupplierFilter(e.target.value)}
-              className="md:col-span-3 h-10 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+              aria-label="تامین‌کننده"
+              wrapperClassName="w-44"
             >
               <option value="">همه تامین‌کنندگان</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
-            </select>
-          </div>
-        </CardContent>
-      </Card>
+            </Select>
+          </>
+        }
+        resultCount={`${toFa(filtered.length)} از ${toFa(initialDocuments.length)} سند`}
+      />
 
-      {filtered.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <Receipt size={28} className="mx-auto text-[var(--text-tertiary)] mb-3" />
-            <p className="text-sm text-[var(--text-secondary)]">
-              {initialDocuments.length === 0 ? 'هنوز سند خرید ثبت نشده' : 'سندی پیدا نشد'}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-3 py-2.5 text-start w-20">شماره</th>
-                <th className="px-3 py-2.5 text-start w-24">نوع</th>
-                <th className="px-3 py-2.5 text-start w-24">تاریخ</th>
-                <th className="px-3 py-2.5 text-start">تامین‌کننده</th>
-                <th className="px-3 py-2.5 text-end w-32">مبلغ کل</th>
-                <th className="px-3 py-2.5 text-end w-32">پرداخت‌شده</th>
-                <th className="px-3 py-2.5 text-center w-28">وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((d) => {
-                const supplier = supplierMap.get(d.supplier_id);
-                const remaining = Number(d.total_amount) - Number(d.paid_amount);
-                return (
-                  <tr key={d.id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
-                    <td className="px-3 py-2.5 font-mono text-xs tabular-nums">
-                      <Link href={`/tenants/${tenantId}/purchases/documents/${d.id}`} className="text-[var(--text-primary)] hover:underline">
-                        #{d.document_number}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">{getPurchaseDocTypeLabel(d.document_type)}</td>
-                    <td className="px-3 py-2.5 text-xs text-[var(--text-secondary)] tabular-nums">{formatDate(d.document_date)}</td>
-                    <td className="px-3 py-2.5">{supplier?.name ?? '—'}</td>
-                    <td className="px-3 py-2.5 text-end tabular-nums">{formatNumber(d.total_amount)}</td>
-                    <td className="px-3 py-2.5 text-end tabular-nums">
-                      {Number(d.paid_amount) > 0 ? (
-                        <span className={cn(remaining > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]')}>
-                          {formatNumber(d.paid_amount)}
-                        </span>
-                      ) : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <PurchaseStatusBadge status={d.status} size="sm" />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Card>
-      )}
-
-      <p className="text-xs text-[var(--text-tertiary)] text-center">
-        {filtered.length} از {initialDocuments.length} سند
-      </p>
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        rowKey={(d) => d.id}
+        caption="فهرست اسناد خرید"
+        empty={
+          <EmptyState
+            icon={Receipt}
+            title={initialDocuments.length === 0 ? 'هنوز سند خرید ثبت نشده' : 'سندی پیدا نشد'}
+            description={
+              initialDocuments.length === 0
+                ? 'اولین سند خرید خود را ثبت کنید تا اینجا نمایش داده شود.'
+                : 'با فیلترها یا عبارت جستجوی دیگری تلاش کنید.'
+            }
+          />
+        }
+      />
     </div>
   );
 }

@@ -2,8 +2,11 @@
 
 import { useState, useTransition, useMemo } from 'react';
 import Link from 'next/link';
-import { Filter } from 'lucide-react';
-import { Alert, FormField } from '@/components/ui';
+import { FileText } from 'lucide-react';
+import {
+  DataTable, EmptyState, FilterBar, Select,
+  type DataTableColumn,
+} from '@/components/ui';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { listSalesDocsAction } from '@/features/sales/actions';
@@ -48,6 +51,13 @@ export function DocumentsClient({
     });
   };
 
+  const reset = () => {
+    setFyId(initialFyId);
+    setType('');
+    setStatus('');
+    setCustomerId('');
+  };
+
   // Apply quick filter — local filter without API call
   const [quickFilter, setQuickFilter] = useState<'all' | 'unpaid' | 'partial' | 'paid' | 'overdue'>('all');
 
@@ -74,6 +84,70 @@ export function DocumentsClient({
       const balance = Number(d.total_amount) - Number(d.paid_amount);
       return d.document_type === 'invoice' && d.status === 'confirmed' && balance > 0 && d.due_date != null && d.due_date < today;
     }).length },
+  ];
+
+  const columns: DataTableColumn<SalesDocument>[] = [
+    {
+      key: 'number',
+      header: 'شماره',
+      width: 'w-20',
+      render: (d) => (
+        <Link
+          href={`/tenants/${tenantId}/sales/documents/${d.id}`}
+          className="font-mono text-xs tabular-nums text-[var(--text-primary)] hover:underline"
+        >
+          #{toFa(d.document_number)}
+        </Link>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'تاریخ',
+      width: 'w-28',
+      render: (d) => (
+        <span className="text-xs tabular-nums" dir="ltr">{formatIsoJalali(d.document_date)}</span>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'نوع',
+      width: 'w-28',
+      render: (d) => (
+        <span className="text-xs text-[var(--text-secondary)]">{SALES_DOC_TYPE_LABELS[d.document_type]}</span>
+      ),
+    },
+    {
+      key: 'customer',
+      header: 'مشتری',
+      className: 'truncate',
+      render: (d) => customerMap.get(d.customer_id)?.name ?? d.customer_id.slice(0, 8),
+    },
+    {
+      key: 'total',
+      header: 'جمع',
+      width: 'w-36',
+      numeric: true,
+      className: 'font-medium',
+      render: (d) => formatNumber(d.total_amount),
+    },
+    {
+      key: 'paid',
+      header: 'پرداخت‌شده',
+      width: 'w-32',
+      numeric: true,
+      render: (d) => (
+        <span className="text-[var(--text-secondary)]">
+          {Number(d.paid_amount) > 0 ? formatNumber(d.paid_amount) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-24',
+      align: 'center',
+      render: (d) => <SalesStatusBadge status={d.status} />,
+    },
   ];
 
   return (
@@ -103,94 +177,44 @@ export function DocumentsClient({
         ))}
       </div>
 
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-        <FormField label="دوره مالی">
-          <select value={fyId} onChange={(e) => setFyId(e.target.value)}
-            className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </FormField>
-        <FormField label="نوع">
-          <select value={type} onChange={(e) => setType(e.target.value)}
-            className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            <option value="">همه</option>
-            {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </FormField>
-        <FormField label="وضعیت">
-          <select value={status} onChange={(e) => setStatus(e.target.value)}
-            className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            <option value="">همه</option>
-            <option value="draft">پیش‌نویس</option>
-            <option value="confirmed">ثبت شده</option>
-            <option value="voided">لغوشده</option>
-          </select>
-        </FormField>
-        <FormField label="مشتری">
-          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}
-            className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            <option value="">همه</option>
-            {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </FormField>
-        <button type="button" onClick={apply} disabled={pending}
-          className={cn(
-            'h-10 px-4 rounded-md text-sm bg-[var(--bg-primary)] border border-[var(--border-primary)]',
-            'hover:border-[var(--text-primary)] flex items-center justify-center gap-1'
-          )}
-        >
-          <Filter size={14} />
-          اعمال
-        </button>
-      </div>
+      <FilterBar columns={4} onReset={reset} onSubmit={apply} submitting={pending}>
+        <Select label="دوره مالی" value={fyId} onChange={(e) => setFyId(e.target.value)}>
+          {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </Select>
+        <Select label="نوع" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">همه</option>
+          {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+        <Select label="وضعیت" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">همه</option>
+          <option value="draft">پیش‌نویس</option>
+          <option value="confirmed">ثبت شده</option>
+          <option value="voided">لغوشده</option>
+        </Select>
+        <Select label="مشتری" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+          <option value="">همه</option>
+          {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+      </FilterBar>
 
-      {quickFiltered.length === 0 ? (
-        <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
-          <p className="text-sm text-[var(--text-secondary)]">
-            {docs.length === 0 ? 'سندی پیدا نشد' : 'با فیلتر فعلی، سندی پیدا نشد'}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-3 py-2 text-start w-20">شماره</th>
-                <th className="px-3 py-2 text-start w-28">تاریخ</th>
-                <th className="px-3 py-2 text-start w-28">نوع</th>
-                <th className="px-3 py-2 text-start">مشتری</th>
-                <th className="px-3 py-2 text-end w-36">جمع</th>
-                <th className="px-3 py-2 text-end w-32">پرداخت‌شده</th>
-                <th className="px-3 py-2 w-24">وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {quickFiltered.map((d) => {
-                const customer = customerMap.get(d.customer_id);
-                return (
-                  <tr key={d.id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
-                    <td className="px-3 py-2 font-mono text-xs tabular-nums">
-                      <Link href={`/tenants/${tenantId}/sales/documents/${d.id}`} className="text-[var(--text-primary)] hover:underline">
-                        #{toFa(d.document_number)}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2 text-xs tabular-nums" dir="ltr">{formatIsoJalali(d.document_date)}</td>
-                    <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{SALES_DOC_TYPE_LABELS[d.document_type]}</td>
-                    <td className="px-3 py-2 text-[var(--text-primary)] truncate">{customer?.name ?? d.customer_id.slice(0, 8)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums font-medium">{formatNumber(d.total_amount)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums text-[var(--text-secondary)]">{Number(d.paid_amount) > 0 ? formatNumber(d.paid_amount) : '—'}</td>
-                    <td className="px-3 py-2"><SalesStatusBadge status={d.status} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={quickFiltered}
+        rowKey={(d) => d.id}
+        loading={pending}
+        caption="فهرست اسناد فروش"
+        empty={
+          <EmptyState
+            icon={FileText}
+            title={docs.length === 0 ? 'سندی پیدا نشد' : 'با فیلتر فعلی، سندی پیدا نشد'}
+            description={
+              docs.length === 0
+                ? 'با تغییر دوره مالی یا فیلترها دوباره جستجو کنید.'
+                : 'فیلتر سریع یا فیلترهای بالا را تغییر دهید.'
+            }
+          />
+        }
+      />
     </div>
   );
 }

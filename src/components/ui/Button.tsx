@@ -16,7 +16,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-90 active:opacity-80 disabled:opacity-50 shadow-sm',
+    'bg-[var(--color-brand-600)] text-[var(--text-on-brand)] hover:bg-[var(--color-brand-700)] active:bg-[var(--color-brand-800)] disabled:opacity-50 shadow-sm',
   secondary:
     'bg-[var(--bg-tertiary)] text-[var(--text-primary)] hover:bg-[var(--interactive-hover)] active:bg-[var(--interactive-active)] disabled:opacity-50 border border-[var(--border-primary)]',
   ghost:

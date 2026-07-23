@@ -12,8 +12,8 @@ import {
   getDashboardQuickActions,
 } from "@/constants/app";
 import { requireUser } from "@/lib/auth/session";
-import { DashboardPageContainer } from "@/components/layout";
-import { Card, CardContent, Badge } from "@/components/ui";
+import { DashboardPageContainer, PageHeader, SectionHeader } from "@/components/layout";
+import { Card, CardContent, Badge, EmptyState } from "@/components/ui";
 import { F2ShortcutLinkButton } from "@/components/keyboard/F2ShortcutLinkButton";
 import { listMyTenantsAction } from "@/features/tenant/actions";
 import { formatRelative } from "@/lib/utils";
@@ -38,15 +38,11 @@ export default async function DashboardPage() {
   return (
     <DashboardPageContainer>
       {/* Hero greeting */}
-      <div className="mb-8">
-        <p className="text-sm text-[var(--text-tertiary)]">{greeting}،</p>
-        <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mt-1">
-          {user.full_name}
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-          {DASHBOARD_COPY.intro}
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={`${greeting}،`}
+        title={user.full_name}
+        description={DASHBOARD_COPY.intro}
+      />
 
       {/* Quick actions row */}
       {tenants.length > 0 && (
@@ -59,37 +55,34 @@ export default async function DashboardPage() {
 
       {/* Tenants section */}
       <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-            {DASHBOARD_COPY.recentTenants}
-          </h2>
-          {tenants.length > 0 && (
-            <Link
-              href="/tenants"
-              className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors"
-            >
-              {DASHBOARD_COPY.allTenants}
-              <ChevronLeft size={12} />
-            </Link>
-          )}
-        </div>
+        <SectionHeader
+          title={DASHBOARD_COPY.recentTenants}
+          className="items-center"
+          actions={
+            tenants.length > 0 ? (
+              <Link
+                href="/tenants"
+                className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors"
+              >
+                {DASHBOARD_COPY.allTenants}
+                <ChevronLeft size={12} />
+              </Link>
+            ) : undefined
+          }
+        />
 
         {tenants.length === 0 ? (
-          <Card className="bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-primary)]">
-            <CardContent className="py-16 text-center max-w-md mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--color-brand-500)] to-[var(--color-brand-700)] flex items-center justify-center mx-auto mb-5 shadow-lg">
-                <Sparkles size={24} className="text-white" />
-              </div>
-              <h3 className="font-semibold text-[var(--text-primary)] mb-2">
-                {DASHBOARD_COPY.emptyTitle}
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
-                {DASHBOARD_COPY.emptyDescription}
-              </p>
-              <F2ShortcutLinkButton href="/tenants/new">
-                {DASHBOARD_COPY.emptyAction}
-              </F2ShortcutLinkButton>
-            </CardContent>
+          <Card variant="muted">
+            <EmptyState
+              icon={Sparkles}
+              title={DASHBOARD_COPY.emptyTitle}
+              description={DASHBOARD_COPY.emptyDescription}
+              action={
+                <F2ShortcutLinkButton href="/tenants/new">
+                  {DASHBOARD_COPY.emptyAction}
+                </F2ShortcutLinkButton>
+              }
+            />
           </Card>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -99,7 +92,7 @@ export default async function DashboardPage() {
                 href={`/tenants/${item.tenant.id}`}
                 className="group"
               >
-                <Card className="hover:border-[var(--border-secondary)] hover:shadow-md transition-all cursor-pointer h-full">
+                <Card variant="interactive" className="h-full">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-3 mb-4">
                       <div className="min-w-0 text-start">
@@ -144,7 +137,7 @@ function QuickActionCard({
 
   return (
     <Link href={href} className="group">
-      <Card className="hover:border-[var(--border-secondary)] hover:shadow-sm transition-all">
+      <Card variant="interactive">
         <CardContent className="p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[var(--bg-tertiary)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 group-hover:bg-[var(--color-brand-50)] group-hover:text-[var(--color-brand-700)] transition-colors">
             <Icon size={18} />
