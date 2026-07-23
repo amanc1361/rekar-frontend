@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  Building2,
   ChevronLeft,
   Sparkles,
   ArrowUpRight,
@@ -44,14 +45,18 @@ export default async function DashboardPage() {
         description={DASHBOARD_COPY.intro}
       />
 
-      {/* Quick actions row */}
-      {tenants.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-8">
+      {/* Quick actions */}
+      <section className="mb-8">
+        <SectionHeader
+          title="دسترسی سریع"
+          description="کارهای پرتکرار حساب کاربری و شرکت‌ها"
+        />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {quickActions.map((action) => (
             <QuickActionCard key={action.href} {...action} />
           ))}
         </div>
-      )}
+      </section>
 
       {/* Tenants section */}
       <section>
@@ -72,11 +77,12 @@ export default async function DashboardPage() {
         />
 
         {tenants.length === 0 ? (
-          <Card variant="muted">
+          <Card variant="muted" className="border-dashed">
             <EmptyState
               icon={Sparkles}
               title={DASHBOARD_COPY.emptyTitle}
               description={DASHBOARD_COPY.emptyDescription}
+              className="py-16"
               action={
                 <F2ShortcutLinkButton href="/tenants/new">
                   {DASHBOARD_COPY.emptyAction}
@@ -94,8 +100,11 @@ export default async function DashboardPage() {
               >
                 <Card variant="interactive" className="h-full">
                   <CardContent className="p-5">
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                      <div className="min-w-0 text-start">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-50)] text-[var(--color-brand-700)] transition-colors group-hover:bg-[var(--color-brand-100)]">
+                        <Building2 size={19} />
+                      </div>
+                      <div className="min-w-0 flex-1 text-start">
                         <h3 className="font-semibold text-[var(--text-primary)] tracking-tight truncate">
                           {item.tenant.name}
                         </h3>
@@ -103,13 +112,15 @@ export default async function DashboardPage() {
                           {formatRelative(item.tenant.created_at)}
                         </p>
                       </div>
-                      <div>
-                        {item.is_owner && (
-                          <Badge variant="brand" dot size="sm">
-                            {DASHBOARD_COPY.ownerBadge}
-                          </Badge>
-                        )}
-                      </div>
+                      {item.is_owner && (
+                        <Badge variant="brand" dot size="sm">
+                          {DASHBOARD_COPY.ownerBadge}
+                        </Badge>
+                      )}
+                      <ChevronLeft
+                        size={14}
+                        className="mt-1 shrink-0 text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
+                      />
                     </div>
                   </CardContent>
                 </Card>
@@ -136,8 +147,8 @@ function QuickActionCard({
   const Icon = icon;
 
   return (
-    <Link href={href} className="group">
-      <Card variant="interactive">
+    <Link href={href} className="group block h-full">
+      <Card variant="interactive" className="h-full">
         <CardContent className="p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[var(--bg-tertiary)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 group-hover:bg-[var(--color-brand-50)] group-hover:text-[var(--color-brand-700)] transition-colors">
             <Icon size={18} />

@@ -25,6 +25,7 @@ import {
 import type { PublicCatalogModule } from '@/features/marketing/publicCatalog';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
+import { LandingSectionHeading } from './LandingSectionHeading';
 
 type ModuleShowcaseItem = {
   id: string;
@@ -150,88 +151,125 @@ export function LandingModuleShowcase({ modules }: { modules?: PublicCatalogModu
   const AccentIcon = activeModule.accentIcon;
 
   return (
-    <section className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-28">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <div className="space-y-4 text-center lg:text-start">
-            <p className="text-xs font-semibold text-[var(--color-brand-600)]">ماژول‌ها</p>
-            <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)]">
-              پنج بخش اصلی کسب‌وکار، در یک محیط یکپارچه
-            </h2>
-            <p className="text-sm md:text-base leading-8 text-[var(--text-secondary)]">
-              ریکار برای تیم‌های مالی طراحی شده تا حسابداری، انبار، فروش، خرید و خزانه‌داری با هم هماهنگ بمانند.
-            </p>
+    <section
+      id="modules"
+      className="relative overflow-hidden border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-24 md:py-32"
+    >
+      <div
+        className="pointer-events-none absolute -left-32 top-12 h-96 w-96 rounded-full bg-[color-mix(in_oklch,var(--accent)_10%,transparent)] blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="relative mx-auto max-w-[1240px] px-4 sm:px-6">
+        <LandingSectionHeading
+          eyebrow="ماژول‌ها"
+          title="یک سیستم، برای تمام جریان‌های اصلی کسب‌وکار"
+          description="ماژول‌های ریکار جداگانه فعال می‌شوند، اما داده‌ها و فرآیندهای مالی را در یک محیط هماهنگ نگه می‌دارند."
+          className="mb-12 md:mb-14"
+        />
 
-            <div className="grid gap-3 pt-4">
-              {items.map((module) => (
-                <ModuleTab
-                  key={module.id}
-                  module={module}
-                  isActive={module.id === activeModule.id}
-                  onClick={() => setActiveId(module.id)}
-                />
-              ))}
-            </div>
-          </div>
+        <div
+          role="tablist"
+          aria-label="ماژول‌های ریکار"
+          className="mb-5 flex gap-2 overflow-x-auto rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 shadow-sm lg:flex-wrap lg:justify-center"
+        >
+          {items.map((module) => (
+            <ModuleTab
+              key={module.id}
+              module={module}
+              isActive={module.id === activeModule.id}
+              onClick={() => setActiveId(module.id)}
+            />
+          ))}
+        </div>
 
-          <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5 shadow-lg">
-            <div className="flex flex-col gap-4 border-b border-[var(--border-primary)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-tertiary))] text-[var(--color-brand-600)]">
-                  <AccentIcon size={24} />
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--text-tertiary)]">پیش‌نمایش ماژول</p>
-                  <h3 className="mt-1 text-xl font-bold text-[var(--text-primary)]">
-                    {activeModule.title}
-                  </h3>
-                </div>
-              </div>
-              <span className="w-fit rounded-full bg-[var(--success-bg)] px-3 py-1 text-xs font-medium text-[var(--success)]">
-                آماده استفاده
-              </span>
-            </div>
-
-            <p className="mt-5 text-sm leading-7 text-[var(--text-secondary)]">
-              {activeModule.description}
-            </p>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {activeModule.capabilities.map((capability) => (
-                <div
-                  key={capability}
-                  className="flex items-center gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 py-3 text-sm font-medium text-[var(--text-primary)]"
-                >
-                  <CheckCircle2 size={16} className="text-[var(--color-brand-500)]" />
-                  <span>{capability}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {activeModule.stats.map((stat) => (
-                <div key={stat.label} className="rounded-xl bg-[var(--bg-secondary)] p-4">
-                  <p className="text-xs text-[var(--text-tertiary)]">{stat.label}</p>
-                  <p className="mt-2 text-2xl font-bold text-[var(--text-primary)]">{stat.value}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm font-semibold text-[var(--text-primary)]">جریان کاری</span>
-                <FileText size={17} className="text-[var(--text-tertiary)]" />
-              </div>
-              <div className="space-y-2">
-                {activeModule.capabilities.slice(0, 3).map((capability, index) => (
-                  <div key={capability} className="flex items-center gap-3">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-xs font-bold text-[var(--color-brand-600)]">
-                      {index + 1}
-                    </span>
-                    <span className="h-2 flex-1 rounded-full bg-[color-mix(in_oklch,var(--color-brand-500)_18%,var(--bg-tertiary))]" />
-                    <span className="min-w-20 text-xs text-[var(--text-secondary)]">{capability}</span>
+        <div
+          id="landing-module-panel"
+          role="tabpanel"
+          className="overflow-hidden rounded-[2rem] border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xl"
+        >
+          <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="relative p-6 sm:p-8 lg:p-10">
+              <div
+                className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-[color-mix(in_oklch,var(--color-brand-500)_9%,transparent)] blur-3xl"
+                aria-hidden="true"
+              />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-brand-600)] text-white shadow-lg shadow-[var(--color-brand-500)]/20">
+                    <AccentIcon size={26} />
                   </div>
-                ))}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--success-bg)] px-3 py-1.5 text-xs font-medium text-[var(--success)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                    آماده استفاده
+                  </span>
+                </div>
+
+                <p className="mt-7 text-xs font-semibold text-[var(--color-brand-600)]">
+                  ماژول {activeModule.title}
+                </p>
+                <h3 className="mt-2 text-3xl font-black text-[var(--text-primary)]">
+                  {activeModule.title}
+                </h3>
+                <p className="mt-4 max-w-xl text-sm leading-8 text-[var(--text-secondary)]">
+                  {activeModule.description}
+                </p>
+
+                <div className="mt-7 grid grid-cols-2 gap-3">
+                  {activeModule.stats.map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4"
+                    >
+                      <p className="text-xs text-[var(--text-tertiary)]">{stat.label}</p>
+                      <p className="mt-2 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+                        {stat.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] p-5 sm:p-7 lg:border-r lg:border-t-0 lg:p-8">
+              <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-4 shadow-sm sm:p-5">
+                <div className="flex items-center justify-between gap-4 border-b border-[var(--border-primary)] pb-4">
+                  <div>
+                    <p className="text-xs text-[var(--text-tertiary)]">امکانات این ماژول</p>
+                    <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                      ابزارهای آماده برای جریان کاری شما
+                    </p>
+                  </div>
+                  <FileText size={18} className="text-[var(--color-brand-500)]" />
+                </div>
+
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                  {activeModule.capabilities.map((capability, index) => (
+                    <div
+                      key={capability}
+                      className="group flex min-h-12 items-center gap-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3.5 py-3 transition-colors hover:border-[var(--color-brand-500)]/30"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[11px] font-bold tabular-nums text-[var(--color-brand-600)]">
+                        {toPersianDigits(index + 1)}
+                      </span>
+                      <span className="text-sm font-medium text-[var(--text-primary)]">
+                        {capability}
+                      </span>
+                      <CheckCircle2
+                        size={14}
+                        className="ms-auto shrink-0 text-[var(--color-brand-500)]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-[var(--color-brand-500)]/25 bg-[color-mix(in_oklch,var(--color-brand-500)_6%,var(--bg-elevated))] p-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
+                  <Blocks size={19} />
+                </span>
+                <p className="text-xs leading-6 text-[var(--text-secondary)]">
+                  این ماژول در کنار سایر بخش‌های ریکار، اطلاعات را بدون ورود دوباره داده‌ها در دسترس نگه می‌دارد.
+                </p>
               </div>
             </div>
           </div>
@@ -255,30 +293,30 @@ function ModuleTab({
   return (
     <button
       type="button"
+      role="tab"
       aria-pressed={isActive}
+      aria-selected={isActive}
+      aria-controls="landing-module-panel"
       onClick={onClick}
       className={cn(
-        'group flex w-full items-center gap-3 rounded-xl border p-4 text-start transition-all',
+        'group flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-start transition-all',
         isActive
-          ? 'border-[var(--color-brand-500)] bg-[var(--bg-elevated)] shadow-sm'
-          : 'border-[var(--border-primary)] bg-[var(--bg-primary)] hover:-translate-y-0.5 hover:border-[var(--border-secondary)] hover:bg-[var(--bg-elevated)]'
+          ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-600)] text-white shadow-md shadow-[var(--color-brand-500)]/15'
+          : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-primary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
       )}
     >
       <span
         className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors',
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
           isActive
-            ? 'bg-[var(--color-brand-500)] text-white'
+            ? 'bg-white/15 text-white'
             : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
         )}
       >
-        <Icon size={20} />
+        <Icon size={16} />
       </span>
-      <span className="min-w-0">
-        <span className="block font-bold text-[var(--text-primary)]">{module.title}</span>
-        <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)]">
-          {module.capabilities.join('، ')}
-        </span>
+      <span className="whitespace-nowrap text-sm font-semibold">
+        {module.title}
       </span>
     </button>
   );

@@ -8,7 +8,17 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Plus, Trash2, RotateCw, Repeat, Pencil } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, CardContent, FormField, Input,
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  DataTable,
+  EmptyState,
+  FormField,
+  Input,
+  TableToolbar,
+  type DataTableColumn,
 } from '@/components/ui';
 import { cn, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -166,37 +176,91 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
     });
   };
 
+  const columns: DataTableColumn<RecurringEntry>[] = [
+    {
+      key: 'name',
+      header: 'نام',
+      render: (recurring) => recurring.name,
+    },
+    {
+      key: 'frequency',
+      header: 'دوره',
+      width: 'w-24',
+      render: (recurring) => (
+        <span className="text-[var(--text-secondary)]">
+          {freqLabels[recurring.frequency]}
+        </span>
+      ),
+    },
+    {
+      key: 'nextRun',
+      header: 'اجرای بعدی',
+      width: 'w-32',
+      render: (recurring) => (
+        <span className="tabular-nums text-[var(--text-secondary)]" dir="ltr">
+          {formatIsoJalali(recurring.next_run_date ?? '')}
+        </span>
+      ),
+    },
+    {
+      key: 'lastRun',
+      header: 'آخرین اجرا',
+      width: 'w-32',
+      render: (recurring) => (
+        <span className="tabular-nums text-[var(--text-secondary)]" dir="ltr">
+          {formatIsoJalali(recurring.last_run_date ?? '')}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-20',
+      render: (recurring) =>
+        recurring.is_active ? (
+          <Badge variant="success">فعال</Badge>
+        ) : (
+          <Badge variant="default">غیرفعال</Badge>
+        ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
       {error && <Alert variant="danger">{error}</Alert>}
       {runReport && <Alert variant="info">{runReport}</Alert>}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          iconStart={<RotateCw size={14} />}
-          onClick={handleRunDue}
-          loading={pending && !showForm}
-        >
-          اجرای اسناد موعدرسیده
-        </Button>
-        <div className="group relative inline-flex">
-          <Button
-            variant="primary"
-            size="sm"
-            iconStart={<Plus size={14} />}
-            onClick={openCreate}
-            disabled={templates.length === 0}
-            aria-keyshortcuts="F2"
-          >
-            افزودن جدید
-          </Button>
-          <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
-          </span>
-        </div>
-      </div>
+      <TableToolbar
+        resultCount={`${toFa(initialRecurring.length)} سند دوره‌ای`}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              iconStart={<RotateCw size={14} />}
+              onClick={handleRunDue}
+              loading={pending && !showForm}
+            >
+              اجرای اسناد موعدرسیده
+            </Button>
+            <div className="group relative inline-flex">
+              <Button
+                variant="primary"
+                size="sm"
+                iconStart={<Plus size={14} />}
+                onClick={openCreate}
+                disabled={templates.length === 0}
+                aria-keyshortcuts="F2"
+              >
+                افزودن جدید
+              </Button>
+              <span className="pointer-events-none absolute end-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                میانبر: <kbd className="font-mono text-[10px]">F2</kbd>
+              </span>
+            </div>
+          </>
+        }
+      />
 
       {templates.length === 0 && (
         <Alert variant="warning">
@@ -323,72 +387,42 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
         </Card>
       )}
 
-      {initialRecurring.length === 0 ? (
-        <div className="text-center py-12 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
-          <Repeat size={28} className="mx-auto text-[var(--text-tertiary)]" />
-          <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            هنوز سند دوره‌ای تعریف نشده است
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-3 py-2 text-start">نام</th>
-                <th className="px-3 py-2 text-start w-24">دوره</th>
-                <th className="px-3 py-2 text-start w-32">اجرای بعدی</th>
-                <th className="px-3 py-2 text-start w-32">آخرین اجرا</th>
-                <th className="px-3 py-2 text-start w-20">وضعیت</th>
-                <th className="px-3 py-2 w-20"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {initialRecurring.map((r) => (
-                <tr key={r.id} className="border-b border-[var(--border-primary)] last:border-0">
-                  <td className="px-3 py-2 text-[var(--text-primary)]">{r.name}</td>
-                  <td className="px-3 py-2 text-[var(--text-secondary)]">{freqLabels[r.frequency]}</td>
-                  <td className="px-3 py-2 text-[var(--text-secondary)] tabular-nums" dir="ltr">
-                    {formatIsoJalali(r.next_run_date ?? '')}
-                  </td>
-                  <td className="px-3 py-2 text-[var(--text-secondary)] tabular-nums" dir="ltr">
-                    {formatIsoJalali(r.last_run_date ?? '')}
-                  </td>
-                  <td className="px-3 py-2">
-                    {r.is_active ? (
-                      <Badge variant="success">فعال</Badge>
-                    ) : (
-                      <Badge variant="default">غیرفعال</Badge>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(r)}
-                        disabled={pending}
-                        className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
-                        aria-label="ویرایش"
-                      >
-                        <Pencil size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(r.id)}
-                        disabled={pending}
-                        className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)]"
-                        aria-label="حذف"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={initialRecurring}
+        rowKey={(recurring) => recurring.id}
+        minWidth={700}
+        caption="فهرست اسناد دوره‌ای"
+        rowActionsLabel="عملیات سند دوره‌ای"
+        rowActions={(recurring) => (
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => startEdit(recurring)}
+              disabled={pending}
+              className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
+              aria-label="ویرایش"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDelete(recurring.id)}
+              disabled={pending}
+              className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)]"
+              aria-label="حذف"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )}
+        empty={
+          <EmptyState
+            icon={Repeat}
+            title="هنوز سند دوره‌ای تعریف نشده است"
+          />
+        }
+      />
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toPersianDigits } from '@/lib/utils/jalali';
+import { LandingSectionHeading } from './LandingSectionHeading';
 
 const FAQ_ITEMS = [
   {
@@ -27,16 +29,33 @@ export function LandingFAQ() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section className="border-t border-[var(--border-primary)] py-20 md:py-28">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="mb-12 text-center">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--bg-tertiary)] text-[var(--color-brand-500)]">
-            <HelpCircle size={22} />
+    <section
+      id="faq"
+      className="relative overflow-hidden border-t border-[var(--border-primary)] py-24 md:py-32"
+    >
+      <div
+        className="pointer-events-none absolute -right-32 top-20 h-80 w-80 rounded-full border border-[var(--color-brand-500)]/10"
+        aria-hidden="true"
+      />
+      <div className="relative mx-auto grid max-w-[1240px] gap-12 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+        <div>
+          <LandingSectionHeading
+            eyebrow="پرسش‌های متداول"
+            title="پاسخ کوتاه به سوال‌های شروع کار"
+            description="پیش از ساخت حساب، پاسخ پرتکرارترین پرسش‌ها درباره شروع کار با ریکار را اینجا ببینید."
+            align="start"
+          />
+          <div className="mt-8 hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-5 lg:block">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
+              <HelpCircle size={21} />
+            </span>
+            <p className="mt-4 text-sm font-semibold text-[var(--text-primary)]">
+              شروع ساده، بدون ابهام
+            </p>
+            <p className="mt-2 text-xs leading-6 text-[var(--text-secondary)]">
+              حساب اولیه را بدون کارت بانکی بسازید و محیط محصول را بررسی کنید.
+            </p>
           </div>
-          <p className="text-xs font-semibold text-[var(--color-brand-600)]">پرسش‌های متداول</p>
-          <h2 className="mt-3 text-3xl md:text-4xl font-bold text-[var(--text-primary)]">
-            پاسخ کوتاه به سوال‌های شروع کار
-          </h2>
         </div>
 
         <div className="space-y-3">
@@ -47,16 +66,33 @@ export function LandingFAQ() {
             return (
               <div
                 key={item.question}
-                className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xs transition-colors hover:border-[var(--border-secondary)]"
+                className={cn(
+                  'overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] shadow-sm transition-all',
+                  isOpen
+                    ? 'border-[var(--color-brand-500)]/35 shadow-md'
+                    : 'border-[var(--border-primary)] hover:border-[var(--border-secondary)]'
+                )}
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start"
+                  className="flex w-full items-center gap-4 px-5 py-5 text-start sm:px-6"
                 >
-                  <span className="font-semibold text-[var(--text-primary)]">{item.question}</span>
+                  <span
+                    className={cn(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums',
+                      isOpen
+                        ? 'bg-[var(--color-brand-600)] text-white'
+                        : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)]'
+                    )}
+                  >
+                    {toPersianDigits(index + 1)}
+                  </span>
+                  <span className="flex-1 font-semibold text-[var(--text-primary)]">
+                    {item.question}
+                  </span>
                   <ChevronDown
                     size={18}
                     className={cn(
@@ -73,7 +109,7 @@ export function LandingFAQ() {
                   )}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-5 pb-5 text-sm leading-7 text-[var(--text-secondary)]">
+                    <p className="border-t border-[var(--border-primary)] px-5 pb-5 pt-4 text-sm leading-7 text-[var(--text-secondary)] sm:px-[4.5rem]">
                       {item.answer}
                     </p>
                   </div>

@@ -72,7 +72,9 @@ export function PageHeader({
           )}
           {meta && <div className="mt-3">{meta}</div>}
         </div>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,15 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Printer, TrendingUp, TrendingDown, Scale } from 'lucide-react';
-import { Card, CardContent, Badge } from '@/components/ui';
+import {
+  Badge,
+  Card,
+  CardContent,
+  DataTable,
+  EmptyState,
+  TableToolbar,
+  type DataTableColumn,
+} from '@/components/ui';
 import { formatNumber, toFa, cn } from '@/lib/utils';
 import { treasuryMethodLabel, treasuryDirectionLabel, treasuryAccountTypeLabel } from '@/features/treasury/helpers';
 import type { TreasuryTransaction } from '@/types/api';
@@ -31,6 +39,95 @@ export function TransactionsListClient({ tenantId, txs }: { tenantId: string; tx
     return txs.filter((t) => t.direction === filter);
   }, [txs, filter]);
 
+  const columns: DataTableColumn<TreasuryTransaction>[] = [
+    {
+      key: 'number',
+      header: 'شماره',
+      render: (transaction) => (
+        <span className="font-mono text-xs">#{toFa(transaction.transaction_number)}</span>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'تاریخ',
+      render: (transaction) => (
+        <span className="text-xs">{transaction.transaction_date}</span>
+      ),
+    },
+    {
+      key: 'direction',
+      header: 'نوع',
+      render: (transaction) => (
+        <Badge variant={transaction.direction === 'in' ? 'success' : 'danger'} size="sm">
+          {treasuryDirectionLabel(transaction.direction)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'account',
+      header: 'حساب',
+      render: (transaction) => (
+        <span className="text-xs">{treasuryAccountTypeLabel(transaction.account_type)}</span>
+      ),
+    },
+    {
+      key: 'counterparty',
+      header: 'طرف‌حساب',
+      className: 'max-w-[160px]',
+      render: (transaction) => (
+        <span className="block truncate text-xs text-[var(--text-secondary)]">
+          {transaction.counterparty_name || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'method',
+      header: 'روش',
+      render: (transaction) => (
+        <span className="text-xs">{treasuryMethodLabel(transaction.method)}</span>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'مبلغ',
+      numeric: true,
+      render: (transaction) => (
+        <span
+          className={
+            transaction.direction === 'in'
+              ? 'text-[var(--success)]'
+              : 'text-[var(--danger)]'
+          }
+        >
+          {formatNumber(transaction.amount)}
+        </span>
+      ),
+    },
+    {
+      key: 'description',
+      header: 'شرح',
+      className: 'max-w-xs',
+      render: (transaction) => (
+        <span className="block truncate text-xs text-[var(--text-secondary)]">
+          {transaction.description || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      align: 'center',
+      render: (transaction) =>
+        transaction.is_voided ? (
+          <Badge variant="danger" size="sm">ابطال</Badge>
+        ) : transaction.is_reconciled ? (
+          <Badge variant="success" size="sm">تطبیق‌شده</Badge>
+        ) : (
+          <Badge variant="default" size="sm">ثبت‌شده</Badge>
+        ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
       {/* خلاصه */}
@@ -45,89 +142,60 @@ export function TransactionsListClient({ tenantId, txs }: { tenantId: string; tx
         />
       </div>
 
-      {/* فیلتر */}
-      <div className="flex items-center gap-1.5">
-        <FilterButton active={filter === 'all'} onClick={() => setFilter('all')}>
-          همه ({toFa(txs.length)})
-        </FilterButton>
-        <FilterButton active={filter === 'in'} onClick={() => setFilter('in')} color="var(--success)">
-          فقط دریافت
-        </FilterButton>
-        <FilterButton active={filter === 'out'} onClick={() => setFilter('out')} color="var(--danger)">
-          فقط پرداخت
-        </FilterButton>
-      </div>
+      <TableToolbar
+        filters={
+          <div className="flex items-center gap-1.5">
+            <FilterButton active={filter === 'all'} onClick={() => setFilter('all')}>
+              همه ({toFa(txs.length)})
+            </FilterButton>
+            <FilterButton
+              active={filter === 'in'}
+              onClick={() => setFilter('in')}
+              color="var(--success)"
+            >
+              فقط دریافت
+            </FilterButton>
+            <FilterButton
+              active={filter === 'out'}
+              onClick={() => setFilter('out')}
+              color="var(--danger)"
+            >
+              فقط پرداخت
+            </FilterButton>
+          </div>
+        }
+        resultCount={`${toFa(filtered.length)} تراکنش`}
+      />
 
-      {/* جدول */}
-      <Card>
-        <CardContent className="p-0">
-          {filtered.length === 0 ? (
-            <div className="p-12 text-center text-sm text-[var(--text-tertiary)]">
-              {filter === 'in' ? 'دریافتی ثبت نشده' : filter === 'out' ? 'پرداختی ثبت نشده' : 'تراکنشی نیست'}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
-                  <tr>
-                    <th className="px-3 py-2 text-start">شماره</th>
-                    <th className="px-3 py-2 text-start">تاریخ</th>
-                    <th className="px-3 py-2 text-start">نوع</th>
-                    <th className="px-3 py-2 text-start">حساب</th>
-                    <th className="px-3 py-2 text-start">طرف‌حساب</th>
-                    <th className="px-3 py-2 text-start">روش</th>
-                    <th className="px-3 py-2 text-end">مبلغ</th>
-                    <th className="px-3 py-2 text-start">شرح</th>
-                    <th className="px-3 py-2 text-center">وضعیت</th>
-                    <th className="px-3 py-2 text-center w-12"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((t) => (
-                    <tr key={t.id} className="border-t border-[var(--border-primary)] hover:bg-[var(--interactive-hover)]">
-                      <td className="px-3 py-2 font-mono text-xs">#{toFa(t.transaction_number)}</td>
-                      <td className="px-3 py-2 text-xs">{t.transaction_date}</td>
-                      <td className="px-3 py-2">
-                        <Badge variant={t.direction === 'in' ? 'success' : 'danger'} size="sm">
-                          {treasuryDirectionLabel(t.direction)}
-                        </Badge>
-                      </td>
-                      <td className="px-3 py-2 text-xs">{treasuryAccountTypeLabel(t.account_type)}</td>
-                      <td className="px-3 py-2 text-xs text-[var(--text-secondary)] max-w-[160px] truncate">{t.counterparty_name || '—'}</td>
-                      <td className="px-3 py-2 text-xs">{treasuryMethodLabel(t.method)}</td>
-                      <td className="px-3 py-2 text-end tabular-nums">
-                        <span className={t.direction === 'in' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}>
-                          {formatNumber(t.amount)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-[var(--text-secondary)] max-w-xs truncate">{t.description || '—'}</td>
-                      <td className="px-3 py-2 text-center">
-                        {t.is_voided ? (
-                          <Badge variant="danger" size="sm">ابطال</Badge>
-                        ) : t.is_reconciled ? (
-                          <Badge variant="success" size="sm">تطبیق‌شده</Badge>
-                        ) : (
-                          <Badge variant="default" size="sm">ثبت‌شده</Badge>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-center">
-                        <Link
-                          href={`/tenants/${tenantId}/treasury/transactions/${t.id}/print`}
-                          target="_blank"
-                          className="inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-                          title="چاپ رسید"
-                        >
-                          <Printer size={14} />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        rowKey={(transaction) => transaction.id}
+        minWidth={1100}
+        caption="فهرست تراکنش‌های خزانه‌داری"
+        rowActionsLabel="چاپ رسید"
+        rowActions={(transaction) => (
+          <Link
+            href={`/tenants/${tenantId}/treasury/transactions/${transaction.id}/print`}
+            target="_blank"
+            className="inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            title="چاپ رسید"
+          >
+            <Printer size={14} />
+          </Link>
+        )}
+        empty={
+          <EmptyState
+            title={
+              filter === 'in'
+                ? 'دریافتی ثبت نشده'
+                : filter === 'out'
+                  ? 'پرداختی ثبت نشده'
+                  : 'تراکنشی نیست'
+            }
+          />
+        }
+      />
     </div>
   );
 }

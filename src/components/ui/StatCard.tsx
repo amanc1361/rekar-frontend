@@ -3,17 +3,23 @@ import { ArrowDownRight, ArrowUpRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Card } from './Card';
 
-export type StatCardVariant = 'neutral' | 'success' | 'warning' | 'danger' | 'brand';
+export type StatCardVariant =
+  | 'neutral'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'brand';
 
 export type StatCardTrend = {
   value: string;
   direction?: 'up' | 'down' | 'neutral';
 };
 
-type StatCardProps = {
+export type StatCardProps = {
   label: string;
   value: ReactNode;
-  description?: string;
+  description?: ReactNode;
   icon?: LucideIcon;
   trend?: StatCardTrend;
   variant?: StatCardVariant;
@@ -25,6 +31,7 @@ const iconStyles: Record<StatCardVariant, string> = {
   success: 'bg-[var(--success-bg)] text-[var(--success)]',
   warning: 'bg-[var(--warning-bg)] text-[var(--warning)]',
   danger: 'bg-[var(--danger-bg)] text-[var(--danger)]',
+  info: 'bg-[var(--info-bg)] text-[var(--info)]',
   brand: 'bg-[var(--color-brand-50)] text-[var(--color-brand-700)]',
 };
 
@@ -64,17 +71,26 @@ export function StatCard({
       <p className="mt-2 text-2xl font-bold text-[var(--text-primary)] tracking-tight tabular-nums">
         {value}
       </p>
-      <div className="mt-1.5 flex items-center gap-2">
-        {trend && (
-          <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium tabular-nums', trendStyles[direction])}>
-            {direction !== 'neutral' && <TrendIcon size={13} />}
-            {trend.value}
-          </span>
-        )}
-        {description && (
-          <span className="text-xs text-[var(--text-secondary)] leading-relaxed">{description}</span>
-        )}
-      </div>
+      {(trend || description != null) && (
+        <div className="mt-1.5 flex items-center gap-2">
+          {trend && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-0.5 text-xs font-medium tabular-nums',
+                trendStyles[direction]
+              )}
+            >
+              {direction !== 'neutral' && <TrendIcon size={13} />}
+              {trend.value}
+            </span>
+          )}
+          {description != null && (
+            <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              {description}
+            </span>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

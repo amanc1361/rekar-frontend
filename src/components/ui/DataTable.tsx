@@ -22,8 +22,9 @@ export type DataTableColumn<T> = {
 };
 
 export type DataTableDensity = 'compact' | 'comfortable';
+export type DataTableLayout = 'auto' | 'fixed';
 
-type DataTableProps<T> = {
+export type DataTableProps<T> = {
   columns: DataTableColumn<T>[];
   rows: T[];
   rowKey: (row: T, index: number) => string | number;
@@ -43,6 +44,10 @@ type DataTableProps<T> = {
   /** سرستون چسبان هنگام اسکرول عمودی */
   stickyHeader?: boolean;
   className?: string;
+  /** حداقل عرض جدول برای حفظ خوانایی و فعال‌شدن اسکرول افقی */
+  minWidth?: string | number;
+  tableLayout?: DataTableLayout;
+  rowClassName?: (row: T, index: number) => string | undefined;
   /** برچسب دسترس‌پذیر جدول */
   caption?: string;
 };
@@ -71,6 +76,9 @@ export function DataTable<T>({
   density = 'comfortable',
   stickyHeader = false,
   className,
+  minWidth,
+  tableLayout = 'auto',
+  rowClassName,
   caption,
 }: DataTableProps<T>) {
   const totalColumns = columns.length + (rowActions ? 1 : 0);
@@ -104,7 +112,13 @@ export function DataTable<T>({
         className
       )}
     >
-      <table className="w-full text-sm">
+      <table
+        className={cn(
+          'w-full text-sm',
+          tableLayout === 'fixed' ? 'table-fixed' : 'table-auto'
+        )}
+        style={{ minWidth }}
+      >
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead
           className={cn(
@@ -145,7 +159,8 @@ export function DataTable<T>({
                 className={cn(
                   'border-b border-[var(--border-primary)] last:border-0',
                   'hover:bg-[var(--interactive-hover)] transition-colors',
-                  clickable && 'cursor-pointer'
+                  clickable && 'cursor-pointer',
+                  rowClassName?.(row, rowIndex)
                 )}
               >
                 {columns.map((col) => {

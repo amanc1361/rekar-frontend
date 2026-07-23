@@ -3,6 +3,8 @@ export { DashboardShell } from './DashboardShell';
 export { DashboardPageContainer } from './DashboardPageContainer';
 export { FormSection } from './FormSection';
 export { Logo } from './Logo';
+export { ModuleCard } from './ModuleCard';
+export type { ModuleCardProps, ModuleCardVariant } from './ModuleCard';
 export { PageBackLink } from './PageBackLink';
 export { PageHeader } from './PageHeader';
 export type { Breadcrumb } from './PageHeader';

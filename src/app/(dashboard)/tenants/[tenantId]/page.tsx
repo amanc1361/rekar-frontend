@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  ChevronLeft, Calendar, AlertCircle, type LucideIcon,
-} from 'lucide-react';
+import { Calendar, ChevronLeft } from 'lucide-react';
 import {
   TENANT_DETAIL_COPY,
   getTenantManagementSections,
@@ -11,8 +9,13 @@ import {
 } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { getTenantAction } from '@/features/tenant/actions';
-import { Card, CardContent, Alert } from '@/components/ui';
-import { PageHeader, SectionHeader } from '@/components/layout';
+import { Alert, Badge, Card, CardContent } from '@/components/ui';
+import {
+  DashboardPageContainer,
+  ModuleCard,
+  PageHeader,
+  SectionHeader,
+} from '@/components/layout';
 import { ManagementOverview } from '@/features/tenant/components/ManagementOverview';
 import { formatDate } from '@/lib/utils';
 
@@ -41,16 +44,20 @@ export default async function TenantDetailPage({ params }: Props) {
 
   if (result.status === 'error') {
     return (
-      <div className="max-w-2xl mx-auto py-6 px-4">
+      <DashboardPageContainer>
         <Alert variant="danger" title="خطا در بارگذاری">{result.message}</Alert>
-      </div>
+      </DashboardPageContainer>
     );
   }
 
   const { tenant, settings, active_fiscal_year } = result.data;
+  const modules = await filterByEntitlements(
+    tenantId,
+    getTenantModuleSections(tenantId)
+  );
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6">
+    <DashboardPageContainer>
       {/* Header + breadcrumb */}
       <PageHeader
         breadcrumbs={[
@@ -62,16 +69,19 @@ export default async function TenantDetailPage({ params }: Props) {
 
       {/* Active fiscal year detail or alert */}
       {active_fiscal_year ? (
-        <Card className="mb-8 bg-[var(--bg-primary)]">
+        <Card variant="elevated" className="mb-8 overflow-hidden">
           <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-lg bg-[var(--bg-tertiary)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
                 <Calendar size={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[var(--text-tertiary)] mb-1">
-                  {TENANT_DETAIL_COPY.activeFiscalYear}
-                </p>
+                <div className="mb-1 flex items-center gap-2">
+                  <p className="text-xs font-medium text-[var(--text-tertiary)]">
+                    {TENANT_DETAIL_COPY.activeFiscalYear}
+                  </p>
+                  <Badge variant="success" dot>فعال</Badge>
+                </div>
                 <p className="text-base font-semibold text-[var(--text-primary)] truncate">
                   {active_fiscal_year.name}
                 </p>
@@ -92,23 +102,21 @@ export default async function TenantDetailPage({ params }: Props) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="mb-8 border-[var(--warning-border)] bg-[var(--warning-bg)]">
-          <CardContent className="p-5 flex items-center gap-4">
-            <AlertCircle size={20} className="text-[var(--warning)] shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-[var(--text-primary)]">{TENANT_DETAIL_COPY.noFiscalYearTitle}</p>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {TENANT_DETAIL_COPY.noFiscalYearDescription}
-              </p>
-            </div>
+        <Alert
+          variant="warning"
+          title={TENANT_DETAIL_COPY.noFiscalYearTitle}
+          className="mb-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>{TENANT_DETAIL_COPY.noFiscalYearDescription}</p>
             <Link
               href={`/tenants/${tenantId}/accounting/fiscal-years`}
-              className="text-xs font-medium text-[var(--text-primary)] hover:underline"
+              className="shrink-0 text-xs font-medium text-[var(--text-primary)] hover:underline"
             >
               {TENANT_DETAIL_COPY.create}
             </Link>
-          </CardContent>
-        </Card>
+          </div>
+        </Alert>
       )}
 
       {/* خلاصه‌ی مدیریتی — فقط وقتی دوره مالی فعال هست */}
@@ -119,7 +127,7 @@ export default async function TenantDetailPage({ params }: Props) {
       {/* Modules */}
       <SectionHeader title={TENANT_DETAIL_COPY.modulesTitle} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
-        {(await filterByEntitlements(tenantId, getTenantModuleSections(tenantId))).map((section) => (
+        {modules.map((section) => (
           <ModuleCard key={section.href} {...section} />
         ))}
       </div>
@@ -131,37 +139,6 @@ export default async function TenantDetailPage({ params }: Props) {
           <ModuleCard key={section.href} {...section} />
         ))}
       </div>
-    </div>
-  );
-}
-
-function ModuleCard({
-  href, icon: Icon, title, description, variant = 'default',
-}: {
-  href: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  variant?: 'default' | 'muted';
-}) {
-  return (
-    <Link href={href} className="group">
-      <Card variant="interactive" className="h-full group-hover:bg-[var(--bg-secondary)]">
-        <CardContent className="p-5 flex items-start gap-3">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-            variant === 'muted'
-              ? 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)]'
-              : 'bg-[var(--color-brand-50)] text-[var(--color-brand-700)] group-hover:bg-[var(--color-brand-100)]'
-          }`}>
-            <Icon size={20} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-[var(--text-primary)] tracking-tight">{title}</h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">{description}</p>
-          </div>
-          <ChevronLeft size={14} className="text-[var(--text-tertiary)] shrink-0 mt-1 group-hover:text-[var(--text-primary)] transition-colors" />
-        </CardContent>
-      </Card>
-    </Link>
+    </DashboardPageContainer>
   );
 }

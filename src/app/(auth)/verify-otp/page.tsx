@@ -17,12 +17,16 @@ export default async function VerifyOTPPage({ searchParams }: Props) {
     redirect('/register');
   }
 
+  const changeNumberHref =
+    from === 'login'
+      ? '/login'
+      : from === 'dashboard'
+        ? '/dashboard'
+        : '/register?changePhone=1';
+
   return (
     <AuthShell title="تایید شماره موبایل" subtitle="کد ۶ رقمی ارسال شده را وارد کنید">
-      <VerifyOTPForm
-        phone={phone}
-        changeNumberHref={from === 'login' ? '/login' : '/register?changePhone=1'}
-      />
+      <VerifyOTPForm phone={phone} changeNumberHref={changeNumberHref} />
     </AuthShell>
   );
 }

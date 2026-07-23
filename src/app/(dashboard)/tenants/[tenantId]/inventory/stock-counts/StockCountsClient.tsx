@@ -3,7 +3,17 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  DataTable,
+  EmptyState,
+  TableToolbar,
+  type DataTableColumn,
+} from '@/components/ui';
 import { ClipboardCheck, Plus, ChevronLeft } from 'lucide-react';
 import { startStockCountAction } from '@/features/inventory/actions';
 import { toPersianDigits, formatIsoJalali } from '@/lib/utils/jalali';
@@ -46,15 +56,53 @@ export function StockCountsClient({ tenantId, initialCounts, warehouses }: Props
     });
   }
 
+  const columns: DataTableColumn<StockCount>[] = [
+    {
+      key: 'number',
+      header: 'شماره',
+      render: (count) => (
+        <span className="font-mono">{toPersianDigits(count.count_number)}</span>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'تاریخ',
+      render: (count) => formatIsoJalali(count.count_date),
+    },
+    {
+      key: 'description',
+      header: 'توضیحات',
+      render: (count) => (
+        <span className="text-[var(--text-secondary)]">{count.description || '—'}</span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      align: 'center',
+      render: (count) => {
+        const status = STATUS_LABELS[count.status];
+        return <Badge variant={status.variant} size="sm">{status.label}</Badge>;
+      },
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        {!showForm ? (
-          <Button variant="primary" onClick={() => setShowForm(true)} iconStart={<Plus size={16} />}>
-            انبارگردانی جدید
-          </Button>
-        ) : null}
-      </div>
+      <TableToolbar
+        resultCount={`${toPersianDigits(initialCounts.length)} انبارگردانی`}
+        actions={
+          !showForm ? (
+            <Button
+              variant="primary"
+              onClick={() => setShowForm(true)}
+              iconStart={<Plus size={16} />}
+            >
+              انبارگردانی جدید
+            </Button>
+          ) : undefined
+        }
+      />
 
       {showForm && (
         <Card>
@@ -97,52 +145,26 @@ export function StockCountsClient({ tenantId, initialCounts, warehouses }: Props
         </Card>
       )}
 
-      {initialCounts.length === 0 ? (
-        <Card>
-          <CardContent className="p-8 text-center text-sm text-[var(--text-muted)]">
-            <ClipboardCheck size={28} className="mx-auto mb-2 opacity-40" />
-            هنوز انبارگردانی‌ای ثبت نشده است.
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-muted)]">
-                  <tr>
-                    <th className="px-4 py-2 text-start">شماره</th>
-                    <th className="px-4 py-2 text-start">تاریخ</th>
-                    <th className="px-4 py-2 text-start">توضیحات</th>
-                    <th className="px-4 py-2 text-center">وضعیت</th>
-                    <th className="px-4 py-2"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {initialCounts.map((c) => {
-                    const st = STATUS_LABELS[c.status];
-                    return (
-                      <tr key={c.id} className="border-t border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]">
-                        <td className="px-4 py-2 font-mono">{toPersianDigits(c.count_number)}</td>
-                        <td className="px-4 py-2">{formatIsoJalali(c.count_date)}</td>
-                        <td className="px-4 py-2 text-[var(--text-secondary)]">{c.description || '—'}</td>
-                        <td className="px-4 py-2 text-center">
-                          <Badge variant={st.variant} size="sm">{st.label}</Badge>
-                        </td>
-                        <td className="px-4 py-2 text-end">
-                          <Link href={`/tenants/${tenantId}/inventory/stock-counts/${c.id}`}>
-                            <Button variant="ghost" size="sm" iconEnd={<ChevronLeft size={14} />}>مشاهده</Button>
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <DataTable
+        columns={columns}
+        rows={initialCounts}
+        rowKey={(count) => count.id}
+        caption="فهرست انبارگردانی‌ها"
+        rowActionsLabel="مشاهده انبارگردانی"
+        rowActions={(count) => (
+          <Link href={`/tenants/${tenantId}/inventory/stock-counts/${count.id}`}>
+            <Button variant="ghost" size="sm" iconEnd={<ChevronLeft size={14} />}>
+              مشاهده
+            </Button>
+          </Link>
+        )}
+        empty={
+          <EmptyState
+            icon={ClipboardCheck}
+            title="هنوز انبارگردانی‌ای ثبت نشده است."
+          />
+        }
+      />
     </div>
   );
 }
