@@ -8,7 +8,15 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Copy, FileText, Layers, Printer, Search, Trash2 } from 'lucide-react';
 import {
-  Badge, Button, Input,
+  Badge,
+  Button,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Input,
+  Select,
+  TableToolbar,
+  type DataTableColumn,
 } from '@/components/ui';
 import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
@@ -153,6 +161,107 @@ export function JournalListClient({
     });
   };
 
+  const columns: DataTableColumn<JournalEntry>[] = [
+    {
+      key: 'number',
+      width: 'w-20',
+      header: (
+        <button
+          type="button"
+          onClick={() => applySort('document_number')}
+          className="inline-flex items-center gap-1 hover:text-[var(--accent)]"
+        >
+          شماره <span className="text-[10px]">{sortArrow('document_number')}</span>
+        </button>
+      ),
+      render: (entry) => {
+        const href = `/tenants/${tenantId}/accounting/journal/${entry.id}`;
+        return (
+          <Link
+            href={href}
+            className="block font-mono text-xs tabular-nums text-[var(--text-primary)]"
+          >
+            {toFa(entry.document_number)}
+            {entry.journal_number && (
+              <span className="block text-[var(--text-tertiary)]">
+                ر:{toFa(entry.journal_number)}
+              </span>
+            )}
+          </Link>
+        );
+      },
+    },
+    {
+      key: 'date',
+      width: 'w-28',
+      header: (
+        <button
+          type="button"
+          onClick={() => applySort('entry_date')}
+          className="inline-flex items-center gap-1 hover:text-[var(--accent)]"
+        >
+          تاریخ <span className="text-[10px]">{sortArrow('entry_date')}</span>
+        </button>
+      ),
+      render: (entry) => (
+        <Link
+          href={`/tenants/${tenantId}/accounting/journal/${entry.id}`}
+          className="block text-xs tabular-nums text-[var(--text-secondary)]"
+        >
+          {formatJalaliDate(entry.entry_date)}
+        </Link>
+      ),
+    },
+    {
+      key: 'description',
+      header: 'شرح',
+      render: (entry) => (
+        <Link
+          href={`/tenants/${tenantId}/accounting/journal/${entry.id}`}
+          className="block truncate text-[var(--text-primary)]"
+        >
+          {entry.description}
+        </Link>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-20',
+      render: (entry) => {
+        const entryStatus = statusLabels[entry.status] ?? statusLabels.draft;
+        return (
+          <Link href={`/tenants/${tenantId}/accounting/journal/${entry.id}`} className="block">
+            <Badge
+              variant={entryStatus.variant}
+              className={cn(
+                'min-w-16 justify-center px-2 py-0.5 leading-5',
+                entry.status === 'draft' &&
+                  'bg-slate-50 text-slate-700 border-slate-200 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.65)] dark:bg-slate-900/45 dark:text-slate-200 dark:border-slate-700'
+              )}
+            >
+              {entryStatus.label}
+            </Badge>
+          </Link>
+        );
+      },
+    },
+    {
+      key: 'total',
+      header: 'جمع',
+      width: 'w-32',
+      numeric: true,
+      render: (entry) => (
+        <Link
+          href={`/tenants/${tenantId}/accounting/journal/${entry.id}`}
+          className="block text-[var(--text-secondary)]"
+        >
+          {formatNumber(entry.total_debit)}
+        </Link>
+      ),
+    },
+  ];
+
   return (
     <>
       <style>{`
@@ -251,38 +360,51 @@ export function JournalListClient({
       `}</style>
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <TableToolbar
+          resultCount={`${toFa(initialEntries.length)} سند`}
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              iconStart={<Layers size={14} />}
+              onClick={() => setShowAggregationDialog(true)}
+              disabled={fiscalYears.length === 0}
+            >
+              ادغام اسناد
+            </Button>
+          }
+        />
+
+        <FilterBar
+          columns={fiscalYears.length > 1 ? 3 : 2}
+          onSubmit={applyFilters}
+          submitLabel="اعمال فیلتر"
+        >
           <Input
             iconStart={<Search size={16} />}
             placeholder="جستجو در شماره سند، شرح سند، شرح ردیف، عطف..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
-            className="max-w-xs"
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => event.key === 'Enter' && applyFilters()}
+            aria-label="جستجوی اسناد"
           />
 
-          <select
+          <Select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={cn(
-              'h-10 rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
-              'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
-            )}
+            onChange={(event) => setStatus(event.target.value)}
+            aria-label="وضعیت سند"
           >
             <option value="">همه وضعیت ها</option>
             <option value="draft">پیش نویس</option>
             <option value="temp">موقت</option>
             <option value="final">دائم</option>
-          </select>
+          </Select>
 
           {fiscalYears.length > 1 && (
-            <select
+            <Select
               value={fy}
-              onChange={(e) => setFy(e.target.value)}
-              className={cn(
-                'h-10 rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
-                'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
-              )}
+              onChange={(event) => setFy(event.target.value)}
+              aria-label="دوره مالی"
             >
               <option value="">همه سال ها</option>
               {fiscalYears.map((f) => (
@@ -290,24 +412,9 @@ export function JournalListClient({
                   {f.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
-
-          <Button variant="outline" size="sm" onClick={applyFilters}>
-            اعمال فیلتر
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            iconStart={<Layers size={14} />}
-            onClick={() => setShowAggregationDialog(true)}
-            disabled={fiscalYears.length === 0}
-            className="ms-auto"
-          >
-            ادغام اسناد
-          </Button>
-        </div>
+        </FilterBar>
 
         {showAggregationDialog && (
           <AggregationDialog
@@ -326,136 +433,63 @@ export function JournalListClient({
           />
         )}
 
-        {initialEntries.length === 0 ? (
-          <div className="text-center py-16 rounded-lg border border-dashed border-[var(--border-primary)]">
-            <FileText size={28} className="mx-auto text-[var(--text-tertiary)]" />
-            <p className="mt-3 text-sm text-[var(--text-secondary)]">
-              هیچ سندی یافت نشد
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
-            <table className="w-full table-fixed text-sm">
-              <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-                <tr className="border-b border-[var(--border-primary)]">
-                  <th className="px-3 py-2 text-start w-20">
-                    <button type="button" onClick={() => applySort('document_number')} className="inline-flex items-center gap-1 hover:text-[var(--accent)]">
-                      شماره <span className="text-[10px]">{sortArrow('document_number')}</span>
-                    </button>
-                  </th>
-                  <th className="px-3 py-2 text-start w-28">
-                    <button type="button" onClick={() => applySort('entry_date')} className="inline-flex items-center gap-1 hover:text-[var(--accent)]">
-                      تاریخ <span className="text-[10px]">{sortArrow('entry_date')}</span>
-                    </button>
-                  </th>
-                  <th className="px-3 py-2 text-start">شرح</th>
-                  <th className="px-3 py-2 text-start w-20">وضعیت</th>
-                  <th className="px-3 py-2 text-end w-32">جمع</th>
-                  <th className="px-3 py-2 text-end w-32" aria-label="اقدامات" />
-                </tr>
-              </thead>
-              <tbody>
-                {initialEntries.map((entry, index) => {
-                  const entryStatus = statusLabels[entry.status] ?? statusLabels.draft;
-                  const href = `/tenants/${tenantId}/accounting/journal/${entry.id}`;
-
-                  return (
-                    <tr
-                      key={entry.id}
-                      className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]"
-                    >
-                      <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-primary)]">
-                        <Link href={href} className="block">
-                          {toFa(entry.document_number)}
-                          {entry.journal_number && (
-                            <span className="block text-[var(--text-tertiary)]">
-                              ر:{toFa(entry.journal_number)}
-                            </span>
-                          )}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums">
-                        <Link href={href} className="block">
-                          {formatJalaliDate(entry.entry_date)}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2 text-[var(--text-primary)]">
-                        <Link href={href} className="block truncate">
-                          {entry.description}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2">
-                        <Link href={href} className="block">
-                          <Badge
-                            variant={entryStatus.variant}
-                            className={cn(
-                              'min-w-16 justify-center px-2 py-0.5 leading-5',
-                              entry.status === 'draft' &&
-                                'bg-slate-50 text-slate-700 border-slate-200 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.65)] dark:bg-slate-900/45 dark:text-slate-200 dark:border-slate-700'
-                            )}
-                          >
-                            {entryStatus.label}
-                          </Badge>
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2 text-end tabular-nums text-[var(--text-secondary)]">
-                        <Link href={href} className="block">
-                          {formatNumber(entry.total_debit)}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 px-0"
-                            title="چاپ"
-                            aria-label="چاپ"
-                            onClick={() => handlePrint(entry)}
-                            disabled={printingEntryId === entry.id}
-                          >
-                            <Printer size={14} />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 px-0"
-                            title="کپی"
-                            aria-label="کپی"
-                            onClick={() => setCopyEntry(entry)}
-                            disabled={pending}
-                          >
-                            <Copy size={14} />
-                          </Button>
-                          {entry.status === 'draft' && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 px-0 text-[var(--danger)]"
-                              title="حذف"
-                              aria-label="حذف"
-                              onClick={() => handleDelete(entry)}
-                              disabled={pending}
-                            >
-                              <Trash2 size={14} />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <p className="text-xs text-[var(--text-tertiary)]">
-          {toFa(initialEntries.length)} سند
-        </p>
+        <DataTable
+          columns={columns}
+          rows={initialEntries}
+          rowKey={(entry) => entry.id}
+          minWidth={760}
+          tableLayout="fixed"
+          caption="فهرست اسناد حسابداری"
+          rowActionsLabel="عملیات سند"
+          rowActions={(entry) => (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 px-0"
+                title="چاپ"
+                aria-label="چاپ"
+                onClick={() => handlePrint(entry)}
+                disabled={printingEntryId === entry.id}
+              >
+                <Printer size={14} />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 px-0"
+                title="کپی"
+                aria-label="کپی"
+                onClick={() => setCopyEntry(entry)}
+                disabled={pending}
+              >
+                <Copy size={14} />
+              </Button>
+              {entry.status === 'draft' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 px-0 text-[var(--danger)]"
+                  title="حذف"
+                  aria-label="حذف"
+                  onClick={() => handleDelete(entry)}
+                  disabled={pending}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              )}
+            </div>
+          )}
+          empty={
+            <EmptyState
+              icon={FileText}
+              title="هیچ سندی یافت نشد"
+            />
+          }
+        />
       </div>
 
       <section className="journal-list-print" aria-hidden="true">

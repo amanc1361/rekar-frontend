@@ -1,10 +1,20 @@
 'use client';
 
-import { useState, useTransition, useMemo } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { FileSignature, Plus, Calendar, Settings, Search, AlertCircle, ArrowDownLeft, ArrowUpRight, Banknote, Eye } from 'lucide-react';
-import { Badge, Button, Card, CardContent, DataTable, EmptyState, type DataTableColumn } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Input,
+  Select,
+  StatCard,
+  type DataTableColumn,
+} from '@/components/ui';
 import { PageHeader } from '@/components/layout';
 import { PrintButton } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
@@ -154,64 +164,64 @@ export function ChequesListClient({
       {stats && <ChequeStatsBar stats={stats} />}
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Direction tabs */}
-            <div className="flex items-center bg-[var(--bg-secondary)] rounded-md p-0.5">
-              <FilterTab
-                active={!initialFilters.direction}
-                onClick={() => applyFilter({ direction: undefined })}
-              >
-                همه
-              </FilterTab>
-              <FilterTab
-                active={initialFilters.direction === 'received'}
-                onClick={() => applyFilter({ direction: 'received' })}
-              >
-                <ArrowDownLeft size={12} className="ms-1" />
-                دریافتی
-              </FilterTab>
-              <FilterTab
-                active={initialFilters.direction === 'issued'}
-                onClick={() => applyFilter({ direction: 'issued' })}
-              >
-                <ArrowUpRight size={12} className="ms-1" />
-                پرداختی
-              </FilterTab>
-            </div>
+      <FilterBar columns={3}>
+        <div
+          role="group"
+          aria-label="جهت چک"
+          className="flex h-10 items-center rounded-md bg-[var(--bg-secondary)] p-1"
+        >
+          <FilterTab
+            active={!initialFilters.direction}
+            onClick={() => applyFilter({ direction: undefined })}
+          >
+            همه
+          </FilterTab>
+          <FilterTab
+            active={initialFilters.direction === 'received'}
+            onClick={() => applyFilter({ direction: 'received' })}
+          >
+            <ArrowDownLeft size={12} className="ms-1" />
+            دریافتی
+          </FilterTab>
+          <FilterTab
+            active={initialFilters.direction === 'issued'}
+            onClick={() => applyFilter({ direction: 'issued' })}
+          >
+            <ArrowUpRight size={12} className="ms-1" />
+            پرداختی
+          </FilterTab>
+        </div>
 
-            {/* Status select */}
-            <select
-              value={initialFilters.status || ''}
-              onChange={(e) => applyFilter({ status: (e.target.value || undefined) as any })}
-              className="h-9 px-3 pr-7 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm appearance-none"
-            >
-              <option value="">همه وضعیت‌ها</option>
-              <option value="in_hand">در دست</option>
-              <option value="deposited">نزد بانک</option>
-              <option value="issued">صادر شده</option>
-              <option value="cleared">وصول/پرداخت شده</option>
-              <option value="bounced">برگشتی</option>
-              <option value="endorsed">ظهرنویسی شده</option>
-              <option value="cancelled">ابطال شده</option>
-            </select>
+        <Select
+          value={initialFilters.status || ''}
+          onChange={(event) =>
+            applyFilter({
+              status: (event.target.value || undefined) as ChequeStatus | undefined,
+            })
+          }
+          aria-label="وضعیت چک"
+        >
+          <option value="">همه وضعیت‌ها</option>
+          <option value="in_hand">در دست</option>
+          <option value="deposited">نزد بانک</option>
+          <option value="issued">صادر شده</option>
+          <option value="cleared">وصول/پرداخت شده</option>
+          <option value="bounced">برگشتی</option>
+          <option value="endorsed">ظهرنویسی شده</option>
+          <option value="cancelled">ابطال شده</option>
+        </Select>
 
-            {/* Search */}
-            <div className="relative flex-1 min-w-[200px]">
-              <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-              <input
-                type="text" value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && applyFilter({})}
-                onBlur={() => applyFilter({})}
-                placeholder="شماره چک یا نام طرف معامله..."
-                className="w-full h-9 pr-9 pl-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <Input
+          type="text"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={(event) => event.key === 'Enter' && applyFilter({})}
+          onBlur={() => applyFilter({})}
+          placeholder="شماره چک یا نام طرف معامله..."
+          aria-label="جستجوی چک‌ها"
+          iconStart={<Search size={14} />}
+        />
+      </FilterBar>
 
       {/* List */}
       <DataTable
@@ -251,60 +261,32 @@ function ChequeStatsBar({ stats }: { stats: ChequeStats }) {
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
       <StatCard
         label="در دست (دریافتی)"
-        count={stats.received_in_hand}
-        amount={stats.received_in_hand_amount}
-        icon={<ArrowDownLeft size={16} />}
-        color="info"
+        value={toFa(stats.received_in_hand)}
+        description={formatNumber(stats.received_in_hand_amount)}
+        icon={ArrowDownLeft}
+        variant="info"
       />
       <StatCard
         label="نزد بانک"
-        count={stats.received_deposited}
-        amount={stats.received_deposited_amount}
-        icon={<Banknote size={16} />}
-        color="default"
+        value={toFa(stats.received_deposited)}
+        description={formatNumber(stats.received_deposited_amount)}
+        icon={Banknote}
       />
       <StatCard
         label="پرداختی فعال"
-        count={stats.issued_active}
-        amount={stats.issued_active_amount}
-        icon={<ArrowUpRight size={16} />}
-        color="warning"
+        value={toFa(stats.issued_active)}
+        description={formatNumber(stats.issued_active_amount)}
+        icon={ArrowUpRight}
+        variant="warning"
       />
       <StatCard
         label="معوق (سررسید گذشته)"
-        count={stats.overdue_received + stats.overdue_issued}
-        amount={stats.overdue_amount}
-        icon={<AlertCircle size={16} />}
-        color="danger"
+        value={toFa(stats.overdue_received + stats.overdue_issued)}
+        description={formatNumber(stats.overdue_amount)}
+        icon={AlertCircle}
+        variant="danger"
       />
     </div>
-  );
-}
-
-function StatCard({
-  label, count, amount, icon, color,
-}: {
-  label: string; count: number; amount: string;
-  icon: React.ReactNode;
-  color: 'info' | 'default' | 'warning' | 'danger';
-}) {
-  const colors = {
-    info:    'bg-[var(--info-bg,#dbeafe)] text-[var(--info,#1e40af)]',
-    default: 'bg-[var(--bg-secondary)] text-[var(--text-primary)]',
-    warning: 'bg-[var(--danger-bg,#fef3c7)] text-[var(--warning,#a16207)]',
-    danger:  'bg-[var(--danger-bg,#fee2e2)] text-[var(--danger,#991b1b)]',
-  };
-  return (
-    <Card>
-      <CardContent className="p-3">
-        <div className="flex items-center justify-between mb-1">
-          <div className={`p-1.5 rounded-md ${colors[color]}`}>{icon}</div>
-          <span className="text-2xl font-bold tabular-nums">{toFa(count)}</span>
-        </div>
-        <div className="text-xs text-[var(--text-tertiary)] mb-0.5">{label}</div>
-        <div className="text-xs font-semibold tabular-nums">{formatNumber(amount)}</div>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -314,7 +296,7 @@ function FilterTab({
   return (
     <button
       type="button" onClick={onClick}
-      className={`px-3 py-1 rounded text-xs flex items-center gap-1 transition-colors ${
+      className={`flex h-8 flex-1 items-center justify-center gap-1 rounded px-3 text-xs transition-colors ${
         active
           ? 'bg-[var(--bg-primary)] shadow-sm font-semibold'
           : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'

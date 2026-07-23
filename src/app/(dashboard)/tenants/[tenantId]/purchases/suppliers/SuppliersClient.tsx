@@ -3,8 +3,16 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Search, User, Building2, Truck } from 'lucide-react';
-import { Badge, Input } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import {
+  Badge,
+  DataTable,
+  EmptyState,
+  Input,
+  Select,
+  TableToolbar,
+  type DataTableColumn,
+} from '@/components/ui';
+import { toFa } from '@/lib/utils';
 import type { Supplier } from '@/types/api';
 
 type Props = {
@@ -30,71 +38,113 @@ export function SuppliersClient({ tenantId, initialList }: Props) {
     });
   }, [initialList, search, typeFilter]);
 
+  const columns: DataTableColumn<Supplier>[] = [
+    {
+      key: 'code',
+      header: 'کد',
+      width: 'w-20',
+      render: (supplier) => (
+        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
+          {supplier.code}
+        </span>
+      ),
+    },
+    {
+      key: 'name',
+      header: 'نام',
+      render: (supplier) => (
+        <Link
+          href={`/tenants/${tenantId}/purchases/suppliers/${supplier.id}`}
+          className="text-[var(--text-primary)] hover:underline"
+        >
+          {supplier.name}
+        </Link>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'نوع',
+      width: 'w-20',
+      render: (supplier) => (
+        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+          {supplier.supplier_type === 'company' ? <Building2 size={11} /> : <User size={11} />}
+          {supplier.supplier_type === 'company' ? 'حقوقی' : 'حقیقی'}
+        </span>
+      ),
+    },
+    {
+      key: 'phone',
+      header: 'تلفن',
+      width: 'w-32',
+      render: (supplier) => (
+        <span className="text-xs tabular-nums text-[var(--text-secondary)]" dir="ltr">
+          {supplier.phone || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'terms',
+      header: 'مهلت پرداخت',
+      width: 'w-32',
+      numeric: true,
+      render: (supplier) =>
+        supplier.payment_terms_days > 0 ? `${supplier.payment_terms_days} روز` : '—',
+    },
+    {
+      key: 'status',
+      header: 'وضعیت',
+      width: 'w-20',
+      render: (supplier) =>
+        supplier.is_active ? null : <Badge variant="warning">غیرفعال</Badge>,
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="relative md:col-span-2">
-          <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="جستجو نام، کد، تلفن، کد ملی..." className="ps-10" />
-        </div>
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as any)}
-          className={cn('h-10 rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-        >
-          <option value="all">همه</option>
-          <option value="person">حقیقی</option>
-          <option value="company">حقوقی</option>
-        </select>
-      </div>
+      <TableToolbar
+        search={
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="جستجو نام، کد، تلفن، کد ملی..."
+            aria-label="جستجوی تامین‌کنندگان"
+            iconStart={<Search size={14} />}
+          />
+        }
+        filters={
+          <Select
+            value={typeFilter}
+            onChange={(event) =>
+              setTypeFilter(event.target.value as 'all' | 'person' | 'company')
+            }
+            aria-label="نوع تامین‌کننده"
+            wrapperClassName="w-36"
+          >
+            <option value="all">همه</option>
+            <option value="person">حقیقی</option>
+            <option value="company">حقوقی</option>
+          </Select>
+        }
+        resultCount={`${toFa(filtered.length)} از ${toFa(initialList.length)} تامین‌کننده`}
+      />
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-16 px-6 rounded-lg border border-dashed border-[var(--border-primary)]">
-          <Truck size={28} className="mx-auto text-[var(--text-tertiary)]" />
-          <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            {initialList.length === 0 ? 'هنوز تامین‌کننده تعریف نشده' : 'تامین‌کننده پیدا نشد'}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-              <tr className="border-b border-[var(--border-primary)]">
-                <th className="px-3 py-2 text-start w-20">کد</th>
-                <th className="px-3 py-2 text-start">نام</th>
-                <th className="px-3 py-2 text-start w-20">نوع</th>
-                <th className="px-3 py-2 text-start w-32">تلفن</th>
-                <th className="px-3 py-2 text-end w-32">مهلت پرداخت</th>
-                <th className="px-3 py-2 w-20">وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s) => (
-                <tr key={s.id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
-                  <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{s.code}</td>
-                  <td className="px-3 py-2">
-                    <Link href={`/tenants/${tenantId}/purchases/suppliers/${s.id}`} className="text-[var(--text-primary)] hover:underline">
-                      {s.name}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">
-                    <span className="inline-flex items-center gap-1">
-                      {s.supplier_type === 'company' ? <Building2 size={11} /> : <User size={11} />}
-                      {s.supplier_type === 'company' ? 'حقوقی' : 'حقیقی'}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{s.phone || '—'}</td>
-                  <td className="px-3 py-2 text-end tabular-nums text-[var(--text-secondary)]">
-                    {s.payment_terms_days > 0 ? `${s.payment_terms_days} روز` : '—'}
-                  </td>
-                  <td className="px-3 py-2">{!s.is_active && <Badge variant="warning">غیرفعال</Badge>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="text-xs text-[var(--text-tertiary)]">{filtered.length} از {initialList.length} تامین‌کننده</p>
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        rowKey={(supplier) => supplier.id}
+        minWidth={700}
+        caption="فهرست تامین‌کنندگان"
+        empty={
+          <EmptyState
+            icon={Truck}
+            title={
+              initialList.length === 0
+                ? 'هنوز تامین‌کننده تعریف نشده'
+                : 'تامین‌کننده پیدا نشد'
+            }
+          />
+        }
+      />
     </div>
   );
 }

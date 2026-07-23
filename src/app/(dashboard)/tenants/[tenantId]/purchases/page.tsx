@@ -1,11 +1,15 @@
-import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import type { ComponentType } from 'react';
-import Link from 'next/link';
 import {
-  BarChart3, ChevronLeft, ClipboardList, CreditCard, ReceiptText, RotateCcw, Settings,
+  ModuleCard,
+  PageHeader,
+  RouteBreadcrumbs,
+  SectionHeader,
+  TenantModulePageContainer,
+} from '@/components/layout';
+import {
+  BarChart3, ClipboardList, CreditCard, ReceiptText, RotateCcw, Settings,
   Truck, AlertCircle, Receipt, Wallet, TrendingDown,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardTitle, Alert } from '@/components/ui';
+import { Alert, Card, CardContent, StatCard } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { purchasesSummaryAction } from '@/features/purchases/actions';
 import { getCurrentFiscalYearAction } from '@/features/accounting/actions';
@@ -44,13 +48,12 @@ export default async function PurchasesHubPage({ params }: Props) {
 
   return (
     <TenantModulePageContainer>
-      <div className="mb-6">
-        <RouteBreadcrumbs tenantId={tenantId} />
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">خرید و تأمین</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          مدیریت تأمین‌کنندگان، فاکتور خرید، پرداخت — با اتصال خودکار به انبار و حسابداری
-        </p>
-      </div>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <PageHeader
+        title="خرید و تأمین"
+        description="مدیریت تأمین‌کنندگان، فاکتور خرید، پرداخت — با اتصال خودکار به انبار و حسابداری"
+        className="mt-4 mb-6"
+      />
 
       {!fyId && (
         <Alert variant="warning" className="mb-6">
@@ -63,26 +66,30 @@ export default async function PurchasesHubPage({ params }: Props) {
           <StatCard
             label="فاکتورهای خرید"
             value={toFa(summary.data.invoice_count)}
-            subtitle={`جمع: ${formatNumber(summary.data.total_purchases)}`}
+            description={`جمع: ${formatNumber(summary.data.total_purchases)}`}
             icon={Receipt}
+            variant="brand"
           />
           <StatCard
             label="بدهی به تأمین‌کنندگان"
             value={formatNumber(summary.data.total_payable)}
-            subtitle="مانده پرداختنی"
+            description="مانده پرداختنی"
             icon={AlertCircle}
+            variant="danger"
           />
           <StatCard
             label="پرداخت‌شده"
             value={formatNumber(summary.data.total_paid)}
-            subtitle="کل پرداخت‌های انجام شده"
+            description="کل پرداخت‌های انجام شده"
             icon={Wallet}
+            variant="success"
           />
           <StatCard
             label="برگشت‌ها"
             value={toFa(summary.data.return_count)}
-            subtitle={`جمع: ${formatNumber(summary.data.total_returns)}`}
+            description={`جمع: ${formatNumber(summary.data.total_returns)}`}
             icon={TrendingDown}
+            variant="warning"
           />
         </div>
       )}
@@ -104,49 +111,15 @@ export default async function PurchasesHubPage({ params }: Props) {
         </Card>
       )}
 
+      <SectionHeader
+        title="بخش‌های خرید"
+        description="مدیریت عملیات و گزارش‌های خرید و تأمین"
+      />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {sections.map((s) => {
-          const Icon = s.icon;
-          return (
-            <Link key={s.href} href={s.href}>
-              <Card className="hover:border-[var(--border-secondary)] transition-colors cursor-pointer">
-                <CardContent className="flex items-start gap-4 p-5">
-                  <div className="w-10 h-10 rounded-md bg-[var(--bg-tertiary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
-                    <Icon size={20} />
-                  </div>
-                  <div className="flex-1">
-                    <CardTitle>{s.title}</CardTitle>
-                    <CardDescription className="mt-1">{s.description}</CardDescription>
-                  </div>
-                  <ChevronLeft size={16} className="text-[var(--text-tertiary)] shrink-0 mt-1" />
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
+        {sections.map((section) => (
+          <ModuleCard key={section.href} {...section} />
+        ))}
       </div>
     </TenantModulePageContainer>
-  );
-}
-
-function StatCard({
-  label, value, subtitle, icon: Icon,
-}: {
-  label: string;
-  value: string;
-  subtitle: string;
-  icon: ComponentType<{ size?: number }>;
-}) {
-  return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-xs mb-1">
-          <Icon size={12} />
-          <span>{label}</span>
-        </div>
-        <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">{value}</p>
-        <p className="text-xs text-[var(--text-tertiary)] mt-1">{subtitle}</p>
-      </CardContent>
-    </Card>
   );
 }

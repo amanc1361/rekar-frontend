@@ -69,7 +69,7 @@ export async function requireUser(): Promise<User> {
 export async function requireVerifiedUser(): Promise<User> {
   const user = await requireUser();
   if (!user.is_verified) {
-    redirect('/verify-otp');
+    redirect(`/verify-otp?phone=${encodeURIComponent(user.phone)}&from=dashboard`);
   }
   return user;
 }
