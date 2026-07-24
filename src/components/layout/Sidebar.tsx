@@ -3,16 +3,20 @@
 import Link from 'next/link';
 import { usePathname, useParams } from 'next/navigation';
 import { useMemo, useEffect, useState } from 'react';
+import { ChevronLeft, ArrowLeft, X } from 'lucide-react';
 import {
-  ChevronLeft, ArrowLeft, X,
-} from 'lucide-react';
-import {
-  APP_BRAND, GLOBAL_NAV_ITEMS, SHELL_COPY, getTenantNavSections,
+  APP_BRAND,
+  GLOBAL_NAV_ITEMS,
+  MODULE_ACCENTS,
+  SHELL_COPY,
+  getTenantNavSections,
+  type AppNavItem,
 } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { buildFeatureGate, type FeatureGate } from '@/features/subscription/lib/entitlements';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
+import { ModuleIconBadge } from './ModuleIconBadge';
 import { useTenantShell, type ShellTenant } from './TenantShellContext';
 
 export function Sidebar() {
@@ -34,26 +38,38 @@ export function Sidebar() {
     setMobileNavOpen(false);
   }, [pathname, setMobileNavOpen]);
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileNavOpen, setMobileNavOpen]);
+
   return (
     <>
       {/* پوشش تیره پشت کشوی موبایل */}
       {mobileNavOpen && (
-        <div
+        <button
+          type="button"
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          aria-hidden="true"
+          aria-label="بستن منوی ناوبری"
           onClick={() => setMobileNavOpen(false)}
         />
       )}
 
       <aside
         className={cn(
-          'w-64 shrink-0 border-l border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] flex flex-col',
+          'flex w-64 shrink-0 flex-col border-l border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]',
           // دسکتاپ: ستون ثابت | موبایل: کشوی لغزنده
           'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:transition-transform max-lg:duration-200',
           mobileNavOpen ? 'max-lg:translate-x-0' : 'max-lg:translate-x-[100%]',
         )}
+        aria-label="ناوبری اصلی"
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--sidebar-border)]">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--sidebar-border)] px-5">
           <Logo size="md" />
           <button
             type="button"
@@ -65,7 +81,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav className="flex-1 p-3 overflow-y-auto">
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
           {isInTenantContext && tenantId ? (
             <TenantNav tenantId={tenantId} pathname={pathname} />
           ) : (
@@ -124,31 +140,81 @@ function TenantSidebarFooter({ tenant }: { tenant: ShellTenant }) {
 
 function GlobalNav({ pathname }: { pathname: string }) {
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       {GLOBAL_NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
         const active =
           item.href === '/dashboard'
             ? pathname === '/dashboard'
             : pathname.startsWith(item.href);
 
         return (
-          <Link
+          <SidebarItem
             key={item.href}
-            href={item.href}
-            className={cn(
-              'flex items-center gap-3 h-9 px-3 rounded-md text-sm transition-all',
-              active
-                ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]'
-            )}
-          >
-            <Icon size={16} className="shrink-0" />
-            <span>{item.label}</span>
-          </Link>
+            item={item}
+            active={active}
+          />
         );
       })}
     </div>
+  );
+}
+
+function SidebarItem({
+  item,
+  active,
+  expanded = false,
+  current = active,
+}: {
+  item: AppNavItem;
+  active: boolean;
+  expanded?: boolean;
+  current?: boolean;
+}) {
+  const accentKey = item.accentKey ?? 'management';
+  const accent = MODULE_ACCENTS[accentKey];
+  const hasChildren = Boolean(item.children?.length);
+
+  return (
+    <Link
+      href={item.href}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'group relative flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors',
+        active
+          ? 'bg-[var(--bg-elevated)] font-medium text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-primary)]'
+          : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]',
+      )}
+    >
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-2 end-0 w-0.5 rounded-s-full"
+          style={{ backgroundColor: accent.color }}
+        />
+      )}
+      <ModuleIconBadge
+        accentKey={accentKey}
+        icon={item.icon}
+        active={active}
+        size="sm"
+      />
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.badge && (
+        <span className="rounded-full bg-[var(--bg-tertiary)] px-1.5 py-0.5 text-[10px] text-[var(--text-tertiary)]">
+          {item.badge}
+        </span>
+      )}
+      {hasChildren && (
+        <ChevronLeft
+          size={14}
+          aria-hidden="true"
+          className={cn(
+            'shrink-0 text-[var(--text-tertiary)] transition-transform',
+            expanded && '-rotate-90',
+          )}
+        />
+      )}
+    </Link>
   );
 }
 
@@ -180,52 +246,55 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
   }, [allSections, gate]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Back to tenant list */}
       <Link
         href="/tenants"
-        className="flex items-center gap-2 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] px-3 py-1.5 transition-colors"
+        className="mx-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-[var(--text-tertiary)] transition-colors hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
       >
         <ArrowLeft size={12} />
         {SHELL_COPY.tenantList}
       </Link>
 
       {sections.map((section, idx) => (
-        <div key={idx}>
-          {section.label && (
-            <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-              {section.label}
-            </div>
+        <section
+          key={`${section.kind ?? 'section'}-${idx}`}
+          className={cn(
+            section.kind === 'management' &&
+              'border-t border-[var(--sidebar-border)] pt-5',
           )}
-          <div className="space-y-0.5">
+        >
+          {section.label && (
+            <h2 className="mb-2 px-2 text-[10px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)]">
+              {section.label}
+            </h2>
+          )}
+          <div className="space-y-1">
             {section.items.map((item) => {
-              const Icon = item.icon;
               const active =
                 item.href === `/tenants/${tenantId}`
                   ? pathname === `/tenants/${tenantId}`
                   : pathname.startsWith(item.href);
               const showChildren = active && item.children && item.children.length > 0;
+              const accentKey = item.accentKey ?? 'management';
+              const accent = MODULE_ACCENTS[accentKey];
 
               return (
                 <div key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      'flex items-center gap-3 h-9 px-3 rounded-md text-sm transition-all relative group',
-                      active
-                        ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-medium'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]'
-                    )}
-                  >
-                    {active && (
-                      <span className="absolute end-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[var(--color-brand-500)] rounded-s-full" />
-                    )}
-                    <Icon size={16} className={cn('shrink-0', active && 'text-[var(--color-brand-500)]')} />
-                    <span>{item.label}</span>
-                  </Link>
+                  <SidebarItem
+                    item={item}
+                    active={active}
+                    expanded={Boolean(showChildren)}
+                    current={pathname === item.href}
+                  />
 
                   {showChildren && (
-                    <div className="mt-1 me-3 space-y-0.5 border-e border-[var(--border-primary)] pe-3">
+                    <div
+                      className="me-3 mt-1.5 space-y-0.5 border-e pe-3"
+                      style={{
+                        borderColor: `color-mix(in oklch, ${accent.color} 24%, var(--border-primary))`,
+                      }}
+                    >
                       {item.children!.map((child) => {
                         const ChildIcon = child.icon;
                         const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
@@ -234,14 +303,19 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
                           <Link
                             key={child.href}
                             href={child.href}
+                            aria-current={childActive ? 'page' : undefined}
                             className={cn(
-                              'flex items-center gap-2 h-8 rounded-md px-3 text-xs transition-colors',
+                              'relative flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs transition-colors',
                               childActive
-                                ? 'bg-[var(--interactive-hover)] text-[var(--text-primary)] font-medium'
-                                : 'text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]'
+                                ? 'bg-[var(--interactive-hover)] font-medium text-[var(--text-primary)]'
+                                : 'text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]',
                             )}
                           >
-                            <ChildIcon size={13} className={cn('shrink-0', childActive && 'text-[var(--color-brand-500)]')} />
+                            <ChildIcon
+                              size={13}
+                              className="shrink-0"
+                              style={childActive ? { color: accent.color } : undefined}
+                            />
                             <span className="truncate">{child.label}</span>
                           </Link>
                         );
@@ -252,7 +326,7 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
               );
             })}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   );

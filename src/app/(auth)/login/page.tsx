@@ -13,7 +13,11 @@ export default async function LoginPage({ searchParams }: Props) {
   const params = await searchParams;
 
   return (
-    <AuthShell title="ورود به حساب" subtitle="با شماره موبایل خود وارد شوید">
+    <AuthShell
+      eyebrow="ورود امن"
+      title="ورود به حساب"
+      subtitle="شماره موبایل و رمز عبور حساب ریکار را وارد کنید."
+    >
       {params.reset === 'success' && (
         <div className="mb-4">
           <Alert variant="success" title="رمز عبور با موفقیت تغییر کرد">

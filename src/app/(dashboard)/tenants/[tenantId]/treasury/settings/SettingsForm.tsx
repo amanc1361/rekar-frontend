@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
-import { Button, Input, Alert } from '@/components/ui';
+import { Alert, Button, FormField, Input } from '@/components/ui';
+import { FormSection } from '@/components/layout';
 import { CashBoxPicker } from '@/features/treasury/components/CashBoxPicker';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
 import { updateTreasurySettingsAction, getCashBoxAction, getBankAction } from '@/features/treasury/actions';
@@ -60,64 +61,71 @@ export function SettingsForm({ tenantId, initial }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
 
-      <div>
-        <h3 className="font-semibold text-sm mb-3">حساب‌های پیش‌فرض</h3>
+      <FormSection
+        title="حساب‌های پیش‌فرض"
+        description="صندوق و حساب بانکی پیش‌فرض عملیات خزانه‌داری را انتخاب کنید."
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs mb-1 block text-[var(--text-muted)]">صندوق پیش‌فرض</label>
+          <FormField label="صندوق پیش‌فرض">
             <CashBoxPicker tenantId={tenantId} value={cashBox} onChange={setCashBox} />
-          </div>
-          <div>
-            <label className="text-xs mb-1 block text-[var(--text-muted)]">بانک پیش‌فرض</label>
+          </FormField>
+          <FormField label="بانک پیش‌فرض">
             <BankAccountPicker tenantId={tenantId} value={bank} onChange={setBank} />
-          </div>
+          </FormField>
         </div>
-      </div>
+      </FormSection>
 
-      <div>
-        <h3 className="font-semibold text-sm mb-3">حساب‌های دفترکل مرتبط با چک و کارمزد</h3>
-        <p className="text-xs text-[var(--text-muted)] mb-3">
-          شناسه (UUID) حساب‌های دفترکل را وارد کنید. این حساب‌ها در سند مالی خودکار استفاده می‌شوند.
-        </p>
+      <FormSection
+        title="حساب‌های دفترکل مرتبط با چک و کارمزد"
+        description="شناسه (UUID) حساب‌های دفترکل را وارد کنید. این حساب‌ها در سند مالی خودکار استفاده می‌شوند."
+      >
         <div className="space-y-4">
-          <div>
-            <label className="text-xs mb-1 block text-[var(--text-muted)]">
-              حساب اسناد دریافتنی (برای ثبت چک‌های دریافتی سپرده‌شده)
-            </label>
+          <FormField
+            label="حساب اسناد دریافتنی"
+            htmlFor="treasury_cheque_receivable"
+            hint="برای ثبت چک‌های دریافتی سپرده‌شده"
+          >
             <Input
+              id="treasury_cheque_receivable"
               value={chequeReceivable}
               onChange={(e) => setChequeReceivable(e.target.value)}
               placeholder="UUID حساب اسناد دریافتنی"
               dir="ltr"
             />
-          </div>
-          <div>
-            <label className="text-xs mb-1 block text-[var(--text-muted)]">
-              حساب اسناد پرداختنی (برای ثبت چک‌های صادره)
-            </label>
+          </FormField>
+          <FormField
+            label="حساب اسناد پرداختنی"
+            htmlFor="treasury_cheque_payable"
+            hint="برای ثبت چک‌های صادره"
+          >
             <Input
+              id="treasury_cheque_payable"
               value={chequePayable}
               onChange={(e) => setChequePayable(e.target.value)}
               placeholder="UUID حساب اسناد پرداختنی"
               dir="ltr"
             />
-          </div>
-          <div>
-            <label className="text-xs mb-1 block text-[var(--text-muted)]">
-              حساب کارمزد بانک (برای انتقال‌های داخلی با کارمزد)
-            </label>
+          </FormField>
+          <FormField
+            label="حساب کارمزد بانک"
+            htmlFor="treasury_bank_fee"
+            hint="برای انتقال‌های داخلی دارای کارمزد"
+          >
             <Input
+              id="treasury_bank_fee"
               value={bankFee}
               onChange={(e) => setBankFee(e.target.value)}
               placeholder="UUID حساب کارمزد بانکی"
               dir="ltr"
             />
-          </div>
+          </FormField>
         </div>
-      </div>
+      </FormSection>
 
-      <div className="flex justify-end gap-2 pt-4 border-t border-[var(--border-primary)]">
-        <Button onClick={onSave} loading={pending}>ذخیره تنظیمات</Button>
+      <div className="flex justify-end border-t border-[var(--border-primary)] pt-4">
+        <Button onClick={onSave} loading={pending} disabled={pending}>
+          ذخیره تنظیمات
+        </Button>
       </div>
     </div>
   );

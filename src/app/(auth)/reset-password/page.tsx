@@ -18,7 +18,11 @@ export default async function ResetPasswordPage({ searchParams }: Props) {
   }
 
   return (
-    <AuthShell title="تنظیم رمز جدید" subtitle="کد دریافتی را وارد کنید">
+    <AuthShell
+      eyebrow="تایید و تنظیم رمز"
+      title="رمز عبور جدید بسازید"
+      subtitle="ابتدا کد پیامکی را تایید کنید و سپس رمز جدید را تنظیم کنید."
+    >
       <ResetPasswordForm phone={phone} />
     </AuthShell>
   );

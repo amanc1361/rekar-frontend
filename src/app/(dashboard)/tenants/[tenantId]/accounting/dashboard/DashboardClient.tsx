@@ -33,8 +33,12 @@ const MONTH_LABELS = [
 
 // رنگ‌های ثابت برای charts
 const CHART_COLORS = [
-  '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-  '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16',
+  'var(--chart-blue)',
+  'var(--chart-green)',
+  'var(--chart-orange)',
+  'var(--chart-red)',
+  'var(--chart-purple)',
+  'var(--chart-muted)',
 ];
 
 export function DashboardClient({
@@ -344,12 +348,12 @@ function MonthlyRevenueExpenseChart({ data }: { data: MonthlyDataPoint[] | null 
       series={[
         {
           label: 'درآمد',
-          color: '#10b981',
+          color: 'var(--chart-green)',
           values: filled.map((p) => parseFloat(p.revenue) || 0),
         },
         {
           label: 'هزینه',
-          color: '#ef4444',
+          color: 'var(--chart-red)',
           values: filled.map((p) => parseFloat(p.expense) || 0),
         },
       ]}
@@ -382,7 +386,7 @@ function CashBalanceChart({ data }: { data: MonthlyDataPoint[] | null | undefine
       series={[
         {
           label: 'مانده نقد و بانک',
-          color: '#3b82f6',
+          color: 'var(--chart-blue)',
           values: filled.map((p) => parseFloat(p.balance) || 0),
         },
       ]}

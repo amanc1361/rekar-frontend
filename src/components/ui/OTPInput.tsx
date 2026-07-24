@@ -92,7 +92,12 @@ export function OTPInput({
   };
 
   return (
-    <div className="flex gap-2 ltr-content justify-center" dir="ltr">
+    <div
+      className="flex gap-2 ltr-content justify-center"
+      dir="ltr"
+      role="group"
+      aria-label="کد تایید شش رقمی"
+    >
       {Array.from({ length }).map((_, i) => (
         <input
           key={i}
@@ -106,6 +111,7 @@ export function OTPInput({
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
           disabled={disabled}
+          aria-invalid={error || undefined}
           className={cn(
             'w-11 h-13 sm:w-12 sm:h-14 rounded-md border bg-[var(--bg-primary)]',
             'text-center text-xl font-semibold tabular-nums',

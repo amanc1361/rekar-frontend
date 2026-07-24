@@ -19,7 +19,7 @@ export function LoginForm() {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-5" noValidate aria-busy={pending}>
       <FormField
         label="شماره موبایل"
         required
@@ -50,7 +50,7 @@ export function LoginForm() {
         />
       </FormField>
 
-      <div className="flex items-center justify-end">
+      <div className="-mt-1 flex items-center justify-end">
         <Link
           href="/forgot-password"
           className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -67,11 +67,11 @@ export function LoginForm() {
         {pending ? 'در حال ورود...' : 'ورود'}
       </Button>
 
-      <p className="text-center text-sm text-[var(--text-secondary)]">
-        حساب ندارید؟{' '}
+      <p className="border-t border-[var(--border-primary)] pt-4 text-center text-sm text-[var(--text-secondary)]">
+        <span>حساب ندارید؟</span>
         <Link
           href="/register"
-          className="text-[var(--text-primary)] font-medium hover:underline"
+          className="ms-1 font-medium text-[var(--text-primary)] hover:underline"
         >
           ثبت‌نام کنید
         </Link>

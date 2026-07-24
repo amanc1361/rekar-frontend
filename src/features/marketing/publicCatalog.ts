@@ -59,6 +59,61 @@ type CatalogEnvelope = {
   data?: Partial<PublicCatalog> | null;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isCatalogFeature(value: unknown): value is PublicCatalogFeature {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.module_code === 'string' &&
+    typeof value.feature_code === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.price_irr === 'number' &&
+    typeof value.discount_percent === 'number' &&
+    typeof value.final_price === 'number'
+  );
+}
+
+function isCatalogModule(value: unknown): value is PublicCatalogModule {
+  return (
+    isRecord(value) &&
+    typeof value.code === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.sort_order === 'number' &&
+    typeof value.is_active === 'boolean' &&
+    typeof value.price_irr === 'number' &&
+    typeof value.discount_percent === 'number' &&
+    typeof value.final_price === 'number' &&
+    Array.isArray(value.features) &&
+    value.features.every(isCatalogFeature)
+  );
+}
+
+function isCatalogPlan(value: unknown): value is PublicCatalogPlan {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.code === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.duration_days === 'number' &&
+    typeof value.price_irr === 'number' &&
+    typeof value.discount_percent === 'number' &&
+    typeof value.final_price === 'number' &&
+    typeof value.is_active === 'boolean' &&
+    typeof value.max_users === 'number' &&
+    typeof value.display_order === 'number' &&
+    Array.isArray(value.modules) &&
+    value.modules.every((moduleCode) => typeof moduleCode === 'string') &&
+    Array.isArray(value.features) &&
+    value.features.every((featureCode) => typeof featureCode === 'string')
+  );
+}
+
 /**
  * fetchPublicCatalog — واکشی سمت سرور کاتالوگ عمومی.
  *
@@ -80,8 +135,12 @@ export async function fetchPublicCatalog(): Promise<PublicCatalog> {
     if (!payload?.success || !payload.data) return EMPTY_CATALOG;
 
     return {
-      modules: Array.isArray(payload.data.modules) ? payload.data.modules : [],
-      plans: Array.isArray(payload.data.plans) ? payload.data.plans : [],
+      modules: Array.isArray(payload.data.modules)
+        ? payload.data.modules.filter(isCatalogModule)
+        : [],
+      plans: Array.isArray(payload.data.plans)
+        ? payload.data.plans.filter(isCatalogPlan)
+        : [],
     };
   } catch {
     return EMPTY_CATALOG;

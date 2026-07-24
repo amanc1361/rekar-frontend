@@ -32,14 +32,25 @@ export function TopbarFiscalYearSwitcher() {
   const [open, setOpen] = useState(false);
   const [switching, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    function onClick(e: MouseEvent) {
+    function onClick(e: PointerEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
     if (open) {
-      document.addEventListener('mousedown', onClick);
-      return () => document.removeEventListener('mousedown', onClick);
+      document.addEventListener('pointerdown', onClick);
+      document.addEventListener('keydown', onKeyDown);
+      return () => {
+        document.removeEventListener('pointerdown', onClick);
+        document.removeEventListener('keydown', onKeyDown);
+      };
     }
   }, [open]);
 
@@ -63,10 +74,11 @@ export function TopbarFiscalYearSwitcher() {
     return (
       <Link
         href={`/tenants/${tenantId}/accounting/fiscal-years/new`}
-        className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] transition-colors whitespace-nowrap shrink-0"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--interactive-hover)] sm:px-3"
+        aria-label="افزودن دوره مالی"
       >
         <Plus size={15} className="shrink-0" />
-        افزودن دوره مالی
+        <span className="hidden sm:inline">افزودن دوره مالی</span>
       </Link>
     );
   }
@@ -74,36 +86,44 @@ export function TopbarFiscalYearSwitcher() {
   return (
     <div ref={ref} className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={switching}
         className={cn(
-          'inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm whitespace-nowrap transition-colors',
+          'inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md px-2 text-sm transition-colors sm:px-3',
           'text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]',
           open && 'bg-[var(--interactive-hover)]',
           switching && 'opacity-60 cursor-wait'
         )}
         title="تغییر دوره مالی فعال"
+        aria-label={`تغییر دوره مالی فعال؛ ${selected?.name ?? 'انتخاب نشده'}`}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls="fiscal-year-switcher-list"
       >
         {switching ? (
           <Loader2 size={16} className="shrink-0 animate-spin text-[var(--text-muted)]" />
         ) : (
           <CalendarDays size={16} className="shrink-0 text-[var(--text-muted)]" />
         )}
-        <span className="text-[var(--text-muted)] hidden md:inline">دوره مالی</span>
-        <span className="font-medium tabular-nums">{selected?.name ?? '—'}</span>
+        <span className="hidden text-[var(--text-muted)] md:inline">دوره مالی</span>
+        <span className="hidden font-medium tabular-nums sm:inline">{selected?.name ?? '—'}</span>
         <ChevronDown
           size={14}
-          className={cn('shrink-0 text-[var(--text-muted)] transition-transform', open && 'rotate-180')}
+          className={cn(
+            'hidden shrink-0 text-[var(--text-muted)] transition-transform sm:block',
+            open && 'rotate-180',
+          )}
         />
       </button>
 
       {open && (
         <div
+          id="fiscal-year-switcher-list"
           role="listbox"
-          className="absolute top-[calc(100%+6px)] end-0 w-72 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg z-50 overflow-hidden"
+          aria-label="انتخاب دوره مالی فعال"
+          className="absolute end-0 top-[calc(100%+6px)] z-50 w-[min(18rem,calc(100vw-1rem))] overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg"
         >
           <div className="px-3 py-2.5 text-xs font-medium text-[var(--text-muted)] border-b border-[var(--border-primary)]">
             انتخاب دوره مالی فعال

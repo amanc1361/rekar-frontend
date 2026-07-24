@@ -2,13 +2,14 @@
 
 import { useActionState, useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { Button, FormField, OTPInput, Alert } from '@/components/ui';
 import { PasswordInput } from './PasswordInput';
 import {
   verifyResetOTPAction, resetPasswordAction, resendOTPAction, initialFormState,
 } from '../actions';
 import { useCountdown, formatSeconds } from '../hooks/useCountdown';
-import { formatPhone, toFa } from '@/lib/utils';
+import { cn, formatPhone, toFa } from '@/lib/utils';
 
 type Props = {
   phone: string;
@@ -16,6 +17,60 @@ type Props = {
 
 const RESEND_COOLDOWN = 60;
 const OTP_TTL = 120;
+
+function ResetProgress({ stage }: { stage: 'otp' | 'newPassword' }) {
+  const otpComplete = stage === 'newPassword';
+
+  return (
+    <ol
+      className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-2"
+      aria-label="مراحل بازیابی رمز عبور"
+    >
+      <li
+        className={cn(
+          'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium',
+          stage === 'otp'
+            ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm'
+            : 'text-[var(--success)]'
+        )}
+        aria-current={stage === 'otp' ? 'step' : undefined}
+      >
+        <span
+          className={cn(
+            'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
+            otpComplete
+              ? 'bg-[var(--success-bg)] text-[var(--success)]'
+              : 'bg-[var(--color-brand-600)] text-white'
+          )}
+        >
+          {otpComplete ? <Check size={13} /> : '۱'}
+        </span>
+        تایید کد
+      </li>
+      <li
+        className={cn(
+          'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium',
+          stage === 'newPassword'
+            ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm'
+            : 'text-[var(--text-tertiary)]'
+        )}
+        aria-current={stage === 'newPassword' ? 'step' : undefined}
+      >
+        <span
+          className={cn(
+            'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
+            stage === 'newPassword'
+              ? 'bg-[var(--color-brand-600)] text-white'
+              : 'bg-[var(--bg-tertiary)] text-[var(--text-tertiary)]'
+          )}
+        >
+          ۲
+        </span>
+        رمز جدید
+      </li>
+    </ol>
+  );
+}
 
 export function ResetPasswordForm({ phone }: Props) {
   const [stage, setStage] = useState<'otp' | 'newPassword'>('otp');
@@ -70,11 +125,18 @@ export function ResetPasswordForm({ phone }: Props) {
     const canResend = resendSecondsLeft <= 0 && !resending;
 
     return (
-      <form action={verifyAction} className="space-y-5" noValidate>
+      <form
+        action={verifyAction}
+        className="space-y-5"
+        noValidate
+        aria-busy={verifyPending || resending}
+      >
         <input type="hidden" name="phone" value={phone} />
         <input type="hidden" name="code" value={code} />
 
-        <div className="text-center">
+        <ResetProgress stage={stage} />
+
+        <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-3 text-center">
           <p className="text-sm text-[var(--text-secondary)]">
             کد ۶ رقمی ارسال‌شده به شماره
           </p>
@@ -90,8 +152,8 @@ export function ResetPasswordForm({ phone }: Props) {
           disabled={verifyPending || codeExpired}
         />
 
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-[var(--text-tertiary)] tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--bg-secondary)] px-3 py-2 text-sm">
+          <span className="text-[var(--text-tertiary)] tabular-nums" aria-live="polite">
             {codeExpired ? (
               <span className="text-[var(--danger)]">کد منقضی شده</span>
             ) : (
@@ -142,10 +204,12 @@ export function ResetPasswordForm({ phone }: Props) {
 
   // stage === 'newPassword'
   return (
-    <form action={resetAction} className="space-y-4" noValidate>
+    <form action={resetAction} className="space-y-5" noValidate aria-busy={resetPending}>
       <input type="hidden" name="reset_token" value={resetToken} />
 
-      <p className="text-sm text-[var(--text-secondary)]">
+      <ResetProgress stage={stage} />
+
+      <p className="rounded-lg bg-[var(--bg-secondary)] px-3.5 py-3 text-sm text-[var(--text-secondary)]">
         رمز عبور جدید را تنظیم کنید
       </p>
 

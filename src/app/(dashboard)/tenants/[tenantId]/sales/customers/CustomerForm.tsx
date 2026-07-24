@@ -7,9 +7,10 @@ import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2, Lock, Tags } from 'lucide-react';
 import {
-  Alert, Button, Card, CardContent, FormField, Input,
+  Alert, Button, FormField, Input, Select, Textarea,
 } from '@/components/ui';
-import { cn, toEn, toFa } from '@/lib/utils';
+import { FormSection, StickyFormActions } from '@/components/layout';
+import { toEn, toFa } from '@/lib/utils';
 import {
   createCustomerAction, updateCustomerAction, deleteCustomerAction,
 } from '@/features/sales/actions';
@@ -138,9 +139,10 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">اطلاعات اصلی</h2>
+      <FormSection
+        title="اطلاعات اصلی"
+        description="کد، نام و نوع شخصیت مشتری را مشخص کنید."
+      >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="کد مشتری" required htmlFor="c_code">
               <Input id="c_code" value={code} onChange={(e) => setCode(e.target.value)} disabled={mode === 'edit'} required />
@@ -150,20 +152,18 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
               <Input id="c_name" value={name} onChange={(e) => setName(e.target.value)} required />
             </FormField>
           </div>
-          <FormField label="نوع مشتری" htmlFor="c_type">
-            <select id="c_type" value={customerType} onChange={(e) => setCustomerType(e.target.value as any)}
-              className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-            >
-              <option value="person">حقیقی</option>
-              <option value="company">حقوقی</option>
-            </select>
-          </FormField>
-        </CardContent>
-      </Card>
+          <Select
+            id="c_type"
+            label="نوع مشتری"
+            value={customerType}
+            onChange={(e) => setCustomerType(e.target.value as 'person' | 'company')}
+          >
+            <option value="person">حقیقی</option>
+            <option value="company">حقوقی</option>
+          </Select>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">اطلاعات تماس</h2>
+      <FormSection title="اطلاعات تماس">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تلفن" htmlFor="c_phone">
               <Input id="c_phone" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
@@ -183,12 +183,12 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
               <Input id="c_zip" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} dir="ltr" />
             </FormField>
           </div>
-        </CardContent>
-      </Card>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">شناسایی مالیاتی</h2>
+      <FormSection
+        title="شناسایی مالیاتی"
+        description="شناسه‌های قانونی را با ارقام لاتین وارد کنید."
+      >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <FormField label={customerType === 'company' ? 'شناسه ملی شرکت' : 'کد ملی'} htmlFor="c_nid">
               <Input id="c_nid" value={nationalID} onChange={(e) => setNationalID(e.target.value)} dir="ltr" />
@@ -200,12 +200,12 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
               <Input id="c_eco" value={economicCode} onChange={(e) => setEconomicCode(e.target.value)} dir="ltr" />
             </FormField>
           </div>
-        </CardContent>
-      </Card>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">اعتبار و حسابداری</h2>
+      <FormSection
+        title="اعتبار و حسابداری"
+        description="شرایط پرداخت و حساب‌های اختصاصی این مشتری را تعیین کنید."
+      >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="سقف اعتبار (ریال)" htmlFor="c_credit">
               <MoneyInput value={creditLimit} onChange={setCreditLimit} />
@@ -214,19 +214,23 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
               <Input id="c_terms" value={toFa(paymentTermsDays)} onChange={(e) => setPaymentTermsDays(toEn(e.target.value))} dir="ltr" />
             </FormField>
           </div>
-          <FormField label="حساب دریافتنی اختصاصی" htmlFor="c_acc">
-            <select id="c_acc" value={receivableAccountId ?? ''} onChange={(e) => setReceivableAccountId(e.target.value)}
-              className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-            >
-              <option value="">— استفاده از پیش‌فرض —</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-[var(--text-tertiary)]">اگر خالی بگذارید، از حساب پیش‌فرض تنظیمات فروش استفاده می‌شود</p>
-          </FormField>
+          <Select
+            id="c_acc"
+            label="حساب دریافتنی اختصاصی"
+            value={receivableAccountId ?? ''}
+            onChange={(e) => setReceivableAccountId(e.target.value)}
+            hint="اگر خالی بگذارید، از حساب پیش‌فرض تنظیمات فروش استفاده می‌شود"
+          >
+            <option value="">— استفاده از پیش‌فرض —</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
+          </Select>
 
-          <FormField label="لیست قیمت" htmlFor="c_pricelist">
-            <select id="c_pricelist" value={priceListId} onChange={(e) => setPriceListId(e.target.value)}
-              className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+          <div className="space-y-1.5">
+            <Select
+              id="c_pricelist"
+              label="لیست قیمت"
+              value={priceListId}
+              onChange={(e) => setPriceListId(e.target.value)}
             >
               <option value="">— لیست پیش‌فرض/قیمت محصول —</option>
               {priceLists.map((p) => (
@@ -234,51 +238,53 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
                   {p.name}{p.is_default ? ' (پیش‌فرض)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">
               <Tags size={10} className="inline me-1" />
-              قیمت محصولات از این لیست محاسبه می‌شود. برای مدیریت لیست‌ها به{' '}
-              <a href={`/tenants/${tenantId}/sales/pricing/lists`} className="text-[var(--accent,#3b82f6)] hover:underline">
+              قیمت محصولات از این لیست محاسبه می‌شود. برای مدیریت لیست‌ها به
+              <a href={`/tenants/${tenantId}/sales/pricing/lists`} className="mx-1 text-[var(--accent,#3b82f6)] hover:underline">
                 قیمت‌گذاری
               </a>
-              {' '}بروید
+              بروید
             </p>
-          </FormField>
-        </CardContent>
-      </Card>
+          </div>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">یادداشت</h2>
-          <FormField label="" htmlFor="c_notes">
-            <Input id="c_notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="یادداشت داخلی..." />
-          </FormField>
-        </CardContent>
-      </Card>
+      <FormSection title="یادداشت">
+        <Textarea
+          id="c_notes"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="یادداشت داخلی..."
+          rows={4}
+        />
+      </FormSection>
 
       {mode === 'edit' && (
-        <div className="flex items-center justify-between p-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-          <div>
-            <span className="text-sm font-medium text-[var(--text-primary)]">مشتری فعال</span>
-            <p className="text-xs text-[var(--text-tertiary)] mt-0.5">مشتریان غیرفعال در جستجوها نمایش داده نمی‌شوند</p>
-          </div>
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="w-4 h-4" />
-        </div>
+        <FormSection title="وضعیت">
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg bg-[var(--bg-secondary)] p-3">
+            <span>
+              <span className="block text-sm font-medium text-[var(--text-primary)]">مشتری فعال</span>
+              <span className="mt-0.5 block text-xs text-[var(--text-tertiary)]">مشتریان غیرفعال در جستجوها نمایش داده نمی‌شوند</span>
+            </span>
+            <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4" />
+          </label>
+        </FormSection>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-4 border-t border-[var(--border-primary)]">
-        {mode === 'edit' && (
+      <StickyFormActions
+        pending={pending}
+        primaryLabel={mode === 'create' ? 'ساخت مشتری' : 'ذخیره تغییرات'}
+        pendingLabel="در حال ذخیره..."
+        primaryIcon={<Save size={14} />}
+        secondaryLabel="بازگشت"
+        onSecondaryClick={() => router.back()}
+        leadingAction={mode === 'edit' ? (
           <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} onClick={handleDelete} disabled={pending}>
             حذف
           </Button>
-        )}
-        <div className="flex items-center gap-2 ms-auto">
-          <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>بازگشت</Button>
-          <Button type="submit" variant="primary" iconStart={<Save size={14} />} loading={pending}>
-            {mode === 'create' ? 'ساخت مشتری' : 'ذخیره تغییرات'}
-          </Button>
-        </div>
-      </div>
+        ) : undefined}
+      />
     </form>
   );
 }

@@ -61,12 +61,78 @@ export type AppNavItem = {
   children?: AppNavItem[];
   moduleCode?: string; // کد ماژول برای فیلتر دسترسی
   featureCode?: string; // کد زیرمجموعه برای فیلتر دسترسی (entitlements)
+  accentKey?: ModuleAccentKey;
 };
 
 export type AppNavSection = {
   label?: string;
   items: AppNavItem[];
+  kind?: 'primary' | 'modules' | 'management';
 };
+
+export type ModuleAccentKey =
+  | 'home'
+  | 'accounting'
+  | 'inventory'
+  | 'sales'
+  | 'purchases'
+  | 'treasury'
+  | 'manufacturing'
+  | 'payroll'
+  | 'fixed-assets'
+  | 'storefront'
+  | 'visitor-portal'
+  | 'management';
+
+export type ModuleAccentDefinition = {
+  label: string;
+  icon: LucideIcon;
+  color: string;
+};
+
+export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
+  home: { label: 'پیشخوان', icon: LayoutDashboard, color: 'var(--module-home)' },
+  accounting: { label: 'حسابداری', icon: BookOpen, color: 'var(--module-accounting)' },
+  inventory: { label: 'انبارداری', icon: Package, color: 'var(--module-inventory)' },
+  sales: { label: 'فروش', icon: Receipt, color: 'var(--module-sales)' },
+  purchases: { label: 'خرید', icon: ShoppingBag, color: 'var(--module-purchases)' },
+  treasury: { label: 'خزانه‌داری', icon: Wallet, color: 'var(--module-treasury)' },
+  manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
+  payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'var(--module-payroll)' },
+  'fixed-assets': { label: 'دارایی ثابت', icon: Building, color: 'var(--module-fixed-assets)' },
+  storefront: { label: 'ویترین فروش', icon: Globe, color: 'var(--module-storefront)' },
+  'visitor-portal': { label: 'پرتال بازدیدکننده', icon: Users, color: 'var(--module-visitor-portal)' },
+  management: { label: 'مدیریت و تنظیمات', icon: Settings, color: 'var(--module-management)' },
+};
+
+export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
+  if (pathname.includes('/accounting')) return 'accounting';
+  if (pathname.includes('/inventory')) return 'inventory';
+  if (pathname.includes('/sales')) return 'sales';
+  if (pathname.includes('/purchases')) return 'purchases';
+  if (pathname.includes('/treasury')) return 'treasury';
+  if (pathname.includes('/manufacturing')) return 'manufacturing';
+  if (pathname.includes('/payroll')) return 'payroll';
+  if (pathname.includes('/fixed-assets')) return 'fixed-assets';
+  if (pathname.includes('/storefront')) return 'storefront';
+  if (pathname.startsWith('/v/')) return 'visitor-portal';
+  if (
+    pathname === '/profile' ||
+    pathname === '/tenants' ||
+    pathname.startsWith('/platform-admin')
+  ) {
+    return 'management';
+  }
+  if (
+    ['/members', '/roles', '/activity-log', '/subscription', '/settings'].some(
+      (segment) => pathname.includes(segment),
+    )
+  ) {
+    return 'management';
+  }
+
+  return 'home';
+}
 
 export type HubSection = {
   href: string;
@@ -100,25 +166,35 @@ export const LOGO_SIZE_CLASSES = {
 } as const;
 
 export const GLOBAL_NAV_ITEMS: AppNavItem[] = [
-  { href: '/dashboard', label: 'پیشخوان', icon: LayoutDashboard },
-  { href: '/tenants', label: 'شرکت‌ها', icon: Building2 },
-  { href: '/profile', label: 'پروفایل', icon: User },
+  { href: '/dashboard', label: 'پیشخوان', icon: LayoutDashboard, accentKey: 'home' },
+  { href: '/tenants', label: 'شرکت‌ها', icon: Building2, accentKey: 'management' },
+  { href: '/profile', label: 'پروفایل', icon: User, accentKey: 'management' },
 ];
 
 export function getTenantNavSections(tenantId: string): AppNavSection[] {
   return [
     {
+      label: 'شرکت',
+      kind: 'primary',
       items: [
-        { href: `/tenants/${tenantId}`, label: 'صفحه شرکت', icon: LayoutDashboard },
+        {
+          href: `/tenants/${tenantId}`,
+          label: 'صفحه شرکت',
+          icon: LayoutDashboard,
+          accentKey: 'home',
+        },
       ],
     },
     {
+      label: 'ماژول‌های کسب‌وکار',
+      kind: 'modules',
       items: [
         {
           href: `/tenants/${tenantId}/accounting`,
           label: 'حسابداری',
           moduleCode: 'ACC',
           icon: BookOpen,
+          accentKey: 'accounting',
           children: getAccountingHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -131,6 +207,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'انبار',
           moduleCode: 'INV',
           icon: Package,
+          accentKey: 'inventory',
           children: getInventoryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -143,6 +220,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'فروش',
           moduleCode: 'SAL',
           icon: Receipt,
+          accentKey: 'sales',
           children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -155,6 +233,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'خرید',
           moduleCode: 'PURCHASES',
           icon: ShoppingBag,
+          accentKey: 'purchases',
           children: getPurchasesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -167,6 +246,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'خزانه‌داری',
           moduleCode: 'TREASURY',
           icon: Wallet,
+          accentKey: 'treasury',
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -179,6 +259,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'تولید',
           moduleCode: 'PRD',
           icon: Factory,
+          accentKey: 'manufacturing',
           children: getManufacturingHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -191,6 +272,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'حقوق و دستمزد',
           moduleCode: 'PAY',
           icon: BadgeDollarSign,
+          accentKey: 'payroll',
           children: getPayrollHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -203,6 +285,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'دارایی‌های ثابت',
           moduleCode: 'FA',
           icon: Building,
+          accentKey: 'fixed-assets',
           children: getFixedAssetsHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
@@ -215,6 +298,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           label: 'فروشگاه آنلاین',
           moduleCode: 'STOREFRONT',
           icon: Globe,
+          accentKey: 'storefront',
           children: [
             {
               href: `/tenants/${tenantId}/storefront`,
@@ -251,13 +335,39 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       ],
     },
     {
-      label: 'مدیریت',
+      label: 'مدیریت و تنظیمات',
+      kind: 'management',
       items: [
-        { href: `/tenants/${tenantId}/members`, label: 'اعضا', icon: Users },
-        { href: `/tenants/${tenantId}/roles`, label: 'نقش‌ها', icon: Shield },
-        { href: `/tenants/${tenantId}/activity-log`, label: 'گزارش فعالیت', icon: History },
-        { href: `/tenants/${tenantId}/subscription`, label: 'اشتراک', icon: CreditCard },
-        { href: `/tenants/${tenantId}/settings`, label: 'تنظیمات', icon: Settings },
+        {
+          href: `/tenants/${tenantId}/members`,
+          label: 'اعضا',
+          icon: Users,
+          accentKey: 'management',
+        },
+        {
+          href: `/tenants/${tenantId}/roles`,
+          label: 'نقش‌ها',
+          icon: Shield,
+          accentKey: 'management',
+        },
+        {
+          href: `/tenants/${tenantId}/activity-log`,
+          label: 'گزارش فعالیت',
+          icon: History,
+          accentKey: 'management',
+        },
+        {
+          href: `/tenants/${tenantId}/subscription`,
+          label: 'اشتراک',
+          icon: CreditCard,
+          accentKey: 'management',
+        },
+        {
+          href: `/tenants/${tenantId}/settings`,
+          label: 'تنظیمات',
+          icon: Settings,
+          accentKey: 'management',
+        },
       ],
     },
   ];
@@ -993,43 +1103,62 @@ export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
 }
 
 export const LANDING_PAGE_COPY = {
-  badge: 'نسخه ۱.۰ منتشر شد',
+  badge: 'زیرساخت مالی یکپارچه',
   headingTop: 'حسابداری ابری',
   headingAccent: 'ساده و حرفه‌ای',
-  description: 'ریکار به شما کمک می‌کند کسب‌وکارتان را بدون پیچیدگی مدیریت کنید. حسابداری چندشرکتی، گزارش‌های لحظه‌ای و امنیت بانکی.',
+  description: 'ریکار به شما کمک می‌کند کسب‌وکارتان را بدون پیچیدگی مدیریت کنید؛ با حسابداری چندشرکتی، گردش کار یکپارچه و کنترل دسترسی اعضای تیم.',
   primaryAction: 'شروع رایگان',
   secondaryAction: 'مشاهده ویژگی‌ها',
   trialNote: 'بدون نیاز به کارت بانکی · ۱۴ روز رایگان',
-  featuresTitle: 'همه چیزی که نیاز دارید',
-  featuresDescription: 'از مدیریت حساب‌ها تا گزارش‌های پیشرفته — همه در یک جا',
+  featuresTitle: 'هر آنچه برای کار مالی نیاز دارید',
+  featuresDescription: 'از ثبت عملیات تا کنترل دسترسی و گزارش‌گیری، در یک محیط هماهنگ',
   pricingTitle: 'قیمت‌گذاری شفاف',
-  pricingDescription: 'بدون هزینه پنهان — همان چیزی که می‌بینید پرداخت می‌کنید',
-  pricingNote: 'قیمت‌گذاری نسخه حرفه‌ای به‌زودی اعلام می‌شود',
+  pricingDescription: 'پلن‌ها، ماژول‌ها و امکانات هر انتخاب را کنار هم بررسی کنید',
+  pricingNote: 'قیمت‌ها به تومان نمایش داده شده‌اند.',
   ctaTitle: 'همین حالا شروع کنید',
-  ctaDescription: 'بدون نیاز به نصب، بدون پیچیدگی. در کمتر از ۲ دقیقه حساب بسازید و آغاز کنید.',
+  ctaDescription: 'بدون نیاز به نصب؛ حساب خود را بسازید و راه‌اندازی را از مرورگر آغاز کنید.',
   ctaAction: 'ساخت حساب رایگان',
 } as const;
+
+export const LANDING_FAQ_ITEMS = [
+  {
+    question: 'آیا برای شروع نیاز به کارت بانکی دارم؟',
+    answer: 'خیر. می‌توانید حساب خود را بدون وارد کردن کارت بانکی بسازید و محیط محصول را بررسی کنید.',
+  },
+  {
+    question: 'آیا می‌توانم چند شرکت تعریف کنم؟',
+    answer: 'بله. هر شرکت تنظیمات و اعضای خودش را دارد و می‌توانید آن‌ها را از یک حساب مدیریت کنید.',
+  },
+  {
+    question: 'آیا اطلاعات بین ماژول‌ها به هم مرتبط می‌ماند؟',
+    answer: 'بله. فروش، خرید، انبار و خزانه‌داری در کنار حسابداری طراحی شده‌اند تا اثر عملیات قابل پیگیری بماند.',
+  },
+  {
+    question: 'آیا می‌توانم دسترسی اعضای تیم را کنترل کنم؟',
+    answer: 'بله. می‌توانید اعضا را اضافه کنید و دسترسی هر فرد را بر اساس نقش او مدیریت کنید.',
+  },
+] as const;
 
 export const LANDING_FEATURES = [
   {
     icon: Building2,
     title: 'چندشرکتی',
-    description: 'بدون محدودیت چند شرکت بسازید و هر یک تنظیمات و کاربران مخصوص خود را داشته باشد.',
+    description: 'چند شرکت را با تنظیمات و اعضای جداگانه در یک حساب مدیریت کنید.',
   },
   {
     icon: Shield,
-    title: 'امنیت بانکی',
-    description: 'تایید موبایل با OTP، رمزگذاری استاندارد، و سیستم نقش و دسترسی پیشرفته.',
+    title: 'کنترل دسترسی',
+    description: 'تایید شماره موبایل و نقش‌های کاربری، دسترسی اعضای تیم را روشن و قابل مدیریت نگه می‌دارند.',
   },
   {
     icon: Zap,
-    title: 'سرعت بالا',
-    description: 'با تکنولوژی روز ساخته شده — هر کلیک سریع، هر گزارش لحظه‌ای.',
+    title: 'دسترسی تحت وب',
+    description: 'بدون نصب نرم‌افزار، از مرورگر وارد شوید و روی دستگاه‌های مختلف ادامه دهید.',
   },
   {
     icon: BarChart3,
     title: 'گزارش‌های جامع',
-    description: 'تراز، سود و زیان، گردش حساب — همه قابل خروجی و چاپ.',
+    description: 'تراز، سود و زیان و گردش حساب را در کنار گزارش‌های عملیات مالی بررسی کنید.',
   },
   {
     icon: Users,
