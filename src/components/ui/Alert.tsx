@@ -38,7 +38,11 @@ export function Alert({ variant = 'info', title, children, className }: AlertPro
   const { bg, text, Icon } = styles[variant];
 
   return (
-    <div className={cn('flex gap-3 p-3.5 border rounded-lg', bg, className)}>
+    <div
+      className={cn('flex gap-3 p-3.5 border rounded-lg', bg, className)}
+      role={variant === 'danger' ? 'alert' : 'status'}
+      aria-live={variant === 'danger' ? 'assertive' : 'polite'}
+    >
       <Icon size={16} className={cn('shrink-0 mt-0.5', text)} />
       <div className="flex-1 text-sm leading-relaxed">
         {title && <p className={cn('font-semibold mb-0.5', text)}>{title}</p>}

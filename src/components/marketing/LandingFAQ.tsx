@@ -2,28 +2,10 @@
 
 import { useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
+import { LANDING_FAQ_ITEMS } from '@/constants/app';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
 import { LandingSectionHeading } from './LandingSectionHeading';
-
-const FAQ_ITEMS = [
-  {
-    question: 'آیا برای شروع نیاز به کارت بانکی دارم؟',
-    answer: 'خیر. می‌توانید حساب خود را بدون وارد کردن کارت بانکی بسازید و محصول را بررسی کنید.',
-  },
-  {
-    question: 'آیا می‌توانم چند شرکت تعریف کنم؟',
-    answer: 'بله. ریکار برای مدیریت چند شرکت طراحی شده و هر شرکت تنظیمات و اعضای خودش را دارد.',
-  },
-  {
-    question: 'آیا ریکار از دوره مالی شمسی پشتیبانی می‌کند؟',
-    answer: 'بله. تقویم شمسی و دوره مالی شمسی در جریان‌های حسابداری ریکار در نظر گرفته شده است.',
-  },
-  {
-    question: 'آیا می‌توانم اعضای تیم را دعوت کنم؟',
-    answer: 'بله. می‌توانید اعضا را اضافه کنید و دسترسی آن‌ها را بر اساس نقش کنترل کنید.',
-  },
-] as const;
 
 export function LandingFAQ() {
   const [openIndex, setOpenIndex] = useState(0);
@@ -59,7 +41,7 @@ export function LandingFAQ() {
         </div>
 
         <div className="space-y-3">
-          {FAQ_ITEMS.map((item, index) => {
+          {LANDING_FAQ_ITEMS.map((item, index) => {
             const isOpen = index === openIndex;
             const panelId = `landing-faq-panel-${index}`;
 

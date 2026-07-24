@@ -248,10 +248,22 @@ function KPICard({
   sub?: string;
 }) {
   const accentColors: Record<typeof accent, { bg: string; fg: string }> = {
-    green: { bg: 'rgba(4, 120, 87, 0.1)',  fg: '#047857' },
-    blue:  { bg: 'rgba(29, 78, 216, 0.1)', fg: '#1d4ed8' },
-    amber: { bg: 'rgba(180, 83, 9, 0.1)',  fg: '#b45309' },
-    red:   { bg: 'rgba(185, 28, 28, 0.1)', fg: '#b91c1c' },
+    green: {
+      bg: 'color-mix(in oklch, var(--chart-green) 12%, transparent)',
+      fg: 'var(--chart-green)',
+    },
+    blue: {
+      bg: 'color-mix(in oklch, var(--chart-blue) 12%, transparent)',
+      fg: 'var(--chart-blue)',
+    },
+    amber: {
+      bg: 'color-mix(in oklch, var(--chart-orange) 12%, transparent)',
+      fg: 'var(--chart-orange)',
+    },
+    red: {
+      bg: 'color-mix(in oklch, var(--chart-red) 12%, transparent)',
+      fg: 'var(--chart-red)',
+    },
   };
   const c = accentColors[accent];
 

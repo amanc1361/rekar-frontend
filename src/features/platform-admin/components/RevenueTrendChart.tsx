@@ -50,7 +50,7 @@ export function RevenueTrendChart({ data }: Props) {
                     className="w-full max-w-[40px] rounded-t-md transition-all"
                     style={{
                       height: `${heightPct}%`,
-                      backgroundColor: 'var(--color-brand-500)',
+                      backgroundColor: 'var(--chart-blue)',
                       minHeight: '4px',
                     }}
                     title={`${monthLabel(d.month)}: ${toToman(d.revenue)} تومان`}

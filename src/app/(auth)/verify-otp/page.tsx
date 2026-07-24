@@ -25,7 +25,11 @@ export default async function VerifyOTPPage({ searchParams }: Props) {
         : '/register?changePhone=1';
 
   return (
-    <AuthShell title="تایید شماره موبایل" subtitle="کد ۶ رقمی ارسال شده را وارد کنید">
+    <AuthShell
+      eyebrow="تایید هویت موبایلی"
+      title="شماره موبایل را تایید کنید"
+      subtitle="کد ۶ رقمی پیامک‌شده را وارد کنید تا مالکیت شماره تایید شود."
+    >
       <VerifyOTPForm phone={phone} changeNumberHref={changeNumberHref} />
     </AuthShell>
   );

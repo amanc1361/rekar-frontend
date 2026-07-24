@@ -110,7 +110,7 @@ export function SalesTrendChart({ rows }: Props) {
                 y={yTotal}
                 width={barWidth}
                 height={totalH}
-                fill="var(--brand-200, #bfdbfe)"
+                fill="var(--chart-muted)"
                 rx={3}
               />
               {/* میله‌ی net (فروش خالص) — رنگ اصلی در جلو */}
@@ -119,7 +119,7 @@ export function SalesTrendChart({ rows }: Props) {
                 y={yNet}
                 width={barWidth}
                 height={netH}
-                fill="var(--brand-600, #2563eb)"
+                fill="var(--chart-blue)"
                 rx={3}
               />
 
@@ -167,11 +167,11 @@ export function SalesTrendChart({ rows }: Props) {
       {/* Legend */}
       <div className="flex items-center justify-center gap-5 mt-3 text-xs text-[var(--text-secondary)]">
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm" style={{ background: 'var(--brand-600, #2563eb)' }} />
+          <span className="w-3 h-3 rounded-sm" style={{ background: 'var(--chart-blue)' }} />
           <span>فروش خالص (پس از تخفیف)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm" style={{ background: 'var(--brand-200, #bfdbfe)' }} />
+          <span className="w-3 h-3 rounded-sm" style={{ background: 'var(--chart-muted)' }} />
           <span>با مالیات</span>
         </div>
       </div>

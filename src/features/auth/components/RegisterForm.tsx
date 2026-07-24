@@ -81,7 +81,7 @@ export function RegisterForm() {
   }, [state, router, values]);
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-5" noValidate aria-busy={pending}>
       <FormField
         label="نام و نام خانوادگی"
         required
@@ -161,11 +161,11 @@ export function RegisterForm() {
         {pending ? 'در حال ثبت‌نام...' : 'ادامه'}
       </Button>
 
-      <p className="text-center text-sm text-[var(--text-secondary)]">
-        قبلاً ثبت‌نام کرده‌اید؟{' '}
+      <p className="border-t border-[var(--border-primary)] pt-4 text-center text-sm text-[var(--text-secondary)]">
+        <span>قبلاً ثبت‌نام کرده‌اید؟</span>
         <Link
           href="/login"
-          className="text-[var(--text-primary)] font-medium hover:underline"
+          className="ms-1 font-medium text-[var(--text-primary)] hover:underline"
         >
           ورود
         </Link>

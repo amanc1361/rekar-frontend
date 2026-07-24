@@ -19,8 +19,8 @@ export function ForgotPasswordForm() {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-4" noValidate>
-      <p className="text-sm text-[var(--text-secondary)]">
+    <form action={action} className="space-y-5" noValidate aria-busy={pending}>
+      <p className="rounded-lg bg-[var(--bg-secondary)] px-3.5 py-3 text-sm leading-7 text-[var(--text-secondary)]">
         شماره موبایل ثبت‌شده‌ی خود را وارد کنید تا کد بازیابی برایتان ارسال شود.
       </p>
 
@@ -47,7 +47,7 @@ export function ForgotPasswordForm() {
         {pending ? 'در حال ارسال...' : 'ارسال کد بازیابی'}
       </Button>
 
-      <p className="text-center text-sm">
+      <p className="border-t border-[var(--border-primary)] pt-4 text-center text-sm">
         <Link
           href="/login"
           className="route-back-link"

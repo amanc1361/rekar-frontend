@@ -7,8 +7,9 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2 } from 'lucide-react';
 import {
-  Alert, Button, Card, CardContent, FormField, Input,
+  Alert, Button, FormField, Input, Select, Textarea,
 } from '@/components/ui';
+import { FormSection, StickyFormActions } from '@/components/layout';
 import {
   createSupplierAction, updateSupplierAction, deleteSupplierAction,
 } from '@/features/purchases/actions';
@@ -109,10 +110,10 @@ export function SupplierForm({ tenantId, mode, supplier, accounts }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">اطلاعات کلی</h2>
-
+      <FormSection
+        title="اطلاعات کلی"
+        description="مشخصات پایه و شرایط پرداخت تأمین‌کننده را ثبت کنید."
+      >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="کد" htmlFor="s_code">
               <Input id="s_code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="خودکار اگر خالی بماند" disabled={mode === 'edit'} dir="ltr" />
@@ -123,28 +124,22 @@ export function SupplierForm({ tenantId, mode, supplier, accounts }: Props) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField label="نوع" htmlFor="s_type">
-              <select
+            <Select
                 id="s_type"
+                label="نوع"
                 value={supplierType}
-                onChange={(e) => setSupplierType(e.target.value as any)}
-                className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+                onChange={(e) => setSupplierType(e.target.value as 'person' | 'company')}
               >
                 <option value="person">حقیقی</option>
                 <option value="company">حقوقی</option>
-              </select>
-            </FormField>
+              </Select>
             <FormField label="مهلت پرداخت (روز)" htmlFor="s_terms">
               <Input id="s_terms" type="number" min="0" value={paymentTermsDays} onChange={(e) => setPaymentTermsDays(e.target.value)} dir="ltr" />
             </FormField>
           </div>
-        </CardContent>
-      </Card>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">اطلاعات تماس</h2>
-
+      <FormSection title="اطلاعات تماس">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="تلفن" htmlFor="s_phone">
               <Input id="s_phone" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
@@ -166,13 +161,12 @@ export function SupplierForm({ tenantId, mode, supplier, accounts }: Props) {
               <Input id="s_pc" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} dir="ltr" />
             </FormField>
           </div>
-        </CardContent>
-      </Card>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">اطلاعات مالیاتی</h2>
-
+      <FormSection
+        title="اطلاعات مالیاتی"
+        description="شناسه‌های قانونی را با ارقام لاتین وارد کنید."
+      >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <FormField label="کد ملی" htmlFor="s_nid">
               <Input id="s_nid" value={nationalID} onChange={(e) => setNationalID(e.target.value)} dir="ltr" />
@@ -184,61 +178,53 @@ export function SupplierForm({ tenantId, mode, supplier, accounts }: Props) {
               <Input id="s_ec" value={economicCode} onChange={(e) => setEconomicCode(e.target.value)} dir="ltr" />
             </FormField>
           </div>
-        </CardContent>
-      </Card>
+      </FormSection>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">حسابداری</h2>
-          <FormField label="حساب پرداختنی اختصاصی" htmlFor="s_pa">
-            <select
+      <FormSection
+        title="حسابداری"
+        description="در صورت نیاز، حساب پرداختنی اختصاصی انتخاب کنید."
+      >
+          <Select
               id="s_pa"
+              label="حساب پرداختنی اختصاصی"
               value={payableAccountId ?? ''}
               onChange={(e) => setPayableAccountId(e.target.value)}
-              className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+              hint="اگر خالی باشد، حساب پیش‌فرض از تنظیمات خرید استفاده می‌شود"
             >
               <option value="">(پیش‌فرض از تنظیمات)</option>
               {payableAccounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
               ))}
-            </select>
-            <p className="text-xs text-[var(--text-tertiary)] mt-1">اگر خالی باشد، حساب پیش‌فرض از تنظیمات خرید استفاده می‌شود</p>
-          </FormField>
-        </CardContent>
-      </Card>
+            </Select>
+      </FormSection>
 
       {mode === 'edit' && (
-        <Card>
-          <CardContent className="p-5">
-            <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+        <FormSection title="وضعیت و یادداشت">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--bg-secondary)] p-3 text-sm text-[var(--text-primary)]">
               <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
               فعال
             </label>
-            <FormField label="یادداشت" htmlFor="s_notes">
-              <textarea
+            <Textarea
                 id="s_notes"
+                label="یادداشت"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
               />
-            </FormField>
-          </CardContent>
-        </Card>
+        </FormSection>
       )}
 
-      <div className="flex items-center justify-between">
-        <div>
-          {mode === 'edit' && (
+      <StickyFormActions
+        pending={pending}
+        primaryLabel="ذخیره"
+        pendingLabel="در حال ذخیره..."
+        primaryIcon={<Save size={14} />}
+        leadingAction={mode === 'edit' ? (
             <Button type="button" variant="ghost" onClick={handleDelete} disabled={pending} iconStart={<Trash2 size={14} />}>
               حذف
             </Button>
-          )}
-        </div>
-        <Button type="submit" variant="primary" iconStart={<Save size={14} />} loading={pending}>
-          ذخیره
-        </Button>
-      </div>
+        ) : undefined}
+      />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BadgeDollarSign,
   BarChart3,
@@ -59,8 +59,12 @@ function rialToTomanDigits(priceIrr: number): string {
 function mapCatalogModules(modules: PublicCatalogModule[]): ModuleShowcaseItem[] {
   return modules.map((m) => {
     const icons = MODULE_ICONS[m.code] ?? { icon: Blocks, accentIcon: Blocks };
-    const capabilities =
-      m.features.length > 0 ? m.features.map((f) => f.name) : [m.name];
+    const capabilities = m.features
+      .map((feature) => feature.name.trim())
+      .filter(
+        (featureName, index, featureNames) =>
+          featureName.length > 0 && featureNames.indexOf(featureName) === index
+      );
     const priceValue = m.final_price > 0 ? `${rialToTomanDigits(m.final_price)} تومان` : 'رایگان';
 
     return {
@@ -87,8 +91,8 @@ const MODULES = [
     accentIcon: BarChart3,
     capabilities: ['سرفصل‌ها', 'اسناد', 'گزارش‌ها', 'دوره مالی'],
     stats: [
-      { label: 'گزارش آماده', value: '۸' },
-      { label: 'کنترل مغایرت', value: 'فعال' },
+      { label: 'ثبت عملیات', value: 'ساخت‌یافته' },
+      { label: 'گزارش‌ها', value: 'مالی و مدیریتی' },
     ],
   },
   {
@@ -99,8 +103,8 @@ const MODULES = [
     accentIcon: Boxes,
     capabilities: ['کالاها', 'انبارها', 'موجودی', 'کاردکس'],
     stats: [
-      { label: 'انبار فعال', value: '۳' },
-      { label: 'هشدار موجودی', value: '۱۲' },
+      { label: 'ردیابی کالا', value: 'کاردکس' },
+      { label: 'تمرکز', value: 'کنترل موجودی' },
     ],
   },
   {
@@ -111,8 +115,8 @@ const MODULES = [
     accentIcon: ShoppingCart,
     capabilities: ['مشتریان', 'پیش‌فاکتور', 'فاکتور', 'دریافت‌ها'],
     stats: [
-      { label: 'فاکتور امروز', value: '۲۶' },
-      { label: 'دریافت پیگیری', value: '۹' },
+      { label: 'جریان', value: 'فاکتور تا دریافت' },
+      { label: 'تمرکز', value: 'مشتری‌محور' },
     ],
   },
   {
@@ -123,8 +127,8 @@ const MODULES = [
     accentIcon: Truck,
     capabilities: ['تأمین‌کنندگان', 'سفارش خرید', 'فاکتور خرید', 'پرداخت‌ها'],
     stats: [
-      { label: 'فاکتور آماده', value: '۱۴' },
-      { label: 'پرداخت پیگیری', value: '۶' },
+      { label: 'جریان', value: 'خرید تا پرداخت' },
+      { label: 'تمرکز', value: 'اسناد خرید' },
     ],
   },
   {
@@ -135,17 +139,34 @@ const MODULES = [
     accentIcon: Landmark,
     capabilities: ['صندوق‌ها', 'حساب بانکی', 'چک‌ها', 'تراکنش‌ها'],
     stats: [
-      { label: 'صندوق فعال', value: '۲' },
-      { label: 'چک در جریان', value: '۱۱' },
+      { label: 'پوشش', value: 'بانک، صندوق و چک' },
+      { label: 'اتصال', value: 'ثبت مالی' },
     ],
   },
 ] as const satisfies readonly ModuleShowcaseItem[];
 
 export function LandingModuleShowcase({ modules }: { modules?: PublicCatalogModule[] }) {
-  // در صورت خالی بودن کاتالوگ (بک‌اند خاموش) به ماژول‌های ثابت برگرد.
-  const items: readonly ModuleShowcaseItem[] =
-    modules && modules.length > 0 ? mapCatalogModules(modules) : MODULES;
+  const items = useMemo<readonly ModuleShowcaseItem[]>(() => {
+    const activeCatalogModules = (modules ?? [])
+      .filter((module) => module.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
+    const catalogItems = mapCatalogModules(activeCatalogModules);
 
+    // در صورت نبود ماژول فعال یا خاموش بودن بک‌اند، به توضیحات ثابت و غیرآماری برگرد.
+    return catalogItems.length > 0 ? catalogItems : MODULES;
+  }, [modules]);
+
+  // با تغییر مجموعه ماژول‌ها، محتوای تب‌ها remount می‌شود تا activeId قدیمی باقی نماند.
+  const itemSetKey = items.map((module) => module.id).join('|');
+
+  return <ModuleShowcaseContent key={itemSetKey} items={items} />;
+}
+
+function ModuleShowcaseContent({
+  items,
+}: {
+  items: readonly ModuleShowcaseItem[];
+}) {
   const [activeId, setActiveId] = useState<string>(items[0].id);
   const activeModule = items.find((module) => module.id === activeId) ?? items[0];
   const AccentIcon = activeModule.accentIcon;
@@ -221,7 +242,7 @@ export function LandingModuleShowcase({ modules }: { modules?: PublicCatalogModu
                       className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4"
                     >
                       <p className="text-xs text-[var(--text-tertiary)]">{stat.label}</p>
-                      <p className="mt-2 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+                      <p className="mt-2 text-lg font-bold leading-7 text-[var(--text-primary)] sm:text-xl">
                         {stat.value}
                       </p>
                     </div>
@@ -242,25 +263,31 @@ export function LandingModuleShowcase({ modules }: { modules?: PublicCatalogModu
                   <FileText size={18} className="text-[var(--color-brand-500)]" />
                 </div>
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                  {activeModule.capabilities.map((capability, index) => (
-                    <div
-                      key={capability}
-                      className="group flex min-h-12 items-center gap-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3.5 py-3 transition-colors hover:border-[var(--color-brand-500)]/30"
-                    >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[11px] font-bold tabular-nums text-[var(--color-brand-600)]">
-                        {toPersianDigits(index + 1)}
-                      </span>
-                      <span className="text-sm font-medium text-[var(--text-primary)]">
-                        {capability}
-                      </span>
-                      <CheckCircle2
-                        size={14}
-                        className="ms-auto shrink-0 text-[var(--color-brand-500)]"
-                      />
-                    </div>
-                  ))}
-                </div>
+                {activeModule.capabilities.length > 0 ? (
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                    {activeModule.capabilities.map((capability, index) => (
+                      <div
+                        key={`${capability}-${index}`}
+                        className="group flex min-h-12 items-center gap-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3.5 py-3 transition-colors hover:border-[var(--color-brand-500)]/30"
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[11px] font-bold tabular-nums text-[var(--color-brand-600)]">
+                          {toPersianDigits(index + 1)}
+                        </span>
+                        <span className="text-sm font-medium text-[var(--text-primary)]">
+                          {capability}
+                        </span>
+                        <CheckCircle2
+                          size={14}
+                          className="ms-auto shrink-0 text-[var(--color-brand-500)]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 rounded-xl bg-[var(--bg-secondary)] px-4 py-5 text-sm leading-7 text-[var(--text-secondary)]">
+                    جزئیات امکانات این ماژول در کاتالوگ عمومی درج نشده است.
+                  </p>
+                )}
               </div>
 
               <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-[var(--color-brand-500)]/25 bg-[color-mix(in_oklch,var(--color-brand-500)_6%,var(--bg-elevated))] p-4">

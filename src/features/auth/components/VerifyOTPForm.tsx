@@ -67,8 +67,13 @@ export function VerifyOTPForm({
   return (
     <div className="space-y-6">
       {/* نمایش شماره */}
-      <div className="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-primary)]">
-        <Phone size={16} className="text-[var(--text-tertiary)]" />
+      <div
+        className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-3"
+        aria-label={`کد تایید به شماره ${formatPhone(phone)} ارسال شد`}
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
+          <Phone size={15} />
+        </span>
         <span className="text-sm text-[var(--text-secondary)]">کد به شماره</span>
         <span dir="ltr" className="text-sm font-medium text-[var(--text-primary)] ltr-content tabular-nums">
           {formatPhone(phone)}
@@ -76,7 +81,12 @@ export function VerifyOTPForm({
         <span className="text-sm text-[var(--text-secondary)]">ارسال شد</span>
       </div>
 
-      <form action={formAction} onSubmit={handleSubmit} className="space-y-5">
+      <form
+        action={formAction}
+        onSubmit={handleSubmit}
+        className="space-y-5"
+        aria-busy={pending || resending}
+      >
         <input type="hidden" name="phone" value={phone} />
         <input type="hidden" name="code" value={code} />
 
@@ -94,8 +104,8 @@ export function VerifyOTPForm({
           />
 
           {/* timer + resend */}
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-[var(--text-tertiary)] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--bg-secondary)] px-3 py-2 text-sm">
+            <span className="text-[var(--text-tertiary)] tabular-nums" aria-live="polite">
               {codeExpired ? (
                 <span className="text-[var(--danger)]">کد منقضی شده — مجدداً درخواست کنید</span>
               ) : (

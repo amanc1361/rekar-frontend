@@ -69,7 +69,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             {iconStart}
           </span>
         )}
-        <input ref={ref} className={baseClasses} {...rest} />
+        <input
+          ref={ref}
+          className={baseClasses}
+          aria-invalid={error || undefined}
+          {...rest}
+        />
         {iconEnd && (
           <span className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] flex items-center justify-center">
             {iconEnd}
@@ -79,5 +84,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     );
   }
 
-  return <input ref={ref} className={baseClasses} {...rest} />;
+  return (
+    <input
+      ref={ref}
+      className={baseClasses}
+      aria-invalid={error || undefined}
+      {...rest}
+    />
+  );
 });

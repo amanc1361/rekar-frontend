@@ -2,15 +2,14 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   Building2,
-  CalendarDays,
   CheckCircle2,
-  CircleDollarSign,
   ClipboardCheck,
-  FileText,
   LockKeyhole,
-  ShieldCheck,
-  TrendingUp,
+  Package,
+  Receipt,
+  WalletCards,
   type LucideIcon,
 } from 'lucide-react';
 import { LandingFAQ } from '@/components/marketing/LandingFAQ';
@@ -28,22 +27,28 @@ import { toPersianDigits } from '@/lib/utils/jalali';
 
 const TRUST_ITEMS = [
   { label: 'چندشرکتی', icon: Building2 },
-  { label: 'تقویم شمسی', icon: CalendarDays },
+  { label: 'ثبت قابل پیگیری', icon: ClipboardCheck },
   { label: 'گزارش‌های مالی', icon: BarChart3 },
   { label: 'امنیت دسترسی', icon: LockKeyhole },
 ] as const;
 
-const HERO_METRICS = [
-  { label: 'فروش ماه', value: '۱۲۸ م', change: '+۱۸٪', icon: TrendingUp },
-  { label: 'مانده حساب‌ها', value: '۸۴ م', change: 'به‌روز', icon: CircleDollarSign },
-  { label: 'اسناد امروز', value: '۲۶', change: 'آماده ثبت', icon: FileText },
-  { label: 'وضعیت شرکت', value: 'فعال', change: 'دوره مالی ۱۴۰۳', icon: ShieldCheck },
+const HERO_MODULES = [
+  { title: 'حسابداری', description: 'اسناد، دفاتر و گزارش‌ها', icon: BookOpen },
+  { title: 'فروش', description: 'فاکتور، مشتری و دریافت', icon: Receipt },
+  { title: 'انبار', description: 'کالا، موجودی و کاردکس', icon: Package },
+  { title: 'خزانه‌داری', description: 'بانک، صندوق و چک', icon: WalletCards },
 ] as const;
 
-const HERO_ACTIVITY = [
-  'فاکتور فروش شماره ۱۰۲۴ آماده بررسی است',
-  'موجودی کالای پرفروش به نقطه سفارش رسید',
-  'سند حسابداری امروز بدون مغایرت ثبت شد',
+const HERO_WORKFLOW = [
+  'ثبت عملیات',
+  'کنترل و تایید',
+  'اثر مالی و گزارش',
+] as const;
+
+const HERO_CONTROLS = [
+  'دسترسی نقش‌محور اعضای تیم',
+  'گردش کار یکپارچه بین ماژول‌ها',
+  'ثبت رویدادهای قابل پیگیری',
 ] as const;
 
 const MODULE_LABELS: Record<string, string> = {
@@ -90,9 +95,12 @@ function planPeriodLabel(durationDays: number): string {
 type LandingPricingPlan = {
   name: string;
   price: string;
+  originalPrice?: string;
+  discountPercent?: number;
   period: string;
   description: string;
   features: readonly string[];
+  additionalFeatureCount?: number;
   highlighted: boolean;
 };
 
@@ -102,37 +110,72 @@ function mapCatalogPlans(
   modules: PublicCatalogModule[]
 ): LandingPricingPlan[] {
   const moduleNameByCode = new Map(modules.map((m) => [m.code, m.name]));
+  const featureNameByCode = new Map<string, string>();
+
+  modules.forEach((module) => {
+    module.features.forEach((feature) => {
+      featureNameByCode.set(feature.feature_code, feature.name);
+      featureNameByCode.set(
+        `${feature.module_code}.${feature.feature_code}`,
+        feature.name
+      );
+      featureNameByCode.set(feature.id, feature.name);
+    });
+  });
+
   const sorted = plans
     .filter((plan) => plan.is_active)
     .sort((a, b) => a.display_order - b.display_order);
-  // مانند طرح ثابت، پلن قبل از آخر به‌عنوان «پیشنهادی» برجسته می‌شود.
-  const highlightIndex = sorted.length >= 3 ? sorted.length - 2 : -1;
 
-  return sorted.map((plan, index) => {
-    const isFree = plan.price_irr <= 0;
-    const features: string[] = [];
-    if (plan.max_users === -1) {
-      features.push('کاربر نامحدود');
+  return sorted.map((plan) => {
+    const usesReducedFinalPrice =
+      plan.price_irr > 0 &&
+      plan.final_price >= 0 &&
+      plan.final_price < plan.price_irr;
+    const payablePriceIrr = usesReducedFinalPrice
+      ? plan.final_price
+      : plan.price_irr;
+    const isFree = payablePriceIrr <= 0;
+    const details: string[] = [];
+
+    if (plan.max_users <= 0) {
+      details.push('کاربر نامحدود');
     } else if (plan.max_users > 0) {
-      features.push(`تا ${toPersianDigits(plan.max_users)} کاربر`);
+      details.push(`تا ${toPersianDigits(plan.max_users)} کاربر`);
     }
 
     const moduleLabels = plan.modules
-      .map((code) => moduleNameByCode.get(code) ?? MODULE_LABELS[code] ?? code)
-      .filter((label, labelIndex, labels) => labels.indexOf(label) === labelIndex);
-
-    features.push(...moduleLabels.slice(0, 4));
-    if (moduleLabels.length > 4) {
-      features.push(`+ ${toPersianDigits(moduleLabels.length - 4)} ماژول دیگر`);
-    }
+      .map((code) => moduleNameByCode.get(code) ?? MODULE_LABELS[code])
+      .filter((label): label is string => Boolean(label));
+    const featureLabels = plan.features
+      .map((code) => featureNameByCode.get(code))
+      .filter((label): label is string => Boolean(label));
+    const uniqueDetails = [...details, ...moduleLabels, ...featureLabels].filter(
+      (detail, index, allDetails) =>
+        detail.trim().length > 0 && allDetails.indexOf(detail) === index
+    );
+    // پنج ردیف، تناسب عمودی کارت‌های مرجع را حفظ می‌کند؛ باقی موارد فقط شمارش می‌شوند.
+    const visibleDetails = uniqueDetails.slice(0, 5);
 
     return {
       name: plan.name,
-      price: isFree ? 'رایگان' : rialToTomanDigits(plan.price_irr),
+      price: isFree ? 'رایگان' : rialToTomanDigits(payablePriceIrr),
+      originalPrice: usesReducedFinalPrice
+        ? rialToTomanDigits(plan.price_irr)
+        : undefined,
+      discountPercent:
+        usesReducedFinalPrice && plan.discount_percent > 0
+          ? plan.discount_percent
+          : undefined,
       period: isFree ? '' : planPeriodLabel(plan.duration_days),
       description: plan.description,
-      features,
-      highlighted: index === highlightIndex,
+      features: visibleDetails,
+      additionalFeatureCount: Math.max(
+        0,
+        uniqueDetails.length - visibleDetails.length
+      ),
+      // کاتالوگ عمومی فیلد «پیشنهادی» ندارد؛ از ساختن این ادعا خودداری می‌کنیم.
+      highlighted: false,
     };
   });
 }
@@ -241,9 +284,9 @@ function HeroPreviewCard() {
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="hidden items-center gap-1.5 rounded-full bg-[var(--success-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--success)] sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-[color-mix(in_oklch,var(--color-brand-500)_8%,var(--bg-secondary))] px-2.5 py-1 text-[11px] font-medium text-[var(--color-brand-600)] sm:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                به‌روز
+                محیط یکپارچه
               </span>
               <div className="flex gap-1.5" aria-hidden="true">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-secondary)]" />
@@ -255,8 +298,8 @@ function HeroPreviewCard() {
 
           <div className="space-y-3 p-3 sm:p-4">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {HERO_METRICS.map((metric) => (
-                <PreviewMetricCard key={metric.label} {...metric} />
+              {HERO_MODULES.map((module) => (
+                <PreviewModuleCard key={module.title} {...module} />
               ))}
             </div>
 
@@ -264,49 +307,50 @@ function HeroPreviewCard() {
               <div className="relative overflow-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[var(--text-tertiary)]">روند درآمد</p>
-                    <div className="mt-1.5 flex items-baseline gap-2">
-                      <p className="text-xl font-bold text-[var(--text-primary)]">۶ ماه اخیر</p>
-                      <span className="text-xs font-medium text-[var(--success)]">روند پایدار</span>
-                    </div>
+                    <p className="text-xs text-[var(--text-tertiary)]">جریان کاری هماهنگ</p>
+                    <p className="mt-1.5 text-base font-bold text-[var(--text-primary)]">
+                      از عملیات روزانه تا گزارش مالی
+                    </p>
                   </div>
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
-                    <TrendingUp size={16} />
+                    <BarChart3 size={16} />
                   </span>
                 </div>
 
-                <div className="relative mt-5 h-32" aria-hidden="true">
-                  <div className="absolute inset-0 flex flex-col justify-between">
-                    {[0, 1, 2, 3].map((line) => (
-                      <span key={line} className="border-t border-dashed border-[var(--border-primary)]" />
-                    ))}
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 flex h-full items-end gap-2.5 px-1">
-                    {[38, 54, 46, 72, 62, 88, 78].map((height, index) => (
-                      <span
-                        key={height + index}
-                        className="relative flex-1 rounded-t-lg bg-gradient-to-t from-[var(--color-brand-600)] to-[var(--color-brand-400)] opacity-90"
-                        style={{ height: `${height}%` }}
-                      >
-                        {index === 5 && (
-                          <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--color-brand-600)] ring-4 ring-[var(--color-brand-500)]/15" />
-                        )}
+                <div className="mt-5 grid gap-2 sm:grid-cols-3">
+                  {HERO_WORKFLOW.map((item, index) => (
+                    <div
+                      key={item}
+                      className="relative flex items-center gap-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_oklch,var(--color-brand-500)_10%,var(--bg-secondary))] text-xs font-bold text-[var(--color-brand-600)]">
+                        {toPersianDigits(index + 1)}
                       </span>
-                    ))}
-                  </div>
+                      <span className="text-[11px] font-medium text-[var(--text-primary)]">
+                        {item}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-[var(--color-brand-500)]/25 bg-[color-mix(in_oklch,var(--color-brand-500)_5%,var(--bg-elevated))] px-3 py-2.5 text-[11px] leading-5 text-[var(--text-secondary)]">
+                  <CheckCircle2 size={14} className="shrink-0 text-[var(--color-brand-500)]" />
+                  اطلاعات میان بخش‌های مرتبط در یک محیط در دسترس می‌ماند.
                 </div>
               </div>
 
               <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[var(--text-tertiary)]">فعالیت‌های امروز</p>
-                    <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">همه چیز زیر نظر شماست</p>
+                    <p className="text-xs text-[var(--text-tertiary)]">کنترل و پیگیری</p>
+                    <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
+                      پایه‌های کار مطمئن
+                    </p>
                   </div>
                   <ClipboardCheck size={17} className="text-[var(--color-brand-500)]" />
                 </div>
                 <div className="mt-3 divide-y divide-[var(--border-primary)]">
-                  {HERO_ACTIVITY.map((item) => (
+                  {HERO_CONTROLS.map((item) => (
                     <div
                       key={item}
                       className="flex items-start gap-2 py-2.5 text-[11px] leading-5 text-[var(--text-secondary)] first:pt-0 last:pb-0"
@@ -328,15 +372,13 @@ function HeroPreviewCard() {
   );
 }
 
-function PreviewMetricCard({
-  label,
-  value,
-  change,
+function PreviewModuleCard({
+  title,
+  description,
   icon: Icon,
 }: {
-  label: string;
-  value: string;
-  change: string;
+  title: string;
+  description: string;
   icon: LucideIcon;
 }) {
   return (
@@ -345,10 +387,11 @@ function PreviewMetricCard({
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
           <Icon size={14} />
         </span>
-        <span className="truncate text-[11px] text-[var(--text-tertiary)]">{label}</span>
+        <span className="truncate text-[11px] font-semibold text-[var(--text-primary)]">{title}</span>
       </div>
-      <p className="mt-2.5 text-lg font-bold text-[var(--text-primary)]">{value}</p>
-      <p className="mt-0.5 truncate text-[10px] text-[var(--text-secondary)]">{change}</p>
+      <p className="mt-2.5 text-[10px] leading-5 text-[var(--text-secondary)]">
+        {description}
+      </p>
     </div>
   );
 }
@@ -497,58 +540,104 @@ function PricingSection({
 function PricingCard({
   name,
   price,
+  originalPrice,
+  discountPercent,
   period,
   description,
   features,
+  additionalFeatureCount = 0,
   highlighted = false,
 }: {
   name: string;
   price: string;
+  originalPrice?: string;
+  discountPercent?: number;
   period: string;
   description: string;
   features: readonly string[];
+  additionalFeatureCount?: number;
   highlighted?: boolean;
 }) {
+  const isFree = price === 'رایگان';
+
   return (
     <article
       className={cn(
         'relative flex h-full flex-col overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:p-7',
         highlighted
-          ? 'border-[var(--color-brand-500)] bg-[linear-gradient(145deg,color-mix(in_oklch,var(--color-brand-500)_7%,var(--bg-elevated)),var(--bg-elevated)_45%)] ring-4 ring-[color-mix(in_oklch,var(--color-brand-500)_9%,transparent)]'
+          ? 'rounded-[1.75rem] border-2 border-[var(--color-brand-500)]/25 bg-[linear-gradient(155deg,color-mix(in_oklch,var(--color-brand-500)_7%,var(--bg-elevated)),var(--bg-elevated)_52%)] shadow-[0_18px_50px_-32px_var(--color-brand-700)] ring-4 ring-[color-mix(in_oklch,var(--color-brand-500)_10%,transparent)]'
           : 'border-[var(--border-primary)] hover:border-[var(--border-secondary)]'
       )}
     >
       {highlighted && (
-        <div className="absolute left-0 top-0 rounded-br-2xl bg-[var(--color-brand-600)] px-4 py-2 text-xs font-semibold text-white">
+        <div className="absolute -left-0.5 -top-0.5 rounded-br-[1.35rem] bg-[var(--color-brand-600)] px-5 py-2.5 text-xs font-bold text-white shadow-sm">
           انتخاب پیشنهادی
         </div>
       )}
 
-      <div className={cn('min-h-32', highlighted && 'pe-2 pt-2')}>
+      <div className={cn('min-h-32', highlighted && 'pe-2 pt-3')}>
         <h3 className="text-xl font-bold text-[var(--text-primary)]">{name}</h3>
         <p className="mt-3 line-clamp-3 text-sm leading-7 text-[var(--text-secondary)]">
           {description}
         </p>
       </div>
 
-      <div className="flex min-h-24 items-center rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-4">
-        {price === 'رایگان' ? (
+      <div
+        className={cn(
+          'flex min-h-24 items-center rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-4',
+          highlighted &&
+            'rounded-2xl bg-[color-mix(in_oklch,var(--color-brand-500)_3%,var(--bg-secondary))] px-5'
+        )}
+      >
+        {isFree ? (
           <div>
-            <p className="text-xs text-[var(--text-tertiary)]">هزینه استفاده</p>
-            <span className="mt-1 block text-3xl font-black text-[var(--text-primary)]">{price}</span>
+            <p className="text-xs text-[var(--text-tertiary)]">
+              {originalPrice ? 'قیمت نهایی' : 'هزینه استفاده'}
+            </p>
+            <span className="mt-1 block text-3xl font-black text-[var(--text-primary)]">
+              {price}
+            </span>
+            {originalPrice && (
+              <div className="mt-1.5 flex items-center gap-2 text-xs">
+                <span className="tabular-nums text-[var(--text-tertiary)] line-through">
+                  {originalPrice} تومان
+                </span>
+                {discountPercent !== undefined && (
+                  <span className="font-semibold text-[var(--danger)]">
+                    {toPersianDigits(discountPercent)}٪ تخفیف
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div>
-            <p className="mb-1 text-xs text-[var(--text-tertiary)]">هزینه اشتراک</p>
-            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+            <div className="flex items-center gap-2">
+              <p className="text-xs text-[var(--text-tertiary)]">
+                {originalPrice ? 'قیمت نهایی' : 'هزینه اشتراک'}
+              </p>
+              {discountPercent !== undefined && (
+                <span className="text-[11px] font-semibold text-[var(--danger)]">
+                  {toPersianDigits(discountPercent)}٪ تخفیف
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
               <span className="text-3xl font-black tabular-nums text-[var(--text-primary)]">
                 {price}
               </span>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">تومان</span>
+              <span className="text-sm font-medium text-[var(--text-secondary)]">
+                تومان
+              </span>
               {period && (
                 <span className="text-xs text-[var(--text-tertiary)]">/ {period}</span>
               )}
             </div>
+            {originalPrice && (
+              <p className="mt-1 text-xs tabular-nums text-[var(--text-tertiary)] line-through">
+                {originalPrice} تومان
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -562,10 +651,21 @@ function PricingCard({
             <span>{feature}</span>
           </li>
         ))}
+        {additionalFeatureCount > 0 && (
+          <li className="ps-7 text-xs font-medium text-[var(--text-tertiary)]">
+            + {toPersianDigits(additionalFeatureCount)} جزئیات دیگر در این پلن
+          </li>
+        )}
       </ul>
 
       <Link href="/register">
-        <Button variant={highlighted ? 'primary' : 'outline'} fullWidth iconEnd={<ArrowLeft size={15} />}>
+        <Button
+          variant={highlighted ? 'primary' : 'outline'}
+          size={highlighted ? 'lg' : 'md'}
+          fullWidth
+          className={highlighted ? 'rounded-xl shadow-md' : undefined}
+          iconEnd={<ArrowLeft size={15} />}
+        >
           {LANDING_PAGE_COPY.primaryAction}
         </Button>
       </Link>

@@ -43,12 +43,12 @@ export function TreasuryDashboard({ data }: { data: TreasuryDashboard }) {
   const chartSeries = [
     {
       label: 'دریافت',
-      color: 'var(--color-success-500, #22c55e)',
+      color: 'var(--chart-green)',
       values: data.monthly_cash_flow.map((p) => Number(p.inflow)),
     },
     {
       label: 'پرداخت',
-      color: 'var(--color-danger-500, #ef4444)',
+      color: 'var(--chart-red)',
       values: data.monthly_cash_flow.map((p) => Number(p.outflow)),
     },
   ];
@@ -81,8 +81,8 @@ export function TreasuryDashboard({ data }: { data: TreasuryDashboard }) {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">جریان نقدی ماهانه</h3>
               <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-success-500, #22c55e)' }} />دریافت</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-danger-500, #ef4444)' }} />پرداخت</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--chart-green)' }} />دریافت</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--chart-red)' }} />پرداخت</span>
               </div>
             </div>
             {data.monthly_cash_flow.length > 0 ? (

@@ -3,9 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { LogOut, ChevronDown, User as UserIcon, Settings, Search, Menu } from 'lucide-react';
 import Link from 'next/link';
-import { SHELL_COPY } from '@/constants/app';
+import { usePathname } from 'next/navigation';
+import {
+  getModuleAccentKeyFromPath,
+  MODULE_ACCENTS,
+  SHELL_COPY,
+} from '@/constants/app';
 import { Avatar } from '@/components/ui';
 import { ThemeToggle } from './ThemeToggle';
+import { ModuleIconBadge } from './ModuleIconBadge';
 import { NotificationBell } from '@/features/notification/components/NotificationBell';
 import { useTenantShell } from './TenantShellContext';
 import { TopbarFiscalYearSwitcher } from './TopbarFiscalYearSwitcher';
@@ -19,22 +25,40 @@ type TopbarProps = {
 export function Topbar({ user }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
   const { setMobileNavOpen } = useTenantShell();
+  const moduleAccentKey = getModuleAccentKeyFromPath(pathname);
+  const moduleAccent = MODULE_ACCENTS[moduleAccentKey];
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
+    function handleClickOutside(e: PointerEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
     if (menuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener('pointerdown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+      return () => {
+        document.removeEventListener('pointerdown', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
+      };
     }
   }, [menuOpen]);
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   return (
-    <header className="h-16 shrink-0 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-4 sm:px-6 flex items-center justify-between gap-2">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 sm:gap-2 sm:px-4 xl:px-6">
       {/* دکمه منوی موبایل */}
       <button
         type="button"
@@ -45,18 +69,37 @@ export function Topbar({ user }: TopbarProps) {
         <Menu size={20} />
       </button>
 
-      <div className="flex-1 min-w-0">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="hidden min-w-0 items-center gap-2 xl:flex">
+          <ModuleIconBadge accentKey={moduleAccentKey} size="sm" />
+          <div className="min-w-0">
+            <span className="block text-[10px] leading-none text-[var(--text-tertiary)]">
+              فضای کاری
+            </span>
+            <span className="mt-1 block truncate text-xs font-medium text-[var(--text-primary)]">
+              {moduleAccent.label}
+            </span>
+          </div>
+          <div
+            className="mx-2 h-6 w-px bg-[var(--border-primary)]"
+            aria-hidden="true"
+          />
+        </div>
         <button
+          type="button"
           onClick={() => window.dispatchEvent(new Event('rekar:open-search'))}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-primary)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors max-w-xs w-full"
+          className="flex h-9 w-9 items-center gap-2 rounded-lg border border-[var(--border-primary)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-secondary)] sm:w-full sm:max-w-xs sm:px-3"
+          aria-label="باز کردن جستجو"
         >
           <Search size={15} className="shrink-0" />
-          <span className="flex-1 text-start truncate">جستجو...</span>
-          <kbd className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-primary)]">Ctrl K</kbd>
+          <span className="hidden flex-1 truncate text-start sm:block">جستجو...</span>
+          <kbd className="hidden rounded border border-[var(--border-primary)] px-1.5 py-0.5 text-[10px] lg:inline">
+            Ctrl K
+          </kbd>
         </button>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
         <TopbarFiscalYearSwitcher />
         <div className="w-px h-5 bg-[var(--border-primary)] mx-1 hidden sm:block" aria-hidden="true" />
         <NotificationBell />
@@ -64,24 +107,33 @@ export function Topbar({ user }: TopbarProps) {
 
         <div ref={menuRef} className="relative">
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className="flex items-center gap-2 ps-1 pe-2.5 h-9 rounded-md hover:bg-[var(--interactive-hover)] transition-colors"
+            className="flex h-9 items-center gap-2 rounded-md px-1 transition-colors hover:bg-[var(--interactive-hover)] md:pe-2.5"
+            aria-label="منوی حساب کاربری"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls="topbar-user-menu"
           >
             <Avatar src={user.avatar_url} name={user.full_name} size={28} />
-            <div className="text-end leading-tight hidden sm:block">
+            <div className="hidden text-end leading-tight md:block">
               <p className="text-sm font-medium text-[var(--text-primary)]">
                 {user.full_name}
               </p>
             </div>
             <ChevronDown
               size={14}
-              className={`text-[var(--text-tertiary)] transition-transform hidden sm:block ${menuOpen ? 'rotate-180' : ''}`}
+              className={`hidden text-[var(--text-tertiary)] transition-transform md:block ${menuOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
           {menuOpen && (
-            <div className="absolute end-0 top-full mt-2 w-64 z-30 bg-[var(--bg-elevated)] border border-[var(--border-primary)] rounded-xl shadow-lg overflow-hidden animate-in">
+            <div
+              id="topbar-user-menu"
+              role="menu"
+              className="animate-in absolute end-0 top-full z-30 mt-2 w-[min(16rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg"
+            >
               <div className="p-4 border-b border-[var(--border-primary)] flex items-center gap-3">
                 <Avatar src={user.avatar_url} name={user.full_name} size={40} />
                 <div className="flex-1 min-w-0">
@@ -96,6 +148,7 @@ export function Topbar({ user }: TopbarProps) {
                 <Link
                   href="/profile"
                   onClick={() => setMenuOpen(false)}
+                  role="menuitem"
                   className="flex items-center gap-2.5 px-3 h-9 text-sm text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] rounded-md transition-colors"
                 >
                   <UserIcon size={14} />
@@ -104,6 +157,7 @@ export function Topbar({ user }: TopbarProps) {
                 <Link
                   href="/dashboard"
                   onClick={() => setMenuOpen(false)}
+                  role="menuitem"
                   className="flex items-center gap-2.5 px-3 h-9 text-sm text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] rounded-md transition-colors"
                 >
                   <Settings size={14} />
@@ -115,6 +169,7 @@ export function Topbar({ user }: TopbarProps) {
                 <form action={logoutAction}>
                   <button
                     type="submit"
+                    role="menuitem"
                     className="w-full flex items-center gap-2.5 px-3 h-9 text-sm text-[var(--danger)] hover:bg-[var(--interactive-hover)] rounded-md transition-colors"
                   >
                     <LogOut size={14} />

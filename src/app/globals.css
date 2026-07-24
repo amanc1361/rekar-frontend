@@ -121,6 +121,28 @@
   --highlight-bg: var(--color-highlight-50);
   --highlight-border: var(--color-highlight-100);
 
+  /* Data visualization */
+  --chart-blue: #3b82f6;
+  --chart-green: #10b981;
+  --chart-orange: #f59e0b;
+  --chart-red: #ef4444;
+  --chart-purple: #8b5cf6;
+  --chart-muted: #94a3b8;
+
+  /* Subtle module identity */
+  --module-home: var(--color-brand-500);
+  --module-accounting: var(--chart-blue);
+  --module-inventory: var(--chart-green);
+  --module-sales: var(--chart-purple);
+  --module-purchases: var(--chart-orange);
+  --module-treasury: var(--color-accent-600);
+  --module-manufacturing: var(--chart-orange);
+  --module-payroll: var(--chart-purple);
+  --module-fixed-assets: var(--chart-muted);
+  --module-storefront: var(--chart-green);
+  --module-visitor-portal: var(--chart-blue);
+  --module-management: var(--chart-muted);
+
   /* Semantic */
   --success: #16a34a;
   --success-bg: #f0fdf4;
@@ -215,6 +237,14 @@
     var(--color-highlight-700) 64%,
     var(--border-primary)
   );
+
+  /* Data visualization */
+  --chart-blue: #60a5fa;
+  --chart-green: #34d399;
+  --chart-orange: #fbbf24;
+  --chart-red: #f87171;
+  --chart-purple: #a78bfa;
+  --chart-muted: #64748b;
 
   /* Semantic */
   --success: #22c55e;

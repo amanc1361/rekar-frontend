@@ -9,8 +9,9 @@ import {
   Plus, Edit, Trash2, Star, Save, X, Warehouse as WarehouseIcon,
 } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, CardContent, FormField, Input,
+  Alert, Badge, Button, FormField, Input, Textarea,
 } from '@/components/ui';
+import { FormSection } from '@/components/layout';
 import {
   createWarehouseAction, updateWarehouseAction, deleteWarehouseAction,
   setDefaultWarehouseAction,
@@ -136,9 +137,11 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
   };
 
   return (
-    <Card>
-      <CardContent className="p-5">
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit}>
+      <FormSection
+        title="انبار جدید"
+        description="مشخصات پایه انبار و وضعیت پیش‌فرض آن را تعیین کنید."
+      >
           {error && <Alert variant="danger">{error}</Alert>}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -150,9 +153,13 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
             </FormField>
           </div>
 
-          <FormField label="توضیحات" htmlFor="wh_desc">
-            <Input id="wh_desc" value={description} onChange={(e) => setDescription(e.target.value)} />
-          </FormField>
+          <Textarea
+            id="wh_desc"
+            label="توضیحات"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+          />
 
           <FormField label="آدرس" htmlFor="wh_addr">
             <Input id="wh_addr" value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -167,9 +174,8 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
             <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>انصراف</Button>
             <Button type="submit" variant="primary" loading={pending}>ساخت انبار</Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+      </FormSection>
+    </form>
   );
 }
 

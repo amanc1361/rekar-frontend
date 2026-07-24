@@ -16,11 +16,20 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
     <TenantShellProvider>
       <CommandPalette />
       <InstallPrompt />
-      <div className="min-h-screen flex">
+      <a
+        href="#dashboard-main"
+        className="fixed start-4 top-2 z-[60] -translate-y-16 rounded-md bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-lg transition-transform focus:translate-y-0"
+      >
+        رفتن به محتوای اصلی
+      </a>
+      <div className="flex min-h-dvh">
         <Sidebar />
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col">
           <Topbar user={user} />
-          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]">
+          <main
+            id="dashboard-main"
+            className="flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg-primary)]"
+          >
             {children}
           </main>
         </div>

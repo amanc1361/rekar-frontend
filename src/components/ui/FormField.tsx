@@ -27,7 +27,7 @@ export function FormField({
       )}
       {children}
       {error ? (
-        <p className="text-xs text-[var(--danger)] mt-1">{error}</p>
+        <p className="text-xs text-[var(--danger)] mt-1" role="alert">{error}</p>
       ) : hint ? (
         <p className="text-xs text-[var(--text-tertiary)] mt-1">{hint}</p>
       ) : null}

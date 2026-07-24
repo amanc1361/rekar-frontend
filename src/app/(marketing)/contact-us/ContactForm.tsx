@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Send, CheckCircle2 } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { CheckCircle2, Send } from 'lucide-react';
+import { Alert, Button, FormField, Input, Textarea } from '@/components/ui';
 import { submitContactAction } from '@/features/contact/actions';
 import { CONTACT_PAGE_COPY } from '@/constants/app';
 
@@ -30,23 +30,34 @@ export function ContactForm() {
         setResult({ type: 'error', text: r.message });
       } else {
         setResult({ type: 'success', text: r.message });
-        setName(''); setCompany(''); setPhone(''); setEmail(''); setMessage('');
+        setName('');
+        setCompany('');
+        setPhone('');
+        setEmail('');
+        setMessage('');
       }
     });
   }
 
-  const inputCls =
-    'w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--color-brand-500)]';
-
   if (result?.type === 'success') {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-success)]/10">
-          <CheckCircle2 size={28} className="text-[var(--brand-success)]" />
+      <div
+        className="flex min-h-[28rem] flex-col items-center justify-center gap-4 rounded-2xl bg-[var(--success-bg)]/45 px-5 py-10 text-center"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--success-bg)] shadow-sm">
+          <CheckCircle2 size={28} className="text-[var(--success)]" />
         </div>
-        <h3 className="text-lg font-bold text-[var(--text-primary)]">پیام ارسال شد!</h3>
-        <p className="text-sm text-[var(--text-secondary)] max-w-sm">{result.text}</p>
-        <Button variant="outline" onClick={() => setResult(null)}>
+        <h3 className="mt-2 text-xl font-bold text-[var(--text-primary)]">
+          پیام ارسال شد
+        </h3>
+        <p className="max-w-sm text-sm leading-7 text-[var(--text-secondary)]">{result.text}</p>
+        <Button
+          variant="outline"
+          className="mt-2"
+          onClick={() => setResult(null)}
+        >
           ارسال پیام جدید
         </Button>
       </div>
@@ -54,66 +65,82 @@ export function ContactForm() {
   }
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-          <span>{CONTACT_PAGE_COPY.fields.name} *</span>
-          <input
-            className={inputCls}
+    <form className="space-y-6" onSubmit={onSubmit} aria-busy={pending}>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField
+          label={CONTACT_PAGE_COPY.fields.name}
+          htmlFor="contact_name"
+          required
+        >
+          <Input
+            id="contact_name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
             required
           />
-        </label>
-        <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-          <span>{CONTACT_PAGE_COPY.fields.company}</span>
-          <input className={inputCls} value={company} onChange={(e) => setCompany(e.target.value)} />
-        </label>
+        </FormField>
+        <FormField label={CONTACT_PAGE_COPY.fields.company} htmlFor="contact_company">
+          <Input
+            id="contact_company"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            autoComplete="organization"
+          />
+        </FormField>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-          <span>{CONTACT_PAGE_COPY.fields.phone}</span>
-          <input
-            className={inputCls}
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label={CONTACT_PAGE_COPY.fields.phone} htmlFor="contact_phone">
+          <Input
+            id="contact_phone"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             dir="ltr"
-            inputMode="tel"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
           />
-        </label>
-        <label className="space-y-2 text-sm font-medium text-[var(--text-primary)]">
-          <span>ایمیل</span>
-          <input
-            className={inputCls}
+        </FormField>
+        <FormField label="ایمیل" htmlFor="contact_email">
+          <Input
+            id="contact_email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             dir="ltr"
             type="email"
+            autoComplete="email"
           />
-        </label>
+        </FormField>
       </div>
-      <label className="space-y-2 text-sm font-medium text-[var(--text-primary)] block">
-        <span>{CONTACT_PAGE_COPY.fields.message} *</span>
-        <textarea
-          rows={5}
-          className={`${inputCls} resize-none`}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          required
-        />
-      </label>
 
-      <p className="text-xs text-[var(--text-tertiary)]">
+      <Textarea
+        id="contact_message"
+        label={CONTACT_PAGE_COPY.fields.message}
+        rows={7}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        required
+        className="resize-none"
+      />
+
+      <p className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-3 text-xs leading-6 text-[var(--text-tertiary)]">
         لطفاً حداقل یکی از موارد ایمیل یا شماره تماس را وارد کنید.
       </p>
 
       {result?.type === 'error' && (
-        <div className="rounded-md border border-[var(--brand-danger)]/30 bg-[var(--brand-danger)]/10 px-3 py-2 text-sm text-[var(--brand-danger)]">
-          {result.text}
+        <div aria-live="assertive">
+          <Alert variant="danger">{result.text}</Alert>
         </div>
       )}
 
-      <Button type="submit" loading={pending} iconStart={<Send size={15} />} className="w-full">
+      <Button
+        type="submit"
+        size="lg"
+        fullWidth
+        loading={pending}
+        iconStart={<Send size={15} />}
+      >
         {CONTACT_PAGE_COPY.submit}
       </Button>
     </form>

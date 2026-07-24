@@ -31,6 +31,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
         className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
         tabIndex={-1}
         aria-label={visible ? 'مخفی کردن رمز' : 'نمایش رمز'}
+        aria-pressed={visible}
       >
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
