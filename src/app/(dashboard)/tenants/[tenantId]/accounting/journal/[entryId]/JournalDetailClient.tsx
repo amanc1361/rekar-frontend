@@ -190,22 +190,22 @@ export function JournalDetailClient({
         .voucher-brand { display: flex; align-items: center; gap: 12px; }
         .voucher-logo { width: 44px; height: 44px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 900; }
         .voucher-brand-name { font-size: 18px; font-weight: 800; color: var(--ink); }
-        .voucher-brand-sub { font-size: 10.5px; color: var(--ink3); margin-top: 3px; font-weight: 500; }
+        .voucher-brand-sub { font-size: 10.5px; color: var(--ink); margin-top: 3px; font-weight: 500; }
         .voucher-title { text-align: center; padding: 4px 18px; }
         .voucher-title h1 { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.1; margin: 0; }
         .voucher-title .page-of { display: block; font-size: 11px; font-weight: 600; color: var(--ink3); margin-top: 4px; }
         .voucher-corner { justify-self: end; text-align: center; direction: ltr; font-feature-settings: "tnum"; min-width: 68px; }
-        .voucher-corner .lbl { font-size: 10px; color: var(--ink3); font-weight: 600; }
+        .voucher-corner .lbl { font-size: 10px; color: var(--ink); font-weight: 600; }
         .voucher-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
         .voucher-meta { display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 16px; }
         .voucher-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
         .voucher-meta-cell:last-child { border-left: none; padding-left: 0; }
         .voucher-meta-cell:first-child { padding-right: 0; }
-        .voucher-meta-cell .k { font-size: 10.5px; color: var(--ink3); font-weight: 600; margin-bottom: 4px; }
+        .voucher-meta-cell .k { font-size: 10.5px; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
         .voucher-meta-cell .v { font-size: 13px; font-weight: 700; color: var(--ink); }
         .voucher-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #15803d; }
         .voucher-narration { margin-top: 14px; padding: 10px 0; display: flex; gap: 10px; align-items: baseline; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-        .voucher-narration .k { font-size: 11px; color: var(--ink3); font-weight: 700; flex-shrink: 0; }
+        .voucher-narration .k { font-size: 11px; color: var(--ink); font-weight: 700; flex-shrink: 0; }
         .voucher-narration .v { font-size: 12.5px; color: var(--ink); line-height: 1.7; }
         .voucher-entries { width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid var(--ink2); table-layout: fixed; }
         .voucher-entries tr { page-break-inside: avoid; break-inside: avoid; }
@@ -237,15 +237,15 @@ export function JournalDetailClient({
         .voucher-final-total { margin-top: 0; margin-bottom: 8px; }
 
         .voucher-words { margin-top: 14px; display: flex; gap: 12px; align-items: baseline; padding: 8px 0; }
-        .voucher-words .k { font-size: 11px; font-weight: 700; color: var(--ink3); flex-shrink: 0; }
+        .voucher-words .k { font-size: 11px; font-weight: 700; color: var(--ink); flex-shrink: 0; }
         .voucher-words .v { font-size: 13.5px; font-weight: 700; color: var(--ink); padding: 4px 14px; border: 1px dashed var(--ink2); border-radius: 6px; flex: 1; }
         .voucher-bottom-block .voucher-words { margin-top: 0; margin-bottom: 10px; }
         .voucher-signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 14px; break-inside: avoid; page-break-inside: avoid; }
         .voucher-sig { text-align: center; position: relative; }
         .voucher-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
         .voucher-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
-        .voucher-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink3); font-weight: 500; }
-        .voucher-foot { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--ink3); font-weight: 500; }
+        .voucher-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink); font-weight: 500; }
+        .voucher-foot { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--ink); font-weight: 500; }
         .voucher-foot .left { display: flex; gap: 14px; }
         .voucher-foot b { color: var(--ink2); font-weight: 700; }
         .voucher-cont-note { margin-top: 10px; margin-bottom: 12px; font-size: 11px; color: var(--ink3); font-weight: 700; text-align: center; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; }
