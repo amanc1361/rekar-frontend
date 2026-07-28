@@ -24,17 +24,26 @@ type Props = {
   tenant: Tenant | null;
   user: User | null;
   printDateTime: string;
+  level: number;
 };
 
 const DASH = '—';
-const LANDSCAPE_BODY_HEIGHT_PX = 390;
-const PORTRAIT_BODY_HEIGHT_PX = 590;
+const LANDSCAPE_BODY_HEIGHT_PX = 590;
+const LANDSCAPE_LAST_BODY_HEIGHT_PX = 500;
+const PORTRAIT_BODY_HEIGHT_PX = 860;
+const PORTRAIT_LAST_BODY_HEIGHT_PX = 760;
+const CONTINUATION_ROWS_HEIGHT_PX = 80;
+const KOL_LANDSCAPE_BODY_HEIGHT_PX = 500;
+const KOL_LANDSCAPE_LAST_BODY_HEIGHT_PX = 440;
+const KOL_PORTRAIT_BODY_HEIGHT_PX = 760;
+const KOL_PORTRAIT_LAST_BODY_HEIGHT_PX = 700;
+const MOIN_LANDSCAPE_LAST_BODY_HEIGHT_PX = 450;
+const MOIN_PORTRAIT_LAST_BODY_HEIGHT_PX = 700;
 
 const measureTableStyle: CSSProperties = {
   position: 'fixed',
   top: 0,
   left: '-99999px',
-  width: '253mm',
   borderCollapse: 'collapse',
   tableLayout: 'fixed',
   fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif',
@@ -45,7 +54,7 @@ const measureTableStyle: CSSProperties = {
 
 const measureCodeCellStyle: CSSProperties = {
   width: 48,
-  padding: '6px 5px',
+  padding: '8px 5px',
   lineHeight: 1.5,
   fontWeight: 800,
   boxSizing: 'border-box',
@@ -53,7 +62,7 @@ const measureCodeCellStyle: CSSProperties = {
 
 const measureAccountCellStyle: CSSProperties = {
   width: 112,
-  padding: '6px 5px',
+  padding: '8px 5px',
   lineHeight: 1.5,
   fontWeight: 650,
   whiteSpace: 'normal',
@@ -61,14 +70,14 @@ const measureAccountCellStyle: CSSProperties = {
 };
 
 const measureAmountCellStyle: CSSProperties = {
-  padding: '6px 10px',
+  padding: '8px 10px',
   lineHeight: 1.5,
   fontWeight: 800,
   boxSizing: 'border-box',
 };
 
 const measureGroupCellStyle: CSSProperties = {
-  padding: '8px 6px 5px',
+  padding: '10px 6px 7px',
   fontWeight: 900,
   lineHeight: 1.5,
   boxSizing: 'border-box',
@@ -87,6 +96,12 @@ function totalAmount(value: number): string {
 
 function statusLabel(includeNonFinal: boolean): string {
   return includeNonFinal ? 'شامل اسناد موقت' : 'فقط اسناد دائم';
+}
+
+function levelLabel(level: number): string {
+  if (level === 1) return 'کل';
+  if (level === 2) return 'معین';
+  return 'تفصیلی';
 }
 
 function formatReportDate(isoDate: string): string {
@@ -226,7 +241,7 @@ function TrialBalanceMeasureRows({ items, columns }: { items: TrialBalancePrintI
       {items.map((it, i) => {
         if (it.kind === 'group') {
           return (
-            <tr key={`m-tb-group-${it.key}-${i}`} data-measure-row>
+            <tr key={`m-tb-group-${it.key}-${i}`} data-measure-row data-keep-with-next>
               <td colSpan={columns + 2} style={measureGroupCellStyle}>{it.label}</td>
             </tr>
           );
@@ -248,22 +263,48 @@ function TrialBalanceMeasureRows({ items, columns }: { items: TrialBalancePrintI
 }
 
 export function TrialBalancePrintView({
-  report, columns, filter, fiscalYears, tenant, user, printDateTime,
+  report, columns, filter, fiscalYears, tenant, user, printDateTime, level,
 }: Props) {
   const tbItems = useMemo(() => buildTrialBalancePrintItems(report.rows), [report.rows]);
+  const landscapeFirstBodyHeight =
+    level === 1 ? KOL_LANDSCAPE_BODY_HEIGHT_PX : LANDSCAPE_BODY_HEIGHT_PX;
+  const landscapeMiddleBodyHeight =
+    level === 1
+      ? KOL_LANDSCAPE_BODY_HEIGHT_PX
+      : LANDSCAPE_BODY_HEIGHT_PX;
+  const landscapeLastBodyHeight =
+    level === 1
+      ? KOL_LANDSCAPE_LAST_BODY_HEIGHT_PX
+      : level === 2
+        ? MOIN_LANDSCAPE_LAST_BODY_HEIGHT_PX
+        : LANDSCAPE_LAST_BODY_HEIGHT_PX;
+  const portraitFirstBodyHeight =
+    level === 1 ? KOL_PORTRAIT_BODY_HEIGHT_PX : PORTRAIT_BODY_HEIGHT_PX;
+  const portraitMiddleBodyHeight =
+    level === 1
+      ? KOL_PORTRAIT_BODY_HEIGHT_PX
+      : PORTRAIT_BODY_HEIGHT_PX;
+  const portraitLastBodyHeight =
+    level === 1
+      ? KOL_PORTRAIT_LAST_BODY_HEIGHT_PX
+      : level === 2
+        ? MOIN_PORTRAIT_LAST_BODY_HEIGHT_PX
+        : PORTRAIT_LAST_BODY_HEIGHT_PX;
   const { measureRef: measureRefLandscape, pages: landscapeRanges, ready: landscapeReady } = useMeasuredPagination(tbItems.length, {
-    firstBodyHeight: LANDSCAPE_BODY_HEIGHT_PX,
-    middleBodyHeight: LANDSCAPE_BODY_HEIGHT_PX,
-    lastBodyHeight: LANDSCAPE_BODY_HEIGHT_PX,
+    firstBodyHeight: landscapeFirstBodyHeight,
+    middleBodyHeight: landscapeMiddleBodyHeight,
+    lastBodyHeight: landscapeLastBodyHeight,
     carryRowHeight: 30,
-    footerRowsHeight: 120,
+    footerRowsHeight: CONTINUATION_ROWS_HEIGHT_PX,
+    rebalanceLastTwoPages: level !== 2,
   });
   const { measureRef: measureRefPortrait, pages: portraitRanges, ready: portraitReady } = useMeasuredPagination(tbItems.length, {
-    firstBodyHeight: PORTRAIT_BODY_HEIGHT_PX,
-    middleBodyHeight: PORTRAIT_BODY_HEIGHT_PX,
-    lastBodyHeight: PORTRAIT_BODY_HEIGHT_PX,
+    firstBodyHeight: portraitFirstBodyHeight,
+    middleBodyHeight: portraitMiddleBodyHeight,
+    lastBodyHeight: portraitLastBodyHeight,
     carryRowHeight: 30,
-    footerRowsHeight: 170,
+    footerRowsHeight: CONTINUATION_ROWS_HEIGHT_PX,
+    rebalanceLastTwoPages: level !== 2,
   });
   const landscapePages = useMemo(() => buildTrialBalancePagesFromItemRanges(tbItems, landscapeRanges), [tbItems, landscapeRanges]);
   const portraitPages = useMemo(() => buildTrialBalancePagesFromItemRanges(tbItems, portraitRanges), [tbItems, portraitRanges]);
@@ -297,6 +338,7 @@ export function TrialBalancePrintView({
   const renderPortraitPages = (pagesToRender: typeof portraitPages) => pagesToRender.map((page, index) => (
     <div className="trial-print-page" key={`trial-print-page-portrait-${index + 1}`}>
       <div className="trial-print-meta">
+        <span>سطح تراز: {levelLabel(level)}</span>
         <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
         <span>وضعیت: <span className={report.is_balanced ? 'trial-print-pill' : 'trial-print-pill warn'}>{report.is_balanced ? 'تراز' : 'نامتوازن'}</span></span>
         <span>{statusLabel(filter.includeNonFinal)}</span>
@@ -328,7 +370,7 @@ export function TrialBalancePrintView({
     <>
       <table
         aria-hidden="true"
-        style={measureTableStyle}
+        style={{ ...measureTableStyle, width: '273mm' }}
       >
         <colgroup>
           <col style={{ width: 48 }} />
@@ -342,7 +384,7 @@ export function TrialBalancePrintView({
 
       <table
         aria-hidden="true"
-        style={measureTableStyle}
+        style={{ ...measureTableStyle, width: '186mm' }}
       >
         <colgroup>
           <col style={{ width: 48 }} />
@@ -373,7 +415,7 @@ export function TrialBalancePrintView({
           .trial-balance-print {
             --ink: #111827;
             --ink-2: #374151;
-            --ink-3: #94a3b8;
+            --ink-3: #374151;
             --line: #d8dee8;
             --line-soft: #eef2f7;
             --soft: #f8fafc;
@@ -391,10 +433,10 @@ export function TrialBalancePrintView({
 
           .trial-print-page {
             width: 100%;
-            min-height: 190mm;
-            height: 190mm;
+            min-height: 210mm;
+            height: 210mm;
             overflow: hidden;
-            padding: 10mm 12mm 24mm;
+            padding: 10mm 12mm 7mm;
             background: #fff;
             display: flex;
             flex-direction: column;
@@ -430,10 +472,10 @@ export function TrialBalancePrintView({
             }
 
             .trial-print-set--portrait .trial-print-page {
-              min-height: 277mm;
-              height: 277mm;
+              min-height: 297mm;
+              height: 297mm;
               padding-top: 18mm;
-              padding-bottom: 48mm;
+              padding-bottom: 7mm;
             }
 
             .trial-print-set--portrait .trial-print-meta {
@@ -447,11 +489,11 @@ export function TrialBalancePrintView({
             }
 
             .trial-print-set--portrait .trial-print-spacer {
-              flex-basis: 42mm;
+              flex-basis: 6mm;
             }
 
             .trial-print-set--portrait .trial-print-footer {
-              bottom: 10mm;
+              margin-top: 0;
             }
 
             .trial-print-set--portrait .trial-print-table .amount {
@@ -495,7 +537,7 @@ export function TrialBalancePrintView({
 
           .trial-print-sub {
             font-size: 9.5px;
-            color: var(--ink-3);
+            color: var(--ink);
             font-weight: 600;
             margin-top: 1px;
           }
@@ -519,7 +561,7 @@ export function TrialBalancePrintView({
 
           .trial-print-period .label {
             font-size: 9px;
-            color: var(--ink-3);
+            color: var(--ink);
             font-weight: 800;
           }
 
@@ -537,7 +579,7 @@ export function TrialBalancePrintView({
             justify-content: flex-end;
             gap: 14px;
             border-bottom: 1px solid var(--line-soft);
-            color: var(--ink-2);
+            color: var(--ink);
             font-size: 10px;
             font-weight: 700;
           }
@@ -560,21 +602,25 @@ export function TrialBalancePrintView({
           }
 
           .trial-print-table {
-            width: 100%;
-            margin-top: 10px;
-            border-collapse: collapse;
-            table-layout: fixed;
-            font-size: 9.5px;
+            width: 100% !important;
+            margin: 10px 0 0 !important;
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+            font-size: 9.5px !important;
+            page-break-inside: avoid !important;
           }
 
           .trial-print-table th {
-            padding: 7px 5px;
+            padding: 7px 5px !important;
             text-align: center;
-            background: var(--soft);
-            border-top: 1px solid var(--ink);
-            border-bottom: 1px solid var(--ink);
-            color: var(--ink-2);
-            font-weight: 900;
+            background: var(--soft) !important;
+            border: 0 !important;
+            border-top: 1px solid var(--ink) !important;
+            border-bottom: 1px solid var(--ink) !important;
+            color: var(--ink) !important;
+            font-size: 9.5px !important;
+            font-weight: 900 !important;
+            line-height: 1.5 !important;
           }
 
           .trial-print-table th.code,
@@ -593,16 +639,23 @@ export function TrialBalancePrintView({
             text-align: right;
           }
           .trial-print-table td {
-            padding: 6px 5px;
-            border-bottom: 1px solid var(--line-soft);
+            padding: 6px 5px !important;
+            border: 0 !important;
+            border-bottom: 1px solid var(--line-soft) !important;
+            background: #fff !important;
             vertical-align: middle;
-            color: var(--ink);
-            font-weight: 650;
+            color: var(--ink) !important;
+            font-size: 9.5px !important;
+            font-weight: 650 !important;
+            line-height: 1.5 !important;
+            white-space: normal !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
             box-sizing: border-box;
           }
 
           .trial-print-table tbody tr:nth-child(even):not(.group-row):not(.total-row):not(.carry-row) td {
-            background: #fbfcfe;
+            background: #fbfcfe !important;
           }
 
           .trial-print-table .amount {
@@ -610,26 +663,28 @@ export function TrialBalancePrintView({
             padding-left: 10px !important;
             text-align: left;
             direction: ltr;
-            font-size: 10.2px;
-            font-weight: 800;
+            font-size: 10.2px !important;
+            font-weight: 800 !important;
             font-feature-settings: "tnum";
             white-space: nowrap !important;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
           }
 
           .trial-print-table .amount-empty {
             text-align: center !important;
           }
 
-          .trial-print-table .debit { color: var(--debit); }
-          .trial-print-table .credit { color: var(--credit); }
+          .trial-print-table .debit { color: var(--debit) !important; }
+          .trial-print-table .credit { color: var(--credit) !important; }
 
           .trial-print-table .group-row td {
             padding: 8px 6px 5px;
-            border-bottom: 1px solid var(--line);
-            color: var(--ink);
-            background: #fff;
-            font-size: 10px;
-            font-weight: 900;
+            border-bottom: 1px solid var(--line) !important;
+            color: var(--ink) !important;
+            background: #fff !important;
+            font-size: 10px !important;
+            font-weight: 900 !important;
           }
 
           .trial-print-table .group-row td::before {
@@ -644,34 +699,37 @@ export function TrialBalancePrintView({
           }
 
           .trial-print-table .carry-row td {
-            background: #fff7ed;
-            border-top: 1px solid var(--ink-2);
-            border-bottom: 1px dashed var(--line);
-            font-weight: 900;
+            background: #fff7ed !important;
+            border-top: 1px solid var(--ink-2) !important;
+            border-bottom: 1px dashed var(--line) !important;
+            font-weight: 900 !important;
           }
 
           .trial-print-table .page-subtotal td {
-            background: #f8fafc;
-            border-top: 1px dashed var(--ink-2);
-            font-weight: 800;
-            font-size: 9.4px;
-            color: var(--ink-2);
+            background: #f8fafc !important;
+            border-top: 1px dashed var(--ink-2) !important;
+            font-weight: 800 !important;
+            font-size: 9.4px !important;
+            color: var(--ink) !important;
           }
 
           .trial-print-table .carry-to td {
-            background: #eff6ff;
-            border-top: 1px dashed var(--line);
-            border-bottom: 1px solid var(--ink-2);
-            font-weight: 900;
-            font-size: 9.8px;
+            background: #eff6ff !important;
+            border-top: 1px dashed var(--line) !important;
+            border-bottom: 1px solid var(--ink-2) !important;
+            font-weight: 900 !important;
+            font-size: 9.8px !important;
           }
 
           .trial-print-table .total-row td {
-            background: #f8fafc;
-            border-top: 1px solid var(--ink);
-            border-bottom: 1px solid var(--ink);
-            font-size: 10px;
-            font-weight: 950;
+            background: #f8fafc !important;
+            border-top: 1px solid var(--ink) !important;
+            border-bottom: 1px solid var(--ink) !important;
+            color: var(--ink) !important;
+            font-size: 10px !important;
+            font-weight: 950 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
 
           .trial-print-table .empty {
@@ -681,22 +739,20 @@ export function TrialBalancePrintView({
           }
 
           .trial-print-spacer {
-            flex: 1 0 28mm;
+            flex: 1 1 6mm;
+            min-height: 6mm;
           }
 
           .trial-print-footer {
             flex: 0 0 auto;
-            position: absolute;
-            right: 12mm;
-            bottom: 7mm;
-            left: 12mm;
+            position: static;
             margin-top: 0;
             padding-top: 8px;
-            border-top: 1px solid var(--line);
+            border-top: 1px solid var(--ink-2);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            color: var(--ink-3);
+            color: var(--ink);
             font-size: 9px;
             font-weight: 700;
           }
@@ -737,6 +793,7 @@ export function TrialBalancePrintView({
           </div>
 
           <div className="trial-print-meta">
+            <span>سطح تراز: {levelLabel(level)}</span>
             <span>دوره مالی: {selectedFiscalYear?.name ?? DASH}</span>
             <span>وضعیت: <span className={report.is_balanced ? 'trial-print-pill' : 'trial-print-pill warn'}>{report.is_balanced ? 'تراز' : 'نامتوازن'}</span></span>
             <span>{statusLabel(filter.includeNonFinal)}</span>

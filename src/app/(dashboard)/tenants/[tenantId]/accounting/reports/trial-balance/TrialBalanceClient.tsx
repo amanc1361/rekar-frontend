@@ -27,6 +27,7 @@ export function TrialBalanceClient({
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TrialBalanceReport | null>(null);
   const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
+  const [appliedLevel, setAppliedLevel] = useState<number>(0);
   const [printDateTime, setPrintDateTime] = useState('');
   const [level, setLevel] = useState<number>(0); // ۰=تفصیلی(همه)، ۱=کل، ۲=معین
   const [columns, setColumns] = useState<2 | 4 | 6>(6); // تعداد ستون تراز
@@ -45,6 +46,7 @@ export function TrialBalanceClient({
       if (result.status === 'success') {
         setReport(result.data);
         setAppliedFilter({ ...filter });
+        setAppliedLevel(level);
       } else {
         setError(result.message ?? 'خطا');
       }
@@ -95,7 +97,13 @@ export function TrialBalanceClient({
               <button
                 key={opt.v}
                 type="button"
-                onClick={() => setLevel(opt.v)}
+                onClick={() => {
+                  setLevel(opt.v);
+                  if (opt.v !== appliedLevel) {
+                    setReport(null);
+                    setAppliedFilter(null);
+                  }
+                }}
                 className={`px-4 py-1.5 text-sm transition-colors ${
                   level === opt.v
                     ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium'
@@ -266,6 +274,7 @@ export function TrialBalanceClient({
           <TrialBalancePrintView
             report={report}
             columns={columns}
+            level={appliedLevel}
             filter={appliedFilter ?? filter}
             fiscalYears={fiscalYears}
             tenant={tenant}
