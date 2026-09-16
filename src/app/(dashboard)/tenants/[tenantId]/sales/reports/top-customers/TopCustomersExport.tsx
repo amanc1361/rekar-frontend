@@ -20,6 +20,10 @@ export function TopCustomersExport({ rows }: { rows: Row[] }) {
   const total = rows.reduce((s, r) => s + Number(r.total_amount), 0);
   return (
     <ReportToolbar
+      paginatedPrint={{
+        printClass: 'top-customers-print',
+        numericColumns: [2, 3],
+      }}
       xlsxUrl={topCustomersXlsxUrl({})}
       xlsxDisabled={rows.length === 0}
       printTitle="مشتریان برتر"

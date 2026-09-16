@@ -4,6 +4,7 @@ import { ExportButton, type CSVExportConfig } from './ExportButton';
 import { FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { PrintHeader } from '@/components/print';
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
 
 type ReportToolbarProps = CSVExportConfig & {
   /** عنوان گزارش برای header در حالت print (اگر داده شود، PrintHeader هم render می‌شود) */
@@ -22,6 +23,20 @@ type ReportToolbarProps = CSVExportConfig & {
   xlsxUrl?: string;
   /** غیرفعال‌کردن دکمه‌ی Excel (مثلاً وقتی گزارشی نیست) */
   xlsxDisabled?: boolean;
+  /**
+   * چاپ صفحه‌بندی‌شده — اگر داده شود، به‌جای PrintHeader ساده یک نمای چاپ
+   * کامل با سربرگ در هر صفحه، شماره‌ی صفحه و شکست دقیق ردیف رندر می‌شود.
+   * همان headers/rows/totals خروجی CSV استفاده می‌شوند.
+   */
+  paginatedPrint?: {
+    /** کلاس یکتا برای ایزوله‌کردن استایل چاپ */
+    printClass: string;
+    /** خطوط توضیحی: بازه، فیلترها */
+    meta?: string[];
+    /** ستون‌هایی که عددی‌اند (ایندکس) — برای ترازبندی و tabular-nums */
+    numericColumns?: number[];
+    orientation?: 'portrait' | 'landscape';
+  };
 };
 
 /**
@@ -37,11 +52,25 @@ type ReportToolbarProps = CSVExportConfig & {
 export function ReportToolbar({
   filename, headers, rows, totals,
   printTitle, printTenantName, printFiscalYearName, printPeriod,
-  xlsxUrl, xlsxDisabled,
+  xlsxUrl, xlsxDisabled, paginatedPrint,
 }: ReportToolbarProps) {
+  const numeric = new Set(paginatedPrint?.numericColumns ?? []);
+
   return (
     <>
-      {printTitle && (
+      {paginatedPrint && printTitle && (
+        <PaginatedTablePrint
+          printClass={paginatedPrint.printClass}
+          title={printTitle}
+          tenantName={printTenantName}
+          meta={paginatedPrint.meta ?? [printPeriod, printFiscalYearName].filter(Boolean) as string[]}
+          orientation={paginatedPrint.orientation}
+          columns={headers.map((h, i) => ({ header: h, numeric: numeric.has(i) }))}
+          rows={rows.map((r) => r.map((c) => (c ?? '') as string | number))}
+          totals={totals?.[0]?.map((c) => (c ?? '') as string | number)}
+        />
+      )}
+      {!paginatedPrint && printTitle && (
         <PrintHeader
           title={printTitle}
           tenantName={printTenantName}

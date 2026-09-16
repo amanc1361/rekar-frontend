@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Warehouse, TrendingUp } from "lucide-react";
 import { valuationAction } from "@/features/inventory/actions";
 import { Alert, Card, CardContent } from "@/components/ui";
-import { PrintButton } from '@/components/print';
+import { ValuationExport } from './ValuationExport';
 import { formatNumber, toFa } from "@/lib/utils";
 type Props = {
   params: Promise<{
@@ -40,7 +40,7 @@ export default async function ValuationReportPage({ params }: Props) {
             ارزش‌گذاری به تفکیک انبار بر اساس قیمت تمام‌شده‌ی فعلی
           </p>
         </div>
-        <PrintButton filename="inventory-valuation" />
+        <ValuationExport rows={result.data} />
       </div>
       {/* Summary card */}{" "}
       <Card className="mb-6">

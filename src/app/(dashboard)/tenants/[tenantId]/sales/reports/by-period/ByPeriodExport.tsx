@@ -35,6 +35,11 @@ export function ByPeriodExport({ rows }: { rows: Row[] }) {
   }), { subtotal: 0, discount: 0, tax: 0, total: 0, paid: 0, balance: 0 });
   return (
     <ReportToolbar
+      paginatedPrint={{
+        printClass: 'by-period-print',
+        numericColumns: [1, 2, 3, 4, 5, 6, 7],
+        orientation: 'landscape',
+      }}
       xlsxUrl={salesByPeriodXlsxUrl({})}
       xlsxDisabled={rows.length === 0}
       printTitle="فروش ماهیانه"

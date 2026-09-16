@@ -41,6 +41,11 @@ export function AgingExportButton({ rows }: { rows: Row[] }) {
 
   return (
     <ReportToolbar
+      paginatedPrint={{
+        printClass: 'aging-print',
+        numericColumns: [2, 3, 4, 5, 6, 7],
+        orientation: 'landscape',
+      }}
       xlsxUrl={receivablesAgingXlsxUrl()}
       xlsxDisabled={rows.length === 0}
       printTitle="تحلیل سنی دریافتنی‌ها"
