@@ -1,5 +1,7 @@
 'use client';
 
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { goodsMovementXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition } from 'react';
 import { Search, FileBarChart } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
@@ -66,6 +68,17 @@ export function GoodsMovementClient({ tenantId, warehouses }: Props) {
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-end" data-no-print>
+        <ExcelButton
+          url={goodsMovementXlsxUrl({
+            warehouseId: warehouseId || undefined,
+            fromDate: fromDate || undefined,
+            toDate: toDate || undefined,
+            periodLabel: fromDate && toDate ? `${fromDate} تا ${toDate}` : undefined,
+          })}
+          disabled={!rows || rows.length === 0}
+        />
+      </div>
       {/* فیلترها */}
       <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] p-4" data-no-print>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">

@@ -1,5 +1,7 @@
 'use client';
 
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { kardexXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition } from 'react';
 import { Filter, Package } from 'lucide-react';
 import {
@@ -68,6 +70,18 @@ export function KardexClient({
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-end gap-2" data-no-print>
+        <ExcelButton
+          url={kardexXlsxUrl(product?.id ?? '', {
+            warehouseId: warehouseId || undefined,
+            fromDate: fromDate || undefined,
+            toDate: toDate || undefined,
+            warehouseName: warehouses.find((w) => w.id === warehouseId)?.name,
+            periodLabel: fromDate && toDate ? `${fromDate} تا ${toDate}` : undefined,
+          })}
+          disabled={!product}
+        />
+      </div>
       {/* Filters */}
       <Card data-no-print>
         <CardContent className="p-5 space-y-3">

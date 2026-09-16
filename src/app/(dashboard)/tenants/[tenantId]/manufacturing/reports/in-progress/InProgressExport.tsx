@@ -1,11 +1,14 @@
 'use client';
 
+import { inProgressXlsxUrl } from '@/features/reports/xlsxUrls';
 import { ReportToolbar } from "@/components/reports";
 import type { InProgressRow } from '@/features/manufacturing/types';
 
 export function InProgressExport({ rows }: { rows: InProgressRow[] }) {
   return (
     <ReportToolbar
+      xlsxUrl={inProgressXlsxUrl()}
+      xlsxDisabled={rows.length === 0}
       printTitle="سفارش‌های در جریان"
       filename="in-progress-orders"
       headers={['شماره', 'کد محصول', 'محصول', 'برنامه‌ریزی', 'تولیدشده', 'ضایعات', 'درصد پیشرفت', 'شروع برنامه', 'پایان برنامه', 'روزهای فعال']}

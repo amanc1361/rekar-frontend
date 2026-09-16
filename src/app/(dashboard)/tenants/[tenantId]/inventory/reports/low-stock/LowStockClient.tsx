@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle, Package } from 'lucide-react';
 import { Alert } from '@/components/ui';
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { lowStockXlsxUrl } from '@/features/reports/xlsxUrls';
 import { PrintButton, PrintLayout } from '@/components/print';
 import { formatNumber } from '@/lib/utils';
 import type { StockBalance } from '@/types/api';
@@ -34,7 +36,10 @@ export function LowStockClient({ tenantId, items }: Props) {
               <strong>{items.length} ردیف کمبود</strong> پیدا شد. برای تکمیل موجودی، اقدام به ثبت سند رسید کنید.
             </p>
           </Alert>
-          <PrintButton filename="low-stock" />
+          <div className="flex items-center gap-2">
+            <ExcelButton url={lowStockXlsxUrl()} disabled={items.length === 0} />
+            <PrintButton filename="low-stock" />
+          </div>
         </div>
 
       <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">

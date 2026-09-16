@@ -1,5 +1,7 @@
 'use client';
 
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { wastageXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition, useEffect } from 'react';
 import { FileText, TrendingDown } from 'lucide-react';
 import {
@@ -47,6 +49,12 @@ export function WastageClient({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-end" data-no-print>
+        <ExcelButton
+          url={wastageXlsxUrl({ from, to, periodLabel: from && to ? `${from} تا ${to}` : undefined })}
+          disabled={!rows || rows.length === 0}
+        />
+      </div>
       <div className="flex justify-end" data-no-print>
         <PrintButton filename="wastage" />
       </div>
