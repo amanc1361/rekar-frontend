@@ -171,8 +171,8 @@ export function KardexClient({
                 return [
                   formatIsoJalali(m.movement_date),
                   info.label,
-                  info.isIn ? formatNumber(m.quantity) : '',
-                  !info.isIn ? formatNumber(m.quantity) : '',
+                  Number(m.quantity) >= 0 ? formatNumber(m.quantity) : '',
+                  Number(m.quantity) < 0 ? formatNumber(Math.abs(Number(m.quantity))) : '',
                   formatNumber(m.unit_cost),
                   formatNumber(m.balance_after_qty),
                   formatNumber(m.balance_after_value),
@@ -211,10 +211,10 @@ export function KardexClient({
                       <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums" dir="ltr">{formatIsoJalali(m.movement_date)}</td>
                       <td className="px-3 py-2 text-xs text-[var(--text-primary)]">{info.label}</td>
                       <td className="px-3 py-2 text-end tabular-nums text-[var(--success)]">
-                        {info.isIn ? formatNumber(m.quantity) : '—'}
+                        {Number(m.quantity) >= 0 ? formatNumber(m.quantity) : '—'}
                       </td>
                       <td className="px-3 py-2 text-end tabular-nums text-[var(--danger)]">
-                        {!info.isIn ? formatNumber(m.quantity) : '—'}
+                        {Number(m.quantity) < 0 ? formatNumber(Math.abs(Number(m.quantity))) : '—'}
                       </td>
                       <td className="px-3 py-2 text-end tabular-nums text-[var(--text-secondary)]">{formatNumber(m.unit_cost)}</td>
                       <td className="px-3 py-2 text-end tabular-nums font-medium">{formatNumber(m.balance_after_qty)}</td>
