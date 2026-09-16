@@ -1,5 +1,6 @@
 'use client';
 
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
 import { ExcelButton } from '@/features/reports/ExcelButton';
 import { materialConsumptionXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition, useEffect } from 'react';
@@ -51,6 +52,24 @@ export function MaterialConsumptionClient({ tenantId }: { tenantId: string }) {
           disabled={!rows || rows.length === 0}
         />
       </div>
+
+      <PaginatedTablePrint
+        printClass="material-consumption-print"
+        title="مصرف مواد اولیه"
+        meta={from && to ? [`دوره: ${from} تا ${to}`] : []}
+        columns={[
+          { header: 'کد ماده', width: '24mm' },
+          { header: 'نام ماده' },
+          { header: 'واحد', width: '16mm', align: 'center' },
+          { header: 'مقدار مصرف', numeric: true },
+          { header: 'بهای کل', numeric: true },
+          { header: 'تعداد حواله', numeric: true },
+        ]}
+        rows={rows.map((r) => [
+          r.product_code, r.product_name, r.unit,
+          formatNumber(r.total_qty), formatNumber(r.total_cost), r.issue_count,
+        ])}
+      />
       <div className="flex justify-end" data-no-print>
         <PrintButton filename="material-consumption" />
       </div>
