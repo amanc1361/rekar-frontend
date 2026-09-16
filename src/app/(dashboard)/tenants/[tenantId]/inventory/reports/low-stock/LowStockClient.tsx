@@ -5,6 +5,7 @@ import { CheckCircle, AlertTriangle, Package } from 'lucide-react';
 import { Alert } from '@/components/ui';
 import { ExcelButton } from '@/features/reports/ExcelButton';
 import { lowStockXlsxUrl } from '@/features/reports/xlsxUrls';
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
 import { PrintButton, PrintLayout } from '@/components/print';
 import { formatNumber } from '@/lib/utils';
 import type { StockBalance } from '@/types/api';
@@ -40,6 +41,26 @@ export function LowStockClient({ tenantId, items }: Props) {
             <ExcelButton url={lowStockXlsxUrl()} disabled={items.length === 0} />
             <PrintButton filename="low-stock" />
           </div>
+
+        <PaginatedTablePrint
+          printClass="low-stock-print"
+          title="کالاهای نیازمند سفارش"
+          meta={[`${items.length} ردیف کمبود`]}
+          columns={[
+            { header: 'کد کالا', width: '22mm' },
+            { header: 'نام کالا' },
+            { header: 'انبار', width: '30mm' },
+            { header: 'واحد', width: '16mm', align: 'center' },
+            { header: 'موجودی', numeric: true },
+            { header: 'حداقل', numeric: true },
+            { header: 'نقطه سفارش', numeric: true },
+          ]}
+          rows={items.map((r) => [
+            r.product_code, r.product_name, r.warehouse_name, r.base_unit,
+            formatNumber(r.quantity), formatNumber(r.min_stock_level),
+            r.reorder_point ? formatNumber(r.reorder_point) : '',
+          ])}
+        />
         </div>
 
       <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">

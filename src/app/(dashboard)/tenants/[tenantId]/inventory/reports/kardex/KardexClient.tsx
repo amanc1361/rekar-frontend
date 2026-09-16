@@ -8,6 +8,7 @@ import {
   Alert, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { PrintButton, PrintLayout } from '@/components/print';
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { kardexAction } from '@/features/inventory/actions';
@@ -43,6 +44,7 @@ export function KardexClient({
   const [fromDate, setFromDate] = useState(initialFromDate);
   const [toDate, setToDate] = useState(initialToDate);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [opening, setOpening] = useState({ qty: '0', value: '0' });
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -60,7 +62,8 @@ export function KardexClient({
         to_date: toDate || undefined,
       });
       if (result.status === 'success') {
-        setMovements(result.data);
+        setMovements(result.data.movements ?? []);
+        setOpening({ qty: result.data.opening_qty ?? '0', value: result.data.opening_value ?? '0' });
         setLoaded(true);
       } else {
         setError(result.message ?? 'خطا در بارگذاری');
@@ -144,6 +147,38 @@ export function KardexClient({
             <div className="flex justify-end mb-3" data-no-print>
               <PrintButton filename="kardex" />
             </div>
+
+            <PaginatedTablePrint
+              printClass="kardex-print"
+              title="کارت انبار (کاردکس)"
+              meta={[
+                product ? `کالا: ${product.code} — ${product.name}` : '',
+                warehouseId ? `انبار: ${warehouses.find((w) => w.id === warehouseId)?.name ?? ''}` : 'همه‌ی انبارها',
+                fromDate || toDate ? `دوره: ${formatIsoJalali(fromDate || '')} تا ${formatIsoJalali(toDate || '')}` : '',
+              ].filter(Boolean)}
+              columns={[
+                { header: 'تاریخ', width: '20mm' },
+                { header: 'نوع حرکت', width: '26mm' },
+                { header: 'ورود', numeric: true },
+                { header: 'خروج', numeric: true },
+                { header: 'قیمت واحد', numeric: true },
+                { header: 'مانده مقدار', numeric: true },
+                { header: 'مانده ارزش', numeric: true },
+              ]}
+              leadRows={fromDate ? [['—', 'مانده ابتدای دوره', '', '', '', formatNumber(opening.qty), formatNumber(opening.value)]] : []}
+              rows={movements.map((m) => {
+                const info = MOVE_TYPE_LABELS[m.movement_type] ?? { label: m.movement_type, isIn: false };
+                return [
+                  formatIsoJalali(m.movement_date),
+                  info.label,
+                  info.isIn ? formatNumber(m.quantity) : '',
+                  !info.isIn ? formatNumber(m.quantity) : '',
+                  formatNumber(m.unit_cost),
+                  formatNumber(m.balance_after_qty),
+                  formatNumber(m.balance_after_value),
+                ];
+              })}
+            />
             <div className="rounded-md border border-[var(--border-primary)] overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
@@ -158,6 +193,17 @@ export function KardexClient({
                 </tr>
               </thead>
               <tbody>
+                {(fromDate && Number(opening.qty) !== 0) && (
+                  <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]/60">
+                    <td className="px-3 py-2 text-xs text-[var(--text-tertiary)]">—</td>
+                    <td className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]">مانده ابتدای دوره</td>
+                    <td className="px-3 py-2 text-end text-[var(--text-tertiary)]">—</td>
+                    <td className="px-3 py-2 text-end text-[var(--text-tertiary)]">—</td>
+                    <td className="px-3 py-2 text-end text-[var(--text-tertiary)]">—</td>
+                    <td className="px-3 py-2 text-end tabular-nums font-medium">{formatNumber(opening.qty)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(opening.value)}</td>
+                  </tr>
+                )}
                 {movements.map((m) => {
                   const info = MOVE_TYPE_LABELS[m.movement_type] ?? { label: m.movement_type, isIn: false };
                   return (

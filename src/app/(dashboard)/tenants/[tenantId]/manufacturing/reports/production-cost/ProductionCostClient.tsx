@@ -1,5 +1,6 @@
 'use client';
 
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
 import { ExcelButton } from '@/features/reports/ExcelButton';
 import { productionCostXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition, useEffect } from 'react';
@@ -58,6 +59,27 @@ export function ProductionCostClient({ tenantId }: { tenantId: string }) {
           disabled={!rows || rows.length === 0}
         />
       </div>
+
+      <PaginatedTablePrint
+        printClass="production-cost-print"
+        title="بهای تمام‌شده تولید"
+        meta={from && to ? [`دوره: ${from} تا ${to}`] : []}
+        orientation="landscape"
+        columns={[
+          { header: 'کد محصول', width: '24mm' },
+          { header: 'نام محصول' },
+          { header: 'تعداد سفارش', numeric: true },
+          { header: 'مقدار تولید', numeric: true },
+          { header: 'ضایعات', numeric: true },
+          { header: 'بهای کل', numeric: true },
+          { header: 'بهای هر واحد', numeric: true },
+        ]}
+        rows={(rows ?? []).map((r) => [
+          r.product_code, r.product_name, r.order_count,
+          formatNumber(r.total_produced), formatNumber(r.total_wasted),
+          formatNumber(r.total_cost), formatNumber(r.avg_unit_cost),
+        ])}
+      />
       <div className="flex justify-end" data-no-print>
         <PrintButton filename="production-cost" />
       </div>

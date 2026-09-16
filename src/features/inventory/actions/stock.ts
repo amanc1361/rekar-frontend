@@ -65,12 +65,19 @@ export async function goodsMovementAction(
   }
 }
 
+/** KardexResult — حرکات کالا به‌همراه مانده‌ی ابتدای دوره */
+export type KardexResult = {
+  opening_qty: string;
+  opening_value: string;
+  movements: StockMovement[];
+};
+
 export async function kardexAction(
   tenantId: string, productId: string,
   opts: { warehouse_id?: string; from_date?: string; to_date?: string } = {}
-): Promise<ActionResult<StockMovement[]>> {
+): Promise<ActionResult<KardexResult>> {
   try {
-    const data = await apiAuthed<StockMovement[]>(`/inventory/reports/kardex/${productId}`, {
+    const data = await apiAuthed<KardexResult>(`/inventory/reports/kardex/${productId}`, {
       tenantId, query: opts,
     });
     return { status: 'success', data };
