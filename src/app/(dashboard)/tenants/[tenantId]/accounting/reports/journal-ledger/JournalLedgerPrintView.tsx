@@ -108,7 +108,14 @@ export function JournalLedgerPrintView({
   const rows = useMemo(() => normalizeJournalLedgerRows(entries), [entries]);
 
   // صفحه‌بندی اندازه‌گیری‌شده: ارتفاع واقعی هر ردیف (همراه با هدر گروه سند در صورت وجود)
-  const { measureRef, pages: ranges, ready } = useMeasuredPagination(rows.length, {
+  // متن نماینده‌ی هر ردیف برای تخمین ارتفاع در گزارش بزرگ
+  const jlRowTexts = useMemo(
+    () => rows.map((r) => JSON.stringify(r).slice(0, 200)),
+    [rows],
+  );
+
+  const { measureRef, measureIndices, pages: ranges, ready } = useMeasuredPagination(rows.length, {
+    rowTexts: jlRowTexts,
     firstBodyHeight: 610,
     middleBodyHeight: 760,
     lastBodyHeight: 560,
@@ -154,7 +161,8 @@ export function JournalLedgerPrintView({
         style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', tableLayout: 'fixed', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
       >
         <tbody ref={measureRef}>
-          {rows.map((row, i) => {
+          {measureIndices.map((i) => {
+            const row = rows[i];
             const prev = i > 0 ? rows[i - 1] : null;
             const showHeader = !prev || prev.entryId !== row.entryId;
             const description = row.line.description || row.entryDescription || DASH;
