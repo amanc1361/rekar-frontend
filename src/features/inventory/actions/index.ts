@@ -24,6 +24,7 @@ export {
 
 export {
   listStockAction, productStockAction, lastPurchasePriceAction, goodsMovementAction, kardexAction, lowStockAction, valuationAction,
+  reorderSuggestionsAction,
 } from './stock';
 
 export { initialFormState } from './types';

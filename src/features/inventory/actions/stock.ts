@@ -2,7 +2,7 @@
 
 import { getErrorMessage } from '@/lib/api';
 import { apiAuthed } from '@/lib/auth/session';
-import type { StockBalance, StockMovement } from '@/types/api';
+import type { StockBalance, StockMovement, ReorderSuggestion } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 
 export async function listStockAction(tenantId: string, warehouseId?: string): Promise<ActionResult<StockBalance[]>> {
@@ -106,6 +106,29 @@ export type InventoryValuationRow = {
 export async function valuationAction(tenantId: string): Promise<ActionResult<InventoryValuationRow[]>> {
   try {
     const data = await apiAuthed<InventoryValuationRow[]>('/inventory/reports/valuation', { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/**
+ * reorderSuggestionsAction — «چه چیزی و چقدر سفارش بدهم؟»
+ * بر اساس سرعت فروش واقعی، نه فقط نقطه‌ی سفارش.
+ */
+export async function reorderSuggestionsAction(
+  tenantId: string,
+  opts: { warehouse_id?: string; lookback_days?: number; coverage_days?: number } = {},
+): Promise<ActionResult<ReorderSuggestion[]>> {
+  try {
+    const data = await apiAuthed<ReorderSuggestion[]>('/inventory/reports/reorder-suggestions', {
+      tenantId,
+      query: {
+        warehouse_id: opts.warehouse_id,
+        lookback_days: opts.lookback_days ? String(opts.lookback_days) : undefined,
+        coverage_days: opts.coverage_days ? String(opts.coverage_days) : undefined,
+      },
+    });
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

@@ -93,3 +93,13 @@ export function materialConsumptionXlsxUrl(o: MfgOpts = {}): string {
 export function inProgressXlsxUrl(): string {
   return `${API}/manufacturing/reports/in-progress?${qs({})}`;
 }
+
+export function reorderSuggestionsXlsxUrl(o: {
+  warehouseId?: string; lookbackDays?: number; coverageDays?: number;
+} = {}): string {
+  return `${API}/inventory/reports/reorder-suggestions?${qs({
+    warehouse_id: o.warehouseId,
+    lookback_days: o.lookbackDays,
+    coverage_days: o.coverageDays,
+  })}`;
+}

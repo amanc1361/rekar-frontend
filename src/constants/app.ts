@@ -759,6 +759,13 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       featureCode: 'inv.reports',
     },
     {
+      href: `/tenants/${tenantId}/inventory/reports/reorder-suggestions`,
+      icon: ShoppingCart,
+      title: 'پیشنهاد سفارش خرید',
+      description: 'چه چیزی و چقدر سفارش بدهیم — بر اساس سرعت فروش واقعی',
+      featureCode: 'inv.reports',
+    },
+    {
       href: `/tenants/${tenantId}/inventory/reports/valuation`,
       icon: TrendingUp,
       title: 'ارزش موجودی',

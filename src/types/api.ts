@@ -2121,3 +2121,21 @@ export type OrderStageInput = { name: string; color: StageColor; is_final: boole
 export type StageChangeResult = { stage?: OrderStage; sms_sent: boolean; sms_error: string };
 
 export type StageHistoryEntry = { id: string; stage_id: string | null; stage_name: string; note: string; sms_sent: boolean; changed_at: string };
+
+// ── پیشنهاد سفارش خرید ───────────────────────────────────────────
+export type ReorderSuggestion = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  base_unit: string;
+  on_hand: string;
+  sold_qty: string;
+  daily_rate: string;
+  days_left: string;
+  suggested_qty: string;
+  supplier_id: string | null;
+  supplier_name: string;
+  last_price: string;
+  estimated_amount: string;
+  urgency: 'critical' | 'warning' | 'normal';
+};
