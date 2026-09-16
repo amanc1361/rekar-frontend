@@ -2139,3 +2139,35 @@ export type ReorderSuggestion = {
   estimated_amount: string;
   urgency: 'critical' | 'warning' | 'normal';
 };
+
+// ── انحراف تولید ─────────────────────────────────────────────────
+export type MaterialVarianceRow = {
+  product_id: string;
+  product_code: string;
+  product_name: string;
+  unit: string;
+  standard_qty: string;
+  actual_qty: string;
+  qty_variance: string;
+  standard_cost: string;
+  actual_cost: string;
+  cost_variance: string;
+};
+
+export type ProductionVariance = {
+  order_id: string;
+  order_no: string;
+  product_name: string;
+  status: string;
+  planned_quantity: string;
+  produced_quantity: string;
+  wasted_quantity: string;
+  quantity_variance: string;
+  materials: MaterialVarianceRow[] | null;
+  standard_material_cost: string;
+  actual_material_cost: string;
+  material_cost_variance: string;
+  overhead_cost: string;
+  labor_cost: string;
+  total_actual_cost: string;
+};
