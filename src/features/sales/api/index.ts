@@ -87,6 +87,8 @@ export type CreateSalesDocInput = {
   due_date?: string;
   customer_id: string;
   warehouse_id?: string | null;
+  settlement_method?: 'credit' | 'cash' | 'card' | 'transfer';
+  settlement_account_id?: string | null;
   reference?: string;
   description?: string;
   parent_document_id?: string | null;
@@ -111,6 +113,8 @@ export type CreateSalesDocInput = {
     unit_name?: string;
     unit_quantity?: string;
     conversion_factor?: string;
+    options_snapshot?: string;
+    options_summary?: string;
   }>;
 };
 

@@ -6,7 +6,7 @@ import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, getAccountAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
-import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn, formatBalance } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, GLReport, LedgerAccount, Tenant, User } from '@/types/api';
 import { GeneralLedgerPrintView } from './GeneralLedgerPrintView';
@@ -69,6 +69,8 @@ export function GeneralLedgerClient({
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        from_doc: filter.fromDoc ? Number(filter.fromDoc) : undefined,
+        to_doc: filter.toDoc ? Number(filter.toDoc) : undefined,
         include_final: filter.includeFinal,
       });
       if (result.status === 'success') {
@@ -142,7 +144,7 @@ export function GeneralLedgerClient({
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">مانده ابتدای دوره</p>
-              <p className="tabular-nums text-[var(--text-primary)] mt-0.5">{formatNumber(report.opening_balance)}</p>
+              <p className="tabular-nums text-[var(--text-primary)] mt-0.5">{formatBalance(report.opening_balance, { long: true })}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">جمع گردش</p>
@@ -158,7 +160,7 @@ export function GeneralLedgerClient({
                 Number(report.closing_balance) < 0 ? 'text-[var(--danger)]' :
                 'text-[var(--text-primary)]'
               )}>
-                {formatNumber(report.closing_balance)}
+                {formatBalance(report.closing_balance, { long: true })}
               </p>
             </div>
           </div>
@@ -208,7 +210,7 @@ export function GeneralLedgerClient({
                       Number(row.running_balance) < 0 ? 'text-[var(--danger)]' :
                       'text-[var(--text-secondary)]'
                     )}>
-                      {formatNumber(row.running_balance)}
+                      {formatBalance(row.running_balance)}
                     </td>
                   </tr>
                 ))}
@@ -219,7 +221,7 @@ export function GeneralLedgerClient({
                     <td colSpan={3} className="px-3 py-2 text-end text-xs">جمع</td>
                     <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_debit)}</td>
                     <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_credit)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.closing_balance)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatBalance(report.closing_balance, { long: true })}</td>
                   </tr>
                 </tfoot>
               )}

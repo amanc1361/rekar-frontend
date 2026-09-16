@@ -131,6 +131,9 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
                   >
                     <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(p.code)}</span>
                     <span className="text-sm text-[var(--text-primary)] truncate flex-1">{p.name}</span>
+                    {p.variant_label && (
+                      <span className="shrink-0 rounded-md bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[10px] text-[var(--text-tertiary)]">واریانت</span>
+                    )}
                     <span className="text-xs text-[var(--text-tertiary)] shrink-0">{p.base_unit}</span>
                   </button>
                 </li>

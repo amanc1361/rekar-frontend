@@ -31,6 +31,7 @@ export function TrialBalanceClient({
   const [printDateTime, setPrintDateTime] = useState('');
   const [level, setLevel] = useState<number>(0); // ۰=تفصیلی(همه)، ۱=کل، ۲=معین
   const [columns, setColumns] = useState<2 | 4 | 6>(6); // تعداد ستون تراز
+  const [onlyWithBalance, setOnlyWithBalance] = useState(false); // پنهان‌کردن حساب‌های با گردش ولی مانده‌ی صفر
 
   const apply = () => {
     setError(null);
@@ -198,7 +199,7 @@ export function TrialBalanceClient({
                       هیچ حسابی با گردش پیدا نشد
                     </td>
                   </tr>
-                ) : report.rows.map((row) => (
+                ) : report.rows.filter((row) => !onlyWithBalance || Number(row.closing_balance_debit) > 0 || Number(row.closing_balance_credit) > 0).map((row) => (
                   <tr key={row.account_id} className="border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--interactive-hover)]">
                     <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                       {row.account_code}
@@ -207,10 +208,10 @@ export function TrialBalanceClient({
                     {columns >= 6 && (
                       <>
                         <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
-                          {Number(row.opening_debit) > 0 ? formatNumber(row.opening_debit) : '—'}
+                          {Number(row.opening_balance_debit) > 0 ? formatNumber(row.opening_balance_debit) : '—'}
                         </td>
                         <td className="px-3 py-2 text-end tabular-nums">
-                          {Number(row.opening_credit) > 0 ? formatNumber(row.opening_credit) : '—'}
+                          {Number(row.opening_balance_credit) > 0 ? formatNumber(row.opening_balance_credit) : '—'}
                         </td>
                       </>
                     )}
@@ -225,10 +226,10 @@ export function TrialBalanceClient({
                       </>
                     )}
                     <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">
-                      {Number(row.closing_debit) > 0 ? formatNumber(row.closing_debit) : '—'}
+                      {Number(row.closing_balance_debit) > 0 ? formatNumber(row.closing_balance_debit) : '—'}
                     </td>
                     <td className="px-3 py-2 text-end tabular-nums">
-                      {Number(row.closing_credit) > 0 ? formatNumber(row.closing_credit) : '—'}
+                      {Number(row.closing_balance_credit) > 0 ? formatNumber(row.closing_balance_credit) : '—'}
                     </td>
                   </tr>
                 ))}
@@ -239,8 +240,8 @@ export function TrialBalanceClient({
                     <td colSpan={2} className="px-3 py-2 text-end text-xs">جمع کل</td>
                     {columns >= 6 && (
                       <>
-                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_opening_debit)}</td>
-                        <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_opening_credit)}</td>
+                        <td className="px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]">{formatNumber(report.total_opening_balance_debit)}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{formatNumber(report.total_opening_balance_credit)}</td>
                       </>
                     )}
                     {columns >= 4 && (
@@ -253,13 +254,13 @@ export function TrialBalanceClient({
                       'px-3 py-2 text-end tabular-nums border-s border-[var(--border-primary)]',
                       report.is_balanced ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                     )}>
-                      {formatNumber(report.total_closing_debit)}
+                      {formatNumber(report.total_closing_balance_debit)}
                     </td>
                     <td className={cn(
                       'px-3 py-2 text-end tabular-nums',
                       report.is_balanced ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                     )}>
-                      {formatNumber(report.total_closing_credit)}
+                      {formatNumber(report.total_closing_balance_credit)}
                     </td>
                   </tr>
                 </tfoot>

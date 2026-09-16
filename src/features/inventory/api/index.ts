@@ -494,3 +494,55 @@ export async function cancelStockCountApi(args: AuthArgs, id: string): Promise<v
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
   });
 }
+
+// ── افزوده‌های محلی: گالری تصاویر و پیوست ─────────────────────
+export type ProductImage = {
+  id: string; thumb_url: string; card_url: string; large_url: string;
+  width: number; height: number; alt_text: string; sort_order: number; is_primary: boolean;
+};
+export type LineAttachment = {
+  id: string; line_id: string; file_name: string; file_url: string;
+  content_type: string; size_bytes: number; note: string; created_at: string;
+};
+export async function uploadGalleryImageApi(args: AuthArgs, productId: string, file: File): Promise<ProductImage> {
+  const form = new FormData();
+  form.append('image', file);
+  return uploadMultipart<ProductImage>(args, `/inventory/products/${productId}/images`, form);
+}
+
+export async function listGalleryImagesApi(args: AuthArgs, productId: string): Promise<ProductImage[]> {
+  return apiFetch<ProductImage[]>(`/inventory/products/${productId}/images`, { accessToken: args.accessToken, tenantId: args.tenantId });
+}
+
+export async function deleteGalleryImageApi(args: AuthArgs, imageId: string): Promise<void> {
+  await apiFetch(`/inventory/products/images/${imageId}`, { accessToken: args.accessToken, tenantId: args.tenantId, method: 'DELETE' });
+}
+
+export async function setPrimaryGalleryImageApi(args: AuthArgs, productId: string, imageId: string): Promise<void> {
+  await apiFetch(`/inventory/products/images/${imageId}/primary`, { accessToken: args.accessToken, tenantId: args.tenantId, method: 'PUT', body: { product_id: productId } });
+}
+
+export async function reorderGalleryImagesApi(args: AuthArgs, productId: string, ids: string[]): Promise<void> {
+  await apiFetch(`/inventory/products/${productId}/images/order`, { accessToken: args.accessToken, tenantId: args.tenantId, method: 'PUT', body: { ids } });
+}
+
+export async function uploadLineAttachmentApi(args: AuthArgs, docId: string, lineId: string, file: File, note = ''): Promise<LineAttachment> {
+  const form = new FormData();
+  form.append('file', file);
+  if (note) form.append('note', note);
+  return uploadMultipart<LineAttachment>(args, `/sales/documents/${docId}/lines/${lineId}/attachments`, form);
+}
+
+async function uploadMultipart<T>(args: AuthArgs, path: string, form: FormData): Promise<T> {
+  const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL ?? '/api/v1';
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${args.accessToken}`, 'X-Tenant-ID': args.tenantId },
+    body: form,
+  });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(json?.error?.message ?? json?.message ?? `HTTP ${response.status}`);
+  }
+  return (json?.data ?? json) as T;
+}

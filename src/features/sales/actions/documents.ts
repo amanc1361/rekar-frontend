@@ -1,5 +1,7 @@
 'use server';
 
+import type { LineAttachment } from '@/features/inventory/api';
+
 import { getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
@@ -163,4 +165,18 @@ export async function createReturnFromInvoiceAction(
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
+}
+
+export async function listAttachmentsAction(tenantId: string, documentId: string): Promise<ActionResult<LineAttachment[]>> {
+  try {
+    const data = await apiAuthed<LineAttachment[]>(`/sales/documents/${documentId}/attachments`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
+}
+
+export async function deleteAttachmentAction(tenantId: string, attachmentId: string): Promise<ActionResult<void>> {
+  try {
+    await apiAuthed(`/sales/attachments/${attachmentId}`, { tenantId, method: 'DELETE' });
+    return { status: 'success', data: undefined as void };
+  } catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
 }

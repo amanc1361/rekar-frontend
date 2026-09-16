@@ -9,8 +9,9 @@ import {
   createProductApi, updateProductApi, deleteProductApi,
   deleteProductImageApi,
   type CreateProductInput, type UpdateProductInput, type ProductUnitInput,
+  type ProductImage,
 } from '../api';
-import type { ProductCategory, Product, ProductUnit, InvDocType, InvDocStatus } from '@/types/api';
+import type { ProductCategory, Product, ProductUnit, InvDocType, InvDocStatus, ProductOption, OptionKind, OptionRole, PriceDeltaMode, PricingMode, OptionSelection, PriceQuote } from '@/types/api';
 import type { ActionResult } from '@/features/auth/types';
 
 function errorToResult<T>(e: unknown): ActionResult<T> {
@@ -194,4 +195,126 @@ export async function replaceProductUnitsAction(
   } catch (e) {
     return errorToResult(e);
   }
+}
+
+// ── افزوده‌های محلی: گزینه‌ها، واریانت، گالری، تولید ──────────
+
+export type ProductOptionInput = {
+  key: string;
+  label: string;
+  kind: OptionKind;
+  role?: OptionRole;
+  is_required: boolean;
+  min_value?: string | null;
+  max_value?: string | null;
+  step_value?: string | null;
+  default_value?: string | null;
+  unit_label?: string;
+  addon_price?: string;
+  addon_price_mode?: PriceDeltaMode;
+  values?: Array<{ value: string; price_delta?: string; delta_mode?: PriceDeltaMode }>;
+};
+
+export async function listVariantsAction(tenantId: string, parentId: string): Promise<ActionResult<Product[]>> {
+  try {
+    const data = await apiAuthed<Product[]>(`/inventory/products/${parentId}/variants`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function generateVariantsAction(tenantId: string, parentId: string, optionKeys: string[] = []): Promise<ActionResult<Product[]>> {
+  try {
+    const data = await apiAuthed<Product[]>(`/inventory/products/${parentId}/variants/generate`, {
+      tenantId, method: 'POST', body: { option_keys: optionKeys },
+    });
+    return { status: 'success', data };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function updateVariantAction(tenantId: string, variantId: string, input: { barcode: string; is_active: boolean }): Promise<ActionResult<{ ok: boolean }>> {
+  try {
+    const data = await apiAuthed<{ ok: boolean }>(`/inventory/products/variants/${variantId}`, { tenantId, method: 'PATCH', body: input });
+    return { status: 'success', data };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function listGalleryImagesAction(tenantId: string, productId: string): Promise<ActionResult<ProductImage[]>> {
+  try {
+    const data = await apiAuthed<ProductImage[]>(`/inventory/products/${productId}/images`, { tenantId });
+    return { status: 'success', data };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function deleteGalleryImageAction(tenantId: string, imageId: string): Promise<ActionResult<void>> {
+  try {
+    await apiAuthed(`/inventory/products/images/${imageId}`, { tenantId, method: 'DELETE' });
+    return { status: 'success', data: undefined as void };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function setPrimaryGalleryImageAction(tenantId: string, productId: string, imageId: string): Promise<ActionResult<void>> {
+  try {
+    await apiAuthed(`/inventory/products/images/${imageId}/primary`, { tenantId, method: 'PUT', body: { product_id: productId } });
+    return { status: 'success', data: undefined as void };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function reorderGalleryImagesAction(tenantId: string, productId: string, ids: string[]): Promise<ActionResult<void>> {
+  try {
+    await apiAuthed(`/inventory/products/${productId}/images/order`, { tenantId, method: 'PUT', body: { ids } });
+    return { status: 'success', data: undefined as void };
+  } catch (e) { return errorToResult(e); }
+}
+
+export async function replaceProductOptionsAction(
+  tenantId: string, productId: string, options: ProductOptionInput[],
+): Promise<ActionResult<ProductOption[]>> {
+  try {
+    const data = await apiAuthed<ProductOption[]>(`/inventory/products/${productId}/options`, {
+      tenantId, method: 'PUT', body: { options },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+export async function updateProductPricingAction(
+  tenantId: string, productId: string,
+  input: { pricing_mode: PricingMode; base_price: string; pricing_unit_label?: string },
+): Promise<ActionResult<Product>> {
+  try {
+    const data = await apiAuthed<Product>(`/inventory/products/${productId}/pricing`, {
+      tenantId, method: 'PUT', body: input,
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+export async function priceQuoteAction(
+  tenantId: string, productId: string, selections: OptionSelection[],
+): Promise<ActionResult<PriceQuote>> {
+  try {
+    const data = await apiAuthed<PriceQuote>(`/inventory/products/${productId}/price-quote`, {
+      tenantId, method: 'POST', body: { selections },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+/** updateProductionModeAction — «ساخت بر اساس سفارش» */
+export async function updateProductionModeAction(
+  tenantId: string, productId: string,
+  input: { production_mode: 'none' | 'on_order' | 'manual'; mto_quantity_source?: 'quantity' | 'base_units' },
+): Promise<ActionResult<Product>> {
+  try {
+    const data = await apiAuthed<Product>(`/inventory/products/${productId}/production-mode`, {
+      tenantId, method: 'PUT', body: input,
+    });
+    return { status: 'success', data };
+  } catch (e) { return errorToResult(e); }
 }

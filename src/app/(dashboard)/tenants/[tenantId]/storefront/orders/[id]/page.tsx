@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { getStorefrontOrderAction } from '@/features/storefront/actions';
+import { StagePicker } from '@/features/stages/components/StagePicker';
 import { StorefrontOrderDetail } from '@/features/storefront/components/StorefrontOrderDetail';
 
 type Props = {
@@ -21,7 +22,12 @@ export default async function OrderDetailPage({ params }: Props) {
         {result.status === 'error' ? (
           <Alert variant="danger">{result.message}</Alert>
         ) : (
-          <StorefrontOrderDetail tenantId={tenantId} initial={result.data} />
+          <>
+            <div className="mb-4">
+              <StagePicker tenantId={tenantId} refType="customer_order" refId={id} />
+            </div>
+            <StorefrontOrderDetail tenantId={tenantId} initial={result.data} />
+          </>
         )}
       </div>
     </TenantModulePageContainer>

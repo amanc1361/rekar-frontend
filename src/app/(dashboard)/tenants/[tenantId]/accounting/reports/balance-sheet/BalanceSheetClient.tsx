@@ -39,6 +39,7 @@ export function BalanceSheetClient({
   const [includeFinal, setIncludeFinal] = useState(true);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [compare, setCompare] = useState(false); // مقایسه با پایان سال قبل
   const [report, setReport] = useState<BalanceSheetReport | null>(null);
   const [appliedFilter, setAppliedFilter] = useState<AppliedBalanceSheetFilter | null>(null);
   const [printDateTime, setPrintDateTime] = useState('');

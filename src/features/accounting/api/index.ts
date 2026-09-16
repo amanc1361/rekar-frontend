@@ -707,6 +707,10 @@ type ReportFilter = {
   include_non_final?: boolean;
   include_final?: boolean;
   level?: number;
+  from_doc?: number;
+  to_doc?: number;
+  limit?: number;
+  offset?: number;
 };
 
 export async function trialBalanceApi(
@@ -2474,4 +2478,26 @@ export async function cancelChequeApi(
     body: { reason, event_date: eventDate },
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
+}
+
+// ── افزوده‌های محلی ──
+export function agingXlsxUrl(fiscalYearId: string, accountId: string, dimensionTypeId: string, asOfDate: string, direction: string): string {
+  const qs = new URLSearchParams({ fiscal_year_id: fiscalYearId, account_id: accountId, dimension_type_id: dimensionTypeId, as_of_date: asOfDate, direction, format: 'xlsx' });
+  return `/api/v1/accounting/reports/aging?${qs.toString()}`;
+}
+
+export function floatingTrialBalanceXlsxUrl(filter: ReportFilter, dimensionTypeId: string, accountId?: string | null): string {
+  return `/api/v1/accounting/reports/floating-trial-balance?${reportQs(filter, { dimension_type_id: dimensionTypeId, account_id: accountId || undefined })}`;
+}
+
+function reportQs(filter: Partial<ReportFilter> & { fiscal_year_id: string }, extra: Record<string, string | undefined> = {}): string {
+  const qs = new URLSearchParams({ fiscal_year_id: filter.fiscal_year_id, format: 'xlsx' });
+  if (filter.from_date) qs.set('from_date', filter.from_date);
+  if (filter.to_date) qs.set('to_date', filter.to_date);
+  if (filter.include_non_final) qs.set('include_non_final', 'true');
+  if (filter.level && filter.level > 0) qs.set('level', String(filter.level));
+  if (filter.from_doc && filter.from_doc > 0) qs.set('from_doc', String(filter.from_doc));
+  if (filter.to_doc && filter.to_doc > 0) qs.set('to_doc', String(filter.to_doc));
+  for (const [k, v] of Object.entries(extra)) if (v) qs.set(k, v);
+  return qs.toString();
 }

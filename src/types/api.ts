@@ -58,6 +58,9 @@ export type Tenant = {
   updated_at: string;
   logo_url : string | null;
   subdomain?: string | null;
+  business_type?: 'retail' | 'service' | 'company' | 'manufacturing';
+  ui_mode?: 'simple' | 'full';
+  onboarding_completed_at?: string | null;
 };
 
 export type TenantSettings = {
@@ -380,6 +383,11 @@ export type TrialBalanceRow = {
   period_credit: string;
   closing_debit: string;
   closing_credit: string;
+  opening_balance_debit: string;
+  opening_balance_credit: string;
+  closing_balance_debit: string;
+  closing_balance_credit: string;
+  account_level: number; // ۰ طبقه … ۳ معین
 };
 
 export type TrialBalanceReport = {
@@ -391,6 +399,10 @@ export type TrialBalanceReport = {
   total_closing_debit: string;
   total_closing_credit: string;
   is_balanced: boolean;
+  total_opening_balance_debit: string;
+  total_opening_balance_credit: string;
+  total_closing_balance_debit: string;
+  total_closing_balance_credit: string;
 };
 
 export type GLRow = {
@@ -501,6 +513,9 @@ export type BSItem = {
   level: number;
   balance: string;
   children: BSItem[];
+  compare_balance?: string | null;
+  variance?: string | null;
+  variance_percent?: string | null;
 };
 
 export type BalanceSheetReport = {
@@ -513,6 +528,12 @@ export type BalanceSheetReport = {
   total_equity: string;
   net_income_of_period: string;
   is_balanced: boolean;
+  compare_date?: string | null;
+  compare_label?: string;
+  compare_total_assets?: string | null;
+  compare_total_liabilities?: string | null;
+  compare_total_equity?: string | null;
+  compare_net_income?: string | null;
 };
 
 export type PnLItem = {
@@ -602,6 +623,17 @@ export type Product = {
   is_active: boolean;
   created_at: string;
   units?: ProductUnit[];
+  pricing_mode?: PricingMode;
+  base_price?: string;
+  pricing_unit_label?: string;
+  options?: ProductOption[];
+  parent_product_id?: string | null;
+  has_variants?: boolean;
+  variant_attrs?: Record<string, string>;
+  variant_label?: string;
+  variants?: Product[];
+  production_mode?: 'none' | 'on_order' | 'manual';
+  mto_quantity_source?: 'quantity' | 'base_units';
 };
 
 export type ProductUnit = {
@@ -822,6 +854,8 @@ export type SalesDocLine = {
   unit_name?: string;
   unit_quantity?: string;
   conversion_factor?: string;
+  options_snapshot?: string;
+  options_summary?: string;
 };
 
 export type SalesDocument = {
@@ -857,6 +891,9 @@ export type SalesDocument = {
   total_discount_amount?: string;
   lines: SalesDocLine[];
   created_at: string;
+  settlement_method?: 'credit' | 'cash' | 'card' | 'transfer';
+  settlement_account_id?: string | null;
+  auto_payment_id?: string | null;
 };
 
 export type PaymentMethod = 'cash' | 'card' | 'cheque' | 'bank_transfer' | 'online';
@@ -1966,3 +2003,121 @@ export type UpsertPaymentGatewayRequest = {
   callback_url?: string;
   additional_config?: Record<string, unknown>;
 };
+
+// ── افزوده‌های محلی ─────────────────────────────────────────
+
+export type AgingReport = {
+  as_of_date: string;
+  direction: 'receivable' | 'payable';
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  dimension_type: string;
+  bucket_labels: string[];
+  rows: AgingRow[];
+  total: string;
+  bucket_totals: string[];
+};
+
+// ── سن مطالبات / بدهی‌ها ─────────────────────────────────────────
+export type AgingRow = {
+  floating_sub_id: string;
+  floating_sub_code: string;
+  floating_sub_name: string;
+  balance: string;
+  buckets: string[];
+  oldest_days: number;
+};
+
+export type FloatingTBReport = {
+  dimension_type_id: string;
+  dimension_type_name: string;
+  account_id: string | null;
+  account_code: string;
+  account_name: string;
+  rows: FloatingTBRow[];
+  total_period_debit: string;
+  total_period_credit: string;
+  total_opening_balance_debit: string;
+  total_opening_balance_credit: string;
+  total_closing_balance_debit: string;
+  total_closing_balance_credit: string;
+};
+
+// ── تراز تفصیلی شناور ───────────────────────────────────────────
+export type FloatingTBRow = {
+  floating_sub_id: string;
+  floating_sub_code: string;
+  floating_sub_name: string;
+  period_debit: string;
+  period_credit: string;
+  opening_balance_debit: string;
+  opening_balance_credit: string;
+  closing_balance_debit: string;
+  closing_balance_credit: string;
+};
+
+export type OptionKind = 'select' | 'number' | 'addon';
+
+export type OptionRole = '' | 'width' | 'height' | 'length' | 'quantity';
+
+export type OptionSelection = { key: string; value?: string; num?: string };
+
+export type PriceQuote = {
+  mode: PricingMode;
+  base_units: string;
+  base_price: string;
+  base_amount: string;
+  adjustments: Array<{ label: string; amount: string }>;
+  unit_price: string;
+  summary: string;
+};
+
+export type OrderStage = {
+  id: string; name: string; color: StageColor; sort_order: number;
+  is_final: boolean; notify_sms: boolean; sms_text: string; is_active: boolean; count?: number;
+};
+
+
+export type PriceDeltaMode = 'fixed' | 'per_base';
+
+// ── محصول پارامتری ───────────────────────────────────────────────
+export type PricingMode = 'fixed' | 'per_unit' | 'per_area' | 'per_length';
+
+export type ProductOption = {
+  id: string;
+  key: string;
+  label: string;
+  kind: OptionKind;
+  role: OptionRole;
+  is_required: boolean;
+  sort_order: number;
+  min_value: string | null;
+  max_value: string | null;
+  step_value: string | null;
+  default_value: string | null;
+  unit_label: string;
+  addon_price: string;
+  addon_price_mode: PriceDeltaMode;
+  values: ProductOptionValue[];
+};
+
+export type ProductOptionValue = {
+  id: string;
+  value: string;
+  price_delta: string;
+  delta_mode: PriceDeltaMode;
+  sort_order: number;
+  is_active: boolean;
+};
+
+
+// ── مراحل کار قابل‌تعریف ─────────────────────────────────────────
+export type StageColor = 'gray' | 'blue' | 'amber' | 'green' | 'red' | 'purple';
+
+
+export type OrderStageInput = { name: string; color: StageColor; is_final: boolean; notify_sms: boolean; sms_text: string };
+
+export type StageChangeResult = { stage?: OrderStage; sms_sent: boolean; sms_error: string };
+
+export type StageHistoryEntry = { id: string; stage_id: string | null; stage_name: string; note: string; sms_sent: boolean; changed_at: string };

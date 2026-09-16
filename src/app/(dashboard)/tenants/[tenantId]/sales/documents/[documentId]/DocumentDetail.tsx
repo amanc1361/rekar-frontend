@@ -19,6 +19,8 @@ import {
   confirmSalesDocAction, voidSalesDocAction, deleteSalesDocAction, convertToInvoiceAction, duplicateSalesDocAction,
 } from '@/features/sales/actions';
 import { SalesStatusBadge } from '@/features/sales/components/SalesStatusBadge';
+import { LineAttachments } from '@/features/sales/components/LineAttachments';
+import { StagePicker } from '@/features/stages/components/StagePicker';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
 import { ReturnDialog } from '@/features/sales/components/ReturnDialog';
 import { InvoiceReturnsHistory } from '@/features/sales/components/InvoiceReturnsHistory';
@@ -348,7 +350,12 @@ export function DocumentDetail({
                             <span className="text-xs text-[var(--text-tertiary)]">({product.base_unit})</span>
                           </div>
                         ) : (
-                          <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{l.product_id.slice(0, 8)}</span>
+                          <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{l.product_id.slice(0, 8)}
+                        {l.options_summary && (
+                          <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--color-brand-500)]/8 px-2 py-0.5 text-[11px] text-[var(--color-brand-600)]">
+                            {l.options_summary}
+                          </div>
+                        )}</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-end tabular-nums">
@@ -432,6 +439,23 @@ export function DocumentDetail({
               </tfoot>
             </table>
           </div>
+
+          {document.document_type === 'invoice' && document.status === 'confirmed' && (
+            <div className="mt-4">
+              <StagePicker tenantId={tenantId} refType="sales_document" refId={document.id} compact />
+            </div>
+          )}
+
+          <div className="mt-4">
+            <LineAttachments
+              tenantId={tenantId}
+              documentId={document.id}
+              lines={document.lines}
+              productNames={Object.fromEntries(products.map((p) => [p.id, p.name]))}
+              canEdit={document.status !== 'voided'}
+            />
+          </div>
+
         </CardContent>
       </Card>
     </div>

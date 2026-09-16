@@ -141,7 +141,8 @@ export function PrintInvoice({ document, customer, products, tenantName }: Props
         .inv-table .num { text-align: center; color: var(--ink3); font-weight: 600; width: 30px; }
         .inv-table .prod { font-weight: 600; }
         .inv-table .prod .code { font-size: 10px; color: var(--ink3); font-weight: 500; margin-top: 1px; direction: ltr; }
-        .inv-table .prod .desc { font-size: 10px; color: var(--ink2); margin-top: 2px; line-height: 1.4; }
+        .inv-table .prod .desc.opts { font-weight: 600; color: #222; }
+        .desc { font-size: 10px; color: var(--ink2); margin-top: 2px; line-height: 1.4; }
         .inv-table .amt { text-align: end; font-feature-settings: "tnum"; padding-left: 10px; }
         .inv-table .amt.dash { text-align: center; direction: rtl; padding-left: 6px; padding-right: 6px; }
         .inv-table .qty { text-align: center; font-feature-settings: "tnum"; }
@@ -221,6 +222,7 @@ export function PrintInvoice({ document, customer, products, tenantName }: Props
                   ) : (
                     <div>{l.product_id.slice(0, 8)}</div>
                   )}
+                  {l.options_summary && <div className="desc opts">{l.options_summary}</div>}
                   {l.description && <div className="desc">{l.description}</div>}
                 </td>
                 <td className="qty">{qtyDisplay(l)}</td>
@@ -347,7 +349,8 @@ export function PrintInvoice({ document, customer, products, tenantName }: Props
                         ) : (
                           <div>{l.product_id.slice(0, 8)}</div>
                         )}
-                        {l.description && <div className="desc">{l.description}</div>}
+                        {l.options_summary && <div className="desc opts">{l.options_summary}</div>}
+                  {l.description && <div className="desc">{l.description}</div>}
                       </td>
                       <td className="qty">{formatNumber(l.quantity)}</td>
                       <td className="amt">{formatNumber(l.unit_price)}</td>

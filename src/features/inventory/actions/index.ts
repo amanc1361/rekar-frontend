@@ -4,6 +4,10 @@ export {
   createProductAction, updateProductAction, deleteProductAction,
   getUploadCredentialsAction, deleteProductImageAction,
   listProductUnitsAction, replaceProductUnitsAction,
+  replaceProductOptionsAction, updateProductPricingAction, priceQuoteAction, type ProductOptionInput,
+  listVariantsAction, generateVariantsAction, updateVariantAction,
+  listGalleryImagesAction, deleteGalleryImageAction, setPrimaryGalleryImageAction, reorderGalleryImagesAction,
+  updateProductionModeAction,
 } from './catalog';
 
 export {
