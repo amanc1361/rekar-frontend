@@ -2,6 +2,8 @@
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { SettlementPicker, type SettlementMethod } from '@/features/sales/components/SettlementPicker';
+import type { LedgerAccount } from '@/types/api';
 import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2 } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
@@ -78,6 +80,10 @@ export function DocumentForm({
     document?.warehouse_id ??
     (settings?.default_warehouse_id ?? defaultWh?.id ?? '')
   );
+
+  // نحوه‌ی تسویه (نقدی/کارت/حواله = دریافت خودکار هنگام تأیید)
+  const [settlement, setSettlement] = useState<SettlementMethod>((document?.settlement_method as SettlementMethod) ?? 'cash');
+  const [settlementAccount, setSettlementAccount] = useState<LedgerAccount | null>(null);
   const [reference, setReference] = useState(document?.reference ?? '');
   const [description, setDescription] = useState(document?.description ?? '');
 
@@ -254,6 +260,8 @@ export function DocumentForm({
       due_date: dueDate || undefined,
       customer_id: customer.id,
       warehouse_id: needsWarehouse ? warehouseId : null,
+      settlement_method: docType === 'invoice' ? settlement : 'credit',
+      settlement_account_id: docType === 'invoice' && settlement !== 'credit' ? (settlementAccount?.id ?? null) : null,
       reference, description,
       overall_discount: overallDiscount || '0',
       overall_discount_pct: overallDiscountPct || '0',
@@ -331,6 +339,19 @@ export function DocumentForm({
               </FormField>
             )}
           </div>
+
+          {docType === 'invoice' && (
+            <FormField label="نحوه‌ی تسویه" required>
+              <SettlementPicker
+                tenantId={tenantId}
+                value={settlement}
+                onChange={setSettlement}
+                account={settlementAccount}
+                onAccountChange={setSettlementAccount}
+                disabled={mode === 'edit' && document?.status !== 'draft'}
+              />
+            </FormField>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <FormField label="مرجع">

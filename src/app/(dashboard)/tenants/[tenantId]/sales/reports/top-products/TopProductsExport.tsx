@@ -1,5 +1,6 @@
 'use client';
 
+import { topProductsXlsxUrl } from '@/features/reports/xlsxUrls';
 import { ReportToolbar } from "@/components/reports";
 
 type Row = {
@@ -19,6 +20,12 @@ export function TopProductsExport({ rows }: { rows: Row[] }) {
   const total = rows.reduce((s, r) => s + Number(r.revenue), 0);
   return (
     <ReportToolbar
+      paginatedPrint={{
+        printClass: 'top-products-print',
+        numericColumns: [2, 3],
+      }}
+      xlsxUrl={topProductsXlsxUrl({})}
+      xlsxDisabled={rows.length === 0}
       printTitle="کالاهای پرفروش"
       filename="top-products"
       headers={['کد', 'کالا', 'تعداد', 'مجموع فروش']}

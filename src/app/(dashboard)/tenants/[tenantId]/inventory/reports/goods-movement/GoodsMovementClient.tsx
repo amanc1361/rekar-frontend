@@ -1,5 +1,8 @@
 'use client';
 
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { goodsMovementXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition } from 'react';
 import { Search, FileBarChart } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
@@ -55,17 +58,72 @@ export function GoodsMovementClient({ tenantId, warehouses }: Props) {
   };
 
   // مجموع‌ها
+  // جمع ستون‌ها — هم ارزش هم مقدار (مقدار فقط وقتی واحدها یکسان باشند معنادار است،
+  // ولی برای کنترل کلی گردش انبار مفید است)
   const totals = (rows ?? []).reduce(
     (acc, r) => ({
+      openingQty: acc.openingQty + Number(r.opening_qty || 0),
+      openingValue: acc.openingValue + Number(r.opening_value || 0),
+      inQty: acc.inQty + Number(r.in_qty || 0),
       inValue: acc.inValue + Number(r.in_value || 0),
+      outQty: acc.outQty + Number(r.out_qty || 0),
       outValue: acc.outValue + Number(r.out_value || 0),
+      closingQty: acc.closingQty + Number(r.closing_qty || 0),
       closingValue: acc.closingValue + Number(r.closing_value || 0),
     }),
-    { inValue: 0, outValue: 0, closingValue: 0 }
+    { openingQty: 0, openingValue: 0, inQty: 0, inValue: 0, outQty: 0, outValue: 0, closingQty: 0, closingValue: 0 }
   );
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-end" data-no-print>
+        <ExcelButton
+          url={goodsMovementXlsxUrl({
+            warehouseId: warehouseId || undefined,
+            fromDate: fromDate || undefined,
+            toDate: toDate || undefined,
+            periodLabel: fromDate && toDate ? `${fromDate} تا ${toDate}` : undefined,
+          })}
+          disabled={!rows || rows.length === 0}
+        />
+      </div>
+
+      <PaginatedTablePrint
+        printClass="goods-movement-print"
+        title="گردش کالا"
+        orientation="landscape"
+        meta={[
+          fromDate && toDate ? `دوره: ${fromDate} تا ${toDate}` : '',
+          warehouseId ? 'انبار انتخابی' : 'همه‌ی انبارها',
+        ].filter(Boolean)}
+        columns={[
+          { header: 'کد', width: '20mm' },
+          { header: 'نام کالا' },
+          { header: 'واحد', width: '14mm', align: 'center' },
+          { header: 'مقدار اول', numeric: true },
+          { header: 'ارزش اول', numeric: true },
+          { header: 'ورود', numeric: true },
+          { header: 'ارزش ورود', numeric: true },
+          { header: 'خروج', numeric: true },
+          { header: 'ارزش خروج', numeric: true },
+          { header: 'مقدار پایان', numeric: true },
+          { header: 'ارزش پایان', numeric: true },
+        ]}
+        rows={(rows ?? []).map((r) => [
+          r.product_code, r.product_name, r.base_unit,
+          formatNumber(r.opening_qty), formatNumber(r.opening_value),
+          formatNumber(r.in_qty), formatNumber(r.in_value),
+          formatNumber(r.out_qty), formatNumber(r.out_value),
+          formatNumber(r.closing_qty), formatNumber(r.closing_value),
+        ])}
+        totals={[
+          'جمع کل', '', '',
+          formatNumber(totals.openingQty), formatNumber(totals.openingValue),
+          formatNumber(totals.inQty), formatNumber(totals.inValue),
+          formatNumber(totals.outQty), formatNumber(totals.outValue),
+          formatNumber(totals.closingQty), formatNumber(totals.closingValue),
+        ]}
+      />
       {/* فیلترها */}
       <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] p-4" data-no-print>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">

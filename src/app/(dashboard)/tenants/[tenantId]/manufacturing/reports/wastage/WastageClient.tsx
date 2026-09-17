@@ -1,5 +1,8 @@
 'use client';
 
+import { PaginatedTablePrint } from '@/components/print/PaginatedTablePrint';
+import { ExcelButton } from '@/features/reports/ExcelButton';
+import { wastageXlsxUrl } from '@/features/reports/xlsxUrls';
 import { useState, useTransition, useEffect } from 'react';
 import { FileText, TrendingDown } from 'lucide-react';
 import {
@@ -47,6 +50,31 @@ export function WastageClient({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-end" data-no-print>
+        <ExcelButton
+          url={wastageXlsxUrl({ from, to, periodLabel: from && to ? `${from} تا ${to}` : undefined })}
+          disabled={!rows || rows.length === 0}
+        />
+      </div>
+
+      <PaginatedTablePrint
+        printClass="wastage-print"
+        title="تحلیل ضایعات تولید"
+        meta={from && to ? [`دوره: ${from} تا ${to}`] : []}
+        columns={[
+          { header: 'کد محصول', width: '24mm' },
+          { header: 'نام محصول' },
+          { header: 'برنامه‌ریزی', numeric: true },
+          { header: 'تولیدشده', numeric: true },
+          { header: 'ضایعات', numeric: true },
+          { header: 'درصد ضایعات', numeric: true },
+        ]}
+        rows={rows.map((r) => [
+          r.product_code, r.product_name,
+          formatNumber(r.total_planned), formatNumber(r.total_produced),
+          formatNumber(r.total_wasted), `${r.wastage_pct}٪`,
+        ])}
+      />
       <div className="flex justify-end" data-no-print>
         <PrintButton filename="wastage" />
       </div>

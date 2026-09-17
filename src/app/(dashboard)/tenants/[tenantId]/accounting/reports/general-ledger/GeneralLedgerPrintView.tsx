@@ -87,7 +87,14 @@ export function GeneralLedgerPrintView({
   report, account, filter, fiscalYears, tenant, user, printDateTime,
 }: Props) {
   // صفحه‌بندی اندازه‌گیری‌شده بر اساس ارتفاع واقعی سطرها
-  const { measureRef, pages: ranges, ready } = useMeasuredPagination(report.rows.length, {
+  // متن نماینده‌ی هر ردیف — برای تخمین ارتفاع در گزارش‌های بزرگ
+  const glRowTexts = useMemo(
+    () => report.rows.map((r) => `${toFa(r.document_number)} — ${[r.entry_description, r.line_description].filter(Boolean).join('، ')}`),
+    [report.rows],
+  );
+
+  const { measureRef, measureIndices, pages: ranges, ready } = useMeasuredPagination(report.rows.length, {
+    rowTexts: glRowTexts,
     firstBodyHeight: 700,
     middleBodyHeight: 960,
     lastBodyHeight: 600,
@@ -131,7 +138,8 @@ export function GeneralLedgerPrintView({
         style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
       >
         <tbody ref={measureRef}>
-          {report.rows.map((row, i) => {
+          {measureIndices.map((i) => {
+            const row = report.rows[i];
             const description = [row.entry_description, row.line_description].filter(Boolean).join('، ');
             return (
               <tr key={`m-gl-${i}`} data-measure-row>

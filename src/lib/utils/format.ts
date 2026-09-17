@@ -64,3 +64,17 @@ export function toEn(input: string): string {
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }
+
+/**
+ * formatBalance — نمایش مانده به سبک حسابداری: مبلغ مطلق + تشخیص «بد» / «بس».
+ * مثبت = بدهکار، منفی = بستانکار، صفر = «—».
+ *   formatBalance(70000)  → "۷۰٬۰۰۰ بد"
+ *   formatBalance(-30000) → "۳۰٬۰۰۰ بس"
+ * برای چاپ سیاه‌سفید هم خوانا است (بر خلاف رنگ یا علامت منفی).
+ */
+export function formatBalance(n: number | string, opts: { long?: boolean } = {}): string {
+  const v = typeof n === 'string' ? Number(n) : n;
+  if (!isFinite(v) || v === 0) return '—';
+  const side = v > 0 ? (opts.long ? 'بدهکار' : 'بد') : (opts.long ? 'بستانکار' : 'بس');
+  return `${formatNumber(Math.abs(v))} ${side}`;
+}

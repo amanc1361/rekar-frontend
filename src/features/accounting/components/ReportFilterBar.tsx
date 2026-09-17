@@ -14,6 +14,9 @@ export type ReportFilterValue = {
   toDate: string;
   includeNonFinal: boolean;
   includeFinal: boolean;
+  /** بازه‌ی شماره سند (اختیاری، در کنار بازه‌ی تاریخ) */
+  fromDoc?: string;
+  toDoc?: string;
 };
 
 export function defaultReportFilter(fiscalYears: FiscalYearAccounting[]): ReportFilterValue {
@@ -99,6 +102,28 @@ export function ReportFilterBar({
                 dir="ltr"
                 value={value.toDate}
                 onChange={(e) => onChange({ ...value, toDate: e.target.value })}
+              />
+            </FormField>
+            <FormField label="از سند شماره" htmlFor="rf_fdoc">
+              <Input
+                id="rf_fdoc"
+                type="number"
+                min="1"
+                dir="ltr"
+                placeholder="—"
+                value={value.fromDoc ?? ''}
+                onChange={(e) => onChange({ ...value, fromDoc: e.target.value })}
+              />
+            </FormField>
+            <FormField label="تا سند شماره" htmlFor="rf_tdoc">
+              <Input
+                id="rf_tdoc"
+                type="number"
+                min="1"
+                dir="ltr"
+                placeholder="—"
+                value={value.toDoc ?? ''}
+                onChange={(e) => onChange({ ...value, toDoc: e.target.value })}
               />
             </FormField>
           </>

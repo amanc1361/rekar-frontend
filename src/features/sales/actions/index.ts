@@ -10,6 +10,7 @@ export {
   updateSalesDocAction, deleteSalesDocAction,
   confirmSalesDocAction, voidSalesDocAction, convertToInvoiceAction, duplicateSalesDocAction,
   getReturnableQuantitiesAction, listReturnsForInvoiceAction, createReturnFromInvoiceAction,
+  listAttachmentsAction, deleteAttachmentAction,
 } from './documents';
 
 export {

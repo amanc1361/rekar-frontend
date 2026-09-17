@@ -4,8 +4,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed } from '@/lib/auth/session';
 import type {
   TrialBalanceReport, GLReport, SLReport, FSLReport, JLRow,
-  BalanceSheetReport, PnLReport, AccountBrowseNode,
-} from '@/types/api';
+  BalanceSheetReport, PnLReport, AccountBrowseNode, FloatingTBReport, AgingReport } from '@/types/api';
 import type { CashFlowReport, CashFlowMethod } from '../api';
 import type { ActionResult } from '@/features/auth/types';
 
@@ -16,6 +15,10 @@ type Filter = {
   include_non_final?: boolean;
   include_final?: boolean;
   level?: number;
+  limit?: number;
+  offset?: number;
+  from_doc?: number;
+  to_doc?: number;
 };
 
 function filterQuery(filter: Filter): Record<string, string | undefined> {
@@ -26,6 +29,10 @@ function filterQuery(filter: Filter): Record<string, string | undefined> {
     include_non_final: String(filter.include_non_final ?? false),
     include_final: String(filter.include_final ?? true),
     level: filter.level && filter.level > 0 ? String(filter.level) : undefined,
+    limit: filter.limit && filter.limit > 0 ? String(filter.limit) : undefined,
+    offset: filter.offset && filter.offset > 0 ? String(filter.offset) : undefined,
+    from_doc: filter.from_doc && filter.from_doc > 0 ? String(filter.from_doc) : undefined,
+    to_doc: filter.to_doc && filter.to_doc > 0 ? String(filter.to_doc) : undefined,
   };
 }
 
@@ -226,6 +233,48 @@ export async function accountBalanceAction(
       '/accounting/reports/account-balance',
       { tenantId, query: { account_id: accountId, fiscal_year_id: fiscalYearId } },
     );
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── تراز تفصیلی شناور ───────────────────────────────────────────
+export async function floatingTrialBalanceAction(
+  tenantId: string,
+  filter: Filter,
+  dimensionTypeId: string,
+  accountId?: string | null,
+): Promise<ActionResult<FloatingTBReport>> {
+  try {
+    const data = await apiAuthed<FloatingTBReport>('/accounting/reports/floating-trial-balance', {
+      tenantId,
+      query: { ...filterQuery(filter), dimension_type_id: dimensionTypeId, account_id: accountId || undefined },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── سن مطالبات / بدهی‌ها ─────────────────────────────────────────
+export async function agingAction(
+  tenantId: string,
+  fiscalYearId: string,
+  accountId: string,
+  dimensionTypeId: string,
+  asOfDate: string,
+  direction: 'receivable' | 'payable',
+  includeNonFinal = false,
+): Promise<ActionResult<AgingReport>> {
+  try {
+    const data = await apiAuthed<AgingReport>('/accounting/reports/aging', {
+      tenantId,
+      query: {
+        fiscal_year_id: fiscalYearId, account_id: accountId, dimension_type_id: dimensionTypeId,
+        as_of_date: asOfDate, direction, include_non_final: includeNonFinal ? 'true' : undefined,
+      },
+    });
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

@@ -1,0 +1,34 @@
+import { RouteBreadcrumbs } from "@/components/layout";
+import { listFiscalYearsAction, listDimensionTypesAction } from "@/features/accounting/actions";
+import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
+import { Alert } from "@/components/ui";
+import { AgingClient } from "./AgingClient";
+
+type Props = { params: Promise<{ tenantId: string }> };
+export const metadata = { title: "سن مطالبات و بدهی‌ها" };
+
+export default async function AgingPage({ params }: Props) {
+  const { tenantId } = await params;
+  const [fyResult, dtResult] = await Promise.all([
+    listFiscalYearsAction(tenantId),
+    listDimensionTypesAction(tenantId),
+  ]);
+  return (
+    <AccountingPageContainer>
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">سن مطالبات و بدهی‌ها</h1>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">
+        مانده‌ی باز هر مشتری/تأمین‌کننده به تفکیک بازه‌های سنی — روی سرفصل حسابداری
+      </p>
+      {fyResult.status === "error" ? (
+        <Alert variant="danger">{fyResult.message}</Alert>
+      ) : (
+        <AgingClient
+          tenantId={tenantId}
+          fiscalYears={fyResult.data}
+          dimensionTypes={dtResult.status === "success" ? dtResult.data : []}
+        />
+      )}
+    </AccountingPageContainer>
+  );
+}

@@ -243,3 +243,44 @@ export async function uploadLogoAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+
+/**
+ * راه‌اندازی خودکار: seed کدینگ + انبار پیش‌فرض + اتصال همه‌ی حساب‌های تنظیمات.
+ * idempotent — چند بار صدا زدن ایمن است.
+ */
+export type OnboardingResult = {
+  chart_seeded: boolean;
+  warehouse_created: boolean;
+  linked_accounts: number;
+  ui_mode: 'simple' | 'full';
+};
+
+export async function runOnboardingAction(
+  tenantId: string,
+  businessType: 'retail' | 'service' | 'company' | 'manufacturing',
+  uiMode?: 'simple' | 'full',
+): Promise<ActionResult<OnboardingResult>> {
+  try {
+    const data = await apiAuthed<OnboardingResult>(`/tenants/${tenantId}/onboarding`, {
+      tenantId, method: 'POST', body: { business_type: businessType, ui_mode: uiMode },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** سوییچ نمای ساده/کامل */
+export async function setUIModeAction(
+  tenantId: string,
+  uiMode: 'simple' | 'full',
+): Promise<ActionResult<{ ui_mode: string }>> {
+  try {
+    const data = await apiAuthed<{ ui_mode: string }>(`/tenants/${tenantId}/ui-mode`, {
+      tenantId, method: 'PUT', body: { ui_mode: uiMode },
+    });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

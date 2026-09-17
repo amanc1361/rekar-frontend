@@ -1,5 +1,6 @@
 'use client';
 
+import { receivablesAgingXlsxUrl } from '@/features/reports/xlsxUrls';
 import { ReportToolbar } from "@/components/reports";
 
 type Row = {
@@ -40,6 +41,13 @@ export function AgingExportButton({ rows }: { rows: Row[] }) {
 
   return (
     <ReportToolbar
+      paginatedPrint={{
+        printClass: 'aging-print',
+        numericColumns: [2, 3, 4, 5, 6, 7],
+        orientation: 'landscape',
+      }}
+      xlsxUrl={receivablesAgingXlsxUrl()}
+      xlsxDisabled={rows.length === 0}
       printTitle="تحلیل سنی دریافتنی‌ها"
       filename="aging-report"
       headers={['کد', 'مشتری', 'جاری', '1-30 روز', '31-60 روز', '61-90 روز', '+90 روز', 'جمع']}

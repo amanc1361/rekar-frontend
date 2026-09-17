@@ -38,6 +38,8 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        from_doc: filter.fromDoc ? Number(filter.fromDoc) : undefined,
+        to_doc: filter.toDoc ? Number(filter.toDoc) : undefined,
         include_final: filter.includeFinal,
       });
       if (result.status === 'success') {

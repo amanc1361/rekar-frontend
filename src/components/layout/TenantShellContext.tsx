@@ -21,6 +21,7 @@ export type ShellTenant = {
   // دوره مالی برای سوییچر سایدبار
   fiscalYears?: ShellFiscalYear[];
   selectedFiscalYearId?: string | null;
+  uiMode?: 'simple' | 'full';
 };
 
 type TenantShellContextValue = {

@@ -67,9 +67,9 @@ export const STATUS_TIMELINE: CustomerOrderStatus[] = [
 
 export const PAYMENT_PROVIDER_LABELS: Record<string, { name: string; logo?: string }> = {
   zarinpal: { name: 'زرین‌پال' },
-  idpay:    { name: 'آیدی‌پی' },
-  nextpay:  { name: 'نکست‌پی' },
+  zibal:    { name: 'زیبال' },
   payping:  { name: 'پی‌پینگ' },
+  idpay:    { name: 'آیدی‌پی (غیرفعال)' },
 };
 
-export const SUPPORTED_PROVIDERS = ['zarinpal'] as const;
+export const SUPPORTED_PROVIDERS = ['zarinpal', 'zibal', 'payping'] as const;

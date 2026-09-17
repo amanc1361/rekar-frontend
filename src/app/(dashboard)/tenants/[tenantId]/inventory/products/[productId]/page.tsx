@@ -12,6 +12,9 @@ import { ProductImageUpload } from "@/features/inventory/components/ProductImage
 import { ProductTrackingPanel } from "@/features/inventory/components/ProductTrackingPanel";
 import { ProductStockPanel } from "@/features/inventory/components/ProductStockPanel";
 import { ProductUnitsPanel } from "@/features/inventory/components/ProductUnitsPanel";
+import { ProductPricingPanel } from "@/features/inventory/components/ProductPricingPanel";
+import { ProductVariantsPanel } from "@/features/inventory/components/ProductVariantsPanel";
+import { ProductGalleryPanel } from "@/features/inventory/components/ProductGalleryPanel";
 type Props = {
   params: Promise<{
     tenantId: string;
@@ -66,6 +69,14 @@ export default async function EditProductPage({ params }: Props) {
 
       {productResult.data.product_type !== "service" && (
         <ProductUnitsPanel tenantId={tenantId} product={productResult.data} />
+      )}
+
+      <ProductGalleryPanel tenantId={tenantId} productId={productResult.data.id} />
+
+      <ProductPricingPanel tenantId={tenantId} product={productResult.data} />
+
+      {!productResult.data.parent_product_id && productResult.data.product_type !== "service" && (
+        <ProductVariantsPanel tenantId={tenantId} product={productResult.data} />
       )}
 
       <ProductTrackingPanel

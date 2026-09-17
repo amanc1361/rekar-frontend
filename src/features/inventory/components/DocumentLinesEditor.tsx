@@ -4,6 +4,7 @@ import { useMemo, useState, useCallback } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
+import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { lastPurchasePriceAction } from '@/features/inventory/actions';
 import { ProductPicker } from './ProductPicker';

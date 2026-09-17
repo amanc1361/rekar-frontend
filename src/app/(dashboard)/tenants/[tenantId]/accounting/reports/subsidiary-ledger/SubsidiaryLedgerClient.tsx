@@ -6,7 +6,7 @@ import { Alert, FormField } from '@/components/ui';
 import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
-import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
+import { formatDateTime, formatNumber, toFa, cn, formatBalance } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
   FiscalYearAccounting, SLReport, LedgerAccount, DimensionType, Tenant, User,
@@ -43,6 +43,8 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
         include_non_final: filter.includeNonFinal,
+        from_doc: filter.fromDoc ? Number(filter.fromDoc) : undefined,
+        to_doc: filter.toDoc ? Number(filter.toDoc) : undefined,
         include_final: filter.includeFinal,
       });
       if (result.status === 'success') {

@@ -19,7 +19,9 @@ type Props = {
 };
 
 const PROVIDERS = [
-  { value: 'zarinpal', label: 'زرین‌پال' },
+  { value: 'zarinpal', label: 'زرین‌پال', credLabel: 'Merchant ID', credHint: 'کد پذیرنده از پنل زرین‌پال (UUID ۳۶ کاراکتری)', credPlaceholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', note: 'نیازمند کد اقتصادی و سایت فعال؛ Sandbox دارد.' },
+  { value: 'zibal',    label: 'زیبال',    credLabel: 'Merchant', credHint: 'کد مرچنت از پنل زیبال — برای تست، Sandbox را فعال کنید', credPlaceholder: 'مثلاً 5f3e...', note: 'اتصال ساده و سریع؛ مناسب فروشگاه‌های کوچک.' },
+  { value: 'payping',  label: 'پی‌پینگ',  credLabel: 'Token', credHint: 'توکن API از پنل پی‌پینگ (توسعه‌دهندگان → ساخت توکن)', credPlaceholder: 'eyJhbGciOi...', note: 'اتصال بدون مدارک سنگین؛ مبالغ به تومان.' },
 ];
 
 export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
@@ -104,12 +106,12 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
             )}
 
             <FormField
-              label="Merchant ID"
+              label={PROVIDERS.find((p) => p.value === provider)?.credLabel ?? "Merchant ID"}
               required
               hint={
                 isEdit
                   ? 'برای حفظ مقدار فعلی، خالی نگذارید. اگر تغییر می‌دهید، مقدار جدید را وارد کنید.'
-                  : 'کد پذیرنده‌ای که از زرین‌پال دریافت کرده‌اید (UUID 36 کاراکتری)'
+                  : `${PROVIDERS.find((p) => p.value === provider)?.credHint ?? ''} — ${PROVIDERS.find((p) => p.value === provider)?.note ?? ''}`
               }
             >
               <Input
@@ -118,7 +120,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
                 placeholder={
                   isEdit
                     ? existing?.merchant_id_masked
-                    : 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
+                    : (PROVIDERS.find((p) => p.value === provider)?.credPlaceholder ?? '')
                 }
                 dir="ltr"
                 className="font-mono text-xs"

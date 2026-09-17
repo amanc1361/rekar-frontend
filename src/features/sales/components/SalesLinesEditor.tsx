@@ -1,13 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, Fragment } from 'react';
 import { Plus, Trash2, ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
+import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { BarcodeScanner } from '@/features/visitor/components/BarcodeScanner';
 import { searchProductsAction } from '@/features/inventory/actions';
-import type { Product } from '@/types/api';
+import { LineOptionsPicker, isParametric } from '@/features/inventory/components/LineOptionsPicker';
+import type { Product, OptionSelection } from '@/types/api';
 
 export type EditableSalesLine = {
   uid: string;
@@ -19,6 +21,9 @@ export type EditableSalesLine = {
   description: string;
   unitName?: string;
   conversionFactor?: string;
+  options?: OptionSelection[];
+  optionsSummary?: string;
+  optionsValid?: boolean;
 };
 
 export function emptySalesLine(defaultTaxRate: string = '0'): EditableSalesLine {
@@ -144,8 +149,10 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
               </tr>
             ) : lines.map((line, idx) => {
               const calc = totals.lineCalcs[idx];
+              const parametric = isParametric(line.product);
               return (
-                <tr key={line.uid} className="border-b border-[var(--border-primary)] last:border-0">
+                <Fragment key={line.uid}>
+                <tr className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-2 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{idx + 1}</td>
                   <td className="px-2 py-2">
                     <ProductPicker
@@ -219,6 +226,24 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                     ><Trash2 size={13} /></button>
                   </td>
                 </tr>
+                {parametric && line.product && (
+                  <tr className="border-b border-[var(--border-primary)] last:border-0">
+                    <td />
+                    <td colSpan={7} className="px-2 pb-3 pt-0">
+                      <LineOptionsPicker
+                        product={line.product}
+                        value={line.options ?? []}
+                        onChange={(sel, res) => {
+                          const patch: Partial<EditableSalesLine> = { options: sel, optionsSummary: res.summary, optionsValid: res.valid };
+                          if (res.valid) patch.unit_price = String(res.unitPrice);
+                          updateLine(idx, patch);
+                        }}
+                        compact
+                      />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>

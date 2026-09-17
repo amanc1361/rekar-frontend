@@ -92,7 +92,14 @@ export function SubsidiaryLedgerPrintView({
   printDateTime,
 }: Props) {
   const slRows = useMemo(() => normalizeSubsidiaryLedgerRows(report), [report]);
-  const { measureRef, pages: ranges, ready } = useMeasuredPagination(slRows.length, {
+  // متن نماینده‌ی هر ردیف برای تخمین ارتفاع در گزارش بزرگ
+  const slRowTexts = useMemo(
+    () => slRows.map((r) => JSON.stringify(r).slice(0, 200)),
+    [slRows],
+  );
+
+  const { measureRef, measureIndices, pages: ranges, ready } = useMeasuredPagination(slRows.length, {
+    rowTexts: slRowTexts,
     firstBodyHeight: 700,
     middleBodyHeight: 960,
     lastBodyHeight: 600,
@@ -137,13 +144,13 @@ export function SubsidiaryLedgerPrintView({
         style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', fontSize: '9.4px', pointerEvents: 'none', zIndex: -1 }}
       >
         <tbody ref={measureRef}>
-          {slRows.map((row, i) => (
+          {measureIndices.map((i) => { const row = slRows[i]; return (
             <tr key={`m-sl-${row.key}-${i}`} data-measure-row>
               <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>
                 {toFa(row.code)} — {row.name || DASH}
               </td>
             </tr>
-          ))}
+          ); })}
         </tbody>
       </table>
 
