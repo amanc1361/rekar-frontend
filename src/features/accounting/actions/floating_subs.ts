@@ -112,4 +112,3 @@ export async function deleteFloatingSubAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
-

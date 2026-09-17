@@ -10,6 +10,7 @@ import {
   createFloatingSubDirectAction,
   type PartyHit,
 } from '../actions';
+import { QuickDimensionDialog } from './QuickDimensionDialog';
 import type { DimensionType, FloatingSub } from '@/types/api';
 
 export type DimensionValue = {
@@ -68,6 +69,7 @@ export function DimensionPicker({
   const [dimTypes, setDimTypes] = useState<DimensionType[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTypeId, setSelectedTypeId] = useState<string>('');
+  const [quickOpen, setQuickOpen] = useState(false);
   const [subs, setSubs] = useState<FloatingSub[]>([]);
   const [loadingSubs, setLoadingSubs] = useState(false);
   // حالت «طرف حساب» — برای انواع مشتری/تأمین‌کننده مستقیماً از لیست
@@ -478,8 +480,17 @@ export function DimensionPicker({
                       در حال جستجو...
                     </div>
                   ) : globalSubs.length === 0 ? (
-                    <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
-                      موردی یافت نشد
+                    <div className="space-y-1">
+                      <div className="px-2 py-3 text-center text-xs text-[var(--text-tertiary)]">
+                        موردی یافت نشد
+                      </div>
+                      {globalSearch.trim() && (
+                        <InlineCreateButton
+                          name={globalSearch.trim()}
+                          loading={false}
+                          onClick={() => { setQuickOpen(true); }}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-1">
@@ -669,6 +680,37 @@ export function DimensionPicker({
           </div>
         </div>
       )}
+
+      <QuickDimensionDialog
+        tenantId={tenantId}
+        open={quickOpen}
+        dimensionTypes={
+          allowedDimensionCodes.length > 0
+            ? dimTypes.filter((d) => allowedDimensionCodes.includes(d.code))
+            : dimTypes
+        }
+        presetTypeId={selectedTypeId || undefined}
+        initialName={globalSearch.trim() || subSearch.trim()}
+        onClose={() => setQuickOpen(false)}
+        onCreated={(sub, typeId) => {
+          const dt = dimTypes.find((d) => d.id === typeId);
+          if (!dt) return;
+          onChange([
+            ...value.filter((v) => v.dimension_type_id !== typeId),
+            {
+              dimension_type_id: typeId,
+              dimension_type_code: dt.code,
+              dimension_type_name: dt.name,
+              floating_sub_id: sub.id,
+              floating_sub_code: sub.code,
+              floating_sub_name: sub.name,
+            },
+          ]);
+          setQuickOpen(false);
+          setIsOpen(false);
+          window.setTimeout(() => onSelectComplete?.(), 0);
+        }}
+      />
     </div>
   );
 }
