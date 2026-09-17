@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useTransition, useEffect, useMemo, useRef } from 'react';
+import { useState, useTransition, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, Plus, Printer, Trash2, X } from 'lucide-react';
+import { Copy, Plus, Printer, Trash2, X, Scale } from 'lucide-react';
 import {
   Button, FormField, Input, Alert,
 } from '@/components/ui';
@@ -141,6 +141,41 @@ export function JournalEntryForm({
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.0001 && totalDebit > 0;
   const diff = totalDebit - totalCredit;
   const hasBalanceWarning = !isBalanced && totalDebit > 0;
+
+  /**
+   * balanceLastRow — اختلاف بدهکار/بستانکار را در یک ردیف می‌گذارد.
+   * ردیف هدف: اولین ردیفِ دارای حساب که هنوز مبلغ ندارد، وگرنه ردیف آخر.
+   * سند دو ردیفی — که اکثریت سندهاست — با این نصف زمان می‌گیرد.
+   */
+  const balanceLastRow = useCallback(() => {
+    const d = rows.reduce((sum, r) => sum + (Number(r.debit) || 0), 0);
+    const c = rows.reduce((sum, r) => sum + (Number(r.credit) || 0), 0);
+    const gap = d - c;
+    if (Math.abs(gap) < 0.0001) return;
+
+    setRows((prev) => {
+      let target = prev.findIndex((r) => r.account && !r.debit && !r.credit);
+      if (target < 0) target = prev.length - 1;
+      if (target < 0) return prev;
+      return prev.map((r, i) =>
+        i === target
+          ? gap > 0
+            ? { ...r, credit: String(Math.abs(gap)), debit: '' }
+            : { ...r, debit: String(Math.abs(gap)), credit: '' }
+          : r,
+      );
+    });
+  }, [rows]);
+
+  /** duplicateRow — ردیف را با همان حساب و تفصیل، بدون مبلغ، زیرش کپی می‌کند */
+  const duplicateRow = useCallback((idx: number) => {
+    setRows((prev) => {
+      const src = prev[idx];
+      if (!src) return prev;
+      const copy = { ...newRow(), account: src.account, dimensions: [...src.dimensions], description: src.description };
+      return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
+    });
+  }, []);
   const bannerKey = `${error ?? ''}|${hasBalanceWarning ? Math.abs(diff) : ''}|${bannerVersion}`;
   const effectiveFiscalYear = useMemo(
     () =>
@@ -242,12 +277,32 @@ export function JournalEntryForm({
       if (event.key === 'F2') {
         event.preventDefault();
         setRows((prev) => [...prev, newRow()]);
+        return;
+      }
+      // F4 — مانده را در ردیف خالی بگذار (تراز خودکار)
+      if (event.key === 'F4') {
+        event.preventDefault();
+        balanceLastRow();
       }
     };
 
+    // Ctrl+D — کپی ردیفی که فوکوس داخلش است
+    const handleCtrl = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'd') return;
+      const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-journal-row]');
+      const idx = cell ? Number(cell.dataset.journalRow) : NaN;
+      if (Number.isNaN(idx)) return;
+      event.preventDefault();
+      duplicateRow(idx);
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    window.addEventListener('keydown', handleCtrl);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleCtrl);
+    };
+  }, [balanceLastRow, duplicateRow]);
 
   const printRequested = useRef(false);
   useEffect(() => {
@@ -824,6 +879,7 @@ export function JournalEntryForm({
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={0}>
                     <AccountPicker
                       tenantId={tenantId}
+                      allowCreate
                       value={row.account}
                       onChange={(acc) => {
                         const allowedCodes = acc?.allowed_dimensions ?? [];
@@ -985,12 +1041,33 @@ export function JournalEntryForm({
                   سند موازنه است
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--danger)]/15 px-3 py-1 text-xs font-medium text-[var(--danger)]">
-                  <span className="h-2 w-2 rounded-full bg-[var(--danger)]" />
-                  اختلاف: <span className="tabular-nums">{formatNumber(Math.abs(diff))}</span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--danger)]/15 px-3 py-1 text-xs font-medium text-[var(--danger)]">
+                    <span className="h-2 w-2 rounded-full bg-[var(--danger)]" />
+                    اختلاف: <span className="tabular-nums">{formatNumber(Math.abs(diff))}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={balanceLastRow}
+                    title="مانده را در ردیف خالی بگذار (F4)"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-600)] px-2.5 py-1 text-xs font-medium text-[var(--color-brand-600)] transition-colors hover:bg-[var(--color-brand-600)] hover:text-white"
+                  >
+                    <Scale size={12} />
+                    تراز کن
+                    <kbd className="font-mono text-[10px] opacity-70">F4</kbd>
+                  </button>
                 </span>
               )}
             </div>
+          </div>
+
+          {/* راهنمای میانبرها — همیشه در دید، بدون اشغال فضا */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[11px] text-[var(--text-tertiary)]" data-no-print>
+            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--border-primary)] px-1 font-mono">F2</kbd> ردیف جدید</span>
+            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--border-primary)] px-1 font-mono">F4</kbd> تراز خودکار</span>
+            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--border-primary)] px-1 font-mono">Ctrl+D</kbd> کپی ردیف</span>
+            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--border-primary)] px-1 font-mono">Enter</kbd> فیلد بعدی</span>
+            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--border-primary)] px-1 font-mono">↑ ↓</kbd> بین ردیف‌ها</span>
           </div>
 
           {/* مبلغ به حروف برای صفحه‌های کوچک */}

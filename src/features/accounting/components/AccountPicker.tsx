@@ -7,6 +7,8 @@ import { Search, ChevronDown, X, Plus } from 'lucide-react';
 import { cn, toFa, toEn } from '@/lib/utils';
 import { Input } from '@/components/ui';
 import { searchAccountsAction } from '../actions';
+import { recentAccounts, recordAccountUse } from '../recent-accounts';
+import { QuickAccountDialog } from './QuickAccountDialog';
 import type { LedgerAccount } from '@/types/api';
 
 type DropdownPosition = {
@@ -25,6 +27,8 @@ type Props = {
   error?: boolean;
   disabled?: boolean;
   onSelectComplete?: () => void;
+  /** اجازه‌ی ساخت حساب جدید وقتی جستجو نتیجه ندارد */
+  allowCreate?: boolean;
 };
 
 /**
@@ -34,8 +38,10 @@ type Props = {
 export function AccountPicker({
   tenantId, value, onChange,
   postableOnly = true, placeholder = 'جستجو سرفصل (کد یا نام)...',
-  error, disabled, onSelectComplete,
+  error, disabled, onSelectComplete, allowCreate = false,
 }: Props) {
+  const [createOpen, setCreateOpen] = useState(false);
+  const [recents, setRecents] = useState<LedgerAccount[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LedgerAccount[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -84,6 +90,12 @@ export function AccountPicker({
     };
   }, [isOpen, updateDropdownPosition]);
 
+  // وقتی انتخابگر باز می‌شود و هنوز چیزی تایپ نشده، حساب‌های پرتکرار
+  // اخیر نشان داده می‌شوند — صندوق و بانک بدون تایپ انتخاب می‌شوند.
+  useEffect(() => {
+    if (isOpen && !query.trim()) setRecents(recentAccounts(tenantId, 8));
+  }, [isOpen, query, tenantId]);
+
   // debounced search
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
@@ -116,6 +128,7 @@ export function AccountPicker({
   }, [highlightedIndex, isOpen]);
 
   const handleSelect = (acc: LedgerAccount) => {
+    recordAccountUse(tenantId, acc); // برای فهرست «پرکاربرد اخیر»
     onChange(acc);
     setIsOpen(false);
     setQuery('');
@@ -233,8 +246,42 @@ export function AccountPicker({
               در حال جستجو...
             </div>
           ) : results.length === 0 ? (
-            <div className="p-3 text-center text-sm text-[var(--text-tertiary)]">
-              {query ? 'سرفصلی یافت نشد' : 'برای جستجو کد یا نام را وارد کنید'}
+            <div className="py-1">
+              {!query && recents.length > 0 ? (
+                <>
+                  <div className="px-3 pb-1 pt-2 text-[11px] text-[var(--text-tertiary)]">پرکاربرد اخیر</div>
+                  <ul>
+                    {recents.map((acc) => (
+                      <li key={acc.id}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleSelect(acc)}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-[var(--bg-secondary)]"
+                        >
+                          <span className="font-mono text-xs text-[var(--text-tertiary)]">{toFa(acc.code)}</span>
+                          <span className="truncate">{acc.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <div className="p-3 text-center text-sm text-[var(--text-tertiary)]">
+                  {query ? 'سرفصلی یافت نشد' : 'برای جستجو کد یا نام را وارد کنید'}
+                </div>
+              )}
+              {allowCreate && query.trim().length > 0 && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { setIsOpen(false); setCreateOpen(true); }}
+                  className="flex w-full items-center gap-2 border-t border-[var(--border-primary)] px-3 py-2.5 text-start text-sm text-[var(--color-brand-600)] hover:bg-[var(--bg-secondary)]"
+                >
+                  <Plus size={14} />
+                  ساخت حساب «{query.trim()}»
+                </button>
+              )}
             </div>
           ) : (
             <ul className="py-1">
@@ -274,6 +321,15 @@ export function AccountPicker({
             ساخت سرفصل جدید
           </Link>
         </div>
+      )}
+      {allowCreate && (
+        <QuickAccountDialog
+          tenantId={tenantId}
+          open={createOpen}
+          initialName={query.trim()}
+          onClose={() => setCreateOpen(false)}
+          onCreated={(acc) => { handleSelect(acc); setCreateOpen(false); }}
+        />
       )}
     </div>
   );
