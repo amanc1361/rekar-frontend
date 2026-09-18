@@ -4,7 +4,7 @@ import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SettlementPicker, type SettlementMethod } from '@/features/sales/components/SettlementPicker';
 import type { LedgerAccount } from '@/types/api';
-import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2 } from 'lucide-react';
+import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -44,7 +44,18 @@ export function DocumentForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  // فیلدهایی که یک‌بار در تنظیمات مشخص می‌شوند نباید در هر فاکتور دوباره پرسیده
+  // شوند. اگر پیش‌فرض معتبر دارند، زیر «تنظیمات بیشتر» جمع می‌شوند — بدون حذف قابلیت.
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  // تخفیف کلی و عامل فروش: اکثر فاکتورها ندارند، پس بسته می‌مانند و
+  // فقط اگر مقدار داشته باشند (حالت ویرایش) خودکار باز می‌شوند.
+  const [showExtras, setShowExtras] = useState(false);
   const activeFY = fiscalYears.find((f) => f.status === 'open');
+  useEffect(() => {
+    if (Number(document?.total_discount_amount || 0) > 0) {
+      setShowExtras(true);
+    }
+  }, [document]);
   const defaultWh = warehouses.find((w) => w.is_default);
 
   const [fyId, setFyId] = useState(document?.fiscal_year_id ?? activeFY?.id ?? fiscalYears[0]?.id ?? '');
@@ -308,20 +319,13 @@ export function DocumentForm({
 
       <Card>
         <CardContent className="p-5 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="نوع سند" required htmlFor="d_type">
               <select id="d_type" value={docType} onChange={(e) => setDocType(e.target.value as SalesDocType)}
                 disabled={mode === 'edit'}
                 className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)] disabled:opacity-50')}
               >
                 {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </FormField>
-            <FormField label="دوره مالی" required htmlFor="d_fy">
-              <select id="d_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
-                className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-              >
-                {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </FormField>
             <FormField label="تاریخ سند" required htmlFor="d_date">
@@ -333,7 +337,7 @@ export function DocumentForm({
             <FormField label="مشتری" required>
               <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
             </FormField>
-            {needsWarehouse && (
+            {needsWarehouse && warehouses.length > 1 && (
               <FormField label="انبار" required>
                 <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
               </FormField>
@@ -353,17 +357,45 @@ export function DocumentForm({
             </FormField>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <FormField label="مرجع">
-              <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره سفارش، مرجع خارجی..." />
-            </FormField>
-            <FormField label="مهلت پرداخت">
-              <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-            </FormField>
-            <FormField label="شرح">
-              <Input value={description} onChange={(e) => setDescription(e.target.value)} />
-            </FormField>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {showAdvanced ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              تنظیمات بیشتر
+              <span className="text-xs text-[var(--text-tertiary)]">دوره مالی، مرجع، مهلت پرداخت، شرح</span>
+            </button>
           </div>
+
+          {showAdvanced && (
+            <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-primary)] p-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <FormField label="دوره مالی" required htmlFor="d_fy">
+                  <select id="d_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
+                    className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+                  >
+                    {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+                </FormField>
+                {needsWarehouse && warehouses.length <= 1 && (
+                  <FormField label="انبار" required>
+                    <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
+                  </FormField>
+                )}
+                <FormField label="مرجع">
+                  <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره سفارش، مرجع خارجی..." />
+                </FormField>
+                <FormField label="مهلت پرداخت">
+                  <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                </FormField>
+                <FormField label="شرح">
+                  <Input value={description} onChange={(e) => setDescription(e.target.value)} />
+                </FormField>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -373,6 +405,19 @@ export function DocumentForm({
       </div>
 
       {/* Overall discount section */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowExtras((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          {showExtras ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          تخفیف کلی و عامل فروش
+          <span className="text-xs text-[var(--text-tertiary)]">اختیاری</span>
+        </button>
+      </div>
+
+      {showExtras && (
       <Card>
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-3">
@@ -408,6 +453,7 @@ export function DocumentForm({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Price List indicator (Phase 1) */}
       {customer && (customer as any).price_list_id && (
@@ -425,7 +471,7 @@ export function DocumentForm({
       )}
 
       {/* Agent + Split Commission Card (Phase 3) */}
-      {docType === 'invoice' && (
+      {showExtras && docType === 'invoice' && (
         <Card>
           <CardContent className="p-5 space-y-3">
             <div className="flex items-center justify-between">
