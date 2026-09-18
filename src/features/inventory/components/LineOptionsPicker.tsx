@@ -35,14 +35,14 @@ export function computePriceLocal(product: Product, sel: OptionSelection[]) {
   const unitLabel = product.pricing_unit_label || '';
   if (mode === 'per_area') {
     const w = num('width'), h = num('height'); chk(w.o, w.v); chk(h.o, h.v);
-    if (!w.o || !h.o) errs.push('عرض و ارتفاع تعریف نشده');
+    if (!w.o || !h.o) errs.push('گزینه‌های عرض و ارتفاع برای این کالا ذخیره نشده — در صفحه‌ی کالا، پنل قیمت‌گذاری را تکمیل و ذخیره کنید');
     units = (w.v || 0) * (h.v || 0);
     if (w.v > 0 && h.v > 0) parts.push(`${w.v}×${h.v} = ${+units.toFixed(3)} ${unitLabel || 'مترمربع'}`);
   } else if (mode === 'per_length') {
-    const l = num('length'); chk(l.o, l.v); if (!l.o) errs.push('طول تعریف نشده');
+    const l = num('length'); chk(l.o, l.v); if (!l.o) errs.push('گزینه‌ی طول برای این کالا ذخیره نشده — پنل قیمت‌گذاری کالا را تکمیل کنید');
     units = l.v || 0; if (l.v > 0) parts.push(`${l.v} ${unitLabel || 'متر'}`);
   } else if (mode === 'per_unit') {
-    const q = num('quantity'); chk(q.o, q.v); if (!q.o) errs.push('مقدار تعریف نشده');
+    const q = num('quantity'); chk(q.o, q.v); if (!q.o) errs.push('گزینه‌ی مقدار برای این کالا ذخیره نشده — پنل قیمت‌گذاری کالا را تکمیل کنید');
     units = q.v || 0; if (q.v > 0) parts.push(`${q.v} ${unitLabel || q.o?.unit_label || ''}`.trim());
   }
   let total = bp * units;
