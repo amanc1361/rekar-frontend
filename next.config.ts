@@ -3,6 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // خروجی standalone برای ایمیج Docker: Next فقط فایل‌های لازم و یک
+  // server.js مستقل تولید می‌کند، پس ایمیج نهایی node_modules کامل ندارد.
+  output: 'standalone',
+
   experimental: {
     serverActions: {
       // ── علت اصلی خطای ۴۰۴ هنگام بارگذاری فایل‌های بزرگ ──────────────
