@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { TENANTS_COPY } from '@/constants/app';
@@ -14,6 +15,12 @@ export const metadata: Metadata = { title: TENANTS_COPY.title };
 
 export default async function TenantsPage() {
   const result = await listMyTenantsAction();
+  // یک شرکت = بدون انتخاب. کاربری که فقط یک شرکت دارد نباید هر بار
+  // یک صفحه‌ی واسط ببیند و کلیک کند.
+  if (result.status === 'success' && result.data.length === 1) {
+    redirect(`/tenants/${result.data[0].tenant.id}`);
+  }
+
 
   return (
     <DashboardPageContainer>

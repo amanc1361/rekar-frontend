@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Banknote, CreditCard, ArrowLeftRight, Clock, Check } from 'lucide-react';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { cn } from '@/lib/utils';
@@ -34,6 +36,7 @@ const OPTIONS: Array<{ v: SettlementMethod; label: string; hint: string; icon: t
 export function SettlementPicker({
   tenantId, value, onChange, account, onAccountChange, defaultAccountHint, disabled,
 }: Props) {
+  const [pickAccount, setPickAccount] = useState(false);
   const immediate = value !== 'credit';
 
   return (
@@ -81,22 +84,56 @@ export function SettlementPicker({
       </div>
 
       {immediate && (
-        <div className="rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-3">
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {value === 'cash' ? 'واریز به صندوق' : 'واریز به حساب بانک'}
-            <span className="text-[var(--text-tertiary)]"> — اختیاری؛ خالی = {defaultAccountHint || 'حساب پیش‌فرض تنظیمات'}</span>
-          </label>
-          <AccountPicker
-            tenantId={tenantId}
-            value={account}
-            onChange={onAccountChange}
-            postableOnly={true}
-            placeholder={value === 'cash' ? 'مثلاً صندوق ریال' : 'مثلاً بانک ملت — جاری'}
-          />
-          <p className="mt-2 text-[11px] text-[var(--text-tertiary)] flex items-center gap-1">
+        <div className="space-y-2">
+          <p className="text-[11px] text-[var(--text-tertiary)] flex items-center gap-1">
             <Check size={11} className="text-[var(--success)]" />
-            با تأیید فاکتور، دریافت وجه به مبلغ کل خودکار ثبت می‌شود — نیازی به ثبت جداگانه نیست.
+            با تأیید فاکتور، دریافت وجه به {defaultAccountHint || 'حساب پیش‌فرض تنظیمات'} خودکار ثبت می‌شود.
           </p>
+
+          {/* سرفصل فقط وقتی لازم است که کاربر بخواهد از پیش‌فرض تنظیمات
+              منحرف شود — مثلاً چند صندوق دارد. در حالت عادی پنهان است. */}
+          {account ? (
+            <div className="rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-3">
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+                {value === 'cash' ? 'واریز به صندوق' : 'واریز به حساب بانک'}
+              </label>
+              <AccountPicker
+                tenantId={tenantId}
+                value={account}
+                onChange={onAccountChange}
+                postableOnly={true}
+                placeholder={value === 'cash' ? 'مثلاً صندوق ریال' : 'مثلاً بانک ملت — جاری'}
+              />
+              <button
+                type="button"
+                onClick={() => { onAccountChange(null); setPickAccount(false); }}
+                className="mt-1.5 text-[11px] text-[var(--text-tertiary)] underline underline-offset-2"
+              >
+                استفاده از حساب پیش‌فرض
+              </button>
+            </div>
+          ) : pickAccount ? (
+            <div className="rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-3">
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+                {value === 'cash' ? 'واریز به صندوق' : 'واریز به حساب بانک'}
+              </label>
+              <AccountPicker
+                tenantId={tenantId}
+                value={account}
+                onChange={onAccountChange}
+                postableOnly={true}
+                placeholder={value === 'cash' ? 'مثلاً صندوق ریال' : 'مثلاً بانک ملت — جاری'}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPickAccount(true)}
+              className="text-[11px] text-[var(--text-secondary)] underline underline-offset-2"
+            >
+              واریز به حساب دیگری؟
+            </button>
+          )}
         </div>
       )}
     </div>

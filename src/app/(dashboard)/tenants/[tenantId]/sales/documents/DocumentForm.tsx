@@ -46,15 +46,19 @@ export function DocumentForm({
 
   // فیلدهایی که یک‌بار در تنظیمات مشخص می‌شوند نباید در هر فاکتور دوباره پرسیده
   // شوند. اگر پیش‌فرض معتبر دارند، زیر «تنظیمات بیشتر» جمع می‌شوند — بدون حذف قابلیت.
+  // نوع سند از URL یا سند موجود مشخص است؟ آن‌وقت انتخابش تکرار است.
+  const typeLocked = mode === 'edit' || !!initialType;
   const [showAdvanced, setShowAdvanced] = useState(false);
   // تخفیف کلی و عامل فروش: اکثر فاکتورها ندارند، پس بسته می‌مانند و
   // فقط اگر مقدار داشته باشند (حالت ویرایش) خودکار باز می‌شوند.
   const [showExtras, setShowExtras] = useState(false);
+  const [showCoupon, setShowCoupon] = useState(false);
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   useEffect(() => {
     if (Number(document?.total_discount_amount || 0) > 0) {
       setShowExtras(true);
     }
+    if (document?.coupon_id) setShowCoupon(true);
   }, [document]);
   const defaultWh = warehouses.find((w) => w.is_default);
 
@@ -320,14 +324,23 @@ export function DocumentForm({
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="نوع سند" required htmlFor="d_type">
-              <select id="d_type" value={docType} onChange={(e) => setDocType(e.target.value as SalesDocType)}
-                disabled={mode === 'edit'}
-                className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)] disabled:opacity-50')}
-              >
-                {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </FormField>
+            {/* نوع سند وقتی از قبل مشخص است (لینک «فاکتور جدید» یا ویرایش)
+                دوباره پرسیده نمی‌شود — فقط به‌عنوان عنوان نمایش داده می‌شود. */}
+            {typeLocked ? (
+              <FormField label="نوع سند">
+                <div className="flex h-11 items-center rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 text-sm text-[var(--text-secondary)]">
+                  {SALES_DOC_TYPE_LABELS[docType]}
+                </div>
+              </FormField>
+            ) : (
+              <FormField label="نوع سند" required htmlFor="d_type">
+                <select id="d_type" value={docType} onChange={(e) => setDocType(e.target.value as SalesDocType)}
+                  className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+                >
+                  {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </FormField>
+            )}
             <FormField label="تاریخ سند" required htmlFor="d_date">
               <Input id="d_date" type="date" dir="ltr" value={docDate} onChange={(e) => setDocDate(e.target.value)} required />
             </FormField>
@@ -608,7 +621,21 @@ export function DocumentForm({
         </Card>
       )}
 
-      {/* Coupon Card (Phase 1) */}
+      {/* کوپن تخفیف — اکثر فاکتورها ندارند، پس پشت یک لینک می‌ماند */}
+      {!showCoupon && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowCoupon(true)}
+            className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <Ticket size={15} />
+            کوپن تخفیف دارید؟
+          </button>
+        </div>
+      )}
+
+      {showCoupon && (
       <Card>
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center gap-2">
@@ -668,6 +695,7 @@ export function DocumentForm({
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Totals Summary (Phase 1) */}
       {customer && currentTotal > 0 && (
