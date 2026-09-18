@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 
-import { Banknote, CreditCard, ArrowLeftRight, Clock, Check } from 'lucide-react';
+import { Banknote, CreditCard, ArrowLeftRight, Clock, Check, Plus, X } from 'lucide-react';
+import { Input } from '@/components/ui';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { LedgerAccount } from '@/types/api';
 
 export type SettlementMethod = 'credit' | 'cash' | 'card' | 'transfer';
@@ -18,7 +19,24 @@ type Props = {
   /** نام حساب پیش‌فرض تنظیمات (برای راهنما وقتی حسابی انتخاب نشده) */
   defaultAccountHint?: string;
   disabled?: boolean;
+  /** مبلغ کل فاکتور — برای محاسبه‌ی باقی‌مانده در حالت ترکیبی */
+  totalAmount?: number;
+  /** خطوط تسویه‌ی ترکیبی (خالی = حالت ساده‌ی تک‌روشی) */
+  lines?: SettlementLine[];
+  onLinesChange?: (lines: SettlementLine[]) => void;
 };
+
+/** یک خط تسویه در حالت ترکیبی */
+export type SettlementLine = {
+  uid: string;
+  method: Exclude<SettlementMethod, 'credit'>;
+  amount: string;
+  account: LedgerAccount | null;
+  reference: string;
+};
+
+const METHOD_LABEL: Record<string, string> = { cash: 'نقدی', card: 'کارتخوان', transfer: 'حواله' };
+const uid = () => Math.random().toString(36).slice(2, 9);
 
 const OPTIONS: Array<{ v: SettlementMethod; label: string; hint: string; icon: typeof Banknote }> = [
   { v: 'cash',     label: 'نقدی',     hint: 'دریافت به صندوق — همین حالا',      icon: Banknote },
@@ -35,12 +53,29 @@ const OPTIONS: Array<{ v: SettlementMethod; label: string; hint: string; icon: t
  */
 export function SettlementPicker({
   tenantId, value, onChange, account, onAccountChange, defaultAccountHint, disabled,
+  totalAmount = 0, lines = [], onLinesChange,
 }: Props) {
+  const split = lines.length > 0;
+  const paid = lines.reduce((s2, l) => s2 + (Number(l.amount) || 0), 0);
+  const remainder = Math.max(0, totalAmount - paid);
+  const over = paid > totalAmount;
+
+  const addLine = () => {
+    const rest = Math.max(0, totalAmount - paid);
+    onLinesChange?.([...lines, {
+      uid: uid(), method: lines.length === 0 ? 'cash' : 'card',
+      amount: rest > 0 ? String(rest) : '', account: null, reference: '',
+    }]);
+  };
+  const updLine = (i: number, patch: Partial<SettlementLine>) =>
+    onLinesChange?.(lines.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+  const delLine = (i: number) => onLinesChange?.(lines.filter((_, k) => k !== i));
   const [pickAccount, setPickAccount] = useState(false);
   const immediate = value !== 'credit';
 
   return (
     <div className="space-y-3">
+      {!split && (<>
       <div role="radiogroup" aria-label="نحوه‌ی تسویه" className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {OPTIONS.map((o) => {
           const Icon = o.icon;
@@ -136,6 +171,99 @@ export function SettlementPicker({
           )}
         </div>
       )}
+      </>)}
+
+      {/* ── حالت ترکیبی: چند خط پرداخت ── */}
+      {split && (
+        <div className="space-y-2">
+          {lines.map((l, i) => (
+            <div key={l.uid} className="space-y-2 rounded-lg border border-[var(--border-primary)] p-2.5">
+              <div className="grid grid-cols-[7.5rem_1fr_auto] gap-2">
+                <select
+                  value={l.method}
+                  disabled={disabled}
+                  onChange={(e) => updLine(i, { method: e.target.value as SettlementLine['method'] })}
+                  className="h-10 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm"
+                >
+                  {Object.entries(METHOD_LABEL).map(([k2, v2]) => <option key={k2} value={k2}>{v2}</option>)}
+                </select>
+                <Input
+                  value={l.amount}
+                  onChange={(e) => updLine(i, { amount: e.target.value.replace(/[^\d]/g, '') })}
+                  disabled={disabled}
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="مبلغ"
+                />
+                <button
+                  type="button"
+                  onClick={() => delLine(i)}
+                  disabled={disabled}
+                  aria-label="حذف این روش"
+                  className="flex h-10 w-10 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:text-[var(--danger)]"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <AccountPicker
+                tenantId={tenantId}
+                value={l.account}
+                onChange={(a) => updLine(i, { account: a })}
+                postableOnly
+                placeholder={`حساب ${METHOD_LABEL[l.method]} — خالی = پیش‌فرض تنظیمات`}
+              />
+            </div>
+          ))}
+
+          {/* باقی‌مانده — مهم‌ترین عدد این بخش */}
+          <div className={cn('flex items-center justify-between rounded-lg px-3 py-2.5 text-sm',
+            over ? 'bg-[var(--danger)]/10 text-[var(--danger)]'
+              : remainder > 0 ? 'bg-[var(--warning)]/10 text-[var(--warning)]'
+                : 'bg-[var(--success)]/10 text-[var(--success)]')}>
+            <span>
+              {over ? 'جمع پرداخت‌ها از مبلغ فاکتور بیشتر است'
+                : remainder > 0 ? 'باقی‌مانده — نسیه می‌ماند'
+                  : 'فاکتور کامل تسویه شد'}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {formatNumber(String(over ? paid - totalAmount : remainder))}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* ── جابه‌جایی بین دو حالت ── */}
+      <div className="flex items-center gap-3">
+        {!split ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onLinesChange?.([{
+              uid: uid(),
+              method: value === 'credit' ? 'cash' : (value as SettlementLine['method']),
+              amount: totalAmount > 0 ? String(totalAmount) : '',
+              account, reference: '',
+            }])}
+            className="inline-flex items-center gap-1 text-[12px] text-[var(--text-secondary)] underline underline-offset-2"
+          >
+            <Plus size={12} />
+            پرداخت ترکیبی (چند روش)
+          </button>
+        ) : (
+          <>
+            <button type="button" disabled={disabled} onClick={addLine}
+              className="inline-flex items-center gap-1 text-[12px] text-[var(--color-brand-600)]">
+              <Plus size={12} />
+              افزودن روش پرداخت
+            </button>
+            <button type="button" disabled={disabled} onClick={() => onLinesChange?.([])}
+              className="text-[12px] text-[var(--text-tertiary)] underline underline-offset-2">
+              بازگشت به حالت ساده
+            </button>
+          </>
+        )}
+      </div>
+
     </div>
   );
 }

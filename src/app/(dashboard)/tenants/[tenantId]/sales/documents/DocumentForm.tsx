@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { SettlementPicker, type SettlementMethod } from '@/features/sales/components/SettlementPicker';
+import { SettlementPicker, type SettlementMethod, type SettlementLine } from '@/features/sales/components/SettlementPicker';
 import type { LedgerAccount } from '@/types/api';
 import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import {
@@ -53,6 +53,8 @@ export function DocumentForm({
   // فقط اگر مقدار داشته باشند (حالت ویرایش) خودکار باز می‌شوند.
   const [showExtras, setShowExtras] = useState(false);
   const [showCoupon, setShowCoupon] = useState(false);
+  // تسویه‌ی ترکیبی: چند روش پرداخت. خالی = حالت ساده‌ی تک‌روشی.
+  const [settlementLines, setSettlementLines] = useState<SettlementLine[]>([]);
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   useEffect(() => {
     if (Number(document?.total_discount_amount || 0) > 0) {
@@ -276,6 +278,16 @@ export function DocumentForm({
       customer_id: customer.id,
       warehouse_id: needsWarehouse ? warehouseId : null,
       settlement_method: docType === 'invoice' ? settlement : 'credit',
+      settlement_lines: docType === 'invoice' && settlementLines.length > 0
+        ? settlementLines
+            .filter((l) => Number(l.amount) > 0)
+            .map((l) => ({
+              method: l.method,
+              amount: l.amount,
+              cash_account_id: l.account?.id ?? null,
+              reference: l.reference || undefined,
+            }))
+        : undefined,
       settlement_account_id: docType === 'invoice' && settlement !== 'credit' ? (settlementAccount?.id ?? null) : null,
       reference, description,
       overall_discount: overallDiscount || '0',
@@ -365,6 +377,9 @@ export function DocumentForm({
                 onChange={setSettlement}
                 account={settlementAccount}
                 onAccountChange={setSettlementAccount}
+                totalAmount={finalTotal}
+                lines={settlementLines}
+                onLinesChange={setSettlementLines}
                 disabled={mode === 'edit' && document?.status !== 'draft'}
               />
             </FormField>

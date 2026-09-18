@@ -89,6 +89,13 @@ export type CreateSalesDocInput = {
   warehouse_id?: string | null;
   settlement_method?: 'credit' | 'cash' | 'card' | 'transfer';
   settlement_account_id?: string | null;
+  /** تسویه‌ی ترکیبی — اگر پر باشد بر settlement_method اولویت دارد */
+  settlement_lines?: Array<{
+    method: 'cash' | 'card' | 'transfer';
+    amount: string;
+    cash_account_id?: string | null;
+    reference?: string;
+  }>;
   reference?: string;
   description?: string;
   parent_document_id?: string | null;
