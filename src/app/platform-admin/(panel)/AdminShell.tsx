@@ -13,7 +13,6 @@ const NAV = [
   { href: '/platform-admin/dashboard', label: 'پیشخوان', icon: LayoutDashboard },
   { href: '/platform-admin/tenants', label: 'شرکت‌ها', icon: Building2 },
   { href: '/platform-admin/users', label: 'کاربران', icon: Users },
-  { href: '/platform-admin/plans', label: 'پلن‌ها و ماژول‌ها', icon: Package },
   { href: '/platform-admin/modules', label: 'کنترل سراسری ماژول‌ها', icon: Boxes },
   { href: '/platform-admin/billing', label: 'قیمت‌گذاری ماژول‌ها', icon: Tag },
   { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { Card, CardContent, Badge, Alert } from '@/components/ui';
+import { Card, CardContent, Badge, Alert, Button } from '@/components/ui';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import { Calendar, CheckCircle2, AlertCircle, History, Sparkles } from 'lucide-react';
 import {
-  getMySubscriptionAction, listPlansAction, listMyPaymentsAction,
+  getMySubscriptionAction, listMyPaymentsAction,
 } from '@/features/subscription/actions';
 import {
   subscriptionStatusLabel, subscriptionStatusColor,
@@ -16,9 +16,8 @@ type Params = { tenantId: string };
 
 export default async function SubscriptionPage({ params }: { params: Promise<Params> }) {
   const { tenantId } = await params;
-  const [subResult, plansResult, paymentsResult] = await Promise.all([
+  const [subResult, paymentsResult] = await Promise.all([
     getMySubscriptionAction(tenantId),
-    listPlansAction(),
     listMyPaymentsAction(tenantId, { per_page: 5 }),
   ]);
 
@@ -30,7 +29,6 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
     );
   }
   const sub = subResult.data;
-  const plans = plansResult.status === 'success' ? plansResult.data : [];
   const payments = paymentsResult.status === 'success' ? paymentsResult.data.data : [];
 
   return (
@@ -93,24 +91,21 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
       </Card>
 
       {/* پلن‌ها */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+      {/* فروش ماژولی است: هر ماژول جدا خریداری می‌شود، نه در قالب بسته */}
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold">
             <Sparkles size={18} className="text-[var(--color-brand-500)]" />
-            انتخاب پلن
+            ماژول‌های ریکار
           </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {plans.map((p) => (
-            <PlanCard
-              key={p.id}
-              plan={p}
-              tenantId={tenantId}
-              isCurrent={sub.plan_id === p.id && sub.is_active}
-            />
-          ))}
-        </div>
-      </div>
+          <p className="mb-4 text-sm text-[var(--text-secondary)]">
+            فقط آنچه لازم دارید بخرید — انبار، فروش، تولید، حقوق و بقیه، هر کدام جدا.
+          </p>
+          <Link href={`/tenants/${tenantId}/subscription/modules`}>
+            <Button>مشاهده و خرید ماژول‌ها</Button>
+          </Link>
+        </CardContent>
+      </Card>
 
       {/* تاریخچه پرداخت‌ها */}
       {payments.length > 0 && (
