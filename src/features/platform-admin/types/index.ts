@@ -200,3 +200,52 @@ export type PlanInput = {
   max_users: number;
   display_order: number;
 };
+
+// ── قیمت‌گذاری ماژولی ────────────────────────────────────────────
+
+export type ModulePrice = {
+  code: string;
+  name: string;
+  description: string;
+  monthly_price: string;
+  lifetime_price: string | null;
+  annual_support_fee: string | null;
+  is_core: boolean;
+  is_purchasable: boolean;
+  requires: string[];
+  sort_order: number;
+};
+
+export type BillingPeriodItem = {
+  code: string;
+  name: string;
+  months: number;
+  price_factor: string;
+  discount_percent: string;
+};
+
+export type BillingCatalog = { modules: ModulePrice[]; periods: BillingPeriodItem[] };
+
+export type QuoteLine = {
+  module_code: string;
+  module_name: string;
+  unit_price: string;
+  line_total: string;
+  support_fee: string;
+  is_core: boolean;
+  /** به‌خاطر وابستگی خودکار اضافه شده */
+  auto_added: boolean;
+};
+
+export type BillingQuote = {
+  lines: QuoteLine[];
+  period_code: string;
+  period_name: string;
+  months: number;
+  lifetime: boolean;
+  subtotal: string;
+  support_total: string;
+  total: string;
+  monthly_equivalent: string;
+  discount_percent: string;
+};

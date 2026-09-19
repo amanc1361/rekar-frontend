@@ -11,14 +11,14 @@ import {
   adminSetUserActiveApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
+  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi,
 } from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
   AdminTenantListItem, AdminTenantDetail,
-  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput,
-} from '../types';
+  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput, BillingCatalog, BillingQuote } from '../types';
 
 const PA_COOKIE = 'pa_token';
 const isProd = process.env.NODE_ENV === 'production';
@@ -415,6 +415,85 @@ export async function purgeTenantDataAction(tenantId: string, input: PurgeInput)
   try {
     const { adminPurgeTenantApi } = await import('../api');
     return { status: 'success', data: await adminPurgeTenantApi(token, tenantId, input) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── قیمت‌گذاری ماژولی ────────────────────────────────────────────
+
+export async function billingCatalogAction(): Promise<R<BillingCatalog>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminBillingCatalogApi(token) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function billingQuoteAction(
+  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+): Promise<R<BillingQuote>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminBillingQuoteApi(token, body) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function updateModulePriceAction(
+  code: string,
+  body: {
+    monthly_price: string;
+    lifetime_price?: string | null;
+    annual_support_fee?: string | null;
+    is_core: boolean;
+    is_purchasable: boolean;
+  },
+): Promise<R<{ updated: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminUpdateModulePriceApi(token, code, body) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function updateBillingPeriodAction(
+  code: string,
+  body: { name: string; months: number; price_factor: string; sort_order: number },
+): Promise<R<{ updated: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminUpdatePeriodApi(token, code, body) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function grantModulesAction(
+  tenantId: string,
+  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+): Promise<R<BillingQuote>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminGrantModulesApi(token, tenantId, body) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function revokeModuleAction(tenantId: string, code: string): Promise<R<{ revoked: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminRevokeModuleApi(token, tenantId, code) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   Building2,
@@ -25,6 +26,12 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const tenantsResult = await listMyTenantsAction();
   const tenants = tenantsResult.status === "success" ? tenantsResult.data : [];
+
+  // یک شرکت = بدون صفحه‌ی واسط. کاربری که فقط یک شرکت دارد نباید هر بار
+  // بعد از ورود یک صفحه ببیند و کلیک کند تا وارد شرکتش شود.
+  if (tenants.length === 1) {
+    redirect(`/tenants/${tenants[0].tenant.id}`);
+  }
 
   // Greeting based on time of day
   const hour = new Date().getHours();

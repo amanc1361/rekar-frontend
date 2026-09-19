@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, CreditCard, Package, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Boxes,
-  Menu, X,
-} from 'lucide-react';
+  Menu, X, Tag } from 'lucide-react';
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
 const NAV = [
@@ -16,6 +15,7 @@ const NAV = [
   { href: '/platform-admin/users', label: 'کاربران', icon: Users },
   { href: '/platform-admin/plans', label: 'پلن‌ها و ماژول‌ها', icon: Package },
   { href: '/platform-admin/modules', label: 'کنترل سراسری ماژول‌ها', icon: Boxes },
+  { href: '/platform-admin/billing', label: 'قیمت‌گذاری ماژول‌ها', icon: Tag },
   { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },
   { href: '/platform-admin/contacts', label: 'پیام‌های تماس', icon: MessageSquare },
   { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },

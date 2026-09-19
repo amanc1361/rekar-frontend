@@ -7,8 +7,7 @@ import type {
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
   AdminModule, PlanItem, PlanInput,
   AdminTenantListItem, AdminTenantDetail,
-  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput,
-} from '../types';
+  PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput, BillingCatalog, BillingQuote } from '../types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
@@ -245,3 +244,40 @@ export const adminPurgeTenantApi = (token: string, tenantId: string, input: Purg
     method: 'POST',
     body: input,
   });
+
+// ── قیمت‌گذاری ماژولی ────────────────────────────────────────────
+
+export const adminBillingCatalogApi = (token: string) =>
+  adminFetch<BillingCatalog>('/platform-admin/billing/catalog', token);
+
+export const adminBillingQuoteApi = (
+  token: string,
+  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+) => adminFetch<BillingQuote>('/platform-admin/billing/quote', token, { method: 'POST', body });
+
+export const adminUpdateModulePriceApi = (
+  token: string,
+  code: string,
+  body: {
+    monthly_price: string;
+    lifetime_price?: string | null;
+    annual_support_fee?: string | null;
+    is_core: boolean;
+    is_purchasable: boolean;
+  },
+) => adminFetch<{ updated: boolean }>(`/platform-admin/billing/modules/${code}`, token, { method: 'PUT', body });
+
+export const adminUpdatePeriodApi = (
+  token: string,
+  code: string,
+  body: { name: string; months: number; price_factor: string; sort_order: number },
+) => adminFetch<{ updated: boolean }>(`/platform-admin/billing/periods/${code}`, token, { method: 'PUT', body });
+
+export const adminGrantModulesApi = (
+  token: string,
+  tenantId: string,
+  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+) => adminFetch<BillingQuote>(`/platform-admin/tenants/${tenantId}/billing/grant`, token, { method: 'POST', body });
+
+export const adminRevokeModuleApi = (token: string, tenantId: string, code: string) =>
+  adminFetch<{ revoked: boolean }>(`/platform-admin/tenants/${tenantId}/billing/${code}`, token, { method: 'DELETE' });
