@@ -4,6 +4,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { Card, CardContent } from '@/components/ui';
 import { ProductionDashboardSummary } from '@/features/manufacturing/components/ProductionDashboardSummary';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { ModuleLocked } from '@/components/layout/ModuleLocked';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = {
@@ -16,6 +17,17 @@ export default async function ManufacturingHub({ params }: Props) {
   const { tenantId } = await params;
   const entRes = await getMyEntitlementsAction(tenantId);
   const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+
+  // ماژول خریداری نشده؟ به‌جای صفحه‌ی خالی، توضیح و راه خرید.
+  if (gate.loaded && !gate.isModuleEnabled('PRD')) {
+    return (
+      <ModuleLocked
+        tenantId={tenantId}
+        moduleName="تولید"
+        highlights={['فرمول ساخت و سفارش تولید', 'مصرف خودکار مواد اولیه', 'بهای تمام‌شده و تحلیل انحراف']}
+      />
+    );
+  }
   const links = [
     {
       href: `/tenants/${tenantId}/manufacturing/boms`,

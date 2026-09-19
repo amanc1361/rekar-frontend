@@ -3,6 +3,7 @@ import { Users, Briefcase, Building2, Settings as SettingsIcon, FileText, Clipbo
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { ModuleLocked } from '@/components/layout/ModuleLocked';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = { params: Promise<{ tenantId: string }> };
@@ -13,6 +14,17 @@ export default async function PayrollHub({ params }: Props) {
   const { tenantId } = await params;
   const entRes = await getMyEntitlementsAction(tenantId);
   const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+
+  // ماژول خریداری نشده؟ به‌جای صفحه‌ی خالی، توضیح و راه خرید.
+  if (gate.loaded && !gate.isModuleEnabled('PAY')) {
+    return (
+      <ModuleLocked
+        tenantId={tenantId}
+        moduleName="حقوق و دستمزد"
+        highlights={['پرسنل و قراردادها', 'فیش حقوقی و محاسبه‌ی بیمه', 'گزارش‌های مالیاتی']}
+      />
+    );
+  }
   const links = [
     {
       href: `/tenants/${tenantId}/payroll/employees`,

@@ -8,7 +8,7 @@ import {
   initiatePaymentApi, verifyPaymentApi, getPaymentApi, listMyPaymentsApi,
   getZarinpalConfigApi, saveZarinpalConfigApi,
   getMyEntitlementsApi, type EntitlementModule,
-  moduleQuoteApi, purchaseModulesApi, verifyModulePurchaseApi, moduleCatalogApi } from '../api';
+  moduleQuoteApi, purchaseModulesApi, verifyModulePurchaseApi, moduleCatalogApi, moduleStatusApi } from '../api';
 import type { ModuleQuoteBody, ModuleQuoteResult } from '../api';
 import type {
   Plan, Subscription, SubscriptionPayment, InitiatePaymentResult,
@@ -119,4 +119,8 @@ export async function verifyModulePurchaseAction(
 
 export async function moduleCatalogAction(tenantId: string) {
   return withAuth((token) => moduleCatalogApi({ accessToken: token, tenantId }));
+}
+
+export async function moduleStatusAction(tenantId: string) {
+  return withAuth((token) => moduleStatusApi({ accessToken: token, tenantId }));
 }

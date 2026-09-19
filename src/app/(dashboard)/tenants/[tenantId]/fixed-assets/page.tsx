@@ -3,6 +3,7 @@ import { Building, Boxes, ClipboardList, LineChart, MinusCircle, Wrench, FileSpr
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { ModuleLocked } from '@/components/layout/ModuleLocked';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 
 type Props = { params: Promise<{ tenantId: string }> };
@@ -14,6 +15,17 @@ export default async function FixedAssetsHubPage({ params }: Props) {
 
   const entRes = await getMyEntitlementsAction(tenantId);
   const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+
+  // ماژول خریداری نشده؟ به‌جای صفحه‌ی خالی، توضیح و راه خرید.
+  if (gate.loaded && !gate.isModuleEnabled('FA')) {
+    return (
+      <ModuleLocked
+        tenantId={tenantId}
+        moduleName="دارایی ثابت"
+        highlights={['ثبت اموال و طبقه‌بندی', 'محاسبه‌ی خودکار استهلاک', 'اسقاط و فروش دارایی']}
+      />
+    );
+  }
   const links = [
     {
       href: `/tenants/${tenantId}/fixed-assets/assets`,

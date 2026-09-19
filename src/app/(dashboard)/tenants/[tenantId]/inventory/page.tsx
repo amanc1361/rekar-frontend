@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { INVENTORY_HUB_COPY, getInventoryHubSections } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
+import { ModuleLocked } from '@/components/layout/ModuleLocked';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 import { Card, CardContent, CardTitle, CardDescription } from '@/components/ui';
 
@@ -17,6 +18,17 @@ export default async function InventoryHubPage({ params }: Props) {
 
   const entRes = await getMyEntitlementsAction(tenantId);
   const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
+
+  // ماژول خریداری نشده؟ به‌جای صفحه‌ی خالی، توضیح و راه خرید.
+  if (gate.loaded && !gate.isModuleEnabled('INV')) {
+    return (
+      <ModuleLocked
+        tenantId={tenantId}
+        moduleName="انبارداری"
+        highlights={['کالا، موجودی و کاردکس', 'انبارگردانی و اصلاح موجودی', 'گزارش‌های انبار و ارزش موجودی']}
+      />
+    );
+  }
   const sections = getInventoryHubSections(tenantId).filter((s) => gate.isFeatureEnabled(s.featureCode));
 
   return (

@@ -136,3 +136,15 @@ export const verifyModulePurchaseApi = (args: { accessToken: string; tenantId: s
 export const moduleCatalogApi = (args: { accessToken: string; tenantId: string }) =>
   apiFetch<{ modules: ModuleCatalogItem[]; periods: Array<{ code: string; name: string; months: number; discount_percent: string }> }>(
     '/subscription/modules/catalog', { accessToken: args.accessToken, tenantId: args.tenantId });
+
+export type ModuleStatusResult = {
+  active_modules: number;
+  expires_at: string | null;
+  days_left: number | null;
+  is_trial: boolean;
+};
+
+export const moduleStatusApi = (args: { accessToken: string; tenantId: string }) =>
+  apiFetch<ModuleStatusResult>('/subscription/modules/status', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+  });

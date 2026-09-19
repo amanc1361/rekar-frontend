@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SubscriptionBanner } from '@/components/layout/SubscriptionBanner';
 import { PermissionsProvider } from '@/features/rbac/hooks/PermissionsContext';
 import { loadPermissions } from '@/features/rbac/server/guard';
 import { TenantShellSync } from '@/components/layout/TenantShellContext';
@@ -42,6 +43,7 @@ export default async function TenantLayout({ children, params }: Props) {
           }}
         />
       )}
+      <SubscriptionBanner tenantId={tenantId} />
       {children}
     </PermissionsProvider>
   );
