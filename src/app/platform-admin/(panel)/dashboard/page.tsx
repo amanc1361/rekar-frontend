@@ -3,6 +3,7 @@ import {
   TrendingUp, CalendarPlus, Clock, AlertTriangle, FlaskConical, XCircle,
 } from 'lucide-react';
 import { getAdminDashboardAction } from '@/features/platform-admin/actions';
+import { ModuleStatsCards } from '@/features/platform-admin/components/ModuleStatsCards';
 import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { RevenueTrendChart } from '@/features/platform-admin/components/RevenueTrendChart';
@@ -47,6 +48,9 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">پیشخوان</h1>
         <p className="text-sm text-[var(--text-tertiary)] mt-1">نمای کلی وضعیت پلتفرم</p>
       </div>
+
+      {/* آمار فروش ماژولی — MRR و پذیرش ماژول‌ها */}
+      <ModuleStatsCards />
 
       {/* هشدار تمدید */}
       {s.expiring_soon > 0 && (

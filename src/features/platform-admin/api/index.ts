@@ -294,3 +294,14 @@ export const adminUnpaidRenewalsApi = (token: string) =>
 
 export const adminMarkRenewalPaidApi = (token: string, id: string) =>
   adminFetch<{ marked: boolean }>(`/platform-admin/billing/unpaid-renewals/${id}/paid`, token, { method: 'POST' });
+
+export type ModuleStatsData = {
+  mrr: number;
+  paying_tenants: number;
+  trial_tenants: number;
+  expiring_soon: number;
+  top_modules: Array<{ code: string; name: string; tenant_count: number }>;
+};
+
+export const adminModuleStatsApi = (token: string) =>
+  adminFetch<ModuleStatsData>('/platform-admin/billing/stats', token);
