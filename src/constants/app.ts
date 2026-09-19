@@ -231,7 +231,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/purchases`,
           label: 'خرید',
-          moduleCode: 'PURCHASES',
+          moduleCode: 'SAL',
           icon: ShoppingBag,
           accentKey: 'purchases',
           children: getPurchasesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
@@ -244,7 +244,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/treasury`,
           label: 'خزانه‌داری',
-          moduleCode: 'TREASURY',
+          moduleCode: 'SAL',
           icon: Wallet,
           accentKey: 'treasury',
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
@@ -295,7 +295,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         },
         {
           href: `/tenants/${tenantId}/storefront`,
-          label: 'فروشگاه آنلاین',
+          label: 'فروشگاه و صندوق',
           moduleCode: 'STOREFRONT',
           icon: Globe,
           accentKey: 'storefront',
@@ -500,14 +500,14 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       icon: ShoppingBag,
       title: 'خرید',
       description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
-      moduleCode: 'PURCHASES',
+      moduleCode: 'SAL',
     },
     {
       href: `/tenants/${tenantId}/treasury`,
       icon: Wallet,
       title: 'خزانه‌داری',
       description: 'صندوق، بانک، چک و تراکنش‌ها',
-      moduleCode: 'TREASURY',
+      moduleCode: 'SAL',
     },
     {
       href: `/tenants/${tenantId}/manufacturing`,
