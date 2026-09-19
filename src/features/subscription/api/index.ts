@@ -142,9 +142,16 @@ export type ModuleStatusResult = {
   expires_at: string | null;
   days_left: number | null;
   is_trial: boolean;
+  auto_renew: boolean;
 };
 
 export const moduleStatusApi = (args: { accessToken: string; tenantId: string }) =>
   apiFetch<ModuleStatusResult>('/subscription/modules/status', {
     accessToken: args.accessToken, tenantId: args.tenantId,
+  });
+
+export const setAutoRenewApi = (args: { accessToken: string; tenantId: string }, enabled: boolean) =>
+  apiFetch<{ auto_renew: boolean }>('/subscription/modules/auto-renew', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    method: 'POST', body: { enabled },
   });

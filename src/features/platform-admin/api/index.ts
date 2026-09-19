@@ -281,3 +281,16 @@ export const adminGrantModulesApi = (
 
 export const adminRevokeModuleApi = (token: string, tenantId: string, code: string) =>
   adminFetch<{ revoked: boolean }>(`/platform-admin/tenants/${tenantId}/billing/${code}`, token, { method: 'DELETE' });
+
+export type UnpaidRenewalItem = {
+  subscription_id: string; tenant_id: string; tenant_name: string; tenant_phone: string;
+  module_code: string; module_name: string; billing_type: string;
+  expires_at: string; amount: string;
+};
+
+export const adminUnpaidRenewalsApi = (token: string) =>
+  adminFetch<{ items: UnpaidRenewalItem[]; total: string; count: number }>(
+    '/platform-admin/billing/unpaid-renewals', token);
+
+export const adminMarkRenewalPaidApi = (token: string, id: string) =>
+  adminFetch<{ marked: boolean }>(`/platform-admin/billing/unpaid-renewals/${id}/paid`, token, { method: 'POST' });

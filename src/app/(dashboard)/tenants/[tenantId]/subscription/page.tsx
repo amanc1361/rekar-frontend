@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { AutoRenewToggle } from '@/features/subscription/components/AutoRenewToggle';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Badge, Alert, Button } from '@/components/ui';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import { Calendar, CheckCircle2, AlertCircle, History, Sparkles } from 'lucide-react';
 import {
-  getMySubscriptionAction, listMyPaymentsAction,
+  getMySubscriptionAction, listMyPaymentsAction, moduleStatusAction,
 } from '@/features/subscription/actions';
 import {
   subscriptionStatusLabel, subscriptionStatusColor,
@@ -16,9 +17,10 @@ type Params = { tenantId: string };
 
 export default async function SubscriptionPage({ params }: { params: Promise<Params> }) {
   const { tenantId } = await params;
-  const [subResult, paymentsResult] = await Promise.all([
+  const [subResult, paymentsResult, statusResult] = await Promise.all([
     getMySubscriptionAction(tenantId),
     listMyPaymentsAction(tenantId, { per_page: 5 }),
+    moduleStatusAction(tenantId),
   ]);
 
   if (subResult.status === 'error') {
@@ -91,6 +93,11 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
       </Card>
 
       {/* پلن‌ها */}
+      <AutoRenewToggle
+        tenantId={tenantId}
+        initial={statusResult.status === 'success' ? statusResult.data.auto_renew : false}
+      />
+
       {/* فروش ماژولی است: هر ماژول جدا خریداری می‌شود، نه در قالب بسته */}
       <Card>
         <CardContent className="p-6">

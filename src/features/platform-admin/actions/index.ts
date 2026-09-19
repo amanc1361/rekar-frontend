@@ -11,8 +11,7 @@ import {
   adminSetUserActiveApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
-  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi,
-} from '../api';
+  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminUnpaidRenewalsApi, adminMarkRenewalPaidApi } from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
@@ -496,5 +495,25 @@ export async function revokeModuleAction(tenantId: string, code: string): Promis
     return { status: 'success', data: await adminRevokeModuleApi(token, tenantId, code) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function unpaidRenewalsAction() {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error' as const, message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success' as const, data: await adminUnpaidRenewalsApi(token) };
+  } catch (e) {
+    return { status: 'error' as const, message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function markRenewalPaidAction(id: string) {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error' as const, message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success' as const, data: await adminMarkRenewalPaidApi(token, id) };
+  } catch (e) {
+    return { status: 'error' as const, message: e instanceof Error ? e.message : 'خطا' };
   }
 }
