@@ -4,9 +4,7 @@ import type { ReactNode } from 'react';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutDashboard, Users, CreditCard, Package, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Boxes,
-  Menu, X, Tag, Receipt } from 'lucide-react';
+import { LayoutDashboard, Users, CreditCard, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Menu, X, Tag, Receipt } from 'lucide-react';
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
 // گروه‌بندی: چهار آیتم مربوط به فروش قبلاً پراکنده بودند و پیدا کردن
@@ -27,7 +25,7 @@ const NAV_GROUPS = [
   {
     title: 'فروش و اشتراک',
     items: [
-      { href: '/platform-admin/billing', label: 'قیمت‌گذاری ماژول‌ها', icon: Tag },
+      { href: '/platform-admin/modules', label: 'ماژول‌ها و قیمت‌ها', icon: Tag },
       { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },
       { href: '/platform-admin/unpaid-renewals', label: 'تمدیدهای وصول‌نشده', icon: Receipt },
     ],
@@ -35,7 +33,6 @@ const NAV_GROUPS = [
   {
     title: 'سامانه',
     items: [
-      { href: '/platform-admin/modules', label: 'ماژول‌ها و قابلیت‌ها', icon: Boxes },
       { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
     ],
   },

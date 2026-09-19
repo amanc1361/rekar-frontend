@@ -1,13 +1,21 @@
-import { listAdminModulesAction, listFeaturesAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
-import { GlobalModulesManager } from '@/features/platform-admin/components/GlobalModulesManager';
+import {
+  listAdminModulesAction,
+  listFeaturesAction,
+  billingCatalogAction,
+} from '@/features/platform-admin/actions';
+import { ModulesWorkspace } from '@/features/platform-admin/components/ModulesWorkspace';
 
-export const metadata = { title: 'کنترل سراسری ماژول‌ها' };
+export const metadata = { title: 'ماژول‌ها و قابلیت‌ها' };
 
-export default async function AdminModulesPage() {
-  const [modulesR, featuresR] = await Promise.all([
+type Props = { searchParams: Promise<{ tab?: string }> };
+
+export default async function AdminModulesPage({ searchParams }: Props) {
+  const { tab } = await searchParams;
+  const [modulesR, featuresR, catalogR] = await Promise.all([
     listAdminModulesAction(),
     listFeaturesAction(),
+    billingCatalogAction(),
   ]);
 
   const error =
@@ -20,18 +28,21 @@ export default async function AdminModulesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">کنترل سراسری ماژول‌ها</h1>
-        <p className="text-sm text-[var(--text-tertiary)] mt-1">
-          فعال یا غیرفعال‌کردن ماژول‌ها و زیرمجموعه‌ها برای همه‌ی شرکت‌های ثبت‌شده به‌صورت یکجا
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">ماژول‌ها و قابلیت‌ها</h1>
+        <p className="mt-1 text-sm text-[var(--text-tertiary)]">
+          قیمت هر ماژول، و فعال یا غیرفعال‌کردن ماژول‌ها و زیرمجموعه‌ها برای همه‌ی شرکت‌ها
         </p>
       </div>
 
       {error ? (
         <Alert variant="danger">{error}</Alert>
       ) : (
-        <GlobalModulesManager
-          initialModules={modulesR.status === 'success' ? modulesR.data : []}
-          initialFeatures={featuresR.status === 'success' ? featuresR.data : []}
+        <ModulesWorkspace
+          activeTab={tab === 'availability' ? 'availability' : 'pricing'}
+          modules={modulesR.status === 'success' ? modulesR.data : []}
+          features={featuresR.status === 'success' ? featuresR.data : []}
+          priceModules={catalogR.status === 'success' ? catalogR.data.modules : []}
+          periods={catalogR.status === 'success' ? catalogR.data.periods : []}
         />
       )}
     </div>
