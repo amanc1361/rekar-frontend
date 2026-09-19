@@ -3,13 +3,15 @@ import { redirect } from 'next/navigation';
 import { CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import { TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Button, Alert } from '@/components/ui';
-import { verifyPaymentAction } from '@/features/subscription/actions';
+import { verifyPaymentAction, verifyModulePurchaseAction } from '@/features/subscription/actions';
+import type { VerifyPaymentResult } from '@/types/api';
 import { formatPriceTomanFromIRR } from '@/features/subscription/helpers';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 
 type Params = { tenantId: string };
 type Search = {
   payment_id?: string;
+  kind?: string;
   Authority?: string;
   authority?: string;
   Status?: string;
@@ -33,8 +35,13 @@ export default async function CallbackPage({
     redirect(`/tenants/${tenantId}/subscription?error=missing_params`);
   }
 
-  // تأیید پرداخت با backend (سمت سرور به سرور با زرین‌پال صحبت می‌کنه)
-  const result = await verifyPaymentAction(tenantId, paymentId, authority, status);
+  // تأیید پرداخت با backend (سمت سرور به سرور با زرین‌پال صحبت می‌کنه).
+  // kind=modules یعنی خرید ماژولی — مسیر تأییدش جداست چون سبد ماژول را
+  // فعال می‌کند نه یک پلن.
+  const result =
+    sp.kind === 'modules'
+      ? await verifyModulePurchaseAction(tenantId, paymentId, authority)
+      : await verifyPaymentAction(tenantId, paymentId, authority, status);
 
   if (result.status === 'error') {
     return (
@@ -60,7 +67,13 @@ export default async function CallbackPage({
     );
   }
 
-  const { payment, subscription } = result.data;
+  // خرید ماژولی: پاسخ فقط activated دارد و ماژول‌ها همان لحظه فعال
+  // شده‌اند، پس مستقیم به فهرست ماژول‌ها برمی‌گردیم.
+  if (sp.kind === 'modules') {
+    redirect(`/tenants/${tenantId}/subscription/modules?activated=1`);
+  }
+
+  const { payment, subscription } = result.data as VerifyPaymentResult;
 
   if (payment.status === 'verified') {
     return (

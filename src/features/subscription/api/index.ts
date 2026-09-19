@@ -90,3 +90,49 @@ export async function saveZarinpalConfigApi(
     method: 'PUT', accessToken: args.accessToken, body: input,
   });
 }
+
+// ── خرید ماژولی ──────────────────────────────────────────────────
+
+export type ModuleCatalogItem = {
+  code: string; name: string; description: string;
+  monthly_price: string; lifetime_price: string | null;
+  annual_support_fee: string | null;
+  is_core: boolean; is_purchasable: boolean; requires: string[];
+};
+
+export type QuoteLineItem = {
+  module_code: string; module_name: string;
+  unit_price: string; line_total: string; support_fee: string;
+  is_core: boolean; auto_added: boolean;
+};
+
+export type ModuleQuoteResult = {
+  lines: QuoteLineItem[];
+  period_code: string; period_name: string; months: number; lifetime: boolean;
+  subtotal: string; support_total: string; total: string;
+  monthly_equivalent: string; discount_percent: string;
+};
+
+export type ModuleQuoteBody = {
+  module_codes: string[];
+  period_code?: string;
+  lifetime?: boolean;
+  with_support?: boolean;
+};
+
+export const moduleQuoteApi = (args: { accessToken: string; tenantId: string }, body: ModuleQuoteBody) =>
+  apiFetch<ModuleQuoteResult>('/subscription/modules/quote', { accessToken: args.accessToken, tenantId: args.tenantId, method: 'POST', body });
+
+export const purchaseModulesApi = (args: { accessToken: string; tenantId: string }, body: ModuleQuoteBody & { mobile?: string; email?: string }) =>
+  apiFetch<{ payment_id: string; amount_irr: number; redirect_url: string }>(
+    '/subscription/modules/purchase', { accessToken: args.accessToken, tenantId: args.tenantId, method: 'POST', body });
+
+export const verifyModulePurchaseApi = (args: { accessToken: string; tenantId: string }, paymentId: string, authority: string) =>
+  apiFetch<{ activated: boolean }>('/subscription/modules/verify', {
+    accessToken: args.accessToken, tenantId: args.tenantId,
+    method: 'POST', body: { payment_id: paymentId, authority },
+  });
+
+export const moduleCatalogApi = (args: { accessToken: string; tenantId: string }) =>
+  apiFetch<{ modules: ModuleCatalogItem[]; periods: Array<{ code: string; name: string; months: number; discount_percent: string }> }>(
+    '/subscription/modules/catalog', { accessToken: args.accessToken, tenantId: args.tenantId });

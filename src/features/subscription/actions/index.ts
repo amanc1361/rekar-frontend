@@ -8,7 +8,8 @@ import {
   initiatePaymentApi, verifyPaymentApi, getPaymentApi, listMyPaymentsApi,
   getZarinpalConfigApi, saveZarinpalConfigApi,
   getMyEntitlementsApi, type EntitlementModule,
-} from '../api';
+  moduleQuoteApi, purchaseModulesApi, verifyModulePurchaseApi, moduleCatalogApi } from '../api';
+import type { ModuleQuoteBody, ModuleQuoteResult } from '../api';
 import type {
   Plan, Subscription, SubscriptionPayment, InitiatePaymentResult,
   VerifyPaymentResult, ZarinpalConfig,
@@ -94,4 +95,28 @@ export async function saveZarinpalConfigAction(
   input: { merchant_id: string; is_sandbox: boolean; callback_url: string }
 ): Promise<ActionResult<ZarinpalConfig>> {
   return withAuth((token) => saveZarinpalConfigApi({ accessToken: token }, input));
+}
+
+// ── خرید ماژولی ──────────────────────────────────────────────────
+
+export async function moduleQuoteAction(
+  tenantId: string, body: ModuleQuoteBody,
+): Promise<ActionResult<ModuleQuoteResult>> {
+  return withAuth((token) => moduleQuoteApi({ accessToken: token, tenantId }, body));
+}
+
+export async function purchaseModulesAction(
+  tenantId: string, body: ModuleQuoteBody & { mobile?: string; email?: string },
+): Promise<ActionResult<{ payment_id: string; amount_irr: number; redirect_url: string }>> {
+  return withAuth((token) => purchaseModulesApi({ accessToken: token, tenantId }, body));
+}
+
+export async function verifyModulePurchaseAction(
+  tenantId: string, paymentId: string, authority: string,
+): Promise<ActionResult<{ activated: boolean }>> {
+  return withAuth((token) => verifyModulePurchaseApi({ accessToken: token, tenantId }, paymentId, authority));
+}
+
+export async function moduleCatalogAction(tenantId: string) {
+  return withAuth((token) => moduleCatalogApi({ accessToken: token, tenantId }));
 }
