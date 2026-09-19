@@ -1,9 +1,9 @@
 import Link from 'next/link';
+import { ModuleGrantPanel } from '@/features/platform-admin/components/ModuleGrantPanel';
 import { ArrowRight, Building2, User, Package, FileText, Users as UsersIcon } from 'lucide-react';
-import { getAdminTenantDetailAction, listAdminPlansAction } from '@/features/platform-admin/actions';
+import { getAdminTenantDetailAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
-import { SubscriptionManager } from '@/features/platform-admin/components/SubscriptionManager';
 import { PurgeManager } from '@/features/platform-admin/components/PurgeManager';
 
 export const metadata = { title: 'جزئیات شرکت' };
@@ -18,16 +18,12 @@ const SUB_STATUS_LABELS: Record<string, string> = {
 
 export default async function AdminTenantDetailPage({ params }: Props) {
   const { tenantId } = await params;
-  const [r, plansR] = await Promise.all([
-    getAdminTenantDetailAction(tenantId),
-    listAdminPlansAction(),
-  ]);
+  const r = await getAdminTenantDetailAction(tenantId);
 
   if (r.status === 'error') {
     return <Alert variant="danger">{r.message}</Alert>;
   }
   const t = r.data;
-  const plans = plansR.status === 'success' ? plansR.data.filter((p) => p.is_active) : [];
 
   const usage = [
     { label: 'فاکتورها', value: toFa(t.invoice_count), icon: FileText },
@@ -96,14 +92,15 @@ export default async function AdminTenantDetailPage({ params }: Props) {
         </dl>
       </div>
 
-      {/* مدیریت دستی اشتراک */}
-      <SubscriptionManager tenantId={t.id} plans={plans} currentStatus={t.sub_status} />
+      {/* اعطای ماژول — وقتی مشتری تماس می‌گیرد و واریز می‌کند */}
+      <div id="modules" className="scroll-mt-4" />
+      <ModuleGrantPanel tenantId={t.id} />
 
-      {/* لینک به کنترل دسترسی */}
+      {/* دسترسی‌های موردی (روشن/خاموش کردن زیرمجموعه‌ها) */}
       <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">کنترل دسترسی ماژول‌ها</h2>
+        <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2">دسترسی‌های موردی</h2>
         <p className="text-sm text-[var(--text-tertiary)] mb-3">
-          مدیریت ماژول‌های فعال و محدودیت‌های این شرکت
+          روشن یا خاموش کردن تک‌تک زیرمجموعه‌ها، خارج از اشتراک خریداری‌شده
         </p>
         <Link
           href={`/platform-admin/subscriptions/${t.id}/access`}

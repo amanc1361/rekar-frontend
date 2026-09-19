@@ -9,16 +9,36 @@ import {
   Menu, X, Tag, Receipt } from 'lucide-react';
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
-const NAV = [
-  { href: '/platform-admin/dashboard', label: 'پیشخوان', icon: LayoutDashboard },
-  { href: '/platform-admin/tenants', label: 'شرکت‌ها', icon: Building2 },
-  { href: '/platform-admin/users', label: 'کاربران', icon: Users },
-  { href: '/platform-admin/modules', label: 'کنترل سراسری ماژول‌ها', icon: Boxes },
-  { href: '/platform-admin/billing', label: 'قیمت‌گذاری ماژول‌ها', icon: Tag },
-  { href: '/platform-admin/unpaid-renewals', label: 'تمدیدهای وصول‌نشده', icon: Receipt },
-  { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },
-  { href: '/platform-admin/contacts', label: 'پیام‌های تماس', icon: MessageSquare },
-  { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
+// گروه‌بندی: چهار آیتم مربوط به فروش قبلاً پراکنده بودند و پیدا کردن
+// «کجا قیمت تنظیم کنم؟» سخت بود. گروه بدون عنوان یعنی آیتم مستقل.
+const NAV_GROUPS = [
+  {
+    title: '',
+    items: [{ href: '/platform-admin/dashboard', label: 'پیشخوان', icon: LayoutDashboard }],
+  },
+  {
+    title: 'مشتریان',
+    items: [
+      { href: '/platform-admin/tenants', label: 'شرکت‌ها', icon: Building2 },
+      { href: '/platform-admin/users', label: 'کاربران', icon: Users },
+      { href: '/platform-admin/contacts', label: 'پیام‌های تماس', icon: MessageSquare },
+    ],
+  },
+  {
+    title: 'فروش و اشتراک',
+    items: [
+      { href: '/platform-admin/billing', label: 'قیمت‌گذاری ماژول‌ها', icon: Tag },
+      { href: '/platform-admin/subscriptions', label: 'اشتراک‌ها', icon: CreditCard },
+      { href: '/platform-admin/unpaid-renewals', label: 'تمدیدهای وصول‌نشده', icon: Receipt },
+    ],
+  },
+  {
+    title: 'سامانه',
+    items: [
+      { href: '/platform-admin/modules', label: 'ماژول‌ها و قابلیت‌ها', icon: Boxes },
+      { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
+    ],
+  },
 ];
 
 export function AdminShell({ adminName, children }: { adminName: string; children: ReactNode }) {
@@ -62,25 +82,34 @@ export function AdminShell({ adminName, children }: { adminName: string; childre
         </div>
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                  active
-                    ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-medium'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
-                }`}
-              >
-                <Icon size={18} />
-                {item.label}
-              </Link>
-            );
-          })}
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.title || `g${gi}`} className={gi > 0 ? 'mt-4' : ''}>
+              {group.title && (
+                <div className="px-3 pb-1 text-[11px] font-medium text-[var(--text-tertiary)]">
+                  {group.title}
+                </div>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                      active
+                        ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-medium'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
+                    }`}
+                  >
+                    <Icon size={18} />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="p-3 border-t border-[var(--border-primary)]">

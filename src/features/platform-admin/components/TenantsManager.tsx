@@ -6,7 +6,7 @@ import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, Eye, Ban, CheckCircle2, Building2 } from 'lucide-react';
+import { Search, Eye, Ban, CheckCircle2, Building2, ShoppingCart } from 'lucide-react';
 import { Alert, Button, Input } from '@/components/ui';
 import { setAdminTenantActiveAction } from '@/features/platform-admin/actions';
 import type { AdminTenantListItem } from '@/features/platform-admin/types';
@@ -128,6 +128,9 @@ export function TenantsManager({ initialTenants, total, initialSearch, page }: P
                       <div className="flex items-center justify-center gap-1">
                         <Link href={`/platform-admin/tenants/${t.id}`}>
                           <Button variant="ghost" size="sm" iconStart={<Eye size={14} />}>جزئیات</Button>
+                        </Link>
+                        <Link href={`/platform-admin/tenants/${t.id}#modules`} title="اعطای ماژول">
+                          <Button variant="ghost" size="sm" iconStart={<ShoppingCart size={14} />}>ماژول‌ها</Button>
                         </Link>
                         <Button
                           variant="ghost"
