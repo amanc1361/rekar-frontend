@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { Banknote, CreditCard, ArrowLeftRight, Clock, Check, Plus, X } from 'lucide-react';
-import { Input } from '@/components/ui';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { cn, formatNumber } from '@/lib/utils';
 import type { LedgerAccount } from '@/types/api';
@@ -63,7 +63,24 @@ export function SettlementPicker({
   const split = lines.length > 0;
   const paid = lines.reduce((s2, l) => s2 + (Number(l.amount) || 0), 0);
   const remainder = Math.max(0, totalAmount - paid);
-  const over = paid > totalAmount;
+  const over = totalAmount > 0 && paid > totalAmount;
+
+  /**
+   * وضعیت تسویه — «تسویه شد» فقط وقتی گفته می‌شود که واقعاً مبلغی وارد شده و
+   * با مبلغ فاکتور برابر باشد. قبلاً اگر مبلغ فاکتور صفر بود یا هنوز چیزی وارد
+   * نشده بود، باقی‌مانده صفر حساب می‌شد و پیام سبزِ «فاکتور کامل تسویه شد»
+   * می‌آمد — یعنی کاربر فکر می‌کرد پول را گرفته، در حالی‌که هیچ دریافتی ثبت نشده.
+   */
+  const status: { tone: 'neutral' | 'warning' | 'danger' | 'success'; text: string; amount: number } =
+    totalAmount <= 0
+      ? { tone: 'neutral', text: 'مبلغ فاکتور هنوز مشخص نیست — ابتدا ردیف‌های کالا را وارد کنید', amount: paid }
+      : over
+        ? { tone: 'danger', text: 'جمع پرداخت‌ها از مبلغ فاکتور بیشتر است', amount: paid - totalAmount }
+        : paid <= 0
+          ? { tone: 'warning', text: 'هنوز مبلغی وارد نشده — کل فاکتور نسیه می‌ماند', amount: totalAmount }
+          : remainder > 0
+            ? { tone: 'warning', text: 'باقی‌مانده — نسیه می‌ماند', amount: remainder }
+            : { tone: 'success', text: 'فاکتور کامل تسویه شد', amount: 0 };
 
   const addLine = () => {
     const rest = Math.max(0, totalAmount - paid);
@@ -261,12 +278,10 @@ export function SettlementPicker({
                 >
                   {Object.entries(METHOD_LABEL).map(([k2, v2]) => <option key={k2} value={k2}>{v2}</option>)}
                 </select>
-                <Input
+                <MoneyInput
                   value={l.amount}
-                  onChange={(e) => updLine(i, { amount: e.target.value.replace(/[^\d]/g, '') })}
+                  onChange={(v) => updLine(i, { amount: v.replace(/\./g, '') })}
                   disabled={disabled}
-                  dir="ltr"
-                  inputMode="numeric"
                   placeholder="مبلغ"
                 />
                 <button
@@ -290,17 +305,14 @@ export function SettlementPicker({
           ))}
 
           {/* باقی‌مانده — مهم‌ترین عدد این بخش */}
-          <div className={cn('flex items-center justify-between rounded-lg px-3 py-2.5 text-sm',
-            over ? 'bg-[var(--danger)]/10 text-[var(--danger)]'
-              : remainder > 0 ? 'bg-[var(--warning)]/10 text-[var(--warning)]'
-                : 'bg-[var(--success)]/10 text-[var(--success)]')}>
-            <span>
-              {over ? 'جمع پرداخت‌ها از مبلغ فاکتور بیشتر است'
-                : remainder > 0 ? 'باقی‌مانده — نسیه می‌ماند'
-                  : 'فاکتور کامل تسویه شد'}
-            </span>
+          <div className={cn('flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm',
+            status.tone === 'danger' ? 'bg-[var(--danger)]/10 text-[var(--danger)]'
+              : status.tone === 'warning' ? 'bg-[var(--warning)]/10 text-[var(--warning)]'
+                : status.tone === 'success' ? 'bg-[var(--success)]/10 text-[var(--success)]'
+                  : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]')}>
+            <span>{status.text}</span>
             <span className="font-semibold tabular-nums">
-              {formatNumber(String(over ? paid - totalAmount : remainder))}
+              {formatNumber(String(status.amount))}
             </span>
           </div>
         </div>
@@ -312,10 +324,13 @@ export function SettlementPicker({
           <button
             type="button"
             disabled={disabled}
+            // مبلغ خالی شروع می‌شود: پرکردن خودکارِ کل مبلغ باعث می‌شد همان
+            // لحظه پیام «فاکتور کامل تسویه شد» بیاید بدون اینکه کاربر چیزی
+            // وارد کرده باشد.
             onClick={() => onLinesChange?.([{
               uid: uid(),
               method: value === 'credit' ? 'cash' : (value as SettlementLine['method']),
-              amount: totalAmount > 0 ? String(totalAmount) : '',
+              amount: '',
               account, reference: '',
             }])}
             className="inline-flex items-center gap-1 text-[12px] text-[var(--text-secondary)] underline underline-offset-2"

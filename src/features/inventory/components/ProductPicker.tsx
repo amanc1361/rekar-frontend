@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, Package, X } from 'lucide-react';
 import { cn, toFa } from '@/lib/utils';
+import { useTypeaheadNav } from '@/components/keyboard/useTypeaheadNav';
 import { searchProductsAction } from '../actions';
 import type { Product } from '@/types/api';
 
@@ -66,6 +67,22 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
+  const handleSelect = (p: Product) => {
+    onChange(p);
+    setQuery('');
+    setResults([]);
+    setOpen(false);
+  };
+
+  const { highlighted, setHighlighted, setOptionRef, onKeyDown } = useTypeaheadNav({
+    items: results,
+    isOpen: open,
+    onSelect: handleSelect,
+    onOpen: () => setOpen(true),
+    onClose: () => setOpen(false),
+    resetKey: query,
+  });
+
   // Selected product display
   if (value) {
     return (
@@ -106,6 +123,10 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-expanded={open}
+          aria-autocomplete="list"
           placeholder={placeholder ?? 'جستجو کالا...'}
           disabled={disabled}
           className={cn(
@@ -125,18 +146,20 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
               {query.length === 0 ? 'برای دیدن کالاها تایپ کنید' : 'کالایی پیدا نشد'}
             </div>
           ) : (
-            <ul>
-              {results.map((p) => (
+            <ul role="listbox">
+              {results.map((p, i) => (
                 <li key={p.id}>
                   <button
                     type="button"
-                    onClick={() => {
-                      onChange(p);
-                      setQuery('');
-                      setResults([]);
-                      setOpen(false);
-                    }}
-                    className="w-full text-start px-3 py-2 hover:bg-[var(--interactive-hover)] flex items-center gap-2"
+                    ref={setOptionRef(i)}
+                    role="option"
+                    aria-selected={i === highlighted}
+                    onMouseEnter={() => setHighlighted(i)}
+                    onClick={() => handleSelect(p)}
+                    className={cn(
+                      'w-full text-start px-3 py-2 flex items-center gap-2',
+                      i === highlighted ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]',
+                    )}
                   >
                     <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(p.code)}</span>
                     <span className="text-sm text-[var(--text-primary)] truncate flex-1">{p.name}</span>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Search, User, X } from 'lucide-react';
+import { useTypeaheadNav } from '@/components/keyboard/useTypeaheadNav';
 import { cn } from '@/lib/utils';
 import { searchSuppliersAction } from '../actions';
 import type { Supplier } from '@/types/api';
@@ -44,6 +45,22 @@ export function SupplierPicker({ tenantId, value, onChange, placeholder, disable
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
+  const handleSelect = (c: typeof results[number]) => {
+    onChange(c);
+    setQuery('');
+    setResults([]);
+    setOpen(false);
+  };
+
+  const { highlighted, setHighlighted, setOptionRef, onKeyDown } = useTypeaheadNav({
+    items: results,
+    isOpen: open,
+    onSelect: handleSelect,
+    onOpen: () => setOpen(true),
+    onClose: () => setOpen(false),
+    resetKey: query,
+  });
+
   if (value) {
     return (
       <div className="flex items-center gap-2 h-11 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -70,6 +87,10 @@ export function SupplierPicker({ tenantId, value, onChange, placeholder, disable
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-expanded={open}
+          aria-autocomplete="list"
           placeholder={placeholder ?? 'جستجو مشتری...'}
           disabled={disabled}
           className={cn(
@@ -87,12 +108,19 @@ export function SupplierPicker({ tenantId, value, onChange, placeholder, disable
               {query.length === 0 ? 'برای دیدن مشتریان تایپ کنید' : 'مشتری پیدا نشد'}
             </div>
           ) : (
-            <ul>
-              {results.map((c) => (
+            <ul role="listbox">
+              {results.map((c, i) => (
                 <li key={c.id}>
                   <button type="button"
-                    onClick={() => { onChange(c); setQuery(''); setResults([]); setOpen(false); }}
-                    className="w-full text-start px-3 py-2 hover:bg-[var(--interactive-hover)] flex items-center gap-2"
+                    ref={setOptionRef(i)}
+                    role="option"
+                    aria-selected={i === highlighted}
+                    onMouseEnter={() => setHighlighted(i)}
+                    onClick={() => handleSelect(c)}
+                    className={cn(
+                      'w-full text-start px-3 py-2 flex items-center gap-2',
+                      i === highlighted ? 'bg-[var(--interactive-hover)]' : 'hover:bg-[var(--interactive-hover)]',
+                    )}
                   >
                     <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{c.code}</span>
                     <span className="text-sm text-[var(--text-primary)] truncate flex-1">{c.name}</span>

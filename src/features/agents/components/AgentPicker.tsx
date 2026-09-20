@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Search, User, X, Check } from 'lucide-react';
 import { listAgentsAction } from '@/features/agents/actions';
 import { AGENT_TYPE_LABELS, AGENT_TYPE_BADGES } from '@/features/agents/helpers';
+import { useTypeaheadNav } from '@/components/keyboard/useTypeaheadNav';
 import { Badge } from '@/components/ui';
 import type { SalesAgent, AgentType } from '@/types/api';
 
@@ -42,6 +43,21 @@ export function AgentPicker({
 
   const filtered = useMemo(() => agents.slice(0, 20), [agents]);
 
+  const handleSelect = (a: (typeof filtered)[number]) => {
+    onChange(a);
+    setOpen(false);
+    setQuery('');
+  };
+
+  const { highlighted, setHighlighted, setOptionRef, onKeyDown } = useTypeaheadNav({
+    items: filtered,
+    isOpen: open && !disabled,
+    onSelect: handleSelect,
+    onOpen: () => setOpen(true),
+    onClose: () => setOpen(false),
+    resetKey: query,
+  });
+
   if (value) {
     return (
       <div className="flex items-center gap-2 p-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]/40">
@@ -78,6 +94,10 @@ export function AgentPicker({
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 200)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-expanded={open}
+          aria-autocomplete="list"
           disabled={disabled}
           placeholder={placeholder}
           className="w-full h-10 ps-3 pe-9 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm disabled:opacity-50"
@@ -91,12 +111,16 @@ export function AgentPicker({
           ) : filtered.length === 0 ? (
             <div className="p-3 text-xs text-[var(--text-tertiary)] text-center">agent یافت نشد</div>
           ) : (
-            filtered.map((a) => (
+            filtered.map((a, i) => (
               <button
                 key={a.id}
                 type="button"
-                onMouseDown={() => { onChange(a); setOpen(false); setQuery(''); }}
-                className="w-full text-start p-2 hover:bg-[var(--bg-secondary)] flex items-center gap-2"
+                ref={setOptionRef(i)}
+                role="option"
+                aria-selected={i === highlighted}
+                onMouseEnter={() => setHighlighted(i)}
+                onMouseDown={() => handleSelect(a)}
+                className={`w-full text-start p-2 flex items-center gap-2 ${i === highlighted ? 'bg-[var(--bg-secondary)]' : 'hover:bg-[var(--bg-secondary)]'}`}
               >
                 <User size={12} className="text-[var(--text-tertiary)]" />
                 <div className="flex-1 min-w-0">
