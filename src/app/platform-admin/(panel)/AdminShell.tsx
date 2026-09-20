@@ -38,7 +38,7 @@ const NAV_GROUPS = [
   },
 ];
 
-export function AdminShell({ adminName, children }: { adminName: string; children: ReactNode }) {
+export function AdminShell({ adminName, buildId, children }: { adminName: string; buildId: string; children: ReactNode }) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -121,6 +121,11 @@ export function AdminShell({ adminName, children }: { adminName: string; childre
             <LogOut size={18} />
             خروج
           </button>
+          {/* شناسه‌ی بیلدی که واقعاً روی سرور اجرا می‌شود — برای اینکه معلوم
+              باشد آخرین تغییرات دیپلوی شده‌اند یا نسخه‌ی قدیمی سرو می‌شود. */}
+          <div className="px-3 pt-2 font-mono text-[10px] text-[var(--text-tertiary)]" dir="ltr" title="build id">
+            {buildId}
+          </div>
         </div>
       </aside>
 

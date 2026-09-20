@@ -61,7 +61,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_API_LOCAL_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-            BUILD_ID=rekar-stable-build
+            BUILD_ID=${{ steps.tag.outputs.tag }}
           tags: |
             ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE }}:latest

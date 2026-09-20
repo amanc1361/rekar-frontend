@@ -9,5 +9,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     redirect('/platform-admin/login');
   }
 
-  return <AdminShell adminName={me.data.full_name}>{children}</AdminShell>;
+  // BUILD_ID در زمان ساخت ایمیج ست می‌شود (workflow آن را برابر SHA کامیت
+  // می‌گذارد) تا بشود فهمید کدام نسخه روی سرور بالاست.
+  return (
+    <AdminShell adminName={me.data.full_name} buildId={process.env.BUILD_ID ?? 'dev'}>
+      {children}
+    </AdminShell>
+  );
 }

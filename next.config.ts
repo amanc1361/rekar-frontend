@@ -18,10 +18,12 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // ── رفع خطای «Server Action was not found» در production ──────────────
-  // buildId ثابت تا شناسه‌ی Server Action ها بین build ها و instance ها
-  // پایدار بماند. کلید رمز را هم با NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
-  // روی سرور ثابت نگه دارید.
+  // ── buildId از روی کامیت ─────────────────────────────────────────────
+  // workflow دیپلوی BUILD_ID را برابر SHA کامیت می‌گذارد: بین همه‌ی
+  // instance های یک ایمیج یکسان است (همان چیزی که Server Action ها لازم
+  // دارند) ولی بین دو دیپلوی فرق می‌کند، پس مرورگر و پراکسی نمی‌توانند
+  // فایل‌های نسخه‌ی قبل را به‌عنوان نسخه‌ی جدید سرو کنند. کلید رمز را هم با
+  // NEXT_SERVER_ACTIONS_ENCRYPTION_KEY روی سرور ثابت نگه دارید.
   generateBuildId: async () => {
     return process.env.BUILD_ID ?? 'rekar-stable-build';
   },
