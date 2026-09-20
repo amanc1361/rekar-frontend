@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { moduleStatsAction } from '@/features/platform-admin/actions';
 
 const fa = (v: number | string) => Number(v || 0).toLocaleString('fa-IR');
+/** ریال ذخیره‌شده → تومان برای نمایش */
+const toman = (rial: number | string) => Math.floor(Number(rial || 0) / 10).toLocaleString('fa-IR');
 
 /**
  * ModuleStatsCards — تصویر فروش بر اساس ماژول.
@@ -19,8 +21,8 @@ export async function ModuleStatsCards() {
   const cards = [
     {
       label: 'درآمد ماهانه‌ی تکرارشونده',
-      value: fa(d.mrr),
-      unit: 'ریال',
+      value: toman(d.mrr),
+      unit: 'تومان',
       icon: TrendingUp,
       tone: 'var(--success)',
       hint: 'اشتراک‌های دوره‌ای فعال — دائمی‌ها شمرده نمی‌شوند',

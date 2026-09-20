@@ -7,6 +7,9 @@ import { moduleQuoteAction, purchaseModulesAction } from '@/features/subscriptio
 import type { ModuleCatalogItem, ModuleQuoteResult } from '@/features/subscription/api';
 import { cn, formatNumber, toFa } from '@/lib/utils';
 
+// قیمت‌ها در دیتابیس ریال‌اند؛ در رابط کاربری تومان نشان داده می‌شوند
+const toman = (rial: string | number) => formatNumber(String(Math.floor(Number(rial || 0) / 10)));
+
 type Period = { code: string; name: string; months: number; discount_percent: string };
 
 type Props = {
@@ -187,9 +190,9 @@ export function ModuleStore({ tenantId, catalog, periods, activeModules }: Props
                         <span className="text-xs">دائمی موجود نیست</span>
                       ) : (
                         <>
-                          {formatNumber(price ?? '0')}
+                          {toman(price ?? '0')}
                           <span className="text-xs text-[var(--text-tertiary)]">
-                            {lifetime ? ' ریال' : ' ریال / ماه'}
+                            {lifetime ? ' تومان' : ' تومان / ماه'}
                           </span>
                         </>
                       )}
@@ -252,7 +255,7 @@ export function ModuleStore({ tenantId, catalog, periods, activeModules }: Props
                       {l.auto_added && <span className="text-[10px]"> (پیش‌نیاز)</span>}
                     </span>
                     <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
-                      {formatNumber(l.line_total)}
+                      {toman(l.line_total)}
                     </span>
                   </div>
                 ))}
@@ -261,7 +264,7 @@ export function ModuleStore({ tenantId, catalog, periods, activeModules }: Props
               {Number(quote.support_total) > 0 && (
                 <div className="mt-2 flex items-center justify-between border-t border-[var(--border-primary)] pt-2 text-sm">
                   <span className="text-[var(--text-secondary)]">پشتیبانی یک‌ساله</span>
-                  <span className="tabular-nums">{formatNumber(quote.support_total)}</span>
+                  <span className="tabular-nums">{toman(quote.support_total)}</span>
                 </div>
               )}
 
@@ -269,12 +272,12 @@ export function ModuleStore({ tenantId, catalog, periods, activeModules }: Props
                 <div className="flex items-baseline justify-between">
                   <span className="font-semibold text-[var(--text-primary)]">جمع</span>
                   <span className="text-lg font-bold tabular-nums text-[var(--color-brand-600)]">
-                    {formatNumber(quote.total)}
+                    {toman(quote.total)}
                   </span>
                 </div>
                 {!quote.lifetime && quote.months > 1 && (
                   <p className="mt-0.5 text-end text-[11px] text-[var(--text-tertiary)]">
-                    معادل ماهی {formatNumber(quote.monthly_equivalent)} ریال
+                    معادل ماهی {toman(quote.monthly_equivalent)} تومان
                   </p>
                 )}
               </div>

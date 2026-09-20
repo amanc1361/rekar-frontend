@@ -9,7 +9,8 @@ import {
 } from '@/features/platform-admin/actions';
 import type { BillingPeriodItem, BillingQuote, ModulePrice } from '@/features/platform-admin/types';
 
-const fa = (v: string | number) => Number(v || 0).toLocaleString('fa-IR');
+// قیمت‌ها در دیتابیس ریال‌اند؛ در رابط کاربری تومان نشان داده می‌شوند
+const fa = (v: string | number) => Math.floor(Number(v || 0) / 10).toLocaleString('fa-IR');
 
 type Props = {
   tenantId: string;
@@ -138,9 +139,9 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
               <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)] tabular-nums">
                 {lifetime
                   ? m.lifetime_price
-                    ? `${fa(m.lifetime_price)} دائمی`
+                    ? `${fa(m.lifetime_price)} تومان دائمی`
                     : 'دائمی ندارد'
-                  : `${fa(m.monthly_price)} / ماه`}
+                  : `${fa(m.monthly_price)} تومان / ماه`}
               </div>
             </button>
           );
@@ -219,7 +220,7 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
                 </span>
               )}
             </span>
-            <span className="tabular-nums text-[var(--color-brand-600)]">{fa(quote.total)} ریال</span>
+            <span className="tabular-nums text-[var(--color-brand-600)]">{fa(quote.total)} تومان</span>
           </div>
         </div>
       )}

@@ -6,6 +6,8 @@ import { markRenewalPaidAction } from '@/features/platform-admin/actions';
 import type { UnpaidRenewalItem } from '@/features/platform-admin/api';
 
 const fa = (v: string | number) => Number(v || 0).toLocaleString('fa-IR');
+/** ریال ذخیره‌شده → تومان برای نمایش */
+const toman = (rial: string | number) => Math.floor(Number(rial || 0) / 10).toLocaleString('fa-IR');
 
 export function UnpaidRenewalsTable({ items, total }: { items: UnpaidRenewalItem[]; total: string }) {
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -27,7 +29,7 @@ export function UnpaidRenewalsTable({ items, total }: { items: UnpaidRenewalItem
           {fa(remaining.length)} مورد در انتظار وصول
         </span>
         <span className="font-semibold tabular-nums text-[var(--warning)]">
-          {fa(total)} ریال
+          {toman(total)} تومان
         </span>
       </div>
 
@@ -88,7 +90,7 @@ function Row({
       <td className="px-3 py-2.5 tabular-nums text-[var(--text-secondary)]" dir="ltr">
         {item.expires_at}
       </td>
-      <td className="px-3 py-2.5 text-end tabular-nums">{fa(item.amount)}</td>
+      <td className="px-3 py-2.5 text-end tabular-nums">{toman(item.amount)}</td>
       <td className="px-3 py-2.5">
         {done ? (
           <span className="inline-flex items-center gap-1 text-[11px] text-[var(--success)]">

@@ -13,10 +13,17 @@ type Props = { modules: ModulePrice[]; periods: BillingPeriodItem[] };
 const fa = (v: string | number) => Number(v || 0).toLocaleString('fa-IR');
 const digits = (v: string) => v.replace(/[^\d]/g, '');
 
+/** ریال ذخیره‌شده → تومان برای نمایش */
+const toToman = (rial: string) => (rial ? String(Math.floor(Number(rial) / 10)) : '');
+/** تومان واردشده → ریال برای ذخیره */
+const toRial = (toman: string) => (toman ? String(Number(toman) * 10) : '');
+
 /**
  * BillingManager — قیمت ماژول‌ها و ضریب دوره‌ها.
  *
- * قیمت‌ها به ریال وارد می‌شوند. معادل سالانه‌ی هر ماژول زیر فیلد نشان
+ * قیمت‌ها به تومان وارد و نمایش داده می‌شوند؛ در دیتابیس به ریال ذخیره
+ * می‌شوند (×۱۰) چون واحد رسمی حسابداری ریال است و درگاه پرداخت هم ریال
+ * می‌گیرد. معادل سالانه‌ی هر ماژول زیر فیلد نشان
  * داده می‌شود تا مدیر بدون ماشین‌حساب بفهمد مشتری سالانه چقدر می‌پردازد.
  */
 export function BillingManager({ modules, periods }: Props) {
@@ -42,8 +49,8 @@ function ModulesTable({ modules, periods }: Props) {
           <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
             <tr>
               <th className="px-3 py-2.5 text-start font-medium">ماژول</th>
-              <th className="px-3 py-2.5 text-start font-medium">ماهانه (ریال)</th>
-              <th className="px-3 py-2.5 text-start font-medium">دائمی (ریال)</th>
+              <th className="px-3 py-2.5 text-start font-medium">ماهانه (تومان)</th>
+              <th className="px-3 py-2.5 text-start font-medium">دائمی (تومان)</th>
               <th className="px-3 py-2.5 text-start font-medium">پشتیبانی سالانه</th>
               <th className="px-3 py-2.5 text-center font-medium">هسته</th>
               <th className="px-3 py-2.5 text-center font-medium">فروختنی</th>
@@ -66,9 +73,9 @@ function ModulesTable({ modules, periods }: Props) {
 }
 
 function ModuleRow({ module: m, annualFactor }: { module: ModulePrice; annualFactor: number }) {
-  const [monthly, setMonthly] = useState(m.monthly_price ?? '0');
-  const [lifetime, setLifetime] = useState(m.lifetime_price ?? '');
-  const [support, setSupport] = useState(m.annual_support_fee ?? '');
+  const [monthly, setMonthly] = useState(toToman(m.monthly_price ?? '0'));
+  const [lifetime, setLifetime] = useState(toToman(m.lifetime_price ?? ''));
+  const [support, setSupport] = useState(toToman(m.annual_support_fee ?? ''));
   const [isCore, setIsCore] = useState(m.is_core);
   const [purchasable, setPurchasable] = useState(m.is_purchasable);
   const [saved, setSaved] = useState(false);
@@ -76,9 +83,9 @@ function ModuleRow({ module: m, annualFactor }: { module: ModulePrice; annualFac
   const [pending, start] = useTransition();
 
   const dirty =
-    monthly !== (m.monthly_price ?? '0') ||
-    lifetime !== (m.lifetime_price ?? '') ||
-    support !== (m.annual_support_fee ?? '') ||
+    monthly !== toToman(m.monthly_price ?? '0') ||
+    lifetime !== toToman(m.lifetime_price ?? '') ||
+    support !== toToman(m.annual_support_fee ?? '') ||
     isCore !== m.is_core ||
     purchasable !== m.is_purchasable;
 
@@ -86,9 +93,9 @@ function ModuleRow({ module: m, annualFactor }: { module: ModulePrice; annualFac
     setError(null);
     start(async () => {
       const r = await updateModulePriceAction(m.code, {
-        monthly_price: monthly || '0',
-        lifetime_price: lifetime || null,
-        annual_support_fee: support || null,
+        monthly_price: toRial(monthly) || '0',
+        lifetime_price: lifetime ? toRial(lifetime) : null,
+        annual_support_fee: support ? toRial(support) : null,
         is_core: isCore,
         is_purchasable: purchasable,
       });
