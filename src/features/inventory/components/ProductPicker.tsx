@@ -13,6 +13,8 @@ type Props = {
   placeholder?: string;
   excludeServices?: boolean;
   disabled?: boolean;
+  /** حالت کم‌ارتفاع برای داخل ردیف‌های جدول فاکتور */
+  compact?: boolean;
 };
 
 /**
@@ -20,7 +22,7 @@ type Props = {
  *
  * مشابه AccountPicker در حسابداری.
  */
-export function ProductPicker({ tenantId, value, onChange, placeholder, excludeServices, disabled }: Props) {
+export function ProductPicker({ tenantId, value, onChange, placeholder, excludeServices, disabled, compact }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [open, setOpen] = useState(false);
@@ -67,7 +69,10 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
   // Selected product display
   if (value) {
     return (
-      <div className="flex items-center gap-2 h-11 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
+      <div className={cn(
+        'flex items-center gap-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]',
+        compact ? 'h-9 px-2' : 'h-11 px-3',
+      )}>
         <Package size={14} className="text-[var(--text-tertiary)] shrink-0" />
         <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] shrink-0">{toFa(value.code)}</span>
         <span className="text-sm text-[var(--text-primary)] truncate flex-1">{value.name}</span>
@@ -89,7 +94,10 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
   return (
     <div ref={containerRef} className="relative">
       <div className="relative">
-        <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none" />
+        <Search size={14} className={cn(
+          'absolute top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none',
+          compact ? 'start-2' : 'start-3',
+        )} />
         <input
           type="text"
           value={query}
@@ -101,7 +109,8 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
           placeholder={placeholder ?? 'جستجو کالا...'}
           disabled={disabled}
           className={cn(
-            'h-11 w-full rounded-md border bg-[var(--bg-primary)] ps-10 pe-3 text-sm',
+            'w-full rounded-md border bg-[var(--bg-primary)] text-sm',
+            compact ? 'h-9 ps-8 pe-2' : 'h-11 ps-10 pe-3',
             'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
           )}
         />

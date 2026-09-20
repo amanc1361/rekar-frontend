@@ -330,48 +330,46 @@ export function DocumentForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-3">
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* نوع سند وقتی از قبل مشخص است (لینک «فاکتور جدید» یا ویرایش)
-                دوباره پرسیده نمی‌شود — فقط به‌عنوان عنوان نمایش داده می‌شود. */}
-            {typeLocked ? (
-              <FormField label="نوع سند">
-                <div className="flex h-11 items-center rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 text-sm text-[var(--text-secondary)]">
-                  {SALES_DOC_TYPE_LABELS[docType]}
-                </div>
-              </FormField>
-            ) : (
-              <FormField label="نوع سند" required htmlFor="d_type">
-                <select id="d_type" value={docType} onChange={(e) => setDocType(e.target.value as SalesDocType)}
-                  className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-                >
-                  {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </FormField>
-            )}
-            <FormField label="تاریخ سند" required htmlFor="d_date">
-              <Input id="d_date" type="date" dir="ltr" value={docDate} onChange={(e) => setDocDate(e.target.value)} required />
-            </FormField>
-          </div>
+      {/* ── سربرگ فشرده ──────────────────────────────────────────────
+          همه‌ی فیلدهای سربرگ در یک نوار یک‌خطی جا می‌شوند تا بیش‌ترین
+          ارتفاع صفحه به ردیف‌های کالا برسد. هرچه کم‌تر استفاده می‌شود
+          (دوره مالی، مرجع، مهلت، شرح) زیر «بیشتر» جمع شده است. */}
+      <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
+          {!typeLocked && (
+            <MiniField label="نوع سند" required className="lg:col-span-2">
+              <select
+                id="d_type"
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as SalesDocType)}
+                className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm border-[var(--border-primary)]')}
+              >
+                {Object.entries(SALES_DOC_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </MiniField>
+          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="مشتری" required>
-              <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
-            </FormField>
-            {needsWarehouse && warehouses.length > 1 && (
-              <FormField label="انبار" required>
-                <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
-              </FormField>
-            )}
-          </div>
+          <MiniField label="مشتری" required className={typeLocked ? 'lg:col-span-5' : 'lg:col-span-4'}>
+            <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
+          </MiniField>
+
+          <MiniField label="تاریخ" required className="lg:col-span-2">
+            <Input id="d_date" type="date" dir="ltr" value={docDate} onChange={(e) => setDocDate(e.target.value)} required />
+          </MiniField>
+
+          {needsWarehouse && warehouses.length > 1 && (
+            <MiniField label="انبار" required className="lg:col-span-2">
+              <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
+            </MiniField>
+          )}
 
           {docType === 'invoice' && (
-            <FormField label="نحوه‌ی تسویه" required>
+            <MiniField label="نحوه‌ی تسویه" required className="lg:col-span-3">
               <SettlementPicker
+                compact
                 tenantId={tenantId}
                 value={settlement}
                 onChange={setSettlement}
@@ -382,68 +380,76 @@ export function DocumentForm({
                 onLinesChange={setSettlementLines}
                 disabled={mode === 'edit' && document?.status !== 'draft'}
               />
-            </FormField>
+            </MiniField>
           )}
+        </div>
 
-          <div className="pt-1">
+        {/* نوار لینک‌های کم‌کاربرد — بدون اشغال ارتفاع */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          {typeLocked && (
+            <span className="text-[var(--text-tertiary)]">
+              نوع سند: <span className="text-[var(--text-secondary)]">{SALES_DOC_TYPE_LABELS[docType]}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            {showAdvanced ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            دوره مالی، مرجع، مهلت پرداخت، شرح
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowExtras((v) => !v)}
+            className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            {showExtras ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            تخفیف کلی و عامل فروش
+          </button>
+          {!showCoupon && (
             <button
               type="button"
-              onClick={() => setShowAdvanced((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              onClick={() => setShowCoupon(true)}
+              className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              {showAdvanced ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              تنظیمات بیشتر
-              <span className="text-xs text-[var(--text-tertiary)]">دوره مالی، مرجع، مهلت پرداخت، شرح</span>
+              <Ticket size={13} />
+              کوپن تخفیف
             </button>
-          </div>
-
-          {showAdvanced && (
-            <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-primary)] p-3">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <FormField label="دوره مالی" required htmlFor="d_fy">
-                  <select id="d_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
-                    className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-                  >
-                    {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                  </select>
-                </FormField>
-                {needsWarehouse && warehouses.length <= 1 && (
-                  <FormField label="انبار" required>
-                    <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
-                  </FormField>
-                )}
-                <FormField label="مرجع">
-                  <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره سفارش، مرجع خارجی..." />
-                </FormField>
-                <FormField label="مهلت پرداخت">
-                  <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-                </FormField>
-                <FormField label="شرح">
-                  <Input value={description} onChange={(e) => setDescription(e.target.value)} />
-                </FormField>
-              </div>
-            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
-      <div>
-        <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-3">ردیف‌های سند</h2>
-        <SalesLinesEditor tenantId={tenantId} lines={lines} onChange={setLines} defaultTaxRate={defaultTaxRate} />
+        {showAdvanced && (
+          <div className="mt-2 grid grid-cols-1 gap-2 rounded-md border border-dashed border-[var(--border-primary)] p-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <MiniField label="دوره مالی" required>
+              <select
+                id="d_fy"
+                value={fyId}
+                onChange={(e) => setFyId(e.target.value)}
+                className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-2 text-sm border-[var(--border-primary)]')}
+              >
+                {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </MiniField>
+            {needsWarehouse && warehouses.length <= 1 && (
+              <MiniField label="انبار" required>
+                <WarehousePicker warehouses={warehouses} value={warehouseId} onChange={setWarehouseId} placeholder="انتخاب انبار..." />
+              </MiniField>
+            )}
+            <MiniField label="مرجع">
+              <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره سفارش..." />
+            </MiniField>
+            <MiniField label="مهلت پرداخت">
+              <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </MiniField>
+            <MiniField label="شرح">
+              <Input value={description} onChange={(e) => setDescription(e.target.value)} />
+            </MiniField>
+          </div>
+        )}
       </div>
 
-      {/* Overall discount section */}
-      <div>
-        <button
-          type="button"
-          onClick={() => setShowExtras((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          {showExtras ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          تخفیف کلی و عامل فروش
-          <span className="text-xs text-[var(--text-tertiary)]">اختیاری</span>
-        </button>
-      </div>
+      <SalesLinesEditor tenantId={tenantId} lines={lines} onChange={setLines} defaultTaxRate={defaultTaxRate} />
 
       {showExtras && (
       <Card>
@@ -636,20 +642,7 @@ export function DocumentForm({
         </Card>
       )}
 
-      {/* کوپن تخفیف — اکثر فاکتورها ندارند، پس پشت یک لینک می‌ماند */}
-      {!showCoupon && (
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowCoupon(true)}
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <Ticket size={15} />
-            کوپن تخفیف دارید؟
-          </button>
-        </div>
-      )}
-
+      {/* کوپن تخفیف — اکثر فاکتورها ندارند، پس پشت لینک نوار بالا می‌ماند */}
       {showCoupon && (
       <Card>
         <CardContent className="p-5 space-y-3">
@@ -770,13 +763,36 @@ export function DocumentForm({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-primary)]">
+      <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-primary)]">
         <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>انصراف</Button>
         <Button type="submit" variant="primary" iconStart={<Save size={14} />} loading={pending}>
           ذخیره به‌صورت پیش‌نویس
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * MiniField — نسخه‌ی کم‌ارتفاع FormField برای نوار سربرگ فاکتور:
+ * برچسب ریز بالای کنترل، بدون فاصله‌های اضافه.
+ */
+function MiniField({
+  label, required, className, children,
+}: {
+  label: string;
+  required?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label className="mb-1 block text-[11px] font-medium text-[var(--text-tertiary)]">
+        {label}
+        {required && <span className="text-[var(--danger)] ms-0.5">*</span>}
+      </label>
+      {children}
+    </div>
   );
 }
 

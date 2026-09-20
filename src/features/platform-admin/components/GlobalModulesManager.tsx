@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { Boxes, ChevronDown, ChevronLeft, RotateCcw, Save } from 'lucide-react';
-import { Alert, Button, Input } from '@/components/ui';
+import { Boxes, ChevronDown, ChevronLeft } from 'lucide-react';
+import { Alert, Input } from '@/components/ui';
+import { SaveBar } from './SaveBar';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   setModuleActiveAction, setFeatureActiveAction,
@@ -376,35 +377,7 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
         })}
       </div>
 
-      {/* نوار ذخیره‌ی یکجا — تا وقتی تغییری هست چسبیده به پایین صفحه می‌ماند */}
-      {dirtyCount > 0 && (
-        <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-xl border border-[var(--warning)] bg-[var(--bg-elevated)] px-4 py-3 shadow-lg">
-          <span className="text-sm text-[var(--text-secondary)]">
-            <strong className="text-[var(--text-primary)]">{toFa(dirtyCount)}</strong> تغییر ذخیره‌نشده
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={resetAll}
-              disabled={saving}
-              iconStart={<RotateCcw size={16} />}
-            >
-              انصراف
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              loading={saving}
-              onClick={saveAll}
-              iconStart={<Save size={16} />}
-            >
-              ذخیره‌ی همه‌ی تغییرات
-            </Button>
-          </div>
-        </div>
-      )}
+      <SaveBar dirtyCount={dirtyCount} saving={saving} onSave={saveAll} onReset={resetAll} />
     </div>
   );
 }

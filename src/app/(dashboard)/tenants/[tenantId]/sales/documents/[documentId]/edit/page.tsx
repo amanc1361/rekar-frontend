@@ -40,13 +40,13 @@ export default async function EditSalesDocPage({ params }: Props) {
       getSalesSettingsAction(tenantId),
     ]);
   return (
-    <TenantModulePageContainer>
+    <TenantModulePageContainer wide>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}
         labels={{ [documentId]: `سند #${toFa(docResult.data.document_number)}` }}
       />{" "}
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
+      <h1 className="text-lg font-bold text-[var(--text-primary)] mt-1 mb-3">
         ویرایش سند
       </h1>{" "}
       <DocumentForm

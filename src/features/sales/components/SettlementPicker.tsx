@@ -24,6 +24,11 @@ type Props = {
   /** خطوط تسویه‌ی ترکیبی (خالی = حالت ساده‌ی تک‌روشی) */
   lines?: SettlementLine[];
   onLinesChange?: (lines: SettlementLine[]) => void;
+  /**
+   * حالت فشرده — چهار گزینه در یک نوار تک‌خطی به‌جای چهار کارت بزرگ.
+   * برای فرم فاکتور که باید بیش‌ترین فضا به ردیف‌های کالا برسد.
+   */
+  compact?: boolean;
 };
 
 /** یک خط تسویه در حالت ترکیبی */
@@ -53,7 +58,7 @@ const OPTIONS: Array<{ v: SettlementMethod; label: string; hint: string; icon: t
  */
 export function SettlementPicker({
   tenantId, value, onChange, account, onAccountChange, defaultAccountHint, disabled,
-  totalAmount = 0, lines = [], onLinesChange,
+  totalAmount = 0, lines = [], onLinesChange, compact,
 }: Props) {
   const split = lines.length > 0;
   const paid = lines.reduce((s2, l) => s2 + (Number(l.amount) || 0), 0);
@@ -74,8 +79,77 @@ export function SettlementPicker({
   const immediate = value !== 'credit';
 
   return (
-    <div className="space-y-3">
-      {!split && (<>
+    <div className={compact ? 'space-y-1.5' : 'space-y-3'}>
+      {!split && compact && (
+        <div
+          role="radiogroup"
+          aria-label="نحوه‌ی تسویه"
+          className="inline-flex w-full overflow-hidden rounded-md border border-[var(--border-primary)]"
+        >
+          {OPTIONS.map((o) => {
+            const Icon = o.icon;
+            const selected = value === o.v;
+            return (
+              <button
+                key={o.v}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                title={o.hint}
+                disabled={disabled}
+                onClick={() => onChange(o.v)}
+                className={cn(
+                  'flex h-11 flex-1 items-center justify-center gap-1 border-e border-[var(--border-primary)] px-2 text-xs transition-colors last:border-e-0',
+                  'disabled:cursor-not-allowed disabled:opacity-60',
+                  selected
+                    ? 'bg-[var(--color-brand-600)] font-medium text-[var(--text-on-brand)]'
+                    : 'bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]',
+                )}
+              >
+                <Icon size={13} />
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* حالت فشرده: سرفصل فقط وقتی باز می‌شود که کاربر بخواهد از پیش‌فرض تنظیمات منحرف شود */}
+      {!split && compact && immediate && (
+        <div className="text-[11px] text-[var(--text-tertiary)]">
+          {account || pickAccount ? (
+            <div className="flex items-center gap-2">
+              <span className="shrink-0">{value === 'cash' ? 'واریز به صندوق' : 'واریز به حساب'}</span>
+              <div className="min-w-0 flex-1">
+                <AccountPicker
+                  tenantId={tenantId}
+                  value={account}
+                  onChange={onAccountChange}
+                  postableOnly
+                  placeholder={value === 'cash' ? 'مثلاً صندوق ریال' : 'مثلاً بانک ملت — جاری'}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => { onAccountChange(null); setPickAccount(false); }}
+                className="shrink-0 underline underline-offset-2"
+              >
+                پیش‌فرض
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPickAccount(true)}
+              className="underline underline-offset-2 hover:text-[var(--text-secondary)]"
+            >
+              واریز به حساب دیگری؟
+            </button>
+          )}
+        </div>
+      )}
+
+      {!split && !compact && (<>
       <div role="radiogroup" aria-label="نحوه‌ی تسویه" className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {OPTIONS.map((o) => {
           const Icon = o.icon;

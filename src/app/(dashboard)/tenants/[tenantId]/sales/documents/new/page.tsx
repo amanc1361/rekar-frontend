@@ -29,7 +29,7 @@ export default async function NewSalesDocPage({ params, searchParams }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <TenantModulePageContainer>
+      <TenantModulePageContainer wide>
         {" "}
         <Alert variant="warning">
           برای ثبت سند، ابتدا یک دوره مالی باز کنید.
@@ -38,10 +38,10 @@ export default async function NewSalesDocPage({ params, searchParams }: Props) {
     );
   }
   return (
-    <TenantModulePageContainer>
+    <TenantModulePageContainer wide>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
+      <h1 className="text-lg font-bold text-[var(--text-primary)] mt-1 mb-3">
         سند جدید فروش
       </h1>{" "}
       <DocumentForm
