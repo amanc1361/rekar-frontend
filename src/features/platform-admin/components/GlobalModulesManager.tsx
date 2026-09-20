@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
-import { Boxes, ChevronDown, ChevronLeft, Loader2 } from 'lucide-react';
+import { useMemo, useState, useTransition } from 'react';
+import { Boxes, ChevronDown, ChevronLeft, RotateCcw, Save } from 'lucide-react';
 import { Alert, Button, Input } from '@/components/ui';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   setModuleActiveAction, setFeatureActiveAction,
   setModulePriceAction, setFeaturePriceAction,
 } from '@/features/platform-admin/actions';
-import { toFa } from '@/lib/utils';
+import { toEn, toFa } from '@/lib/utils';
 import type { AdminModule, ModuleFeature } from '@/features/platform-admin/types';
 
 type Props = {
@@ -15,8 +16,37 @@ type Props = {
   initialFeatures: ModuleFeature[];
 };
 
-function toToman(irr: number): string {
-  return toFa(Math.round(irr / 10).toLocaleString('en-US'));
+/** وضعیت ویرایش‌شده‌ی یک ردیف (ماژول یا زیرمجموعه) */
+type Draft = {
+  toman: string;        // قیمت به تومان — رشته‌ی خام بدون جداکننده
+  disc: string;         // تخفیف٪
+  active: boolean;
+};
+
+const irrToToman = (irr: number) => String(Math.round(irr / 10));
+
+function draftOf(row: { price_irr: number; discount_percent: number; is_active: boolean }): Draft {
+  return { toman: irrToToman(row.price_irr), disc: String(row.discount_percent), active: row.is_active };
+}
+
+function isDirty(d: Draft, row: { price_irr: number; discount_percent: number; is_active: boolean }) {
+  return (
+    Number(d.toman || 0) * 10 !== row.price_irr ||
+    Number(d.disc || 0) !== row.discount_percent ||
+    d.active !== row.is_active
+  );
+}
+
+/**
+ * قیمت نهایی از روی مقادیر در حال ویرایش (بدون رفت‌وبرگشت به سرور).
+ * مثل بک‌اند (FinalPriceAfterDiscount) به‌سمت پایین گِرد می‌شود.
+ */
+function previewFinalToman(d: Draft): number {
+  const price = Number(d.toman || 0);
+  const disc = Math.min(100, Math.max(0, Number(d.disc || 0)));
+  if (disc <= 0) return price;
+  if (disc >= 100) return 0;
+  return Math.floor(price * (1 - disc / 100));
 }
 
 // سوییچ ساده
@@ -40,66 +70,55 @@ function Toggle({
   );
 }
 
-// ویرایش قیمت (تومان) + تخفیف٪ — قیمت به ریال ذخیره می‌شود (تومان×۱۰)
+/**
+ * ویرایش قیمت (تومان) + تخفیف٪ — قیمت به ریال ذخیره می‌شود (تومان×۱۰).
+ * مبلغ با جداکننده‌ی هزارگان نمایش داده می‌شود تا خطای تایپ کم شود.
+ */
 function PriceEditor({
-  priceIrr, discountPercent, finalPrice, busy, disabled, onSave,
+  draft, dirty, disabled, onChange,
 }: {
-  priceIrr: number;
-  discountPercent: number;
-  finalPrice: number;
-  busy: boolean;
+  draft: Draft;
+  dirty: boolean;
   disabled?: boolean;
-  onSave: (priceIrr: number, discountPercent: number) => void;
+  onChange: (patch: Partial<Draft>) => void;
 }) {
-  const [toman, setToman] = useState(String(Math.round(priceIrr / 10)));
-  const [disc, setDisc] = useState(String(discountPercent));
-
-  // همگام‌سازی با مقدار جدید پس از ذخیره
-  useEffect(() => { setToman(String(Math.round(priceIrr / 10))); }, [priceIrr]);
-  useEffect(() => { setDisc(String(discountPercent)); }, [discountPercent]);
-
-  const dirty = Number(toman) * 10 !== priceIrr || Number(disc) !== discountPercent;
-
   return (
     <div className="flex items-end gap-2 flex-wrap">
       <label className="flex flex-col gap-1">
         <span className="text-xs text-[var(--text-tertiary)]">قیمت (تومان)</span>
-        <Input
-          type="number"
-          value={toman}
-          onChange={(e) => setToman(e.target.value)}
-          dir="ltr"
-          min={0}
-          disabled={busy || disabled}
-          className="w-28 text-sm"
-        />
+        <div className="w-36">
+          <MoneyInput
+            value={draft.toman}
+            onChange={(v) => onChange({ toman: v.replace(/\./g, '') })}
+            disabled={disabled}
+            className={dirty ? 'border-[var(--warning)]' : undefined}
+          />
+        </div>
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-xs text-[var(--text-tertiary)]">تخفیف٪</span>
-        <Input
-          type="number"
-          value={disc}
-          onChange={(e) => setDisc(e.target.value)}
-          dir="ltr"
-          min={0}
-          max={100}
-          disabled={busy || disabled}
-          className="w-16 text-sm"
-        />
+        <div className="w-16">
+          <Input
+            type="text"
+            inputMode="numeric"
+            value={toFa(draft.disc)}
+            onChange={(e) => {
+              const cleaned = toEn(e.target.value).replace(/\D/g, '');
+              onChange({ disc: String(Math.min(100, Number(cleaned || 0))) });
+            }}
+            dir="ltr"
+            disabled={disabled}
+            className="text-center tabular-nums px-2"
+          />
+        </div>
       </label>
       <span className="text-xs text-[var(--text-tertiary)] pb-2.5 whitespace-nowrap">
-        نهایی: <span className="font-semibold text-[var(--text-secondary)] tabular-nums">{toToman(finalPrice)}</span> تومان
+        نهایی:{' '}
+        <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
+          {toFa(previewFinalToman(draft).toLocaleString('en-US'))}
+        </span>{' '}
+        تومان
       </span>
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        loading={busy}
-        disabled={busy || disabled || !dirty}
-        onClick={() => onSave(Number(toman) * 10, Number(disc))}
-      >
-        ذخیره قیمت
-      </Button>
     </div>
   );
 }
@@ -108,9 +127,21 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
   const [modules, setModules] = useState(initialModules);
   const [features, setFeatures] = useState(initialFeatures);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
   const [, startTransition] = useTransition();
+
+  // پیش‌نویس تغییرات — کلید: `m:<code>` برای ماژول و `f:<id>` برای زیرمجموعه
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(() => {
+    const d: Record<string, Draft> = {};
+    for (const m of initialModules) d[`m:${m.code}`] = draftOf(m);
+    for (const f of initialFeatures) d[`f:${f.id}`] = draftOf(f);
+    return d;
+  });
+
+  function patchDraft(key: string, patch: Partial<Draft>) {
+    setDrafts((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+  }
 
   // گروه‌بندی زیرمجموعه‌ها بر اساس ماژول
   const featByModule: Record<string, ModuleFeature[]> = {};
@@ -118,65 +149,98 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
     (featByModule[f.module_code] ??= []).push(f);
   }
 
-  function toggleModule(m: AdminModule) {
-    const next = !m.is_active;
-    setBusy(`m:${m.code}`);
+  // ردیف‌های تغییرکرده
+  const dirtyKeys = useMemo(() => {
+    const keys: string[] = [];
+    for (const m of modules) if (isDirty(drafts[`m:${m.code}`] ?? draftOf(m), m)) keys.push(`m:${m.code}`);
+    for (const f of features) if (isDirty(drafts[`f:${f.id}`] ?? draftOf(f), f)) keys.push(`f:${f.id}`);
+    return keys;
+  }, [drafts, modules, features]);
+
+  const dirtyCount = dirtyKeys.length;
+
+  function resetAll() {
+    const d: Record<string, Draft> = {};
+    for (const m of modules) d[`m:${m.code}`] = draftOf(m);
+    for (const f of features) d[`f:${f.id}`] = draftOf(f);
+    setDrafts(d);
     setMsg(null);
-    startTransition(async () => {
-      const r = await setModuleActiveAction(m.code, next);
-      if (r.status === 'success') {
-        setModules((prev) => prev.map((x) => (x.code === m.code ? { ...x, is_active: next } : x)));
-        setMsg({ type: 'success', text: `ماژول «${m.name}» برای همه‌ی شرکت‌ها ${next ? 'فعال' : 'غیرفعال'} شد` });
-      } else {
-        setMsg({ type: 'error', text: r.message });
-      }
-      setBusy(null);
-    });
   }
 
-  function toggleFeature(f: ModuleFeature) {
-    const next = !f.is_active;
-    setBusy(`f:${f.id}`);
+  // ذخیره‌ی یکجای همه‌ی تغییرات
+  function saveAll() {
+    if (!dirtyCount || saving) return;
+    setSaving(true);
     setMsg(null);
-    startTransition(async () => {
-      const r = await setFeatureActiveAction(f.id, next);
-      if (r.status === 'success') {
-        setFeatures((prev) => prev.map((x) => (x.id === f.id ? { ...x, is_active: next } : x)));
-        setMsg({ type: 'success', text: `زیرمجموعه «${f.name}» برای همه‌ی شرکت‌ها ${next ? 'فعال' : 'غیرفعال'} شد` });
-      } else {
-        setMsg({ type: 'error', text: r.message });
-      }
-      setBusy(null);
-    });
-  }
 
-  function saveModulePrice(m: AdminModule, priceIrr: number, discountPercent: number) {
-    setBusy(`mp:${m.code}`);
-    setMsg(null);
     startTransition(async () => {
-      const r = await setModulePriceAction(m.code, priceIrr, discountPercent);
-      if (r.status === 'success') {
-        setModules((prev) => prev.map((x) => (x.code === m.code ? { ...x, ...r.data } : x)));
-        setMsg({ type: 'success', text: `قیمت ماژول «${m.name}» ذخیره شد` });
-      } else {
-        setMsg({ type: 'error', text: r.message });
-      }
-      setBusy(null);
-    });
-  }
+      const errors: string[] = [];
+      const nextModules = [...modules];
+      const nextFeatures = [...features];
 
-  function saveFeaturePrice(f: ModuleFeature, priceIrr: number, discountPercent: number) {
-    setBusy(`fp:${f.id}`);
-    setMsg(null);
-    startTransition(async () => {
-      const r = await setFeaturePriceAction(f.id, priceIrr, discountPercent);
-      if (r.status === 'success') {
-        setFeatures((prev) => prev.map((x) => (x.id === f.id ? { ...x, ...r.data } : x)));
-        setMsg({ type: 'success', text: `قیمت زیرمجموعه «${f.name}» ذخیره شد` });
-      } else {
-        setMsg({ type: 'error', text: r.message });
+      for (const m of modules) {
+        const d = drafts[`m:${m.code}`];
+        if (!d || !isDirty(d, m)) continue;
+        const i = nextModules.findIndex((x) => x.code === m.code);
+
+        if (d.active !== m.is_active) {
+          const r = await setModuleActiveAction(m.code, d.active);
+          if (r.status === 'success') nextModules[i] = { ...nextModules[i], is_active: d.active };
+          else errors.push(`وضعیت «${m.name}»: ${r.message}`);
+        }
+        const priceIrr = Number(d.toman || 0) * 10;
+        const disc = Number(d.disc || 0);
+        if (priceIrr !== m.price_irr || disc !== m.discount_percent) {
+          const r = await setModulePriceAction(m.code, priceIrr, disc);
+          if (r.status === 'success') nextModules[i] = { ...nextModules[i], ...r.data };
+          else errors.push(`قیمت «${m.name}»: ${r.message}`);
+        }
       }
-      setBusy(null);
+
+      for (const f of features) {
+        const d = drafts[`f:${f.id}`];
+        if (!d || !isDirty(d, f)) continue;
+        const i = nextFeatures.findIndex((x) => x.id === f.id);
+
+        if (d.active !== f.is_active) {
+          const r = await setFeatureActiveAction(f.id, d.active);
+          if (r.status === 'success') nextFeatures[i] = { ...nextFeatures[i], is_active: d.active };
+          else errors.push(`وضعیت «${f.name}»: ${r.message}`);
+        }
+        const priceIrr = Number(d.toman || 0) * 10;
+        const disc = Number(d.disc || 0);
+        if (priceIrr !== f.price_irr || disc !== f.discount_percent) {
+          const r = await setFeaturePriceAction(f.id, priceIrr, disc);
+          if (r.status === 'success') nextFeatures[i] = { ...nextFeatures[i], ...r.data };
+          else errors.push(`قیمت «${f.name}»: ${r.message}`);
+        }
+      }
+
+      setModules(nextModules);
+      setFeatures(nextFeatures);
+
+      // پیش‌نویس را با نتیجه‌ی واقعی سرور همگام کن (ردیف‌های ناموفق dirty می‌مانند)
+      const synced: Record<string, Draft> = {};
+      for (const m of nextModules) synced[`m:${m.code}`] = draftOf(m);
+      for (const f of nextFeatures) synced[`f:${f.id}`] = draftOf(f);
+      setDrafts((prev) => {
+        const out = { ...synced };
+        for (const key of Object.keys(prev)) {
+          const row =
+            key.startsWith('m:')
+              ? nextModules.find((x) => `m:${x.code}` === key)
+              : nextFeatures.find((x) => `f:${x.id}` === key);
+          if (row && isDirty(prev[key], row) && errors.length) out[key] = prev[key];
+        }
+        return out;
+      });
+
+      setMsg(
+        errors.length
+          ? { type: 'error', text: `برخی تغییرات ذخیره نشد — ${errors.join('؛ ')}` }
+          : { type: 'success', text: `${toFa(dirtyCount)} تغییر با موفقیت ذخیره شد` },
+      );
+      setSaving(false);
     });
   }
 
@@ -185,6 +249,7 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
       <Alert variant="info">
         تغییرات این بخش <strong>برای همه‌ی شرکت‌های ثبت‌شده</strong> اعمال می‌شود. غیرفعال‌کردن یک ماژول
         یا زیرمجموعه، آن را برای تمام شرکت‌ها از دسترس خارج می‌کند (مستقل از پلن یا تنظیمات تک‌تک شرکت‌ها).
+        تغییرات تا زمانی که دکمه‌ی <strong>ذخیره‌ی همه‌ی تغییرات</strong> را نزنید اعمال نمی‌شوند.
       </Alert>
 
       {msg && <Alert variant={msg.type === 'error' ? 'danger' : 'success'}>{msg.text}</Alert>}
@@ -193,12 +258,14 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
         {modules.map((m) => {
           const feats = featByModule[m.code] ?? [];
           const isOpen = expanded[m.code] ?? false;
-          const moduleBusy = busy === `m:${m.code}`;
-          const modulePriceBusy = busy === `mp:${m.code}`;
+          const mKey = `m:${m.code}`;
+          const mDraft = drafts[mKey] ?? draftOf(m);
+          const mDirty = isDirty(mDraft, m);
           return (
             <div
               key={m.code}
-              className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] overflow-hidden"
+              className="rounded-xl border bg-[var(--bg-elevated)] overflow-hidden transition-colors"
+              style={{ borderColor: mDirty ? 'var(--warning)' : 'var(--border-primary)' }}
             >
               {/* سطر ماژول */}
               <div className="flex items-center gap-3 p-4">
@@ -230,8 +297,11 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                     <span className="font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{m.code}</span>
                     {feats.length > 0 && (
                       <span className="text-xs text-[var(--text-tertiary)] whitespace-nowrap">
-                        ({feats.length} زیرمجموعه)
+                        ({toFa(feats.length)} زیرمجموعه)
                       </span>
+                    )}
+                    {mDirty && (
+                      <span className="text-xs text-[var(--warning)] whitespace-nowrap">● ذخیره‌نشده</span>
                     )}
                   </div>
                   {m.description && (
@@ -239,22 +309,20 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                   )}
                 </div>
 
-                {moduleBusy ? (
-                  <Loader2 size={18} className="animate-spin text-[var(--text-tertiary)]" />
-                ) : (
-                  <Toggle checked={m.is_active} onChange={() => toggleModule(m)} disabled={!!busy} />
-                )}
+                <Toggle
+                  checked={mDraft.active}
+                  onChange={() => patchDraft(mKey, { active: !mDraft.active })}
+                  disabled={saving}
+                />
               </div>
 
               {/* ویرایش قیمت ماژول */}
               <div className="flex justify-end px-4 pb-3 border-t border-dashed border-[var(--border-primary)] pt-3">
                 <PriceEditor
-                  priceIrr={m.price_irr}
-                  discountPercent={m.discount_percent}
-                  finalPrice={m.final_price}
-                  busy={modulePriceBusy}
-                  disabled={!!busy && !modulePriceBusy}
-                  onSave={(p, d) => saveModulePrice(m, p, d)}
+                  draft={mDraft}
+                  dirty={mDirty}
+                  disabled={saving}
+                  onChange={(patch) => patchDraft(mKey, patch)}
                 />
               </div>
 
@@ -262,8 +330,9 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
               {isOpen && feats.length > 0 && (
                 <div className="border-t border-[var(--border-primary)] bg-[var(--bg-tertiary)]">
                   {feats.map((f) => {
-                    const featBusy = busy === `f:${f.id}`;
-                    const featPriceBusy = busy === `fp:${f.id}`;
+                    const fKey = `f:${f.id}`;
+                    const fDraft = drafts[fKey] ?? draftOf(f);
+                    const fDirty = isDirty(fDraft, f);
                     return (
                       <div
                         key={f.id}
@@ -274,30 +343,27 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm text-[var(--text-primary)] truncate max-w-full">{f.name}</span>
                               <span className="font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{f.feature_code}</span>
+                              {fDirty && (
+                                <span className="text-xs text-[var(--warning)] whitespace-nowrap">● ذخیره‌نشده</span>
+                              )}
                             </div>
                             {f.description && (
                               <p className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{f.description}</p>
                             )}
                           </div>
-                          {featBusy ? (
-                            <Loader2 size={16} className="animate-spin text-[var(--text-tertiary)]" />
-                          ) : (
-                            <Toggle
-                              checked={f.is_active}
-                              onChange={() => toggleFeature(f)}
-                              disabled={!!busy || !m.is_active}
-                            />
-                          )}
+                          <Toggle
+                            checked={fDraft.active}
+                            onChange={() => patchDraft(fKey, { active: !fDraft.active })}
+                            disabled={saving || !mDraft.active}
+                          />
                         </div>
                         {/* ویرایش قیمت زیرمجموعه */}
                         <div className="flex justify-end mt-2">
                           <PriceEditor
-                            priceIrr={f.price_irr}
-                            discountPercent={f.discount_percent}
-                            finalPrice={f.final_price}
-                            busy={featPriceBusy}
-                            disabled={!!busy && !featPriceBusy}
-                            onSave={(p, d) => saveFeaturePrice(f, p, d)}
+                            draft={fDraft}
+                            dirty={fDirty}
+                            disabled={saving}
+                            onChange={(patch) => patchDraft(fKey, patch)}
                           />
                         </div>
                       </div>
@@ -309,6 +375,36 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
           );
         })}
       </div>
+
+      {/* نوار ذخیره‌ی یکجا — تا وقتی تغییری هست چسبیده به پایین صفحه می‌ماند */}
+      {dirtyCount > 0 && (
+        <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-xl border border-[var(--warning)] bg-[var(--bg-elevated)] px-4 py-3 shadow-lg">
+          <span className="text-sm text-[var(--text-secondary)]">
+            <strong className="text-[var(--text-primary)]">{toFa(dirtyCount)}</strong> تغییر ذخیره‌نشده
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={resetAll}
+              disabled={saving}
+              iconStart={<RotateCcw size={16} />}
+            >
+              انصراف
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              loading={saving}
+              onClick={saveAll}
+              iconStart={<Save size={16} />}
+            >
+              ذخیره‌ی همه‌ی تغییرات
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
