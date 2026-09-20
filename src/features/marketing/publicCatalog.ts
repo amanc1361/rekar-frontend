@@ -8,6 +8,26 @@
  * قیمت‌ها به ریال هستند؛ نمایش سایت به تومان است (تقسیم بر ۱۰).
  */
 
+// ── قیمت‌گذاری ماژولی (برای ماشین‌حساب لندینگ) ──────────────────
+
+export type PublicModulePrice = {
+  code: string;
+  name: string;
+  description: string;
+  monthly_price: string;
+  lifetime_price: string | null;
+  annual_support_fee: string | null;
+  is_core: boolean;
+  requires: string[];
+};
+
+export type PublicPeriod = {
+  code: string;
+  name: string;
+  months: number;
+  discount_percent: string;
+};
+
 export type PublicCatalogFeature = {
   id: string;
   module_code: string;
@@ -50,9 +70,12 @@ export type PublicCatalogPlan = {
 export type PublicCatalog = {
   modules: PublicCatalogModule[];
   plans: PublicCatalogPlan[];
+  /** قیمت ماژولی — برای ماشین‌حساب قیمت در لندینگ */
+  pricing: PublicModulePrice[];
+  periods: PublicPeriod[];
 };
 
-const EMPTY_CATALOG: PublicCatalog = { modules: [], plans: [] };
+const EMPTY_CATALOG: PublicCatalog = { modules: [], plans: [], pricing: [], periods: [] };
 
 type CatalogEnvelope = {
   success?: boolean;
@@ -141,6 +164,8 @@ export async function fetchPublicCatalog(): Promise<PublicCatalog> {
       plans: Array.isArray(payload.data.plans)
         ? payload.data.plans.filter(isCatalogPlan)
         : [],
+      pricing: Array.isArray(payload.data.pricing) ? payload.data.pricing : [],
+      periods: Array.isArray(payload.data.periods) ? payload.data.periods : [],
     };
   } catch {
     return EMPTY_CATALOG;

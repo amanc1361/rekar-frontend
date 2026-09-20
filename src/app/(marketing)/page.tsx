@@ -20,8 +20,8 @@ import { LANDING_FEATURES, LANDING_PAGE_COPY, LANDING_PRICING_PLANS } from '@/co
 import {
   fetchPublicCatalog,
   type PublicCatalogModule,
-  type PublicCatalogPlan,
-} from '@/features/marketing/publicCatalog';
+  type PublicCatalogPlan, type PublicModulePrice, type PublicPeriod } from '@/features/marketing/publicCatalog';
+import { PricingCalculator } from '@/features/marketing/components/PricingCalculator';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
 
@@ -73,7 +73,12 @@ export default async function LandingPage() {
       <TrustStrip />
       <FeaturesSection />
       <LandingModuleShowcase modules={catalog.modules} />
-      <PricingSection plans={catalog.plans} modules={catalog.modules} />
+      <PricingSection
+        plans={catalog.plans}
+        modules={catalog.modules}
+        pricing={catalog.pricing}
+        periods={catalog.periods}
+      />
       <LandingFAQ />
       <FinalCTA />
     </>
@@ -492,9 +497,13 @@ function FeatureCard({
 function PricingSection({
   plans,
   modules,
+  pricing,
+  periods,
 }: {
   plans: PublicCatalogPlan[];
   modules: PublicCatalogModule[];
+  pricing: PublicModulePrice[];
+  periods: PublicPeriod[];
 }) {
   const mapped = mapCatalogPlans(plans, modules);
   // در صورت خالی بودن کاتالوگ (بک‌اند خاموش یا بدون پلن) به محتوای ثابت برگرد.
@@ -518,16 +527,22 @@ function PricingSection({
           className="mb-14 md:mb-16"
         />
 
-        <div className="flex flex-wrap justify-center gap-5">
-          {displayPlans.map((plan) => (
-            <div
-              key={plan.name}
-              className="w-full md:w-[calc(50%-0.625rem)] xl:w-[calc(33.333%-0.875rem)]"
-            >
-              <PricingCard {...plan} />
-            </div>
-          ))}
-        </div>
+        {/* قیمت ماژولی: کاربر تیک می‌زند و قیمت واقعی را می‌بیند.
+            اگر کاتالوگ قیمت نیامده باشد، به کارت‌های ثابت برمی‌گردیم. */}
+        {pricing.length > 0 ? (
+          <PricingCalculator modules={pricing} periods={periods} />
+        ) : (
+          <div className="flex flex-wrap justify-center gap-5">
+            {displayPlans.map((plan) => (
+              <div
+                key={plan.name}
+                className="w-full md:w-[calc(50%-0.625rem)] xl:w-[calc(33.333%-0.875rem)]"
+              >
+                <PricingCard {...plan} />
+              </div>
+            ))}
+          </div>
+        )}
 
         <p className="mt-8 text-center text-xs text-[var(--text-tertiary)]">
           {LANDING_PAGE_COPY.pricingNote}
