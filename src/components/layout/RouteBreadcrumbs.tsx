@@ -23,6 +23,7 @@ const rootLabels: Record<string, string> = {
   manufacturing: "تولید",
   payroll: "حقوق و دستمزد",
   "fixed-assets": "دارایی‌های ثابت",
+  ticketing: "پشتیبانی و تیکت",
   members: "اعضا",
   roles: "نقش‌ها",
   subscription: "اشتراک",
@@ -32,6 +33,11 @@ const rootLabels: Record<string, string> = {
 };
 
 const labelsBySection: Record<string, Record<string, string>> = {
+  ticketing: {
+    tickets: "تیکت‌ها",
+    reports: "گزارش عملکرد",
+    settings: "تنظیمات پشتیبانی",
+  },
   accounting: {
     "adjusting-entries": "تعدیلات پایان دوره",
     "bank-accounts": "حساب‌های بانکی",
@@ -206,6 +212,8 @@ function isLikelyDynamicSegment(segment: string) {
 function getNewLabel(previous: string, section: string) {
   if (section === "purchases" && previous === "payments") return "ثبت پرداخت";
 
+  if (section === "ticketing" && previous === "tickets") return "تیکت جدید";
+
   switch (previous) {
     case "coa":
       return "افزودن سرفصل";
@@ -268,6 +276,7 @@ function getEditLabel(previous: string, beforePrevious: string) {
 function getDetailLabel(previous: string, section: string) {
   if (section === "purchases" && previous === "payments") return "جزئیات پرداخت";
   if (section === "subscription" && previous === "payments") return "جزئیات پرداخت";
+  if (section === "ticketing" && previous === "tickets") return "جزئیات تیکت";
 
   switch (previous) {
     case "coa":

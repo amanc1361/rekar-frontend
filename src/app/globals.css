@@ -139,6 +139,7 @@
   --module-manufacturing: var(--chart-orange);
   --module-payroll: var(--chart-purple);
   --module-fixed-assets: var(--chart-muted);
+  --module-ticketing: var(--chart-blue);
   --module-storefront: var(--chart-green);
   --module-visitor-portal: var(--chart-blue);
   --module-management: var(--chart-muted);

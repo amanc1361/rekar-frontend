@@ -10,6 +10,7 @@ export const MODULE_LABELS: Record<string, string> = {
   PRD: 'تولید',
   PAY: 'حقوق و دستمزد',
   CSH: 'صندوق',
+  TICKET: 'پشتیبانی و تیکت',
 };
 
 Object.assign(MODULE_LABELS, {
@@ -30,6 +31,7 @@ Object.assign(MODULE_LABELS, {
   fixed_assets: 'دارایی ثابت',
   fixedAssets: 'دارایی ثابت',
   moadian: 'مودیان',
+  ticketing: 'پشتیبانی و تیکت',
   backup: 'پشتیبان‌گیری',
   notif: 'اعلان‌ها',
   notification: 'اعلان‌ها',
@@ -54,9 +56,15 @@ export const ACTION_LABELS: Record<string, string> = {
   reconcile: 'مغایرت‌گیری',
   open_next: 'صدور سند افتتاحیه',
   transfer_pl: 'انتقال سود و زیان',
+  reply: 'پاسخ',
+  assign: 'تخصیص و ارجاع',
+  close: 'حل و بستن',
+  manage: 'مدیریت کامل',
 };
 
 export const RESOURCE_LABELS: Record<string, string> = {
+  ticket: 'تیکت',
+  settings: 'تنظیمات',
   account: 'سرفصل',
   journal: 'سند',
   fiscal_year: 'دوره مالی',

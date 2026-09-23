@@ -1,4 +1,8 @@
 import {
+  Settings2,
+  PlusCircle,
+  Inbox,
+  LifeBuoy,
   ArrowDownUp,
   ArrowLeftRight,
   BadgeDollarSign,
@@ -80,6 +84,7 @@ export type ModuleAccentKey =
   | 'manufacturing'
   | 'payroll'
   | 'fixed-assets'
+  | 'ticketing'
   | 'storefront'
   | 'visitor-portal'
   | 'management';
@@ -100,6 +105,7 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
   manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
   payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'var(--module-payroll)' },
   'fixed-assets': { label: 'دارایی ثابت', icon: Building, color: 'var(--module-fixed-assets)' },
+  ticketing: { label: 'پشتیبانی و تیکت', icon: LifeBuoy, color: 'var(--module-ticketing)' },
   storefront: { label: 'ویترین فروش', icon: Globe, color: 'var(--module-storefront)' },
   'visitor-portal': { label: 'پرتال بازدیدکننده', icon: Users, color: 'var(--module-visitor-portal)' },
   management: { label: 'مدیریت و تنظیمات', icon: Settings, color: 'var(--module-management)' },
@@ -114,6 +120,7 @@ export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
   if (pathname.includes('/manufacturing')) return 'manufacturing';
   if (pathname.includes('/payroll')) return 'payroll';
   if (pathname.includes('/fixed-assets')) return 'fixed-assets';
+  if (pathname.includes('/ticketing')) return 'ticketing';
   if (pathname.includes('/storefront')) return 'storefront';
   if (pathname.startsWith('/v/')) return 'visitor-portal';
   if (
@@ -287,6 +294,19 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           icon: Building,
           accentKey: 'fixed-assets',
           children: getFixedAssetsHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
+            href,
+            icon,
+            label: title,
+            featureCode,
+          })),
+        },
+        {
+          href: `/tenants/${tenantId}/ticketing`,
+          label: 'پشتیبانی و تیکت',
+          moduleCode: 'TICKET',
+          icon: LifeBuoy,
+          accentKey: 'ticketing',
+          children: getTicketingHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
             label: title,
@@ -529,6 +549,13 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       title: 'دارایی‌های ثابت',
       description: 'مدیریت دارایی، استهلاک، تعمیرات و واگذاری',
       moduleCode: 'FA',
+    },
+    {
+      href: `/tenants/${tenantId}/ticketing`,
+      icon: LifeBuoy,
+      title: 'پشتیبانی و تیکت',
+      description: 'تیکت، ارجاع بین کارشناسان، درخواست داخلی و SLA',
+      moduleCode: 'TICKET',
     },
   ];
 }
@@ -1305,3 +1332,36 @@ export const CONTACT_PAGE_COPY = {
   submit: 'ارسال پیام',
   note: 'این فرم برای هماهنگی اولیه است و اطلاعات شما برای پاسخ‌گویی به همان درخواست استفاده می‌شود.',
 } as const;
+
+export function getTicketingHubSections(tenantId: string): HubSection[] {
+  return [
+    {
+      href: `/tenants/${tenantId}/ticketing/tickets`,
+      icon: Inbox,
+      title: 'تیکت‌ها',
+      description: 'همه‌ی تیکت‌ها با فیلتر وضعیت، اولویت و SLA',
+      featureCode: 'tkt.tickets',
+    },
+    {
+      href: `/tenants/${tenantId}/ticketing/tickets/new`,
+      icon: PlusCircle,
+      title: 'تیکت جدید',
+      description: 'درخواست، شکایت، پیام به همکار یا پشتیبانی ریکار',
+      featureCode: 'tkt.tickets',
+    },
+    {
+      href: `/tenants/${tenantId}/ticketing/reports`,
+      icon: BarChart3,
+      title: 'گزارش عملکرد',
+      description: 'زمان پاسخ، رعایت SLA و عملکرد کارشناسان',
+      featureCode: 'tkt.reports',
+    },
+    {
+      href: `/tenants/${tenantId}/ticketing/settings`,
+      icon: Settings2,
+      title: 'تنظیمات',
+      description: 'واحدها، دسته‌بندی‌ها و سیاست‌های SLA',
+      featureCode: 'tkt.settings',
+    },
+  ];
+}
