@@ -25,7 +25,7 @@ export function LockedScreen({ tenantId, subscription }: Props) {
           </p>
           <p className="text-sm">
             {subscription.status === 'trial'
-              ? 'دوره آزمایشی ۱۴ روزه شما به پایان رسیده است.'
+              ? 'دوره آزمایشی ۱۵ روزه شما به پایان رسیده است.'
               : subscription.status === 'expired'
                 ? 'اشتراک شما منقضی شده است.'
                 : 'اشتراک شما لغو شده است.'}

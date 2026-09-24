@@ -29,7 +29,7 @@ export function TrialBanner({ tenantId, subscription }: Props) {
           {isExpired
             ? 'اشتراک شما منقضی شده است. برای ادامه استفاده، اشتراک جدید خریداری کنید.'
             : isTrial
-              ? `${subscription.days_remaining} روز از دوره آزمایشی ۱۴ روزه باقی مانده است.`
+              ? `${subscription.days_remaining} روز از دوره آزمایشی ۱۵ روزه باقی مانده است.`
               : `${subscription.days_remaining} روز تا پایان اشتراک باقی مانده — به‌موقع تمدید کنید.`
           }
         </span>

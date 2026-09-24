@@ -222,7 +222,7 @@ export function PricingCalculator({ modules, periods }: Props) {
 
         <Link href="/register" className="mt-5 block">
           <span className="block rounded-xl bg-[var(--color-brand-600)] px-4 py-3 text-center text-sm font-medium text-white transition-opacity hover:opacity-90">
-            شروع رایگان ۳۰ روزه
+            شروع رایگان ۱۵ روزه
           </span>
         </Link>
         <p className="mt-2 text-center text-[10px] text-[var(--text-tertiary)]">

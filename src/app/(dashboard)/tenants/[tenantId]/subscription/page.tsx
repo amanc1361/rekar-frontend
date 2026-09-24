@@ -64,7 +64,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
                 </p>
               ) : sub.status === 'trial' ? (
                 <p className="text-sm text-[var(--text-secondary)]">
-                  در دوره آزمایشی ۱۴ روزه هستید — پس از پایان، باید یکی از پلن‌ها را خریداری کنید.
+                  در دوره آزمایشی ۱۵ روزه هستید — پس از پایان، باید یکی از پلن‌ها را خریداری کنید.
                 </p>
               ) : (
                 <p className="text-sm text-[var(--text-secondary)]">پلن فعالی ندارید.</p>

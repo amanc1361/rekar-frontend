@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, HelpCircle } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { LANDING_FAQ_ITEMS } from '@/constants/app';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
@@ -27,17 +27,6 @@ export function LandingFAQ() {
             description="پیش از ساخت حساب، پاسخ پرتکرارترین پرسش‌ها درباره شروع کار با ریکار را اینجا ببینید."
             align="start"
           />
-          <div className="mt-8 hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-5 lg:block">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[var(--color-brand-500)]">
-              <HelpCircle size={21} />
-            </span>
-            <p className="mt-4 text-sm font-semibold text-[var(--text-primary)]">
-              شروع ساده، بدون ابهام
-            </p>
-            <p className="mt-2 text-xs leading-6 text-[var(--text-secondary)]">
-              حساب اولیه را بدون کارت بانکی بسازید و محیط محصول را بررسی کنید.
-            </p>
-          </div>
         </div>
 
         <div className="space-y-3">

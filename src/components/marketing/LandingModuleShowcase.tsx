@@ -184,7 +184,6 @@ function ModuleShowcaseContent({
         <LandingSectionHeading
           eyebrow="ماژول‌ها"
           title="یک سیستم، برای تمام جریان‌های اصلی کسب‌وکار"
-          description="ماژول‌های ریکار جداگانه فعال می‌شوند، اما داده‌ها و فرآیندهای مالی را در یک محیط هماهنگ نگه می‌دارند."
           className="mb-12 md:mb-14"
         />
 
