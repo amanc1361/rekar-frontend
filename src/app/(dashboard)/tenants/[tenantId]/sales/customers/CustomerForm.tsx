@@ -26,15 +26,17 @@ type Props = {
   mode: 'create' | 'edit';
   customer?: Customer;
   accounts: LedgerAccount[];
+  /** کد پیشنهادی سرور برای مشتری جدید — قابل ویرایش */
+  suggestedCode?: string;
 };
 
-export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
+export function CustomerForm({ tenantId, mode, customer, accounts, suggestedCode }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const [code, setCode] = useState(customer?.code ?? '');
+  const [code, setCode] = useState(customer?.code ?? suggestedCode ?? '');
   const [name, setName] = useState(customer?.name ?? '');
   const [customerType, setCustomerType] = useState<'person' | 'company'>(customer?.customer_type ?? 'person');
   const [phone, setPhone] = useState(customer?.phone ?? '');
@@ -72,8 +74,9 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
-    if (!name.trim() || (mode === 'create' && !code.trim())) {
-      setError('کد و نام الزامی هستند');
+    // کد خالی مجاز است: سرور خودش کد بعدی را می‌سازد
+    if (!name.trim()) {
+      setError('نام مشتری الزامی است');
       return;
     }
 
@@ -144,8 +147,12 @@ export function CustomerForm({ tenantId, mode, customer, accounts }: Props) {
         description="کد، نام و نوع شخصیت مشتری را مشخص کنید."
       >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="کد مشتری" required htmlFor="c_code">
-              <Input id="c_code" value={code} onChange={(e) => setCode(e.target.value)} disabled={mode === 'edit'} required />
+            <FormField
+              label="کد مشتری"
+              htmlFor="c_code"
+              hint={mode === 'create' ? 'خودکار پیشنهاد شده؛ در صورت نیاز تغییر دهید' : undefined}
+            >
+              <Input id="c_code" value={code} onChange={(e) => setCode(e.target.value)} disabled={mode === 'edit'} dir="ltr" />
               {mode === 'edit' && <p className="mt-1 text-xs text-[var(--text-tertiary)]"><Lock size={10} className="inline me-1" />کد قابل تغییر نیست</p>}
             </FormField>
             <FormField label="نام / عنوان" required htmlFor="c_name">

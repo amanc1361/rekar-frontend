@@ -4,6 +4,9 @@ import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Target, Search, ChevronDown, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { PrintButton, PrintHeader } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -76,56 +79,47 @@ export function VarianceClient({ tenantId, fiscalYears, defaultFyId, defaultType
       </div>
 
       {/* فیلترها */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
-              <select
-                value={fyId} onChange={(e) => {
-                  const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
-                  setFyId(e.target.value);
-                  setAsOf(fiscalYear?.end_date.slice(0, 10) ?? '');
-                }}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              >
-                {fiscalYears.map((y) => (
-                  <option key={y.id} value={y.id}>{y.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">نوع حساب</label>
-              <select
-                value={accountType} onChange={(e) => setAccountType(e.target.value as any)}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              >
-                <option value="all">همه</option>
-                <option value="revenue">فقط درآمد</option>
-                <option value="expense">فقط هزینه</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">تا تاریخ</label>
-              <JalaliDateInput value={asOf} onChange={(value) => setAsOf(value)}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              />
-            </div>
-            <div className="flex items-end">
-              <Button
-                variant="primary" onClick={handleRun} loading={pending}
-                iconStart={<Search size={14} />}
-                className="w-full"
-              >
-                نمایش گزارش
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <ReportFilterShell>
+        <ReportFilterField label="دوره مالی" htmlFor="va_fy" className="w-28">
+          <select
+            id="va_fy"
+            value={fyId} onChange={(e) => {
+              const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+              setFyId(e.target.value);
+              setAsOf(fiscalYear?.end_date.slice(0, 10) ?? '');
+            }}
+            disabled={pending}
+            className={reportSelectClass}
+          >
+            {fiscalYears.map((y) => (
+              <option key={y.id} value={y.id}>{y.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="نوع حساب" htmlFor="va_type" className="w-28">
+          <select
+            id="va_type"
+            value={accountType} onChange={(e) => setAccountType(e.target.value as any)}
+            disabled={pending}
+            className={reportSelectClass}
+          >
+            <option value="all">همه</option>
+            <option value="revenue">فقط درآمد</option>
+            <option value="expense">فقط هزینه</option>
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="تا تاریخ" htmlFor="va_asof" className="w-32">
+          <JalaliDateInput id="va_asof" value={asOf} onChange={(value) => setAsOf(value)} disabled={pending} />
+        </ReportFilterField>
+        <ReportFilterActions>
+          <Button
+            variant="primary" onClick={handleRun} loading={pending}
+            iconStart={<Search size={13} />}
+          >
+            نمایش گزارش
+          </Button>
+        </ReportFilterActions>
+      </ReportFilterShell>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

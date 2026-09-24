@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { FileSpreadsheet, Printer, TrendingUp, TrendingDown } from 'lucide-react';
+import { FileSpreadsheet, Filter, Printer, TrendingUp, TrendingDown } from 'lucide-react';
 import {
-  Alert, Button, FormField, Input, Card, CardContent,
+  Alert, Button, Input, Card, CardContent,
 } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterCheck, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import { profitLossAction } from '@/features/accounting/actions';
 import { profitLossXlsxUrl } from '@/features/accounting/api';
@@ -96,66 +99,58 @@ export function ProfitLossClient({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-          <FormField label="دوره مالی" required htmlFor="pl_fy">
-            <select
-              id="pl_fy"
-              value={fyId}
-              onChange={(e) => {
-                const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
-                setFyId(e.target.value);
-                setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
-                setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
-              }}
-              className={cn('h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-            >
-              {fiscalYears.map((f) => (
-                <option key={f.id} value={f.id}>{f.name}</option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="از تاریخ" required htmlFor="pl_from">
-            <Input id="pl_from" type="date" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          </FormField>
-          <FormField label="تا تاریخ" required htmlFor="pl_to">
-            <Input id="pl_to" type="date" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} />
-          </FormField>
-          <div className="md:col-span-2 flex items-center gap-2 justify-end">
-            <Button variant="primary" onClick={apply} loading={pending} disabled={!fyId}>اعمال</Button>
-            <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={download} disabled={!report}>اکسل</Button>
-            <Button variant="outline" iconStart={<Printer size={14} />} onClick={print} disabled={!report}>چاپ</Button>
+      <ReportFilterShell>
+        <ReportFilterField label="دوره مالی" required htmlFor="pl_fy" className="w-28">
+          <select
+            id="pl_fy"
+            value={fyId}
+            onChange={(e) => {
+              const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+              setFyId(e.target.value);
+              setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+              setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+            }}
+            className={reportSelectClass}
+          >
+            {fiscalYears.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="از تاریخ" required htmlFor="pl_from" className="w-32">
+          <Input id="pl_from" type="date" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+        </ReportFilterField>
+        <ReportFilterField label="تا تاریخ" required htmlFor="pl_to" className="w-32">
+          <Input id="pl_to" type="date" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+        </ReportFilterField>
+        <ReportFilterField label="وضعیت اسناد">
+          <div className="h-8 flex items-center gap-2">
+            <ReportFilterCheck checked={includeNonFinal} onChange={setIncludeNonFinal}>موقت</ReportFilterCheck>
+            <ReportFilterCheck checked={includeFinal} onChange={setIncludeFinal}>دائم</ReportFilterCheck>
           </div>
-        </div>
-        <div className="flex items-center gap-6 text-sm text-[var(--text-secondary)]">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={includeNonFinal} onChange={(e) => setIncludeNonFinal(e.target.checked)} className="w-4 h-4" />
-          موقت
-        </label>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={includeFinal} onChange={(e) => setIncludeFinal(e.target.checked)} className="w-4 h-4" />
-          دائم
-        </label>
-        </div>
-
+        </ReportFilterField>
         {/* مقایسه‌ی دوره‌به‌دوره */}
-        <div className="pt-3 border-t border-[var(--border-primary)] space-y-3">
-          <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
-            <input type="checkbox" checked={compareEnabled} onChange={(e) => setCompareEnabled(e.target.checked)} className="w-4 h-4" />
-            مقایسه با دوره‌ی دیگر
-          </label>
-          {compareEnabled && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <FormField label="مقایسه — از تاریخ" htmlFor="pl_cmp_from">
-                <Input id="pl_cmp_from" type="date" dir="ltr" value={compareFrom} onChange={(e) => setCompareFrom(e.target.value)} />
-              </FormField>
-              <FormField label="مقایسه — تا تاریخ" htmlFor="pl_cmp_to">
-                <Input id="pl_cmp_to" type="date" dir="ltr" value={compareTo} onChange={(e) => setCompareTo(e.target.value)} />
-              </FormField>
-            </div>
-          )}
-        </div>
-      </div>
+        <ReportFilterField label="مقایسه">
+          <div className="h-8 flex items-center">
+            <ReportFilterCheck checked={compareEnabled} onChange={setCompareEnabled}>با دوره‌ی دیگر</ReportFilterCheck>
+          </div>
+        </ReportFilterField>
+        {compareEnabled && (
+          <>
+            <ReportFilterField label="مقایسه — از" htmlFor="pl_cmp_from" className="w-32">
+              <Input id="pl_cmp_from" type="date" dir="ltr" value={compareFrom} onChange={(e) => setCompareFrom(e.target.value)} />
+            </ReportFilterField>
+            <ReportFilterField label="مقایسه — تا" htmlFor="pl_cmp_to" className="w-32">
+              <Input id="pl_cmp_to" type="date" dir="ltr" value={compareTo} onChange={(e) => setCompareTo(e.target.value)} />
+            </ReportFilterField>
+          </>
+        )}
+        <ReportFilterActions>
+          <Button variant="primary" iconStart={<Filter size={13} />} onClick={apply} loading={pending} disabled={!fyId}>اعمال</Button>
+          <Button variant="outline" className="rf-icon" title="خروجی اکسل" aria-label="خروجی اکسل" onClick={download} disabled={!report}><FileSpreadsheet size={15} /></Button>
+          <Button variant="outline" className="rf-icon" title="چاپ" aria-label="چاپ" onClick={print} disabled={!report}><Printer size={15} /></Button>
+        </ReportFilterActions>
+      </ReportFilterShell>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

@@ -7,6 +7,9 @@ import {
   ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { PrintButton, PrintHeader } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -73,70 +76,57 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
       </div>
 
       {/* فیلترها */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">دوره مالی</label>
-              <select
-                value={fyId}
-                onChange={(e) => {
-                  setFyId(e.target.value);
-                  const fy = fiscalYears.find((y) => y.id === e.target.value);
-                  if (fy) {
-                    setFromDate(fy.start_date);
-                    setToDate(fy.end_date);
-                  }
-                }}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              >
-                {fiscalYears.map((y) => (
-                  <option key={y.id} value={y.id}>{y.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">بُعد</label>
-              <select
-                value={dimTypeId}
-                onChange={(e) => setDimTypeId(e.target.value)}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              >
-                {dimensionTypes.map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">از تاریخ</label>
-              <JalaliDateInput value={fromDate} onChange={(value) => setFromDate(value)}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-tertiary)] mb-1">تا تاریخ</label>
-              <JalaliDateInput value={toDate} onChange={(value) => setToDate(value)}
-                disabled={pending}
-                className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              />
-            </div>
-            <div className="flex items-end">
-              <Button
-                variant="primary"
-                onClick={handleRun}
-                loading={pending}
-                iconStart={<Search size={14} />}
-                className="w-full"
-              >
-                نمایش گزارش
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <ReportFilterShell>
+        <ReportFilterField label="دوره مالی" htmlFor="dp_fy" className="w-28">
+          <select
+            id="dp_fy"
+            value={fyId}
+            onChange={(e) => {
+              setFyId(e.target.value);
+              const fy = fiscalYears.find((y) => y.id === e.target.value);
+              if (fy) {
+                setFromDate(fy.start_date);
+                setToDate(fy.end_date);
+              }
+            }}
+            disabled={pending}
+            className={reportSelectClass}
+          >
+            {fiscalYears.map((y) => (
+              <option key={y.id} value={y.id}>{y.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="بُعد" htmlFor="dp_dim" className="w-32">
+          <select
+            id="dp_dim"
+            value={dimTypeId}
+            onChange={(e) => setDimTypeId(e.target.value)}
+            disabled={pending}
+            className={reportSelectClass}
+          >
+            {dimensionTypes.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="از تاریخ" htmlFor="dp_from" className="w-32">
+          <JalaliDateInput id="dp_from" value={fromDate} onChange={(value) => setFromDate(value)} disabled={pending} />
+        </ReportFilterField>
+        <ReportFilterField label="تا تاریخ" htmlFor="dp_to" className="w-32">
+          <JalaliDateInput id="dp_to" value={toDate} onChange={(value) => setToDate(value)} disabled={pending} />
+        </ReportFilterField>
+        <ReportFilterActions>
+          <Button
+            variant="primary"
+            onClick={handleRun}
+            loading={pending}
+            iconStart={<Search size={13} />}
+          >
+            نمایش گزارش
+          </Button>
+        </ReportFilterActions>
+      </ReportFilterShell>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

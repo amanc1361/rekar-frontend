@@ -2,7 +2,6 @@
 
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
-import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 
 import { useState, useTransition } from 'react';
@@ -262,7 +261,6 @@ function BankAccountForm({
     card_number: '',
     currency_code: 'IRR',
     opening_balance: '0',
-    opening_date: new Date().toISOString().slice(0, 10),
     notes: '',
   });
   const [error, setError] = useState<string | null>(null);
@@ -370,14 +368,6 @@ function BankAccountForm({
             onChange={(e) => update('opening_balance', e.target.value)}
             disabled={pending}
             className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">تاریخ افتتاحیه</label>
-          <JalaliDateInput value={form.opening_date || ''}
-            onChange={(value) => update('opening_date', value)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
           />
         </div>
         <div className="md:col-span-2">

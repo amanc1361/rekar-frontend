@@ -496,7 +496,7 @@ export function JalaliDateInput({
             setIsOpen((open) => !open);
             inputRef.current?.focus();
           }}
-          className="absolute start-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-secondary)] disabled:pointer-events-none"
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-secondary)] disabled:pointer-events-none"
           aria-label="باز کردن تقویم"
         >
           <CalendarDays size={16} />
@@ -515,7 +515,7 @@ export function JalaliDateInput({
           autoComplete="off"
           dir="ltr"
           className={cn(
-            'h-11 w-full rounded-md border bg-[var(--bg-primary)] pe-3 ps-10 text-sm tabular-nums',
+            'h-11 w-full rounded-md border bg-[var(--bg-primary)] pl-3 pr-10 text-sm tabular-nums',
             'text-left text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]',
             'transition-colors disabled:cursor-not-allowed disabled:opacity-50',
             'focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-[var(--bg-primary)]',

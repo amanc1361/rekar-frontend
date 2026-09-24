@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Alert, FormField } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { floatingTrialBalanceXlsxUrl } from '@/features/accounting/api';
-import { ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { ReportFilterBar, ReportFilterField, reportSelectClass, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { floatingTrialBalanceAction } from '@/features/accounting/actions';
-import { formatNumber, toFa, cn } from '@/lib/utils';
+import { formatNumber, toFa } from '@/lib/utils';
 import type { FiscalYearAccounting, LedgerAccount, DimensionType, FloatingTBReport } from '@/types/api';
 
 type Props = {
@@ -62,25 +62,23 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <FormField label="نوع تفصیلی" htmlFor="ftb_dim" required>
+      <ReportFilterBar
+        fiscalYears={fiscalYears} showDocRange value={filter} onChange={setFilter}
+        onApply={apply} onDownload={download} pending={pending}
+      >
+        <ReportFilterField className="w-24" label="نوع تفصیلی" htmlFor="ftb_dim" required>
           <select
             id="ftb_dim" value={dimensionTypeId} onChange={(e) => setDimensionTypeId(e.target.value)}
-            className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+            className={reportSelectClass}
           >
             {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
             {dimensionTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}</option>)}
           </select>
-        </FormField>
-        <FormField label="سرفصل معین (اختیاری — خالی = همه)" htmlFor="ftb_account">
+        </ReportFilterField>
+        <ReportFilterField className="w-40" label="سرفصل معین (اختیاری)" htmlFor="ftb_account">
           <AccountPicker tenantId={tenantId} value={account} onChange={setAccount} postableOnly={true} placeholder="همه‌ی سرفصل‌ها" />
-        </FormField>
-      </div>
-
-      <ReportFilterBar
-        fiscalYears={fiscalYears} value={filter} onChange={setFilter}
-        onApply={apply} onDownload={download} pending={pending}
-      />
+        </ReportFilterField>
+      </ReportFilterBar>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

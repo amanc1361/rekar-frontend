@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from 'react';
 import { Alert } from '@/components/ui';
-import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import {
+  defaultReportFilter, ReportFilterBar, ReportFilterField, reportSelectClass, type ReportFilterValue,
+} from '@/features/accounting/components/ReportFilterBar';
 import { trialBalanceAction } from '@/features/accounting/actions';
 import { trialBalanceXlsxUrl } from '@/features/accounting/api';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
@@ -83,69 +85,41 @@ export function TrialBalanceClient({
         onPrint={print}
         printDisabled={!report}
         pending={pending}
-      />
-
-      {/* انتخاب سطح و نوع تراز */}
-      <div className="flex items-center gap-x-6 gap-y-2 flex-wrap">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-[var(--text-secondary)]">سطح تراز:</span>
-          <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
-            {[
-              { v: 1, label: 'کل' },
-              { v: 2, label: 'معین' },
-              { v: 0, label: 'تفصیلی' },
-            ].map((opt) => (
-              <button
-                key={opt.v}
-                type="button"
-                onClick={() => {
-                  setLevel(opt.v);
-                  if (opt.v !== appliedLevel) {
-                    setReport(null);
-                    setAppliedFilter(null);
-                  }
-                }}
-                className={`px-4 py-1.5 text-sm transition-colors ${
-                  level === opt.v
-                    ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
+      >
+        {/* سطح تراز — پس از تغییر، دوباره «اعمال» لازم است */}
+        <ReportFilterField label="سطح تراز" htmlFor="tb_level" className="w-[5.5rem]">
+          <select
+            id="tb_level"
+            value={level}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setLevel(v);
+              if (v !== appliedLevel) {
+                setReport(null);
+                setAppliedFilter(null);
+              }
+            }}
+            className={reportSelectClass}
+          >
+            <option value={1}>کل</option>
+            <option value={2}>معین</option>
+            <option value={0}>تفصیلی</option>
+          </select>
+        </ReportFilterField>
         {/* نوع تراز (تعداد ستون) — نمایشی، نیازی به اعمال مجدد ندارد */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-[var(--text-secondary)]">نوع تراز:</span>
-          <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
-            {[
-              { v: 2 as const, label: '۲ ستونی' },
-              { v: 4 as const, label: '۴ ستونی' },
-              { v: 6 as const, label: '۶ ستونی' },
-            ].map((opt) => (
-              <button
-                key={opt.v}
-                type="button"
-                onClick={() => setColumns(opt.v)}
-                className={`px-4 py-1.5 text-sm transition-colors ${
-                  columns === opt.v
-                    ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <span className="text-xs text-[var(--text-tertiary)]">
-          (پس از تغییر سطح، دوباره «نمایش» را بزنید)
-        </span>
-      </div>
+        <ReportFilterField label="نوع تراز" htmlFor="tb_cols" className="w-[5.5rem]">
+          <select
+            id="tb_cols"
+            value={columns}
+            onChange={(e) => setColumns(Number(e.target.value) as 2 | 4 | 6)}
+            className={reportSelectClass}
+          >
+            <option value={2}>۲ ستونی</option>
+            <option value={4}>۴ ستونی</option>
+            <option value={6}>۶ ستونی</option>
+          </select>
+        </ReportFilterField>
+      </ReportFilterBar>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

@@ -2,7 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { FileSpreadsheet, Search } from 'lucide-react';
-import { Alert, Button, FormField } from '@/components/ui';
+import { Alert, Button } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterCheck, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { agingXlsxUrl } from '@/features/accounting/api';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
@@ -59,51 +62,47 @@ export function AgingClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] p-4 space-y-4">
+      <ReportFilterShell>
         {/* جهت */}
-        <div className="inline-flex rounded-lg border border-[var(--border-primary)] overflow-hidden">
-          {([['receivable', 'سن مطالبات (بدهکاران)'], ['payable', 'سن بدهی‌ها (بستانکاران)']] as const).map(([v, label]) => (
-            <button
-              key={v} type="button" onClick={() => setDirection(v)}
-              className={cn('px-4 py-2 text-sm transition-colors', direction === v ? 'bg-[var(--color-brand-600)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]')}
-            >{label}</button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <FormField label="سال مالی" htmlFor="ag_fy" required>
-            <select id="ag_fy" value={fyId} onChange={(e) => setFyId(e.target.value)}
-              className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]">
-              {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
-          </FormField>
-          <FormField label={direction === 'receivable' ? 'سرفصل بدهکاران' : 'سرفصل بستانکاران'} htmlFor="ag_account" required>
-            <AccountPicker tenantId={tenantId} value={account} onChange={setAccount} postableOnly={true}
-              placeholder={direction === 'receivable' ? 'مثلاً بدهکاران تجاری' : 'مثلاً بستانکاران تجاری'} />
-          </FormField>
-          <FormField label="نوع تفصیلی" htmlFor="ag_dim" required>
-            <select id="ag_dim" value={dimensionTypeId} onChange={(e) => setDimensionTypeId(e.target.value)}
-              className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]">
-              {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-              {dimensionTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}</option>)}
-            </select>
-          </FormField>
-          <FormField label="به تاریخ" htmlFor="ag_asof" required>
-            <JalaliDateInput id="ag_asof" value={asOfDate} onChange={setAsOfDate} />
-          </FormField>
-        </div>
-
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer select-none">
-            <input type="checkbox" checked={includeNonFinal} onChange={(e) => setIncludeNonFinal(e.target.checked)} className="w-4 h-4" />
-            شامل اسناد موقت
-          </label>
-          <div className="flex items-center gap-2">
-            <Button variant="primary" onClick={apply} loading={pending} iconStart={<Search size={14} />}>نمایش گزارش</Button>
-            <Button variant="outline" onClick={download} disabled={!report} iconStart={<FileSpreadsheet size={14} />}>Excel</Button>
+        <ReportFilterField label="نوع گزارش" htmlFor="ag_dir" className="w-40">
+          <select
+            id="ag_dir"
+            value={direction}
+            onChange={(e) => setDirection(e.target.value as 'receivable' | 'payable')}
+            className={reportSelectClass}
+          >
+            <option value="receivable">سن مطالبات (بدهکاران)</option>
+            <option value="payable">سن بدهی‌ها (بستانکاران)</option>
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="سال مالی" htmlFor="ag_fy" required className="w-28">
+          <select id="ag_fy" value={fyId} onChange={(e) => setFyId(e.target.value)} className={reportSelectClass}>
+            {fiscalYears.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label={direction === 'receivable' ? 'سرفصل بدهکاران' : 'سرفصل بستانکاران'} htmlFor="ag_account" required className="w-52">
+          <AccountPicker tenantId={tenantId} value={account} onChange={setAccount} postableOnly={true}
+            placeholder={direction === 'receivable' ? 'مثلاً بدهکاران تجاری' : 'مثلاً بستانکاران تجاری'} />
+        </ReportFilterField>
+        <ReportFilterField label="نوع تفصیلی" htmlFor="ag_dim" required className="w-28">
+          <select id="ag_dim" value={dimensionTypeId} onChange={(e) => setDimensionTypeId(e.target.value)} className={reportSelectClass}>
+            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
+            {dimensionTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}</option>)}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="به تاریخ" htmlFor="ag_asof" required className="w-32">
+          <JalaliDateInput id="ag_asof" value={asOfDate} onChange={setAsOfDate} />
+        </ReportFilterField>
+        <ReportFilterField label="وضعیت اسناد">
+          <div className="h-8 flex items-center">
+            <ReportFilterCheck checked={includeNonFinal} onChange={setIncludeNonFinal}>شامل موقت</ReportFilterCheck>
           </div>
-        </div>
-      </div>
+        </ReportFilterField>
+        <ReportFilterActions>
+          <Button variant="primary" onClick={apply} loading={pending} iconStart={<Search size={13} />}>نمایش گزارش</Button>
+          <Button variant="outline" className="rf-icon" title="خروجی اکسل" aria-label="خروجی اکسل" onClick={download} disabled={!report}><FileSpreadsheet size={15} /></Button>
+        </ReportFilterActions>
+      </ReportFilterShell>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

@@ -38,6 +38,16 @@ export async function searchCustomersAction(tenantId: string, q: string): Promis
   }
 }
 
+/** کد پیشنهادی مشتری بعدی — فرم «مشتری جدید» آن را از قبل پر می‌کند */
+export async function nextCustomerCodeAction(tenantId: string): Promise<ActionResult<{ code: string }>> {
+  try {
+    const data = await apiAuthed<{ code: string }>('/sales/customers/next-code', { tenantId });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
 export async function getCustomerAction(tenantId: string, id: string): Promise<ActionResult<Customer>> {
   try {
     const data = await apiAuthed<Customer>(`/sales/customers/${id}`, { tenantId });

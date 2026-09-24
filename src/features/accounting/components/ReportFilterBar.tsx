@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Filter, FileSpreadsheet, Printer } from 'lucide-react';
-import {
-  Button, FormField, Input,
-} from '@/components/ui';
+import { Button, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { FiscalYearAccounting } from '@/types/api';
 
@@ -30,6 +28,77 @@ export function defaultReportFilter(fiscalYears: FiscalYearAccounting[]): Report
   };
 }
 
+// ─── اجزای فشرده‌ی نوار فیلتر (مشترک بین همه‌ی گزارش‌ها) ───
+// ارتفاع کنترل‌ها با کلاس .report-filter در globals.css به ۳۲px می‌رسد.
+
+/** کلاس select های داخل نوار فیلتر */
+export const reportSelectClass = cn(
+  'w-full rounded-md border bg-[var(--bg-primary)] text-[var(--text-primary)]',
+  'border-[var(--border-primary)] focus:border-[var(--color-brand-500)] focus:outline-none'
+);
+
+/** قاب نوار فیلتر — همه‌ی فیلدها در یک ردیف (در عرض کم، شکسته می‌شود) */
+export function ReportFilterShell({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'report-filter rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)]',
+        'px-3 py-2 flex flex-wrap items-end gap-x-1.5 gap-y-2',
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** یک پارامتر فیلتر: برچسب کوچک + کنترل */
+export function ReportFilterField({
+  label, htmlFor, required, className, children,
+}: {
+  label: string;
+  htmlFor?: string;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn('flex flex-col gap-0.5', className)}>
+      <label htmlFor={htmlFor} className="text-[11px] leading-4 text-[var(--text-tertiary)] whitespace-nowrap">
+        {label}
+        {required && <span className="text-[var(--danger)] ms-0.5">*</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+/** دکمه‌های اعمال/خروجی — انتهای ردیف */
+export function ReportFilterActions({ children }: { children: ReactNode }) {
+  return <div className="rf-actions flex items-center gap-1.5 ms-auto">{children}</div>;
+}
+
+/** چک‌باکس‌های کوچک هم‌تراز با ارتفاع کنترل‌ها */
+export function ReportFilterCheck({
+  checked, onChange, children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className="flex items-center gap-1.5 cursor-pointer select-none text-xs text-[var(--text-secondary)] whitespace-nowrap">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="w-3.5 h-3.5"
+      />
+      {children}
+    </label>
+  );
+}
+
 type Props = {
   fiscalYears: FiscalYearAccounting[];
   value: ReportFilterValue;
@@ -40,151 +109,156 @@ type Props = {
   printDisabled?: boolean;
   pending?: boolean;
   showDateRange?: boolean;
+  /** بازه‌ی شماره سند — فقط برای گزارش‌هایی که آن را به سرور می‌فرستند */
+  showDocRange?: boolean;
   showNonFinalToggle?: boolean;
+  /** پارامترهای اختصاصی هر گزارش (سرفصل، نوع تفصیلی، ...) — در ابتدای همان ردیف */
+  children?: ReactNode;
 };
 
 /**
- * ReportFilterBar — نوار فیلتر مشترک بین همه گزارش‌ها
+ * ReportFilterBar — نوار فیلتر مشترک بین همه گزارش‌ها، در یک ردیف فشرده
  *
- *  - انتخاب دوره مالی
- *  - بازه تاریخی (اختیاری بسته به گزارش)
- *  - چک‌باکس «شامل اسناد موقت» (اختیاری)
- *  - دکمه اعمال
- *  - دکمه دانلود اکسل (اختیاری)
+ *  - پارامترهای اختصاصی گزارش (children)
+ *  - دوره مالی
+ *  - بازه تاریخ و شماره سند (اختیاری بسته به گزارش)
+ *  - وضعیت اسناد: موقت / دائم (اختیاری)
+ *  - دکمه‌های اعمال / اکسل / چاپ
  */
 export function ReportFilterBar({
   fiscalYears, value, onChange, onApply, onDownload, onPrint, printDisabled,
-  pending, showDateRange = true, showNonFinalToggle = true,
+  pending, showDateRange = true, showDocRange = false, showNonFinalToggle = true, children,
 }: Props) {
   return (
-    <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 space-y-3">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-        <FormField label="دوره مالی" required htmlFor="rf_fy">
-          <select
-            id="rf_fy"
-            value={value.fiscalYearId}
-            onChange={(e) => {
-              const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
-              onChange({
-                ...value,
-                fiscalYearId: e.target.value,
-                fromDate: fiscalYear?.start_date?.slice(0, 10) ?? '',
-                toDate: fiscalYear?.end_date?.slice(0, 10) ?? '',
-              });
-            }}
-            className={cn(
-              'h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
-              'border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none'
-            )}
-          >
-            {fiscalYears.length === 0 && <option value="">— دوره مالی ندارید —</option>}
-            {fiscalYears.map((fy) => (
-              <option key={fy.id} value={fy.id}>{fy.name}</option>
-            ))}
-          </select>
-        </FormField>
+    <ReportFilterShell>
+      {children}
 
-        {showDateRange && (
-          <>
-            <FormField label="از تاریخ" htmlFor="rf_from">
-              <Input
-                id="rf_from"
-                type="date"
-                dir="ltr"
-                value={value.fromDate}
-                onChange={(e) => onChange({ ...value, fromDate: e.target.value })}
-              />
-            </FormField>
-            <FormField label="تا تاریخ" htmlFor="rf_to">
-              <Input
-                id="rf_to"
-                type="date"
-                dir="ltr"
-                value={value.toDate}
-                onChange={(e) => onChange({ ...value, toDate: e.target.value })}
-              />
-            </FormField>
-            <FormField label="از سند شماره" htmlFor="rf_fdoc">
-              <Input
-                id="rf_fdoc"
-                type="number"
-                min="1"
-                dir="ltr"
-                placeholder="—"
-                value={value.fromDoc ?? ''}
-                onChange={(e) => onChange({ ...value, fromDoc: e.target.value })}
-              />
-            </FormField>
-            <FormField label="تا سند شماره" htmlFor="rf_tdoc">
-              <Input
-                id="rf_tdoc"
-                type="number"
-                min="1"
-                dir="ltr"
-                placeholder="—"
-                value={value.toDoc ?? ''}
-                onChange={(e) => onChange({ ...value, toDoc: e.target.value })}
-              />
-            </FormField>
-          </>
-        )}
+      <ReportFilterField label="دوره مالی" required htmlFor="rf_fy" className="w-28">
+        <select
+          id="rf_fy"
+          value={value.fiscalYearId}
+          onChange={(e) => {
+            const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+            onChange({
+              ...value,
+              fiscalYearId: e.target.value,
+              fromDate: fiscalYear?.start_date?.slice(0, 10) ?? '',
+              toDate: fiscalYear?.end_date?.slice(0, 10) ?? '',
+            });
+          }}
+          className={reportSelectClass}
+        >
+          {fiscalYears.length === 0 && <option value="">— دوره مالی ندارید —</option>}
+          {fiscalYears.map((fy) => (
+            <option key={fy.id} value={fy.id}>{fy.name}</option>
+          ))}
+        </select>
+      </ReportFilterField>
 
-        <div className="flex items-center gap-2 justify-end">
-          <Button
-            variant="primary"
-            iconStart={<Filter size={14} />}
-            onClick={onApply}
-            loading={pending}
-            disabled={!value.fiscalYearId}
-          >
-            اعمال
-          </Button>
-          {onDownload && (
-            <Button
-              variant="outline"
-              iconStart={<FileSpreadsheet size={14} />}
-              onClick={onDownload}
-              disabled={!value.fiscalYearId}
-            >
-              اکسل
-            </Button>
-          )}
-          {onPrint && (
-            <Button
-              variant="outline"
-              iconStart={<Printer size={14} />}
-              onClick={onPrint}
-              disabled={!value.fiscalYearId || printDisabled}
-            >
-              چاپ
-            </Button>
-          )}
-        </div>
-      </div>
+      {showDateRange && (
+        <>
+          <ReportFilterField label="از تاریخ" htmlFor="rf_from" className="w-32">
+            <Input
+              id="rf_from"
+              type="date"
+              dir="ltr"
+              value={value.fromDate}
+              onChange={(e) => onChange({ ...value, fromDate: e.target.value })}
+            />
+          </ReportFilterField>
+          <ReportFilterField label="تا تاریخ" htmlFor="rf_to" className="w-32">
+            <Input
+              id="rf_to"
+              type="date"
+              dir="ltr"
+              value={value.toDate}
+              onChange={(e) => onChange({ ...value, toDate: e.target.value })}
+            />
+          </ReportFilterField>
+        </>
+      )}
+
+      {showDateRange && showDocRange && (
+        <>
+          <ReportFilterField label="از سند" htmlFor="rf_fdoc" className="w-14">
+            <Input
+              id="rf_fdoc"
+              type="number"
+              min="1"
+              dir="ltr"
+              placeholder="—"
+              value={value.fromDoc ?? ''}
+              onChange={(e) => onChange({ ...value, fromDoc: e.target.value })}
+            />
+          </ReportFilterField>
+          <ReportFilterField label="تا سند" htmlFor="rf_tdoc" className="w-14">
+            <Input
+              id="rf_tdoc"
+              type="number"
+              min="1"
+              dir="ltr"
+              placeholder="—"
+              value={value.toDoc ?? ''}
+              onChange={(e) => onChange({ ...value, toDoc: e.target.value })}
+            />
+          </ReportFilterField>
+        </>
+      )}
 
       {showNonFinalToggle && (
-        <div className="flex items-center gap-6 text-sm text-[var(--text-secondary)]">
-          <span className="text-[var(--text-tertiary)]">وضعیت اسناد:</span>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
+        <ReportFilterField label="وضعیت اسناد">
+          <div className="h-8 flex items-center gap-2">
+            <ReportFilterCheck
               checked={value.includeNonFinal}
-              onChange={(e) => onChange({ ...value, includeNonFinal: e.target.checked })}
-              className="w-4 h-4"
-            />
-            موقت
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
+              onChange={(checked) => onChange({ ...value, includeNonFinal: checked })}
+            >
+              موقت
+            </ReportFilterCheck>
+            <ReportFilterCheck
               checked={value.includeFinal}
-              onChange={(e) => onChange({ ...value, includeFinal: e.target.checked })}
-              className="w-4 h-4"
-            />
-            دائم
-          </label>
-        </div>
+              onChange={(checked) => onChange({ ...value, includeFinal: checked })}
+            >
+              دائم
+            </ReportFilterCheck>
+          </div>
+        </ReportFilterField>
       )}
-    </div>
+
+      <ReportFilterActions>
+        <Button
+          variant="primary"
+          iconStart={<Filter size={13} />}
+          onClick={onApply}
+          loading={pending}
+          disabled={!value.fiscalYearId}
+        >
+          اعمال
+        </Button>
+        {onDownload && (
+          <Button
+            variant="outline"
+            className="rf-icon"
+            title="خروجی اکسل"
+            aria-label="خروجی اکسل"
+            onClick={onDownload}
+            disabled={!value.fiscalYearId}
+          >
+            <FileSpreadsheet size={15} />
+          </Button>
+        )}
+        {onPrint && (
+          <Button
+            variant="outline"
+            className="rf-icon"
+            title="چاپ"
+            aria-label="چاپ"
+            onClick={onPrint}
+            disabled={!value.fiscalYearId || printDisabled}
+          >
+            <Printer size={15} />
+          </Button>
+        )}
+      </ReportFilterActions>
+    </ReportFilterShell>
   );
 }

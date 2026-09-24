@@ -3,8 +3,11 @@
 import { useState, useTransition } from 'react';
 import { Printer, FileText } from 'lucide-react';
 import {
-  Alert, Button, Card, CardContent, FormField, Input,
+  Alert, Button, Input,
 } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterCheck, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { PrintButton, PrintHeader } from '@/components/print';
 import { formatDateTime } from '@/lib/utils';
 import { balanceSheetAction, profitLossAction } from '@/features/accounting/actions';
@@ -90,78 +93,62 @@ export function FinancialStatementsClient({
         <PrintButton filename="financial-statements" />
       </div>
       <PrintHeader title="صورت‌های مالی" />
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <FormField label="دوره مالی" required>
-              <select
-                value={fyId}
-                onChange={(e) => {
-                  const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
-                  setFyId(e.target.value);
-                  setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
-                  setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
-                }}
-                className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm"
-              >
-                {fiscalYears.length === 0 && <option value="">دوره مالی فعالی موجود نیست</option>}
-                {fiscalYears.map((f) => (
-                  <option key={f.id} value={f.id}>{f.name}</option>
-                ))}
-              </select>
-            </FormField>
-            <FormField label="از تاریخ" hint="برای سود و زیان">
-              <Input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                dir="ltr"
-              />
-            </FormField>
-            <FormField label="تا تاریخ" hint="برای هر دو گزارش">
-              <Input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                dir="ltr"
-              />
-            </FormField>
-            <FormField label="گزینه‌ها">
-              <label className="flex items-center gap-2 h-10 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeNonFinal}
-                  onChange={(e) => setIncludeNonFinal(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--brand-primary)]"
-                />
-                <span className="text-sm">موقت</span>
-              </label>
-              <label className="flex items-center gap-2 h-10 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeFinal}
-                  onChange={(e) => setIncludeFinal(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--brand-primary)]"
-                />
-                <span className="text-sm">دائم</span>
-              </label>
-            </FormField>
+      <ReportFilterShell>
+        <ReportFilterField label="دوره مالی" required htmlFor="fs_fy" className="w-28">
+          <select
+            id="fs_fy"
+            value={fyId}
+            onChange={(e) => {
+              const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+              setFyId(e.target.value);
+              setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+              setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+            }}
+            className={reportSelectClass}
+          >
+            {fiscalYears.length === 0 && <option value="">دوره مالی فعالی موجود نیست</option>}
+            {fiscalYears.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+        <ReportFilterField label="از تاریخ (سود و زیان)" htmlFor="fs_from" className="w-32">
+          <Input
+            id="fs_from"
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            dir="ltr"
+          />
+        </ReportFilterField>
+        <ReportFilterField label="تا تاریخ (هر دو)" htmlFor="fs_to" className="w-32">
+          <Input
+            id="fs_to"
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            dir="ltr"
+          />
+        </ReportFilterField>
+        <ReportFilterField label="وضعیت اسناد">
+          <div className="h-8 flex items-center gap-2">
+            <ReportFilterCheck checked={includeNonFinal} onChange={setIncludeNonFinal}>موقت</ReportFilterCheck>
+            <ReportFilterCheck checked={includeFinal} onChange={setIncludeFinal}>دائم</ReportFilterCheck>
           </div>
-
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-secondary)]">
-            <Button onClick={apply} loading={pending} iconStart={<FileText size={14} />}>
-              تهیه گزارش
+        </ReportFilterField>
+        <ReportFilterActions>
+          <Button onClick={apply} loading={pending} iconStart={<FileText size={13} />}>
+            تهیه گزارش
+          </Button>
+          {bs && pnl && (
+            <Button variant="outline" className="rf-icon" title="چاپ" aria-label="چاپ" onClick={print}>
+              <Printer size={15} />
             </Button>
-            {bs && pnl && (
-              <Button variant="outline" onClick={print} iconStart={<Printer size={14} />}>
-                چاپ
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </ReportFilterActions>
+      </ReportFilterShell>
+
+      {error && <Alert variant="danger">{error}</Alert>}
 
       {bs && pnl && (
         <FinancialStatementsPrintView

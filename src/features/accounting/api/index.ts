@@ -1848,7 +1848,6 @@ export type BankAccount = {
   currency_code: string;
   is_active: boolean;
   opening_balance: string;
-  opening_date: string;
   current_balance: string;
   notes: string;
   created_at: string;
@@ -1863,7 +1862,6 @@ export type CreateBankAccountRequest = {
   card_number?: string;
   currency_code?: string;
   opening_balance?: string;
-  opening_date?: string;
   notes?: string;
 };
 

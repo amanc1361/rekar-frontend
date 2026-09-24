@@ -81,7 +81,7 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
   return (
     <div className="space-y-4">
       <ReportFilterBar
-        fiscalYears={fiscalYears}
+        fiscalYears={fiscalYears} showDocRange
         value={filter}
         onChange={setFilter}
         onApply={apply}

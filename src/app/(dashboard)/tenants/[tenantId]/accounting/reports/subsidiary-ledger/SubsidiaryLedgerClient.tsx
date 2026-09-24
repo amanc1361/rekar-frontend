@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
-import { Alert, FormField } from '@/components/ui';
-import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { Alert } from '@/components/ui';
+import { defaultReportFilter, ReportFilterBar, ReportFilterField, reportSelectClass, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { subsidiaryLedgerAction } from '@/features/accounting/actions';
 import { formatDateTime, formatNumber, toFa, cn, formatBalance } from '@/lib/utils';
@@ -85,8 +85,16 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField label="سرفصل" htmlFor="sl_account">
+      <ReportFilterBar
+        fiscalYears={fiscalYears} showDocRange
+        value={filter}
+        onChange={setFilter}
+        onApply={apply}
+        onPrint={print}
+        printDisabled={pending}
+        pending={pending}
+      >
+        <ReportFilterField className="w-40" label="سرفصل" htmlFor="sl_account">
           <AccountPicker
             tenantId={tenantId}
             value={account}
@@ -94,31 +102,21 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
             postableOnly={true}
             placeholder="جستجو سرفصل..."
           />
-        </FormField>
-        <FormField label="نوع تفصیلی" htmlFor="sl_dim">
+        </ReportFilterField>
+        <ReportFilterField className="w-24" label="نوع تفصیلی" htmlFor="sl_dim">
           <select
             id="sl_dim"
             value={dimensionTypeId}
             onChange={(e) => setDimensionTypeId(e.target.value)}
-            className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
+            className={reportSelectClass}
           >
             {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
             {dimensionTypes.map((dt) => (
               <option key={dt.id} value={dt.id}>{dt.name}</option>
             ))}
           </select>
-        </FormField>
-      </div>
-
-      <ReportFilterBar
-        fiscalYears={fiscalYears}
-        value={filter}
-        onChange={setFilter}
-        onApply={apply}
-        onPrint={print}
-        printDisabled={pending}
-        pending={pending}
-      />
+        </ReportFilterField>
+      </ReportFilterBar>
 
       {!account && (
         <div className="rounded-md border border-dashed border-[var(--border-primary)] p-12 text-center text-sm text-[var(--text-tertiary)]">

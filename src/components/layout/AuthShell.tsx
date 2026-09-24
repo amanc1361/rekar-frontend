@@ -41,7 +41,7 @@ const AUTH_BENEFITS: readonly {
   },
   {
     title: 'بدون نیاز به نصب',
-    description: 'از مرورگر وارد شوید و روی دستگاه‌های مختلف ادامه دهید.',
+    description: 'با دسترسی به اینترنت و از طریق مرورگر',
     icon: MonitorSmartphone,
   },
 ];

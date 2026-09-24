@@ -8,6 +8,7 @@ import {
 } from '@/components/ui';
 import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { AccountPicker } from './AccountPicker';
 import { DimensionPicker, type DimensionValue } from './DimensionPicker';
 import { MoneyInput } from './MoneyInput';
@@ -433,7 +434,25 @@ export function JournalEntryForm({
     focusInCell(rowIndex, event.key === 'ArrowLeft' ? colIndex + 1 : colIndex - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  /**
+   * شرح نزدیک‌ترین ردیفِ بالاتر را که شرح دارد در این ردیف می‌گذارد؛
+   * برای ردیف اول (یا وقتی هیچ ردیف بالاتری شرح ندارد) از شرح سند استفاده می‌کند.
+   */
+  const copyPrevDescription = (idx: number) => {
+    let source = '';
+    for (let i = idx - 1; i >= 0; i--) {
+      if (rows[i].description.trim()) { source = rows[i].description; break; }
+    }
+    if (!source) source = description;
+    if (!source.trim()) return;
+    updateRow(idx, { description: source });
+    // مکان‌نما در همان فیلد بماند تا کاربر در صورت نیاز ادامه‌اش را بنویسد
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLInputElement>(`[data-journal-row-description="${idx}"]`)?.focus();
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const showValidationError = (message: string) => {
       setError(message);
@@ -497,9 +516,17 @@ export function JournalEntryForm({
       }
     }
 
+    // سند ناتراز رد نمی‌شود: به‌صورت پیش‌نویس ذخیره می‌شود تا کاربر کار نیمه‌تمام
+    // را از دست ندهد. بک‌اند هم پیش‌نویس ناتراز را می‌پذیرد و فقط هنگام «موقت»
+    // یا «قطعی» کردن، تراز را اجبار می‌کند — پس سند ناتراز هیچ‌وقت وارد دفاتر نمی‌شود.
     if (!isBalanced) {
-      showValidationError('مجموع بدهکار و بستانکار باید برابر باشد');
-      return;
+      const ok = await confirmAction(
+        `این سند تراز نیست: جمع بدهکار و بستانکار ${formatNumber(Math.abs(diff))} ریال اختلاف دارد.\n` +
+        'می‌توانید آن را به‌صورت پیش‌نویس ذخیره کنید و بعداً اصلاح کنید؛ ' +
+        'تا وقتی تراز نشود، موقت یا قطعی نمی‌شود و در گزارش‌ها اثری ندارد.',
+        { title: 'سند ناتراز', confirmLabel: 'ذخیره به‌عنوان پیش‌نویس ناتراز', cancelLabel: 'بازگشت و اصلاح' },
+      );
+      if (!ok) return;
     }
 
     // ساخت input
@@ -919,6 +946,18 @@ export function JournalEntryForm({
                       onChange={(e) => updateRow(idx, { description: e.target.value })}
                       placeholder="شرح..."
                       data-journal-row-description={idx}
+                      iconEnd={
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => copyPrevDescription(idx)}
+                          title="کپی شرح ردیف قبلی (برای ردیف اول: شرح سند)"
+                          aria-label="کپی شرح ردیف قبلی"
+                          className="flex h-7 w-7 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
+                        >
+                          <Copy size={13} />
+                        </button>
+                      }
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>

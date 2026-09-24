@@ -349,6 +349,7 @@ export function JournalDetailClient({
                 iconStart={<ArrowUp size={14} />}
                 onClick={() => handleAction("promote")}
                 disabled={pending || !entry.is_balanced}
+                title={!entry.is_balanced ? "سند ناتراز است؛ ابتدا آن را ویرایش و تراز کنید" : undefined}
               >
                 ارتقا به موقت
               </Button>
@@ -406,6 +407,15 @@ export function JournalDetailClient({
       {error && (
         <Alert variant="danger" className="mb-4">
           {error}
+        </Alert>
+      )}
+
+      {/* پیش‌نویس ناتراز: فرم ثبت اجازه‌ی ذخیره‌اش را می‌دهد تا کار از دست نرود،
+          ولی تا تراز نشود موقت/قطعی نمی‌شود — کاربر باید بداند چرا دکمه خاموش است. */}
+      {entry.status === "draft" && !entry.is_balanced && (
+        <Alert variant="warning" title="سند ناتراز" className="mb-4">
+          جمع بدهکار و بستانکار این سند برابر نیست. پیش‌نویس ذخیره شده، اما تا زمانی که
+          با ویرایش تراز نشود، قابل ارتقا به موقت یا قطعی نیست و در گزارش‌ها اثری ندارد.
         </Alert>
       )}
 

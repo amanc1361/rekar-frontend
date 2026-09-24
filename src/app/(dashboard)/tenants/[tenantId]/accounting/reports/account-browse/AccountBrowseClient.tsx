@@ -67,7 +67,7 @@ export function AccountBrowseClient({ tenantId, fiscalYears }: Props) {
       </div>
       <PrintHeader title="مرور حساب‌ها" />
       <ReportFilterBar
-        fiscalYears={fiscalYears}
+        fiscalYears={fiscalYears} showDocRange
         value={filter}
         onChange={setFilter}
         onApply={apply}

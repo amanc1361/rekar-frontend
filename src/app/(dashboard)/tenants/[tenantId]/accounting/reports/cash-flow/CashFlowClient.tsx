@@ -5,8 +5,11 @@ import {
   Printer, Waves, TrendingUp, TrendingDown, AlertCircle, CheckCircle2, BadgeInfo,
 } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, CardContent, FormField, Input,
+  Alert, Badge, Button, Card, CardContent, Input,
 } from '@/components/ui';
+import {
+  ReportFilterActions, ReportFilterField, ReportFilterShell, reportSelectClass,
+} from '@/features/accounting/components/ReportFilterBar';
 import { cn, formatDateTime, formatNumber, toFa } from '@/lib/utils';
 import { cashFlowAction } from '@/features/accounting/actions';
 import type {
@@ -59,109 +62,83 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
   };
 
   const selectedFy = fiscalYears.find((f) => f.id === fyId);
+  const methodHint = method === 'indirect'
+    ? 'روش غیرمستقیم: از سود خالص شروع و تعدیلات غیرنقدی اعمال می‌شود (متداول‌تر).'
+    : 'روش مستقیم: نمایش مستقیم دریافت‌ها و پرداخت‌های نقدی (طبق استاندارد ۲ ایران).';
 
   return (
     <>
       <div className="space-y-4">
         {/* فیلترها */}
-        <Card>
-          <CardContent className="p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <FormField label="دوره مالی" htmlFor="fy">
-                <select
-                  id="fy"
-                  value={fyId}
-                  onChange={(e) => {
-                    const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
-                    setFyId(e.target.value);
-                    setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
-                    setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
-                  }}
-                  className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm focus:outline-none focus:border-[var(--text-primary)]"
-                >
-                  {fiscalYears.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+        <ReportFilterShell>
+          <ReportFilterField label="دوره مالی" htmlFor="fy" className="w-28">
+            <select
+              id="fy"
+              value={fyId}
+              onChange={(e) => {
+                const fiscalYear = fiscalYears.find((fy) => fy.id === e.target.value);
+                setFyId(e.target.value);
+                setFromDate(fiscalYear?.start_date.slice(0, 10) ?? '');
+                setToDate(fiscalYear?.end_date.slice(0, 10) ?? '');
+              }}
+              className={reportSelectClass}
+            >
+              {fiscalYears.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </ReportFilterField>
 
-              <FormField label="از تاریخ" htmlFor="fromDate">
-                <Input
-                  id="fromDate" type="date"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                />
-              </FormField>
+          <ReportFilterField label="از تاریخ" htmlFor="fromDate" className="w-32">
+            <Input
+              id="fromDate" type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </ReportFilterField>
 
-              <FormField label="تا تاریخ" htmlFor="toDate">
-                <Input
-                  id="toDate" type="date"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                />
-              </FormField>
+          <ReportFilterField label="تا تاریخ" htmlFor="toDate" className="w-32">
+            <Input
+              id="toDate" type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </ReportFilterField>
 
-              <FormField label="روش تهیه" htmlFor="method">
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMethod('indirect')}
-                    className={cn(
-                      "flex-1 h-10 px-3 rounded-md border-2 text-sm transition-all",
-                      method === 'indirect'
-                        ? "border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm"
-                        : "border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--color-brand-300)]"
-                    )}
-                  >
-                    غیرمستقیم
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMethod('direct')}
-                    className={cn(
-                      "flex-1 h-10 px-3 rounded-md border-2 text-sm transition-all",
-                      method === 'direct'
-                        ? "border-[var(--color-brand-500)] bg-[color-mix(in_oklch,var(--color-brand-500)_12%,var(--bg-elevated))] text-[var(--text-primary)] font-semibold shadow-sm"
-                        : "border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--color-brand-300)]"
-                    )}
-                  >
-                    مستقیم
-                  </button>
-                </div>
-              </FormField>
-            </div>
+          <ReportFilterField label="روش تهیه" htmlFor="method" className="w-32">
+            <select
+              id="method"
+              value={method}
+              onChange={(e) => setMethod(e.target.value as CashFlowMethod)}
+              title={methodHint}
+              className={reportSelectClass}
+            >
+              <option value="indirect">غیرمستقیم</option>
+              <option value="direct">مستقیم</option>
+            </select>
+          </ReportFilterField>
+          <span className="h-8 flex items-center text-[var(--text-tertiary)]" title={methodHint}>
+            <BadgeInfo size={14} />
+          </span>
 
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-xs text-[var(--text-tertiary)] flex items-start gap-1.5 max-w-xl">
-                <BadgeInfo size={12} className="mt-0.5 shrink-0" />
-                {method === 'indirect'
-                  ? 'روش غیرمستقیم: از سود خالص شروع و تعدیلات غیرنقدی اعمال می‌شود (متداول‌تر).'
-                  : 'روش مستقیم: نمایش مستقیم دریافت‌ها و پرداخت‌های نقدی (طبق استاندارد ۲ ایران).'}
-              </p>
-              <div className="flex items-center gap-2">
-                {report && (
-                  <Button
-                    variant="outline" size="sm"
-                    iconStart={<Printer size={13} />}
-                    onClick={print}
-                  >
-                    چاپ
-                  </Button>
-                )}
-                <Button
-                  variant="primary"
-                  onClick={apply}
-                  loading={pending}
-                  iconStart={<Waves size={13} />}
-                >
-                  دریافت گزارش
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          <ReportFilterActions>
+            <Button
+              variant="primary"
+              onClick={apply}
+              loading={pending}
+              iconStart={<Waves size={13} />}
+            >
+              دریافت گزارش
+            </Button>
+            {report && (
+              <Button variant="outline" className="rf-icon" title="چاپ" aria-label="چاپ" onClick={print}>
+                <Printer size={15} />
+              </Button>
+            )}
+          </ReportFilterActions>
+        </ReportFilterShell>
 
         {error && <Alert variant="danger">{error}</Alert>}
 

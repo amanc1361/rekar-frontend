@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
-import { Alert, FormField } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { ExportButton } from '@/components/reports/ExportButton';
 import {
   defaultReportFilter,
-  ReportFilterBar,
+  ReportFilterBar, ReportFilterField, reportSelectClass,
   type ReportFilterValue,
 } from '@/features/accounting/components/ReportFilterBar';
 import { floatingSubLedgerAction, listFloatingSubsAction } from '@/features/accounting/actions';
@@ -112,49 +112,6 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <FormField label="نوع تفصیلی" htmlFor="fsl_dim">
-          <select
-            id="fsl_dim"
-            value={dimensionTypeId}
-            onChange={(e) => {
-              setDimensionTypeId(e.target.value);
-              setSubId('');
-            }}
-            className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-            {dimensionTypes.map((dt) => (
-              <option key={dt.id} value={dt.id}>{dt.name}</option>
-            ))}
-          </select>
-        </FormField>
-
-        <FormField label="جستجوی تفصیل" htmlFor="fsl_search">
-          <input
-            id="fsl_search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="کد یا نام..."
-            className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          />
-        </FormField>
-
-        <FormField label="تفصیل" htmlFor="fsl_sub">
-          <select
-            id="fsl_sub"
-            value={subId}
-            onChange={(e) => setSubId(e.target.value)}
-            className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]')}
-          >
-            <option value="">— انتخاب تفصیل —</option>
-            {subs.map((s) => (
-              <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
-            ))}
-          </select>
-        </FormField>
-      </div>
-
       <ReportFilterBar
         fiscalYears={fiscalYears}
         value={filter}
@@ -163,7 +120,48 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
         onPrint={print}
         printDisabled={!report || pending}
         pending={pending}
-      />
+      >
+        <ReportFilterField className="w-28" label="نوع تفصیلی" htmlFor="fsl_dim">
+          <select
+            id="fsl_dim"
+            value={dimensionTypeId}
+            onChange={(e) => {
+              setDimensionTypeId(e.target.value);
+              setSubId('');
+            }}
+            className={reportSelectClass}
+          >
+            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
+            {dimensionTypes.map((dt) => (
+              <option key={dt.id} value={dt.id}>{dt.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+
+        <ReportFilterField className="w-20" label="جستجو" htmlFor="fsl_search">
+          <input
+            id="fsl_search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="کد یا نام..."
+            className={cn(reportSelectClass, 'px-2')}
+          />
+        </ReportFilterField>
+
+        <ReportFilterField className="w-44" label="تفصیل" htmlFor="fsl_sub">
+          <select
+            id="fsl_sub"
+            value={subId}
+            onChange={(e) => setSubId(e.target.value)}
+            className={reportSelectClass}
+          >
+            <option value="">— انتخاب تفصیل —</option>
+            {subs.map((s) => (
+              <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+            ))}
+          </select>
+        </ReportFilterField>
+      </ReportFilterBar>
 
       {error && <Alert variant="danger">{error}</Alert>}
 

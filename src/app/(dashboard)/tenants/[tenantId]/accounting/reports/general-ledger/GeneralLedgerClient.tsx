@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import { Alert } from '@/components/ui';
-import { defaultReportFilter, ReportFilterBar, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
+import { defaultReportFilter, ReportFilterBar, ReportFilterField, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, getAccountAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
@@ -103,19 +103,8 @@ export function GeneralLedgerClient({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4">
-        <label className="block text-xs text-[var(--text-tertiary)] mb-1.5">سرفصل (قابل ثبت)</label>
-        <AccountPicker
-          tenantId={tenantId}
-          value={account}
-          onChange={setAccount}
-          postableOnly={true}
-          placeholder="جستجو سرفصل..."
-        />
-      </div>
-
       <ReportFilterBar
-        fiscalYears={fiscalYears}
+        fiscalYears={fiscalYears} showDocRange
         value={filter}
         onChange={setFilter}
         onApply={apply}
@@ -123,7 +112,17 @@ export function GeneralLedgerClient({
         onPrint={print}
         printDisabled={!account || !report}
         pending={pending}
-      />
+      >
+        <ReportFilterField label="سرفصل (قابل ثبت)" className="w-56">
+          <AccountPicker
+            tenantId={tenantId}
+            value={account}
+            onChange={setAccount}
+            postableOnly={true}
+            placeholder="جستجو سرفصل..."
+          />
+        </ReportFilterField>
+      </ReportFilterBar>
 
       {!account && (
         <div className="rounded-md border border-dashed border-[var(--border-primary)] p-12 text-center text-sm text-[var(--text-tertiary)]">
