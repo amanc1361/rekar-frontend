@@ -8,6 +8,9 @@ name: Build & Deploy frontend
 on:
   push:
     branches: [main]
+    # توجه: با وجود فیلتر مسیر، گیت‌هاب کامیتِ خالی (--allow-empty) را اجرا
+    # نمی‌کند چون فایلی برای تطبیق ندارد. برای دیپلوی دوباره‌ی همان کد از
+    # «Re-run jobs» یا «Run workflow» (workflow_dispatch) استفاده کنید.
     paths-ignore:
       - '**.md'
   workflow_dispatch:
