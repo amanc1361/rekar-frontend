@@ -14,6 +14,9 @@ import {
 } from '@/components/ui';
 import { PRODUCT_TYPE_LABELS } from '@/features/inventory/helpers';
 import { toFa } from '@/lib/utils';
+
+// مقدار موجودی: جداکننده‌ی هزارگان + حداکثر ۴ رقم اعشار، با ارقام فارسی
+const formatQty = (n: number) => toFa(n.toLocaleString('en-US', { maximumFractionDigits: 4 }));
 import type { Product, ProductCategory } from '@/types/api';
 
 type Props = {
@@ -66,6 +69,45 @@ export function ProductsClient({ tenantId, initialProducts, categories }: Props)
           {product.name}
         </Link>
       ),
+    },
+    {
+      key: 'barcode',
+      header: 'بارکد',
+      width: 'w-32',
+      render: (product) =>
+        product.barcode ? (
+          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]" dir="ltr">
+            {product.barcode}
+          </span>
+        ) : (
+          <span className="text-xs text-[var(--text-tertiary)]">—</span>
+        ),
+    },
+    {
+      key: 'stock',
+      header: 'موجودی',
+      width: 'w-28',
+      numeric: true,
+      render: (product) => {
+        if (!product.track_stock || product.stock_quantity === undefined) {
+          return <span className="text-xs text-[var(--text-tertiary)]">—</span>;
+        }
+        const qty = Number(product.stock_quantity);
+        return (
+          <span
+            className={
+              qty < 0
+                ? 'text-[var(--danger)]'
+                : qty === 0
+                  ? 'text-[var(--text-tertiary)]'
+                  : 'text-[var(--text-primary)]'
+            }
+          >
+            {formatQty(qty)}
+            <span className="ms-1 text-[10px] text-[var(--text-tertiary)]">{product.base_unit}</span>
+          </span>
+        );
+      },
     },
     {
       key: 'type',

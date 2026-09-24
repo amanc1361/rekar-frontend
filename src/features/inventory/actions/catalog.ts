@@ -31,7 +31,7 @@ export async function listCategoriesAction(tenantId: string): Promise<ActionResu
 
 export async function createCategoryAction(
   tenantId: string,
-  input: { parent_id?: string | null; name: string; description?: string }
+  input: { parent_id?: string | null; code?: string; name: string; description?: string }
 ): Promise<ActionResult<ProductCategory>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
@@ -45,7 +45,7 @@ export async function createCategoryAction(
 
 export async function updateCategoryAction(
   tenantId: string, id: string,
-  input: { name: string; description?: string }
+  input: { code?: string; name: string; description?: string }
 ): Promise<ActionResult<ProductCategory>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
@@ -115,6 +115,17 @@ export async function createProductAction(tenantId: string, input: CreateProduct
   try {
     const data = await createProductApi({ accessToken, tenantId }, input);
     return { status: 'success', data };
+  } catch (e) {
+    return errorToResult(e);
+  }
+}
+
+/** کد پیشنهادی کالای جدید (بر اساس کد گروه، در صورت وجود) */
+export async function nextProductCodeAction(tenantId: string, categoryId?: string | null): Promise<ActionResult<string>> {
+  try {
+    const q = categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : '';
+    const data = await apiAuthed<{ code: string }>(`/inventory/products/next-code${q}`, { tenantId });
+    return { status: 'success', data: data.code };
   } catch (e) {
     return errorToResult(e);
   }

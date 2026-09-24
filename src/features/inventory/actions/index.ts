@@ -1,7 +1,7 @@
 export {
   listCategoriesAction, createCategoryAction, updateCategoryAction, deleteCategoryAction,
   listProductsAction, searchProductsAction, getProductAction,
-  createProductAction, updateProductAction, deleteProductAction,
+  createProductAction, updateProductAction, deleteProductAction, nextProductCodeAction,
   getUploadCredentialsAction, deleteProductImageAction,
   listProductUnitsAction, replaceProductUnitsAction,
   replaceProductOptionsAction, updateProductPricingAction, priceQuoteAction, type ProductOptionInput,

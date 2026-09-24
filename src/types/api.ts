@@ -591,6 +591,8 @@ export type ValuationMethod = 'fifo' | 'weighted_average' | 'moving_average';
 export type ProductCategory = {
   id: string;
   parent_id: string | null;
+  /** کد گروه — پیشوند کدگذاری خودکار کالاها */
+  code?: string;
   name: string;
   description: string;
   path: string;
@@ -603,6 +605,8 @@ export type Product = {
   id: string;
   category_id: string | null;
   code: string;
+  /** جمع موجودی همه‌ی انبارها — فقط در فهرست کالاها */
+  stock_quantity?: string;
   name: string;
   description: string;
   product_type: ProductType;

@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { Upload, X, ImageIcon, AlertCircle, Check } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { uploadProductImageApi } from '@/features/inventory/api';
+import { productImageSizeError } from '@/features/inventory/imageLimits';
 import {
   getUploadCredentialsAction,
   deleteProductImageAction,
@@ -21,7 +22,6 @@ type Props = {
   onChange?: (url: string | null) => void;
 };
 
-const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export function ProductImageUpload({
@@ -40,8 +40,9 @@ export function ProductImageUpload({
       setError('فقط فایل‌های JPG، PNG، WEBP یا GIF مجاز است');
       return;
     }
-    if (file.size > MAX_SIZE) {
-      setError('حجم فایل بیش از ۵ مگابایت');
+    const sizeError = productImageSizeError(file);
+    if (sizeError) {
+      setError(sizeError);
       return;
     }
 
@@ -166,7 +167,7 @@ export function ProductImageUpload({
               <Upload size={32} className="text-[var(--text-tertiary)]" />
               <span className="text-sm font-medium">انتخاب یا کشیدن عکس</span>
               <span className="text-xs text-[var(--text-tertiary)]">
-                JPG، PNG، WEBP — حداکثر ۵ مگابایت
+                JPG، PNG، WEBP — حداکثر ۱۰۰ کیلوبایت
               </span>
             </>
           )}

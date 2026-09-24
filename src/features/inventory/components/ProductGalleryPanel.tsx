@@ -8,14 +8,15 @@ import {
   setPrimaryGalleryImageAction, reorderGalleryImagesAction,
 } from '@/features/inventory/actions';
 import { uploadGalleryImageApi, type ProductImage } from '@/features/inventory/api';
+import { MAX_PRODUCT_IMAGES, productImageSizeError } from '@/features/inventory/imageLimits';
 import { cn, toFa } from '@/lib/utils';
 
 type Props = { tenantId: string; productId: string };
 
 /**
  * ProductGalleryPanel — گالری تصاویر محصول با بهینه‌سازی خودکار.
- * هر عکس هنگام آپلود سمت سرور به سه سایز (۲۰۰/۶۰۰/۱۶۰۰) تبدیل می‌شود؛ عکس ۵ مگابایتی گوشی
- * به ~۲۵۰ کیلوبایت می‌رسد → سایت سریع، هزینه‌ی ذخیره‌سازی کم.
+ * هر عکس هنگام آپلود سمت سرور به سه سایز (۲۰۰/۶۰۰/۱۶۰۰) تبدیل می‌شود؛ ورودی حداکثر
+ * ۱۰۰ کیلوبایت و حداکثر ۴ عکس برای هر کالا (سرور هم همین را اعمال می‌کند).
  * drag & drop برای ترتیب، ستاره برای عکس اصلی. ریسپانسیو: ۲ تا ۶ ستون.
  */
 export function ProductGalleryPanel({ tenantId, productId }: Props) {
@@ -36,9 +37,23 @@ export function ProductGalleryPanel({ tenantId, productId }: Props) {
   }, [tenantId, productId]);
 
   const uploadFiles = useCallback(async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    if (!list.length) { setError('فقط فایل تصویر مجاز است'); return; }
-    setError(null);
+    const picked = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (!picked.length) { setError('فقط فایل تصویر مجاز است'); return; }
+    const errors: string[] = [];
+    let list = picked.filter((f) => {
+      const e = productImageSizeError(f);
+      if (e) errors.push(e);
+      return !e;
+    });
+    const remaining = MAX_PRODUCT_IMAGES - images.length;
+    if (list.length > remaining) {
+      errors.push(remaining > 0
+        ? `هر کالا حداکثر ${toFa(MAX_PRODUCT_IMAGES)} عکس دارد؛ فقط ${toFa(remaining)} عکس دیگر قابل افزودن است.`
+        : `هر کالا حداکثر ${toFa(MAX_PRODUCT_IMAGES)} عکس دارد؛ برای افزودن، ابتدا یک عکس را حذف کنید.`);
+      list = list.slice(0, Math.max(0, remaining));
+    }
+    setError(errors.length ? errors.join(' ') : null);
+    if (!list.length) return;
     const cred = await getUploadCredentialsAction();
     if (cred.status !== 'success') { setError(cred.message); return; }
     setUploading(list.length);
@@ -52,7 +67,7 @@ export function ProductGalleryPanel({ tenantId, productId }: Props) {
         setUploading((n) => n - 1);
       }
     }
-  }, [tenantId, productId]);
+  }, [tenantId, productId, images.length]);
 
   const remove = (id: string) => startTransition(async () => {
     const r = await deleteGalleryImageAction(tenantId, id);
@@ -94,7 +109,9 @@ export function ProductGalleryPanel({ tenantId, productId }: Props) {
             <p className="text-xs text-[var(--text-tertiary)]">عکس‌ها خودکار بهینه می‌شوند (سه سایز) — برای سایت فروشگاه و فاکتور</p>
           </div>
         </div>
-        <Button variant="secondary" size="sm" iconStart={<Upload size={14} />} onClick={() => inputRef.current?.click()}>
+        <Button variant="secondary" size="sm" iconStart={<Upload size={14} />} onClick={() => inputRef.current?.click()}
+          disabled={images.length + uploading >= MAX_PRODUCT_IMAGES}
+          title={images.length >= MAX_PRODUCT_IMAGES ? `حداکثر ${toFa(MAX_PRODUCT_IMAGES)} عکس برای هر کالا` : undefined}>
           افزودن عکس
         </Button>
         <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) uploadFiles(e.target.files); e.target.value = ''; }} />
@@ -117,7 +134,7 @@ export function ProductGalleryPanel({ tenantId, productId }: Props) {
             className="w-full rounded-lg border-2 border-dashed border-[var(--border-primary)] py-10 text-center hover:border-[var(--color-brand-600)] transition-colors">
             <Upload size={24} className="mx-auto mb-2 text-[var(--text-tertiary)]" />
             <p className="text-sm text-[var(--text-secondary)]">عکس‌ها را اینجا بکشید یا کلیک کنید</p>
-            <p className="text-xs text-[var(--text-tertiary)] mt-1">JPG، PNG، WebP — تا ۱۵ مگابایت — چند عکس همزمان</p>
+            <p className="text-xs text-[var(--text-tertiary)] mt-1">JPG، PNG، WebP — هر عکس حداکثر ۱۰۰ کیلوبایت — حداکثر {toFa(MAX_PRODUCT_IMAGES)} عکس</p>
           </button>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
@@ -158,17 +175,17 @@ export function ProductGalleryPanel({ tenantId, productId }: Props) {
                 <Loader2 size={18} className="animate-spin text-[var(--text-tertiary)]" />
               </div>
             ))}
-            <button type="button" onClick={() => inputRef.current?.click()}
+            {images.length + uploading < MAX_PRODUCT_IMAGES && <button type="button" onClick={() => inputRef.current?.click()}
               className="aspect-square rounded-lg border-2 border-dashed border-[var(--border-primary)] flex flex-col items-center justify-center gap-1 text-[var(--text-tertiary)] hover:border-[var(--color-brand-600)] hover:text-[var(--color-brand-600)] transition-colors">
               <Upload size={18} /><span className="text-[11px]">افزودن</span>
-            </button>
+            </button>}
           </div>
         )}
 
         {images.length > 0 && (
           <p className="mt-3 text-xs text-[var(--text-tertiary)] flex items-center gap-1">
             <Check size={12} className="text-[var(--success)]" />
-            {toFa(images.length)} عکس · برای تغییر ترتیب بکشید · عکس اصلی در لیست و فاکتور نمایش داده می‌شود
+            {toFa(images.length)} از {toFa(MAX_PRODUCT_IMAGES)} عکس (هر عکس حداکثر ۱۰۰ کیلوبایت) · برای تغییر ترتیب بکشید · عکس اصلی در لیست و فاکتور نمایش داده می‌شود
           </p>
         )}
       </div>

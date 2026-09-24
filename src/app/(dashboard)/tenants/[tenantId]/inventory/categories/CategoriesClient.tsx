@@ -125,6 +125,7 @@ function CreateForm({ tenantId, parentId, parents, onCancel, onCreated }: {
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [chosenParentId, setChosenParentId] = useState<string | null>(parentId);
@@ -136,7 +137,7 @@ function CreateForm({ tenantId, parentId, parents, onCancel, onCreated }: {
 
     startTransition(async () => {
       const result = await createCategoryAction(tenantId, {
-        parent_id: chosenParentId, name: name.trim(),
+        parent_id: chosenParentId, code: code.trim() || undefined, name: name.trim(),
         description: description.trim() || undefined,
       });
       if (result.status === 'success') onCreated();
@@ -170,9 +171,17 @@ function CreateForm({ tenantId, parentId, parents, onCancel, onCreated }: {
             )}
           </FormField>
 
-          <FormField label="نام" required htmlFor="c_name">
-            <Input id="c_name" value={name} onChange={(e) => setName(e.target.value)} required />
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-3">
+            <FormField label="کد گروه" htmlFor="c_code" hint="اختیاری؛ پیشوند کد کالاها">
+              <Input id="c_code" value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" placeholder="مثلاً 1201" />
+            </FormField>
+            <FormField label="نام" required htmlFor="c_name">
+              <Input id="c_name" value={name} onChange={(e) => setName(e.target.value)} required />
+            </FormField>
+          </div>
+          <p className="text-xs text-[var(--text-tertiary)]">
+            اگر گروه کد داشته باشد، کد کالاهای جدیدِ این گروه خودکار با آن شروع می‌شود (مثلاً ۱۲۰۱ ← ۱۲۰۱۰۰۰۱، ۱۲۰۱۰۰۰۲، …).
+          </p>
 
           <FormField label="توضیحات" htmlFor="c_desc">
             <Input id="c_desc" value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -202,6 +211,7 @@ function TreeRow({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [expanded, setExpanded] = useState(true);
+  const [code, setCode] = useState(node.code ?? '');
   const [name, setName] = useState(node.name);
   const [description, setDescription] = useState(node.description);
 
@@ -212,7 +222,7 @@ function TreeRow({
     onError(null);
     if (!name.trim()) { onError('نام الزامی است'); return; }
     startTransition(async () => {
-      const result = await updateCategoryAction(tenantId, node.id, { name: name.trim(), description });
+      const result = await updateCategoryAction(tenantId, node.id, { code: code.trim(), name: name.trim(), description });
       if (result.status === 'success') { setEditingId(null); router.refresh(); }
       else onError(result.message ?? 'خطا');
     });
@@ -248,6 +258,12 @@ function TreeRow({
 
         {isEditing ? (
           <div className="flex-1 flex items-center gap-2">
+            <div className="w-28 shrink-0">
+              <Input
+                value={code} onChange={(e) => setCode(e.target.value)}
+                className="h-9" placeholder="کد گروه" dir="ltr"
+              />
+            </div>
             <Input
               value={name} onChange={(e) => setName(e.target.value)}
               className="h-9" placeholder="نام"
@@ -261,13 +277,16 @@ function TreeRow({
               className="w-7 h-7 flex items-center justify-center rounded text-[var(--success)] hover:bg-[var(--interactive-hover)]"
             ><Save size={13} /></button>
             <button
-              type="button" onClick={() => { setEditingId(null); setName(node.name); setDescription(node.description); }} disabled={pending}
+              type="button" onClick={() => { setEditingId(null); setCode(node.code ?? ''); setName(node.name); setDescription(node.description); }} disabled={pending}
               className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)]"
             ><X size={13} /></button>
           </div>
         ) : (
           <>
             <FolderTree size={14} className="text-[var(--text-tertiary)] shrink-0" />
+            {node.code && (
+              <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]" dir="ltr">{node.code}</span>
+            )}
             <span className="font-medium text-[var(--text-primary)]">{node.name}</span>
             {node.description && (
               <span className="text-xs text-[var(--text-tertiary)] truncate">— {node.description}</span>

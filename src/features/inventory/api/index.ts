@@ -21,7 +21,7 @@ export async function listCategoriesApi(args: AuthArgs): Promise<ProductCategory
 
 export async function createCategoryApi(
   args: AuthArgs,
-  input: { parent_id?: string | null; name: string; description?: string }
+  input: { parent_id?: string | null; code?: string; name: string; description?: string }
 ): Promise<ProductCategory> {
   return apiFetch<ProductCategory>('/inventory/categories', {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
@@ -30,7 +30,7 @@ export async function createCategoryApi(
 
 export async function updateCategoryApi(
   args: AuthArgs, id: string,
-  input: { name: string; description?: string }
+  input: { code?: string; name: string; description?: string }
 ): Promise<ProductCategory> {
   return apiFetch<ProductCategory>(`/inventory/categories/${id}`, {
     method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
@@ -74,6 +74,7 @@ export async function getProductApi(args: AuthArgs, id: string): Promise<Product
 
 export type CreateProductInput = {
   category_id?: string | null;
+  /** خالی = کد خودکار */
   code: string;
   name: string;
   description?: string;
@@ -100,6 +101,8 @@ export async function createProductApi(args: AuthArgs, input: CreateProductInput
 }
 
 export type UpdateProductInput = Omit<CreateProductInput, 'code' | 'product_type' | 'valuation_method' | 'track_stock'> & {
+  /** کد جدید (یکتا در شرکت) */
+  code?: string;
   is_active: boolean;
 };
 

@@ -3,7 +3,7 @@
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Trash2, Lock, ArrowLeft, Check } from 'lucide-react';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import {
-  createProductAction, updateProductAction, deleteProductAction,
+  createProductAction, updateProductAction, deleteProductAction, nextProductCodeAction,
 } from '@/features/inventory/actions';
 import { ProductImageUpload } from '@/features/inventory/components/ProductImageUpload';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
@@ -28,7 +28,9 @@ type Props = {
 /**
  * ProductForm — فرم ساخت/ویرایش کالا
  *
- * در حالت edit، کد، نوع، روش قیمت‌گذاری قابل تغییر نیستند.
+ * کد کالا: در ساخت، خودکار پیشنهاد می‌شود (بر اساس کد گروه کالا) و قابل تغییر است؛
+ * در ویرایش هم قابل تغییر است به شرط یکتا بودن (سرور کد تکراری را رد می‌کند).
+ * در حالت edit، نوع و روش قیمت‌گذاری قابل تغییر نیستند.
  */
 export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const router = useRouter();
@@ -59,12 +61,32 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const [taxRate, setTaxRate] = useState(product?.tax_rate ?? '0');
   const [isActive, setIsActive] = useState(product?.is_active ?? true);
 
+  // کد پیشنهادی خودکار (فقط ساخت): با تغییر گروه کالا دوباره گرفته می‌شود،
+  // مگر کاربر کد را دستی عوض کرده باشد.
+  const codeTouchedRef = useRef(false);
+  const [codeLoading, setCodeLoading] = useState(false);
+  const [codeNonce, setCodeNonce] = useState(0);
+  useEffect(() => {
+    if (mode !== 'create' || codeTouchedRef.current) return;
+    let cancelled = false;
+    setCodeLoading(true);
+    nextProductCodeAction(tenantId, categoryId || null).then((r) => {
+      if (cancelled || codeTouchedRef.current) return;
+      if (r.status === 'success') setCode(r.data);
+    }).finally(() => { if (!cancelled) setCodeLoading(false); });
+    return () => { cancelled = true; };
+  }, [mode, tenantId, categoryId, codeNonce]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
-    if (!name.trim() || (mode === 'create' && !code.trim())) {
-      setError('کد و نام الزامی هستند');
+    if (!name.trim()) {
+      setError('نام کالا الزامی است');
+      return;
+    }
+    if (mode === 'edit' && !code.trim()) {
+      setError('کد کالا نمی‌تواند خالی باشد');
       return;
     }
 
@@ -91,6 +113,7 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
         }
       } else {
         const result = await updateProductAction(tenantId, product!.id, {
+          code: code.trim(),
           name: name.trim(), description,
           category_id: categoryId || null,
           base_unit: baseUnit,
@@ -159,6 +182,7 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
               setSuccess(null);
               setError(null);
               setCode(''); setName(''); setDescription('');
+              codeTouchedRef.current = false; setCodeNonce((n) => n + 1);
               setCategoryId(''); setBarcode(''); setSku('');
               setMinStock('0'); setReorderPoint(''); setTaxRate('0');
             }}
@@ -188,14 +212,20 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">اطلاعات اصلی</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="کد کالا" required htmlFor="p_code">
+            <FormField
+              label="کد کالا"
+              required={mode === 'edit'}
+              htmlFor="p_code"
+              hint={mode === 'create'
+                ? (codeLoading ? 'در حال محاسبه‌ی کد…' : 'خودکار (بر اساس کد گروه کالا)؛ در صورت نیاز تغییر دهید')
+                : 'قابل تغییر؛ کد نباید تکراری باشد'}
+            >
               <Input
-                id="p_code" value={code} onChange={(e) => setCode(e.target.value)}
-                placeholder="P001"
-                disabled={mode === 'edit'}
-                required
+                id="p_code" value={code} dir="ltr"
+                onChange={(e) => { codeTouchedRef.current = true; setCode(e.target.value); }}
+                placeholder={mode === 'create' ? 'خودکار' : ''}
+                required={mode === 'edit'}
               />
-              {mode === 'edit' && <p className="mt-1 text-xs text-[var(--text-tertiary)]"><Lock size={10} className="inline me-1" />کد قابل تغییر نیست</p>}
             </FormField>
             <FormField label="نام کالا" required htmlFor="p_name">
               <Input id="p_name" value={name} onChange={(e) => setName(e.target.value)} required />

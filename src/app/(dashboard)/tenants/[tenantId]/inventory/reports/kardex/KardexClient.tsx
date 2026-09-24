@@ -32,7 +32,7 @@ const MOVE_TYPE_LABELS: Record<string, { label: string; isIn: boolean }> = {
   transfer_out:    { label: 'انتقال (خروج)',  isIn: false },
   adjustment_in:   { label: 'مازاد',         isIn: true },
   adjustment_out:  { label: 'کسری',         isIn: false },
-  opening:         { label: 'موجودی آغازین', isIn: true },
+  opening:         { label: 'موجودی اولیه', isIn: true },
 };
 
 export function KardexClient({

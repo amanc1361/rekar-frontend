@@ -14,7 +14,7 @@ export const DOC_TYPE_LABELS: Record<InvDocType, string> = {
   adjustment_out: 'تعدیل کاهشی',
   return_in:      'برگشت از فروش',
   return_out:     'برگشت به تأمین‌کننده',
-  opening:        'موجودی آغازین',
+  opening:        'موجودی اولیه',
 };
 
 export const DOC_TYPE_SHORT: Record<InvDocType, string> = {
@@ -25,7 +25,7 @@ export const DOC_TYPE_SHORT: Record<InvDocType, string> = {
   adjustment_out: 'کسری',
   return_in:      'برگشتی فروش',
   return_out:     'برگشتی خرید',
-  opening:        'آغازین',
+  opening:        'اولیه',
 };
 
 // ── Status labels ───────────────────────────────────────────────
