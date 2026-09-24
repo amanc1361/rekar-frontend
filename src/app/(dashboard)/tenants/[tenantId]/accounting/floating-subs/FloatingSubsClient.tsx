@@ -32,12 +32,15 @@ export function FloatingSubsClient({ tenantId, initialTypes, initialSubs }: Prop
   const action = createFloatingSubAction.bind(null, tenantId);
   const [formState, formAction, formPending] = useActionState(action, initialFormState);
 
+  // وابستگی به خودِ formState (نه formState.ok): هر ثبت یک شیء تازه برمی‌گرداند.
+  // با وابستگی به ok، بعد از اولین ثبت موفق مقدار true می‌ماند و ثبت موفقِ بعدی
+  // هیچ تغییری ایجاد نمی‌کرد — فرم بسته نمی‌شد و فهرست تازه نمی‌شد (یکی‌درمیان).
   useEffect(() => {
     if (formState.ok) {
       setShowForm(false);
       router.refresh();
     }
-  }, [formState.ok, router]);
+  }, [formState, router]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
