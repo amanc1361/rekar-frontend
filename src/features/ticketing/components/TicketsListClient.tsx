@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Inbox, Search } from 'lucide-react';
 import { DataTable, EmptyState, Input, Pagination, Select, type DataTableColumn } from '@/components/ui';
 import { cn, formatRelative, toFa } from '@/lib/utils';
-import { TICKET_PRIORITY_LABELS, TICKET_TYPE_LABELS } from '../helpers';
+import { TICKET_PRIORITY_LABELS, TICKET_SCOPE_SHORT, TICKET_TYPE_LABELS } from '../helpers';
 import type { PaginationMeta, Ticket, TicketCategory, TicketDepartment } from '../types';
 import { PrivateBadge, TicketPriorityBadge, TicketSLABadge, TicketStatusBadge } from './TicketBadges';
 
@@ -66,7 +66,9 @@ export function TicketsListClient({ tickets, meta, detailBase, categories = [], 
             {t.is_private && <PrivateBadge />}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-tertiary)]">
-            <span>{TICKET_TYPE_LABELS[t.ticket_type]?.label}</span>
+            <span className={cn(t.scope === 'platform' && 'text-[var(--info)]')}>
+              {t.scope === 'platform' ? TICKET_SCOPE_SHORT.platform : TICKET_TYPE_LABELS[t.ticket_type]?.label}
+            </span>
             {t.category_name && <span>· {t.category_name}</span>}
             {t.related_label && <span>· {t.related_label}</span>}
             <span>· {toFa(t.message_count)} پیام</span>

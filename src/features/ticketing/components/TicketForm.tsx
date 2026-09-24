@@ -42,7 +42,9 @@ export function TicketForm({ tenantId, categories, departments, members, current
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const [scope, setScope] = useState<TicketScope>(initial?.scope ?? 'internal');
+  // پیش‌فرض: پشتیبانی ریکار — اغلب کاربران با «ارسال تیکت» منظورشان پشتیبانی نرم‌افزار است؛
+  // قبلاً پیش‌فرض «داخل شرکت» بود و تیکت‌ها به‌اشتباه در شرکت می‌ماندند و به پنل پشتیبانی نمی‌رسید.
+  const [scope, setScope] = useState<TicketScope>(initial?.scope ?? 'platform');
   const [type, setType] = useState<TicketType>(initial?.type ?? 'support');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -97,16 +99,16 @@ export function TicketForm({ tenantId, categories, departments, members, current
       <FormSection title="این تیکت برای کیست؟">
         <div className="grid gap-2 sm:grid-cols-2">
           <ScopeCard
-            active={!isPlatform}
-            onClick={() => setScope('internal')}
-            title="داخل شرکت"
-            hint="کارشناسان پشتیبانی، واحدها یا همکاران شرکت خودتان"
-          />
-          <ScopeCard
             active={isPlatform}
             onClick={() => setScope('platform')}
             title="پشتیبانی ریکار"
-            hint="سؤال یا مشکل در خود نرم‌افزار — پاسخ از تیم پشتیبانی سامانه"
+            hint="سؤال یا مشکل در نرم‌افزار — به تیم پشتیبانی ریکار ارسال می‌شود"
+          />
+          <ScopeCard
+            active={!isPlatform}
+            onClick={() => setScope('internal')}
+            title="داخل شرکت"
+            hint="فقط برای همکاران، واحدها یا کارشناسان شرکت خودتان — به ریکار ارسال نمی‌شود"
           />
         </div>
 

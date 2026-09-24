@@ -41,6 +41,13 @@ export function TicketSLABadge({ ticket }: { ticket: Ticket }) {
   );
 }
 
+/** مقصد تیکت — تا معلوم باشد به پشتیبانی ریکار رفته یا داخل شرکت مانده */
+export function TicketScopeBadge({ scope }: { scope: Ticket['scope'] }) {
+  return scope === 'platform'
+    ? <Badge variant="info" size="sm">پشتیبانی ریکار</Badge>
+    : <Badge variant="default" size="sm">داخل شرکت</Badge>;
+}
+
 export function PrivateBadge() {
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-tertiary)]" title="فقط افراد درگیر می‌بینند">

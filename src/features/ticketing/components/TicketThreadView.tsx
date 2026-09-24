@@ -22,7 +22,7 @@ import {
   TICKET_TYPE_LABELS, formatFileSize,
 } from '../helpers';
 import type { TicketDepartment, TicketStatus, TicketThread } from '../types';
-import { PrivateBadge, TicketPriorityBadge, TicketSLABadge, TicketStatusBadge } from './TicketBadges';
+import { PrivateBadge, TicketPriorityBadge, TicketScopeBadge, TicketSLABadge, TicketStatusBadge } from './TicketBadges';
 
 type Member = { user_id: string; full_name: string };
 
@@ -174,7 +174,8 @@ export function TicketThreadView({ mode, tenantId, thread, currentUserId, perms,
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
             <TicketStatusBadge status={t.status} />
             <TicketPriorityBadge priority={t.priority} />
-            <span>{TICKET_TYPE_LABELS[t.ticket_type]?.label}</span>
+            {mode !== 'admin' && <TicketScopeBadge scope={t.scope} />}
+            {t.scope !== 'platform' && <span>{TICKET_TYPE_LABELS[t.ticket_type]?.label}</span>}
             {t.is_private && <PrivateBadge />}
             <TicketSLABadge ticket={t} />
             {mode === 'admin' && t.tenant_name && (

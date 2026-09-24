@@ -21,12 +21,15 @@ export const TICKET_PRIORITY_LABELS: Record<TicketPriority, { label: string; var
 };
 
 export const TICKET_TYPE_LABELS: Record<TicketType, { label: string; hint: string }> = {
-  support:          { label: 'پشتیبانی',         hint: 'سؤال یا مشکل در استفاده از نرم‌افزار' },
+  support:          { label: 'پشتیبانی داخلی',   hint: 'درخواست از کارشناس پشتیبانیِ شرکت خودتان (نه ریکار)' },
   internal_request: { label: 'درخواست داخلی',    hint: 'درخواست از یک واحد دیگر شرکت' },
   complaint:        { label: 'اعتراض و شکایت',   hint: 'محرمانه — فقط افراد درگیر می‌بینند' },
   violation_report: { label: 'گزارش تخلف',       hint: 'محرمانه — فقط افراد درگیر می‌بینند' },
   user_message:     { label: 'پیام به همکار',     hint: 'گفتگوی ثبت‌شده با یک کاربر مشخص' },
 };
+
+/** برچسب کوتاه مقصد تیکت */
+export const TICKET_SCOPE_SHORT = { platform: 'پشتیبانی ریکار', internal: 'داخل شرکت' } as const;
 
 /** وضعیت‌های «باز» — برای فیلتر پیش‌فرض فهرست */
 export const OPEN_STATUSES: TicketStatus[] = ['new', 'open', 'pending_requester', 'answered'];
