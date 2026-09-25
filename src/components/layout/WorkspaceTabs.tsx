@@ -1,0 +1,289 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { X } from 'lucide-react';
+import { listDrafts } from '@/lib/drafts/useFormDraft';
+import { labelsBySection, rootLabels } from './RouteBreadcrumbs';
+
+/**
+ * WorkspaceTabs — نوار کارهای باز، مثل پنجره‌های داخلی سپیدار.
+ *
+ * مدل: هر صفحه‌ی متمایز یک تب است. رفتن به صفحه‌ای که تبش باز است، همان
+ * تب را فعال می‌کند؛ صفحه‌ی تازه، تب تازه می‌سازد. پس هر بخشی که کاربر از
+ * منو باز می‌کند «پنجره‌ی خودش» را دارد، و جابه‌جایی بین آن‌ها یک کلیک است.
+ *
+ * هر تب فقط یک آدرس است، نه یک صفحه‌ی زنده در حافظه — سبک می‌ماند، با
+ * دکمه‌ی Back سازگار است، و با کلیک وسط یا Ctrl+کلیک در تب مرورگر باز
+ * می‌شود. آنچه کار را حفظ می‌کند پیش‌نویس خودکار فرم‌هاست (useFormDraft)،
+ * پس بستن یا ترک یک تب هیچ داده‌ای را از بین نمی‌برد.
+ *
+ * ذخیره در sessionStorage: هر پنجره‌ی مرورگر تب‌های خودش را دارد و با
+ * بارگذاری دوباره‌ی صفحه حفظ می‌شود، ولی دو پنجره‌ی مرورگر روی هم اثر
+ * نمی‌گذارند.
+ */
+
+type Tab = {
+  /** مسیر + query — کلید یکتا */
+  href: string;
+  title: string;
+  openedAt: number;
+};
+
+const MAX_TABS = 12;
+const TITLE_SUFFIX = ' | ریکار';
+const ID_LIKE = /^[0-9a-f-]{16,}$|^\d+$/i;
+
+const storageKey = (tenantId: string) => `rekar:tabs:v1:${tenantId}`;
+
+function loadTabs(tenantId: string): Tab[] {
+  try {
+    const raw = window.sessionStorage.getItem(storageKey(tenantId));
+    const list = raw ? (JSON.parse(raw) as Tab[]) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTabs(tenantId: string, tabs: Tab[]) {
+  try {
+    window.sessionStorage.setItem(storageKey(tenantId), JSON.stringify(tabs));
+  } catch {
+    /* */
+  }
+}
+
+/** عنوان پشتیبان از روی مسیر، برای صفحاتی که metadata ندارند */
+function fallbackTitle(pathname: string): string {
+  const parts = pathname.split('/').filter(Boolean); // tenants, {id}, section, ...
+  const rest = parts.slice(2);
+  if (rest.length === 0) return 'پیشخوان';
+  const section = rest[0];
+  const named = [...rest].reverse().find((seg) => !ID_LIKE.test(seg)) ?? section;
+  return (
+    labelsBySection[section]?.[named] ??
+    rootLabels[named] ??
+    labelsBySection[section]?.[section] ??
+    rootLabels[section] ??
+    named
+  );
+}
+
+function cleanTitle(raw: string): string {
+  const t = raw.endsWith(TITLE_SUFFIX) ? raw.slice(0, -TITLE_SUFFIX.length) : raw;
+  return t.startsWith('ریکار') ? '' : t.trim();
+}
+
+export function WorkspaceTabs() {
+  const pathname = usePathname() ?? '';
+  const search = useSearchParams();
+  const router = useRouter();
+
+  const tenantMatch = pathname.match(/^\/tenants\/([^/]+)/);
+  const tenantId = tenantMatch && tenantMatch[1] !== 'new' ? tenantMatch[1] : null;
+  const qs = search?.toString();
+  const currentHref = qs ? `${pathname}?${qs}` : pathname;
+
+  const [tabs, setTabs] = useState<Tab[]>([]);
+  const [draftHrefs, setDraftHrefs] = useState<Set<string>>(new Set());
+  const loadedFor = useRef<string | null>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+
+  // ── بارگذاری تب‌های همین شرکت ─────────────────────────────────
+  useEffect(() => {
+    if (!tenantId || loadedFor.current === tenantId) return;
+    loadedFor.current = tenantId;
+    setTabs(loadTabs(tenantId));
+  }, [tenantId]);
+
+  // ── صفحه‌ی فعلی: تبش را فعال کن یا بساز ───────────────────────
+  useEffect(() => {
+    if (!tenantId || loadedFor.current !== tenantId) return;
+    setTabs((prev) => {
+      if (prev.some((t) => t.href === currentHref)) return prev;
+      const next: Tab = { href: currentHref, title: fallbackTitle(pathname), openedAt: Date.now() };
+      let list = [...prev, next];
+      // سقف تب‌ها: قدیمی‌ترینِ بدون پیش‌نویس بسته می‌شود
+      while (list.length > MAX_TABS) {
+        const drafts = new Set(listDrafts(tenantId).map((d) => d.href));
+        const victim = list.find((t) => t.href !== currentHref && !drafts.has(t.href)) ?? list[0];
+        list = list.filter((t) => t !== victim);
+      }
+      saveTabs(tenantId, list);
+      return list;
+    });
+  }, [currentHref, pathname, tenantId]);
+
+  // ── عنوان واقعی صفحه، وقتی Next آن را تنظیم کرد ────────────────
+  useEffect(() => {
+    if (!tenantId) return;
+    const apply = () => {
+      const title = cleanTitle(document.title);
+      if (!title) return;
+      setTabs((prev) => {
+        const i = prev.findIndex((t) => t.href === currentHref);
+        if (i < 0 || prev[i].title === title) return prev;
+        const list = prev.map((t, k) => (k === i ? { ...t, title } : t));
+        saveTabs(tenantId, list);
+        return list;
+      });
+    };
+    apply();
+    const el = document.querySelector('title');
+    if (!el) return;
+    const obs = new MutationObserver(apply);
+    obs.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => obs.disconnect();
+  }, [currentHref, tenantId]);
+
+  // ── نشان «کار نیمه‌تمام» از روی پیش‌نویس‌ها ─────────────────────
+  useEffect(() => {
+    if (!tenantId) return;
+    const refresh = () => setDraftHrefs(new Set(listDrafts(tenantId).map((d) => d.href)));
+    refresh();
+    window.addEventListener('rekar:drafts-changed', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('rekar:drafts-changed', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [tenantId]);
+
+  const close = useCallback(
+    (href: string) => {
+      if (!tenantId) return;
+      const i = tabs.findIndex((t) => t.href === href);
+      const list = tabs.filter((t) => t.href !== href);
+      setTabs(list);
+      saveTabs(tenantId, list);
+      // بستن تب فعال: به همسایه برو (همان رفتار مرورگر)
+      if (href === currentHref) {
+        const neighbor = list[i] ?? list[i - 1];
+        router.push(neighbor ? neighbor.href : `/tenants/${tenantId}`);
+      }
+    },
+    [tabs, tenantId, currentHref, router],
+  );
+
+  const closeOthers = useCallback(() => {
+    if (!tenantId) return;
+    setTabs((prev) => {
+      const list = prev.filter((t) => t.href === currentHref);
+      saveTabs(tenantId, list);
+      return list;
+    });
+  }, [tenantId, currentHref]);
+
+  // ── میانبرهای صفحه‌کلید ─────────────────────────────────────────
+  // Alt+1..9 رفتن به تب n · Alt+W بستن تب فعلی
+  // (Ctrl+عدد و Ctrl+W مال خود مرورگرند و نباید گرفته شوند.)
+  useEffect(() => {
+    if (!tenantId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (/^[1-9]$/.test(e.key)) {
+        const tab = tabs[Number(e.key) - 1];
+        if (tab) {
+          e.preventDefault();
+          router.push(tab.href);
+        }
+      } else if (e.key.toLowerCase() === 'w' || e.key === 'ص') {
+        e.preventDefault();
+        close(currentHref);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tabs, tenantId, router, close, currentHref]);
+
+  // تب فعال همیشه در دید باشد
+  useEffect(() => {
+    stripRef.current
+      ?.querySelector<HTMLElement>('[data-active="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [currentHref, tabs.length]);
+
+  const visible = useMemo(() => tabs, [tabs]);
+
+  // یک تب تنها ارزش نمایش ندارد — نوار فقط وقتی لازم است ظاهر می‌شود
+  if (!tenantId || visible.length < 2) return null;
+
+  return (
+    <div
+      className="flex items-end gap-1 border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] px-2 pt-1.5"
+      role="tablist"
+      aria-label="کارهای باز"
+    >
+      <div ref={stripRef} className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        {visible.map((t, i) => {
+          const active = t.href === currentHref;
+          const dirty = draftHrefs.has(t.href) || draftHrefs.has(t.href.split('?')[0]);
+          return (
+            <a
+              key={t.href}
+              href={t.href}
+              role="tab"
+              aria-selected={active}
+              data-active={active}
+              title={`${t.title}${i < 9 ? ` — Alt+${i + 1}` : ''}${dirty ? ' — کار نیمه‌تمام' : ''}`}
+              onClick={(e) => {
+                // کلیک عادی: جابه‌جایی داخل برنامه. Ctrl/کلیک وسط: تب مرورگر.
+                if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                router.push(t.href);
+              }}
+              onAuxClick={(e) => {
+                // کلیک وسط روی تب = بستن (رفتار آشنای مرورگرها)
+                if (e.button === 1) {
+                  e.preventDefault();
+                  close(t.href);
+                }
+              }}
+              className={[
+                'group relative flex max-w-[13rem] shrink-0 items-center gap-1.5 rounded-t-lg border px-3 py-1.5 text-[13px] transition-colors',
+                active
+                  ? '-mb-px border-[var(--border-primary)] border-b-[var(--bg-primary)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]/60 hover:text-[var(--text-primary)]',
+              ].join(' ')}
+            >
+              <span className="truncate">{t.title}</span>
+              {dirty && (
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
+                  aria-label="کار نیمه‌تمام"
+                />
+              )}
+              <button
+                type="button"
+                aria-label={`بستن ${t.title}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  close(t.href);
+                }}
+                className={[
+                  'flex h-4 w-4 shrink-0 items-center justify-center rounded text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]',
+                  active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100',
+                ].join(' ')}
+              >
+                <X size={12} />
+              </button>
+            </a>
+          );
+        })}
+      </div>
+
+      {visible.length > 2 && (
+        <button
+          type="button"
+          onClick={closeOthers}
+          className="mb-1.5 shrink-0 rounded-md px-2 py-1 text-[11px] text-[var(--text-tertiary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-secondary)]"
+          title="بستن همه‌ی تب‌ها به‌جز تب فعلی — کارهای نیمه‌تمام حفظ می‌شوند"
+        >
+          بستن بقیه
+        </button>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ type Crumb = {
   label: string;
 };
 
-const rootLabels: Record<string, string> = {
+export const rootLabels: Record<string, string> = {
   accounting: "حسابداری",
   inventory: "انبار",
   sales: "فروش",
@@ -32,7 +32,7 @@ const rootLabels: Record<string, string> = {
   notifications: "اعلان‌ها",
 };
 
-const labelsBySection: Record<string, Record<string, string>> = {
+export const labelsBySection: Record<string, Record<string, string>> = {
   ticketing: {
     tickets: "تیکت‌ها",
     reports: "گزارش عملکرد",

@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import type { User } from '@/types/api';
 import { TenantShellProvider } from './TenantShellContext';
 import { CommandPalette } from './CommandPalette';
 import { InstallPrompt } from './InstallPrompt';
+import { WorkspaceTabs } from './WorkspaceTabs';
 
 type DashboardShellProps = {
   user: User;
@@ -26,6 +27,10 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar user={user} />
+          {/* useSearchParams در کامپوننت کلاینت به Suspense نیاز دارد */}
+          <Suspense fallback={null}>
+            <WorkspaceTabs />
+          </Suspense>
           <main
             id="dashboard-main"
             className="flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg-primary)]"

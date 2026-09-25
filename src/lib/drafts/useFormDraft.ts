@@ -26,6 +26,13 @@ const INDEX_KEY = 'rekar:draft-index:v1';
 const TTL_MS = 7 * 24 * 3600_000;
 const DEBOUNCE_MS = 700;
 let pruned = false;
+/**
+ * زمان بارگذاری برنامه. پیش‌نویسی که در همین جلسه ذخیره شده، یعنی کاربر
+ * فقط بین تب‌ها جابه‌جا شده — بی‌صدا بازیابی می‌شود. نوار «کار نیمه‌تمام
+ * بازیابی شد» فقط برای کار جلسه‌ی قبل است، وگرنه با هر تعویض تب ظاهر
+ * می‌شد و مزاحم بود.
+ */
+const SESSION_START = typeof window === 'undefined' ? 0 : Date.now();
 
 type Envelope<T> = {
   data: T;
@@ -176,7 +183,7 @@ export function useFormDraft<T>({
       }
       suspended.current = true;
       onRestoreRef.current(env.data);
-      setRestoredAt(env.savedAt);
+      if (env.savedAt < SESSION_START) setRestoredAt(env.savedAt);
       setSavedAt(env.savedAt);
       // پس از اعمال state بازیابی‌شده، ذخیره دوباره فعال شود
       window.setTimeout(() => {
