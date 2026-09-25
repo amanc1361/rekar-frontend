@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo, useState, Fragment } from 'react';
-import { Plus, Trash2, ScanLine } from 'lucide-react';
+import { Plus, Trash2, ScanLine, Eye } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
+import { useQuickView } from '@/features/quickview/QuickViewProvider';
 import { BarcodeScanner } from '@/features/visitor/components/BarcodeScanner';
 import { searchProductsAction } from '@/features/inventory/actions';
 import { LineOptionsPicker, isParametric } from '@/features/inventory/components/LineOptionsPicker';
@@ -52,6 +53,7 @@ type Props = {
 };
 
 export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '0' }: Props) {
+  const quickView = useQuickView();
   // Calculate per-line and grand totals
   const totals = useMemo(() => {
     let subtotal = 0;
@@ -175,6 +177,8 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                 <tr className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-1.5 py-1 text-center text-xs tabular-nums text-[var(--text-tertiary)]">{idx + 1}</td>
                   <td className="px-1.5 py-1">
+                    <div className="flex items-center gap-1">
+                    <div className="min-w-0 flex-1">
                     <ProductPicker
                       compact
                       tenantId={tenantId}
@@ -184,6 +188,20 @@ export function SalesLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '
                         updateLine(idx, { product: p, tax_rate: newTaxRate, unitName: p?.base_unit, conversionFactor: '1' });
                       }}
                     />
+                    </div>
+                    {line.product && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => quickView.openProduct(line.product!.id)}
+                        title="نگاه سریع: موجودی و آخرین خرید"
+                        aria-label="نگاه سریع به کالا"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--color-brand-600)]"
+                      >
+                        <Eye size={14} />
+                      </button>
+                    )}
+                    </div>
                   </td>
                   {/* مقدار و واحد کنار هم‌اند تا ردیف دوخطی نشود */}
                   <td className="px-1.5 py-1">

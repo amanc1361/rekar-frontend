@@ -6,6 +6,7 @@ import { TenantShellProvider } from './TenantShellContext';
 import { CommandPalette } from './CommandPalette';
 import { InstallPrompt } from './InstallPrompt';
 import { WorkspaceTabs } from './WorkspaceTabs';
+import { QuickViewProvider } from '@/features/quickview/QuickViewProvider';
 
 type DashboardShellProps = {
   user: User;
@@ -31,12 +32,14 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
           <Suspense fallback={null}>
             <WorkspaceTabs />
           </Suspense>
+          <QuickViewProvider>
           <main
             id="dashboard-main"
             className="flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg-primary)]"
           >
             {children}
           </main>
+          </QuickViewProvider>
         </div>
       </div>
     </TenantShellProvider>

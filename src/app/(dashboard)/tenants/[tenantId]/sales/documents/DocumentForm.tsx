@@ -6,7 +6,7 @@ import { useFormDraft } from '@/lib/drafts/useFormDraft';
 import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { SettlementPicker, type SettlementMethod, type SettlementLine } from '@/features/sales/components/SettlementPicker';
 import type { LedgerAccount } from '@/types/api';
-import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -17,6 +17,7 @@ import {
 } from '@/features/sales/actions';
 import { validateCouponAction } from '@/features/pricing/actions';
 import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
+import { useQuickView } from '@/features/quickview/QuickViewProvider';
 import { WarehousePicker } from '@/features/inventory/components/WarehousePicker';
 import { SalesLinesEditor, emptySalesLine, type EditableSalesLine } from '@/features/sales/components/SalesLinesEditor';
 import { SALES_DOC_TYPE_LABELS } from '@/features/sales/helpers';
@@ -254,6 +255,8 @@ export function DocumentForm({
     return () => { cancelled = true; clearTimeout(t); };
   }, [customer, docType, finalTotal, tenantId]);
 
+  const quickView = useQuickView();
+
   // ── پیش‌نویس خودکار ─────────────────────────────────────────────
   // فقط برای سند جدید یا پیش‌نویس؛ سند تأییدشده دیگر ویرایش نمی‌شود.
   const draftEnabled = mode === 'create' || document?.status === 'draft';
@@ -397,7 +400,23 @@ export function DocumentForm({
           )}
 
           <MiniField label="مشتری" required className={typeLocked ? 'lg:col-span-5' : 'lg:col-span-4'}>
-            <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
+              </div>
+              {customer && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => quickView.openCustomer(customer.id)}
+                  title="نگاه سریع: مانده، سقف اعتبار و آخرین فاکتورها"
+                  aria-label="نگاه سریع به مشتری"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-primary)] text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--color-brand-600)]"
+                >
+                  <Eye size={15} />
+                </button>
+              )}
+            </div>
           </MiniField>
 
           <MiniField label="تاریخ" required className="lg:col-span-2">

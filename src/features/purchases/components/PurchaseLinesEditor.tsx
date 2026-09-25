@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Eye } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
+import { useQuickView } from '@/features/quickview/QuickViewProvider';
 import type { Product } from '@/types/api';
 
 export type EditablePurchaseLine = {
@@ -37,6 +38,7 @@ type Props = {
 };
 
 export function PurchaseLinesEditor({ tenantId, lines, onChange, defaultTaxRate = '0' }: Props) {
+  const quickView = useQuickView();
   // Calculate per-line and grand totals
   const totals = useMemo(() => {
     let subtotal = 0;
@@ -102,6 +104,8 @@ export function PurchaseLinesEditor({ tenantId, lines, onChange, defaultTaxRate 
                 <tr key={line.uid} className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-2 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{idx + 1}</td>
                   <td className="px-2 py-2">
+                    <div className="flex items-center gap-1">
+                    <div className="min-w-0 flex-1">
                     <ProductPicker
                       tenantId={tenantId}
                       value={line.product}
@@ -111,6 +115,20 @@ export function PurchaseLinesEditor({ tenantId, lines, onChange, defaultTaxRate 
                         updateLine(idx, { product: p, tax_rate: newTaxRate });
                       }}
                     />
+                    </div>
+                    {line.product && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => quickView.openProduct(line.product!.id)}
+                        title="نگاه سریع: موجودی و آخرین قیمت خرید"
+                        aria-label="نگاه سریع به کالا"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--color-brand-600)]"
+                      >
+                        <Eye size={14} />
+                      </button>
+                    )}
+                    </div>
                   </td>
                   <td className="px-2 py-2">
                     <input
