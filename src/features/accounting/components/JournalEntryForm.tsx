@@ -7,6 +7,8 @@ import {
   Button, FormField, Input, Alert,
 } from '@/components/ui';
 import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
+import { useFormDraft } from '@/lib/drafts/useFormDraft';
+import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { AccountPicker } from './AccountPicker';
@@ -452,6 +454,31 @@ export function JournalEntryForm({
     });
   };
 
+  // ── پیش‌نویس خودکار ─────────────────────────────────────────────
+  // سند حسابداری طولانی‌ترین فرم سیستم است؛ از دست دادن ده ردیف زده‌شده
+  // به‌خاطر رفتن به صفحه‌ی دیگر، بدترین تجربه‌ی ممکن است.
+  const journalDraftEnabled = !isEdit || initialEntry?.status === 'draft';
+  const journalDraft = useFormDraft({
+    tenantId,
+    kind: 'journal-entry',
+    docId: initialEntry?.id ?? null,
+    baseVersion:
+      (initialEntry as { updated_at?: string } | undefined)?.updated_at ?? initialEntry?.created_at ?? null,
+    value: { fiscalYearId, entryDate, description, referenceNumber, rows },
+    enabled: journalDraftEnabled,
+    label: initialEntry ? `سند ${initialEntry.document_number}` : 'سند حسابداری جدید',
+    href: initialEntry
+      ? `/tenants/${tenantId}/accounting/journal/${initialEntry.id}/edit`
+      : `/tenants/${tenantId}/accounting/journal/new`,
+    onRestore: (d) => {
+      setFiscalYearId(d.fiscalYearId);
+      setEntryDate(d.entryDate);
+      setDescription(d.description);
+      setReferenceNumber(d.referenceNumber);
+      if (Array.isArray(d.rows) && d.rows.length > 0) setRows(d.rows);
+    },
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const showValidationError = (message: string) => {
@@ -553,6 +580,7 @@ export function JournalEntryForm({
         : await createJournalAction(tenantId, input);
 
       if (result.ok && result.data) {
+        journalDraft.clear();
         const id = isEdit ? initialEntry?.id : (result.data.id as string);
         router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
       } else {
@@ -810,6 +838,7 @@ export function JournalEntryForm({
       onKeyDown={handleFormKeyDown}
       className="flex flex-col gap-6 overflow-visible pb-44"
     >
+      <DraftRestoredBanner draft={journalDraft} />
       {/* Header fields */}
       <div className="grid shrink-0 grid-cols-1 md:grid-cols-4 gap-4">
         <FormField label="شرح سند" required htmlFor="description" className="md:col-span-2">
@@ -1132,6 +1161,7 @@ export function JournalEntryForm({
             </Button>
 
             <div className="flex items-center gap-2">
+              <DraftSavedIndicator draft={journalDraft} />
               <Button
                 type="button"
                 variant="ghost"

@@ -2,6 +2,8 @@
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useFormDraft } from '@/lib/drafts/useFormDraft';
+import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { SettlementPicker, type SettlementMethod, type SettlementLine } from '@/features/sales/components/SettlementPicker';
 import type { LedgerAccount } from '@/types/api';
 import { Save, AlertCircle, Tags, Ticket, CheckCircle2, XCircle, Award, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -252,6 +254,46 @@ export function DocumentForm({
     return () => { cancelled = true; clearTimeout(t); };
   }, [customer, docType, finalTotal, tenantId]);
 
+  // ── پیش‌نویس خودکار ─────────────────────────────────────────────
+  // فقط برای سند جدید یا پیش‌نویس؛ سند تأییدشده دیگر ویرایش نمی‌شود.
+  const draftEnabled = mode === 'create' || document?.status === 'draft';
+  const draftValue = {
+    docType, fyId, docDate, dueDate, customer, warehouseId,
+    settlement, settlementAccount, settlementLines,
+    reference, description, overallDiscount, overallDiscountPct,
+    couponCode, primaryAgent, extraShares, primaryShare, lines,
+  };
+  const draft = useFormDraft({
+    tenantId,
+    kind: 'sales-document',
+    docId: document?.id ?? null,
+    baseVersion:
+      (document as { updated_at?: string } | undefined)?.updated_at ?? document?.created_at ?? null,
+    value: draftValue,
+    enabled: draftEnabled,
+    label: document
+      ? `${SALES_DOC_TYPE_LABELS[docType]} ${document.document_number ?? ''}`.trim()
+      : `${SALES_DOC_TYPE_LABELS[docType]} جدید`,
+    href: document
+      ? `/tenants/${tenantId}/sales/documents/${document.id}/edit`
+      : `/tenants/${tenantId}/sales/documents/new?type=${docType}`,
+    onRestore: (d) => {
+      setDocType(d.docType); setFyId(d.fyId); setDocDate(d.docDate); setDueDate(d.dueDate);
+      setCustomer(d.customer); setWarehouseId(d.warehouseId);
+      setSettlement(d.settlement); setSettlementAccount(d.settlementAccount);
+      setSettlementLines(d.settlementLines ?? []);
+      setReference(d.reference); setDescription(d.description);
+      setOverallDiscount(d.overallDiscount); setOverallDiscountPct(d.overallDiscountPct);
+      setCouponCode(d.couponCode); setPrimaryAgent(d.primaryAgent);
+      setExtraShares(d.extraShares ?? []); setPrimaryShare(d.primaryShare);
+      if (Array.isArray(d.lines) && d.lines.length > 0) setLines(d.lines);
+      // بخش‌های جمع‌شده که داده دارند باز شوند تا چیزی پنهان نماند
+      if (d.reference || d.description || d.dueDate) setShowAdvanced(true);
+      if (d.couponCode) setShowCoupon(true);
+      if (Number(d.overallDiscount || 0) > 0 || Number(d.overallDiscountPct || 0) > 0 || d.primaryAgent) setShowExtras(true);
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -322,6 +364,7 @@ export function DocumentForm({
         : await updateSalesDocAction(tenantId, document!.id, input);
 
       if (result.status === 'success') {
+        draft.clear();
         router.push(`/tenants/${tenantId}/sales/documents/${result.data.id}`);
       } else {
         setError(result.message ?? 'خطا');
@@ -331,6 +374,7 @@ export function DocumentForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <DraftRestoredBanner draft={draft} />
       {error && <Alert variant="danger">{error}</Alert>}
 
       {/* ── سربرگ فشرده ──────────────────────────────────────────────
@@ -764,6 +808,7 @@ export function DocumentForm({
       )}
 
       <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-primary)]">
+        <span className="me-auto"><DraftSavedIndicator draft={draft} /></span>
         <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>انصراف</Button>
         <Button type="submit" variant="primary" iconStart={<Save size={14} />} loading={pending}>
           ذخیره به‌صورت پیش‌نویس

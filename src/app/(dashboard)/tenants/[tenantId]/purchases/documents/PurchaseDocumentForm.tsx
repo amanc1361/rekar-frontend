@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
+import { useFormDraft } from '@/lib/drafts/useFormDraft';
+import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useRouter } from 'next/navigation';
 import { Save } from 'lucide-react';
 import {
@@ -92,6 +94,31 @@ export function PurchaseDocumentForm({
 
   const needsWarehouse = docType === 'invoice' || docType === 'return';
 
+  // ── پیش‌نویس خودکار ─────────────────────────────────────────────
+  const draft = useFormDraft({
+    tenantId,
+    kind: 'purchase-document',
+    docId: document?.id ?? null,
+    baseVersion:
+      (document as { updated_at?: string } | undefined)?.updated_at ?? document?.created_at ?? null,
+    value: {
+      docType, fyId, docDate, dueDate, supplier, warehouseId,
+      reference, description, overallDiscount, overallDiscountPct, lines,
+    },
+    enabled: mode === 'create' || document?.status === 'draft',
+    label: document ? `فاکتور خرید ${document.document_number}` : 'فاکتور خرید جدید',
+    href: document
+      ? `/tenants/${tenantId}/purchases/documents/${document.id}/edit`
+      : `/tenants/${tenantId}/purchases/documents/new?type=${docType}`,
+    onRestore: (d) => {
+      setDocType(d.docType); setFyId(d.fyId); setDocDate(d.docDate); setDueDate(d.dueDate);
+      setSupplier(d.supplier); setWarehouseId(d.warehouseId);
+      setReference(d.reference); setDescription(d.description);
+      setOverallDiscount(d.overallDiscount); setOverallDiscountPct(d.overallDiscountPct);
+      if (Array.isArray(d.lines) && d.lines.length > 0) setLines(d.lines);
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -136,6 +163,7 @@ export function PurchaseDocumentForm({
         : await updatePurchaseDocAction(tenantId, document!.id, input);
 
       if (result.status === 'success') {
+        draft.clear();
         router.push(`/tenants/${tenantId}/purchases/documents/${result.data.id}`);
       } else {
         setError(result.message ?? 'خطا');
@@ -145,6 +173,7 @@ export function PurchaseDocumentForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <DraftRestoredBanner draft={draft} />
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Card>
@@ -237,6 +266,7 @@ export function PurchaseDocumentForm({
       </Card>
 
       <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-primary)]">
+        <span className="me-auto"><DraftSavedIndicator draft={draft} /></span>
         <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>انصراف</Button>
         <Button type="submit" variant="primary" iconStart={<Save size={14} />} loading={pending}>
           ذخیره به‌صورت پیش‌نویس
