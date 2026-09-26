@@ -15,10 +15,8 @@ import {
   depositChequeAction, clearChequeAction, bounceChequeAction,
   endorseChequeAction, cancelChequeAction, deleteChequeAction,
 } from '@/features/accounting/actions';
-import type {
-  Cheque, ChequeEvent, ChequeEventType, ChequeStatus, BankAccount,
-} from '@/features/accounting/api';
-import type { FloatingSub } from '@/types/api';
+import type { Cheque, ChequeEvent, ChequeEventType, ChequeStatus } from '@/features/accounting/api';
+import type { FloatingSub, BankAccount } from '@/types/api';
 import { StatusBadge } from '../ChequesListClient';
 
 type DialogType = 'deposit' | 'clear' | 'bounce' | 'endorse' | 'cancel' | null;

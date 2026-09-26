@@ -1,6 +1,7 @@
 'use client';
 
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import type { BankAccount } from '@/types/api';
 import { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,7 +11,6 @@ import { createSettlementAction } from '@/features/pos/actions';
 import { toFa, formatNumber } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { POSDevice, POSTransaction } from '@/features/pos/api';
-import type { BankAccount } from '@/features/accounting/api';
 
 type Props = {
   tenantId: string;

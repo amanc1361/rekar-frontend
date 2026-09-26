@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
+import { listBanksAction } from '@/features/treasury/actions';
 import { listTransactionsAction, listDevicesAction } from '@/features/pos/actions';
-import { listBankAccountsAction } from '@/features/accounting/actions';
+
 import { Alert } from '@/components/ui';
 import { NewSettlementClient } from './NewSettlementClient';
 
@@ -16,7 +17,7 @@ export default async function NewSettlementPage({ params }: Props) {
   const [pendingTxR, devicesR, banksR] = await Promise.all([
     listTransactionsAction(tenantId, { only_pending: true, limit: 500 }),
     listDevicesAction(tenantId, true),
-    listBankAccountsAction(tenantId),
+    listBanksAction(tenantId),
   ]);
 
   if (devicesR.status === 'error') {

@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { listBankAccountsAction, listAccountsAction } from '@/features/accounting/actions';
+import { listBanksAction } from '@/features/treasury/actions';
+import { listAccountsAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { DeviceFormClient } from './DeviceFormClient';
 
@@ -12,7 +13,7 @@ export const metadata = { title: 'دستگاه POS جدید' };
 export default async function NewDevicePage({ params }: Props) {
   const { tenantId } = await params;
   const [banksR, accountsR] = await Promise.all([
-    listBankAccountsAction(tenantId),
+    listBanksAction(tenantId),
     listAccountsAction(tenantId, { postable: true, active: true }),
   ]);
 

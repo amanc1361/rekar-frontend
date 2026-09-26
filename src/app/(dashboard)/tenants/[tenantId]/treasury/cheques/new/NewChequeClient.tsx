@@ -8,10 +8,8 @@ import { ArrowRight, Save, X, ArrowDownLeft, ArrowUpRight, AlertCircle, CreditCa
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { createChequeAction } from '@/features/accounting/actions';
-import type {
-  ChequeDirection, CreateChequeRequest, BankAccount,
-} from '@/features/accounting/api';
-import type { FloatingSub } from '@/types/api';
+import type { ChequeDirection, CreateChequeRequest } from '@/features/accounting/api';
+import type { FloatingSub, BankAccount } from '@/types/api';
 
 type Props = {
   tenantId: string;

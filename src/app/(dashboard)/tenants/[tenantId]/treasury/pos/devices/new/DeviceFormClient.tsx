@@ -7,8 +7,7 @@ import { ArrowRight, Save, X, Info } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createDeviceAction, updateDeviceAction } from '@/features/pos/actions';
 import type { POSDevice, CreateDeviceRequest } from '@/features/pos/api';
-import type { BankAccount } from '@/features/accounting/api';
-import type { LedgerAccount } from '@/types/api';
+import type { LedgerAccount, BankAccount } from '@/types/api';
 
 type Props = {
   tenantId: string;

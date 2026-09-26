@@ -1,8 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import {
-  getChequeAction, listChequeEventsAction,
-  listBankAccountsAction, listDimensionTypesAction, listFloatingSubsAction,
-} from '@/features/accounting/actions';
+import { listBanksAction } from '@/features/treasury/actions';
+import { getChequeAction, listChequeEventsAction, listDimensionTypesAction, listFloatingSubsAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { ChequeDetailClient } from './ChequeDetailClient';
 
@@ -27,7 +25,7 @@ export default async function ChequeDetailPage({ params }: Props) {
 
   const [eventsR, banksR, dimsR] = await Promise.all([
     listChequeEventsAction(tenantId, id),
-    listBankAccountsAction(tenantId),
+    listBanksAction(tenantId),
     listDimensionTypesAction(tenantId),
   ]);
 

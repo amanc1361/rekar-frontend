@@ -1,8 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import {
-  listDimensionTypesAction, listFloatingSubsAction,
-  listBankAccountsAction,
-} from '@/features/accounting/actions';
+import { listBanksAction } from '@/features/treasury/actions';
+import { listDimensionTypesAction, listFloatingSubsAction } from '@/features/accounting/actions';
 import { Alert } from '@/components/ui';
 import { NewChequeClient } from './NewChequeClient';
 
@@ -38,7 +36,7 @@ export default async function NewChequePage({ params, searchParams }: Props) {
     supplierDim
       ? listFloatingSubsAction(tenantId, { dimension_type_id: supplierDim.id })
       : Promise.resolve({ status: 'success' as const, data: [] }),
-    listBankAccountsAction(tenantId),
+    listBanksAction(tenantId),
   ]);
 
   return (
