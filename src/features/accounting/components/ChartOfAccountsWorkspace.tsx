@@ -167,14 +167,8 @@ function CoaPane({ tenantId, tree, tafsiliTypes }: Props) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
       <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))]">
-        <div className="relative border-b border-[var(--border-primary)] p-2">
-          <Search size={14} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="جست‌وجوی کد یا نام…"
-            className="w-full rounded-md bg-[var(--bg-secondary)] py-1.5 pe-2 ps-8 text-sm outline-none"
-          />
+        <div className="border-b border-[var(--border-primary)] p-3">
+          <SearchInput value={q} onChange={setQ} placeholder="جست‌وجوی کد یا شرح سرفصل…" />
         </div>
         <div className="max-h-[70vh] overflow-y-auto p-1.5">{tree.map((g) => renderNode(g, 0))}</div>
       </div>
@@ -210,6 +204,38 @@ function CoaPane({ tenantId, tree, tafsiliTypes }: Props) {
   );
 }
 
+/** جست‌وجوی استاندارد: همان Input برنامه، آیکن، پاک‌کردن و شمار نتایج */
+function SearchInput({
+  value, onChange, placeholder, count,
+}: { value: string; onChange: (v: string) => void; placeholder: string; count?: number }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        iconStart={<Search size={16} />}
+        iconEnd={
+          value ? (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              aria-label="پاک کردن جست‌وجو"
+              className="rounded p-0.5 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <X size={15} />
+            </button>
+          ) : undefined
+        }
+        wrapperClassName="flex-1"
+      />
+      {count !== undefined && (
+        <span className="shrink-0 text-xs text-[var(--text-tertiary)]">{toFa(count)} مورد</span>
+      )}
+    </div>
+  );
+}
+
 function Panel({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="space-y-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))] p-5">
@@ -237,7 +263,7 @@ function AtrSelect({ value, onChange }: { value: 1 | 2 | 3 | null; onChange: (v:
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`rounded-lg border px-3 py-1.5 text-xs ${
+          className={`h-9 rounded-md border px-4 text-sm transition-colors ${
             value === o.value
               ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white'
               : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--text-tertiary)]'
@@ -264,7 +290,7 @@ function TafsiliTypesSelect({
         onClick={() =>
           onChange(allPersons ? value.filter((v) => !PERSON_TYPES.includes(v)) : Array.from(new Set([...value, ...PERSON_TYPES])))
         }
-        className={`rounded-lg border px-3 py-1 text-xs ${
+        className={`h-9 rounded-md border px-3 text-sm transition-colors ${
           allPersons ? 'border-[var(--color-brand-600)] text-[var(--color-brand-600)]' : 'border-[var(--border-primary)] text-[var(--text-secondary)]'
         }`}
       >
@@ -274,9 +300,9 @@ function TafsiliTypesSelect({
         {types
           .filter((t) => t.id !== 0)
           .map((t) => (
-            <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-[var(--interactive-hover)]">
+            <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm hover:bg-[var(--interactive-hover)]">
               <input type="checkbox" checked={set.has(t.id)} onChange={() => toggle(t.id)} />
-              <span className="font-mono tabular-nums text-[var(--text-tertiary)]">{toFa(t.id)}</span>
+              <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(t.id)}</span>
               <span>{t.name}</span>
             </label>
           ))}
@@ -521,6 +547,12 @@ function AccountDetail({
 function DependentTafsilis({ tenantId, moen }: { tenantId: string; moen: AccountTreeNode }) {
   const [items, setItems] = useState<Tafsili[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
+  const shown = useMemo(() => {
+    const f = filter.trim();
+    if (!items || !f) return items;
+    return items.filter((t) => t.code.includes(f) || t.name.includes(f));
+  }, [items, filter]);
   const load = () =>
     listTafsilisAction(tenantId, { moenId: moen.id, limit: 500 }).then((r) =>
       r.status === 'success' ? setItems(r.data) : setError(r.message),
@@ -540,9 +572,12 @@ function DependentTafsilis({ tenantId, moen }: { tenantId: string; moen: Account
       }
     >
       {error && <Alert variant="danger">{error}</Alert>}
+      {items && items.length > 5 && (
+        <SearchInput value={filter} onChange={setFilter} placeholder="جست‌وجو در تفصیلی‌های این معین…" count={shown?.length} />
+      )}
       <TafsiliTable
         tenantId={tenantId}
-        items={items}
+        items={shown}
         codeOf={(t) => fullTafsiliCode(moen.code, t.code)}
         onChanged={load}
         onCreate={(name) => createTafsiliAction(tenantId, { type_id: 0, moen_id: moen.id, name })}
@@ -580,7 +615,7 @@ function TypedTafsiliPane({ tenantId, tafsiliTypes }: { tenantId: string; tafsil
             key={t.id}
             type="button"
             onClick={() => setTypeId(t.id)}
-            className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm ${
+            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm ${
               t.id === typeId ? 'bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]' : 'hover:bg-[var(--interactive-hover)]'
             }`}
           >
@@ -589,22 +624,13 @@ function TypedTafsiliPane({ tenantId, tafsiliTypes }: { tenantId: string; tafsil
           </button>
         ))}
       </div>
-      <Panel
-        title={
-          <div className="flex flex-wrap items-center gap-3">
-            <span>{typed.find((t) => t.id === typeId)?.name}</span>
-            <div className="relative ms-auto">
-              <Search size={13} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="جست‌وجو…"
-                className="w-44 rounded-md bg-[var(--bg-secondary)] py-1 pe-2 ps-7 text-xs font-normal outline-none"
-              />
-            </div>
-          </div>
-        }
-      >
+      <Panel title={typed.find((t) => t.id === typeId)?.name}>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="جست‌وجوی کد یا شرح تفصیلی…"
+          count={items?.length}
+        />
         {error && <Alert variant="danger">{error}</Alert>}
         <TafsiliTable
           tenantId={tenantId}
@@ -711,25 +737,27 @@ function TafsiliTable({
                 </button>
               </div>
             ) : (
-              <div key={t.id} className={`group flex items-center gap-3 px-3 py-2 text-sm ${t.is_active ? '' : 'opacity-50'}`}>
-                <span className="w-32 shrink-0 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(codeOf(t))}</span>
+              <div key={t.id} className={`group flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[var(--bg-secondary)]/60 ${t.is_active ? '' : 'opacity-50'}`}>
+                <span className="w-36 shrink-0 font-mono text-[13px] tabular-nums text-[var(--text-secondary)]">{toFa(codeOf(t))}</span>
                 <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <div className="flex shrink-0 gap-0.5 opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                   <button
                     type="button"
                     aria-label="ویرایش"
                     onClick={() => setEditing({ id: t.id, name: t.name, active: t.is_active })}
-                    className="rounded p-1 text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)]"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
+                    title="ویرایش"
                   >
-                    <Pencil size={13} />
+                    <Pencil size={15} />
                   </button>
                   <button
                     type="button"
                     aria-label="حذف"
                     onClick={() => remove(t)}
-                    className="rounded p-1 text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--danger)]"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--danger)]"
+                    title="حذف"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import { accessibleTafsilisAction } from '../actions/tafsili';
 import { fullTafsiliCode, type LineTafsili, type Tafsili } from '@/types/api';
 
@@ -44,9 +44,9 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
   const place = useCallback(() => {
     const r = boxRef.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, 260);
-    const below = window.innerHeight - r.bottom > 240;
-    setPos({ top: below ? r.bottom + 4 : r.top - 244, left: Math.max(8, r.right - width), width });
+    const width = Math.max(r.width, 320);
+    const below = window.innerHeight - r.bottom > 300;
+    setPos({ top: below ? r.bottom + 4 : r.top - 304, left: Math.max(8, r.right - width), width });
   }, []);
 
   // جست‌وجو با تأخیر کوتاه، فقط وقتی فهرست باز است
@@ -120,18 +120,28 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
   return (
     <div
       ref={boxRef}
-      className={`flex min-h-8 flex-wrap items-center gap-1 rounded-md border px-1.5 py-1 ${
+      className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm transition-all duration-150 ${
         inactive
-          ? 'border-transparent bg-[var(--bg-secondary)]/40'
-          : 'border-[var(--border-primary)] bg-[var(--bg-primary)] focus-within:border-[var(--color-brand-600)]'
+          ? 'cursor-not-allowed border-[var(--border-primary)] bg-[var(--bg-secondary)]/50'
+          : 'cursor-text border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--border-secondary)] focus-within:border-[var(--color-brand-500)] focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/15'
       }`}
-      onClick={() => !inactive && inputRef.current?.focus()}
+      onMouseDown={(e) => {
+        if (inactive || (e.target as HTMLElement).closest('button')) return;
+        // کلیک موس فهرست را باز می‌کند تا بدون تایپ هم بتوان مرور کرد؛
+        // فوکوس با Tab بازش نمی‌کند تا Enter همچنان به خانه‌ی بعد برود.
+        e.preventDefault();
+        inputRef.current?.focus();
+        setOpen(true);
+      }}
     >
+      {value.length === 0 && !inactive && (
+        <Search size={15} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
+      )}
       {value.map((t) => (
         <span
           key={t.id}
           title={`${fullTafsiliCode(moenCode, t.code)} ${t.name}`}
-          className="inline-flex max-w-full items-center gap-0.5 rounded bg-[var(--color-brand-500)]/10 px-1 py-0.5 text-[11px] text-[var(--color-brand-600)]"
+          className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--color-brand-500)]/10 py-1 pe-1 ps-2 text-xs font-medium text-[var(--color-brand-600)]"
         >
           <span className="truncate">{t.name}</span>
           {!disabled && (
@@ -143,9 +153,9 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
                 e.stopPropagation();
                 onChange(value.filter((v) => v.id !== t.id));
               }}
-              className="rounded hover:bg-[var(--color-brand-500)]/20"
+              className="flex h-4 w-4 items-center justify-center rounded hover:bg-[var(--color-brand-500)]/20"
             >
-              <X size={10} />
+              <X size={12} />
             </button>
           )}
         </span>
@@ -159,22 +169,24 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
           setOpen(e.target.value.trim() !== '');
         }}
         onKeyDown={onKeyDown}
-        placeholder={inactive ? '' : value.length ? '+' : 'تفصیلی…'}
-        aria-label="افزودن تفصیلی"
-        className="min-w-[3rem] flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--text-tertiary)] disabled:cursor-not-allowed"
+        placeholder={inactive ? 'ابتدا معین را انتخاب کنید' : value.length ? 'افزودن…' : 'جست‌وجوی تفصیلی…'}
+        aria-label="جست‌وجو و افزودن تفصیلی"
+        className="h-7 min-w-[6rem] flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] disabled:cursor-not-allowed"
       />
 
       {open && pos && (
         <div
-          className="fixed z-50 max-h-60 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg"
+          className="fixed z-50 max-h-72 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg"
           style={{ top: pos.top, left: pos.left, width: pos.width }}
           onMouseDown={(e) => e.preventDefault()}
         >
           {loading && items.length === 0 ? (
-            <div className="p-3 text-center text-xs text-[var(--text-tertiary)]">در حال جست‌وجو…</div>
+            <div className="flex items-center justify-center gap-2 p-4 text-sm text-[var(--text-tertiary)]">
+              <Loader2 size={15} className="animate-spin" /> در حال جست‌وجو…
+            </div>
           ) : items.length === 0 ? (
-            <div className="p-3 text-center text-xs text-[var(--text-tertiary)]">
-              تفصیلی مجازی برای این معین پیدا نشد
+            <div className="p-4 text-center text-sm text-[var(--text-tertiary)]">
+              {q.trim() ? 'تفصیلی‌ای با این عبارت پیدا نشد' : 'برای این معین تفصیلی مجازی تعریف نشده است'}
             </div>
           ) : (
             items.map((t, i) => (
@@ -184,15 +196,15 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
                 tabIndex={-1}
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(t)}
-                className={`flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs ${
-                  i === hi ? 'bg-[var(--interactive-hover)]' : ''
+                className={`flex w-full items-center gap-3 px-3 py-2 text-start text-sm ${
+                  i === hi ? 'bg-[var(--bg-secondary)]' : 'hover:bg-[var(--bg-secondary)]'
                 }`}
               >
-                <span className="shrink-0 font-mono tabular-nums text-[var(--text-tertiary)]">
+                <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                   {faDigits(fullTafsiliCode(moenCode, t.code))}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{t.name}</span>
-                <span className="shrink-0 text-[10px] text-[var(--text-tertiary)]">{t.type_name}</span>
+                <span className="shrink-0 rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">{t.type_name}</span>
               </button>
             ))
           )}
