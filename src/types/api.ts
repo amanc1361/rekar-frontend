@@ -171,7 +171,9 @@ export type MemberRoles = {
 
 export type AccountType =
   | 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
-  | 'contra_asset' | 'contra_revenue';
+  | 'contra_asset' | 'contra_revenue'
+  | 'control'      // گروه ۸ — حساب‌های کنترلی
+  | 'memorandum';  // گروه ۹ — حساب‌های انتظامی
 
 export type AccountNature = 'debit' | 'credit';
 
