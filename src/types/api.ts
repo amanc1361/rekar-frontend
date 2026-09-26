@@ -224,13 +224,34 @@ export type JournalSource =
   | 'manual' | 'auto' | 'aggregated' | 'copy'
   | 'reversal' | 'closing' | 'opening' | 'event';
 
-export type LineDimension = {
-  dimension_type_id: string;
-  dimension_type_code: string;
-  floating_sub_id: string;
-  floating_sub_code: string;
-  floating_sub_name: string;
+/** تفصیلی یک ردیف سند. کد کامل = «کد معین ردیف-کد تفصیلی». */
+export type LineTafsili = {
+  id: string;
+  type_id: number;
+  code: string; // هفت رقم
+  name: string;
 };
+
+/** سرفصل تفصیلی (سطح چهارم کدینگ) */
+export type Tafsili = {
+  id: string;
+  type_id: number;
+  type_name: string;
+  moen_id: string | null; // فقط برای تفصیلی وابسته (type_id = 0)
+  moen_code: string;
+  moen_name: string;
+  code: string;
+  name: string;
+  rsv: boolean; // ساخته‌ی برنامه — ویرایش/حذف نیازمند هشدار
+  is_active: boolean;
+  created_at: string;
+};
+
+export type TafsiliType = { id: number; name: string };
+
+/** کد کامل تفصیلی در بافت یک معین */
+export const fullTafsiliCode = (moenCode: string, tafsiliCode: string) =>
+  moenCode ? `${moenCode}-${tafsiliCode}` : tafsiliCode;
 
 export type JournalLine = {
   id: string;
@@ -242,7 +263,7 @@ export type JournalLine = {
   currency_code: string;
   fc_amount: string;
   exchange_rate: string;
-  dimensions: LineDimension[];
+  tafsilis: LineTafsili[];
 };
 
 export type JournalEntry = {
@@ -301,13 +322,9 @@ export type TemplateLine = {
   side: 'debit' | 'credit';
   amount_expr: string;
   description_expr: string;
-  dimension_defaults: TemplateDimension[];
+  tafsili_codes: string[]; // کد تفصیلی‌های پیش‌فرض
 };
 
-export type TemplateDimension = {
-  dimension_type_code: string;
-  floating_sub_code: string;
-};
 
 export type TemplateVariable = {
   key: string;
@@ -2034,8 +2051,8 @@ export type AgingRow = {
 };
 
 export type FloatingTBReport = {
-  dimension_type_id: string;
-  dimension_type_name: string;
+  tafsili_type: number | null;
+  tafsili_type_name: string;
   account_id: string | null;
   account_code: string;
   account_name: string;

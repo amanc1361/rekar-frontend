@@ -4,7 +4,7 @@ import { useMemo, useEffect, useRef } from 'react';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
-  DimensionType,
+  TafsiliType,
   FiscalYearAccounting,
   LedgerAccount,
   SLReport,
@@ -24,7 +24,7 @@ import {
 type Props = {
   report: SLReport;
   account: LedgerAccount;
-  dimensionType: DimensionType | null;
+  dimensionType: TafsiliType | null;
   filter: ReportFilterValue;
   fiscalYears: FiscalYearAccounting[];
   tenant: Tenant | null;

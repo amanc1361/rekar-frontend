@@ -70,13 +70,14 @@ export async function generalLedgerAction(
 export async function subsidiaryLedgerAction(
   tenantId: string,
   accountId: string,
-  dimensionTypeId: string,
+  /** نوع تفصیلی؛ خالی = همه‌ی انواع */
+  tafsiliType: number | null | undefined,
   filter: Filter
 ): Promise<ActionResult<SLReport>> {
   try {
     const data = await apiAuthed<SLReport>(
-      `/accounting/reports/subsidiary-ledger/${accountId}/${dimensionTypeId}`,
-      { tenantId, query: filterQuery(filter) }
+      `/accounting/reports/subsidiary-ledger/${accountId}`,
+      { tenantId, query: { ...filterQuery(filter), tafsili_type: tafsiliType != null ? String(tafsiliType) : undefined } }
     );
     return { status: 'success', data };
   } catch (e) {
@@ -243,13 +244,13 @@ export async function accountBalanceAction(
 export async function floatingTrialBalanceAction(
   tenantId: string,
   filter: Filter,
-  dimensionTypeId: string,
+  tafsiliType: number | null | undefined,
   accountId?: string | null,
 ): Promise<ActionResult<FloatingTBReport>> {
   try {
     const data = await apiAuthed<FloatingTBReport>('/accounting/reports/floating-trial-balance', {
       tenantId,
-      query: { ...filterQuery(filter), dimension_type_id: dimensionTypeId, account_id: accountId || undefined },
+      query: { ...filterQuery(filter), tafsili_type: tafsiliType != null ? String(tafsiliType) : undefined, account_id: accountId || undefined },
     });
     return { status: 'success', data };
   } catch (e) {
@@ -262,7 +263,7 @@ export async function agingAction(
   tenantId: string,
   fiscalYearId: string,
   accountId: string,
-  dimensionTypeId: string,
+  tafsiliType: number | null | undefined,
   asOfDate: string,
   direction: 'receivable' | 'payable',
   includeNonFinal = false,
@@ -271,7 +272,7 @@ export async function agingAction(
     const data = await apiAuthed<AgingReport>('/accounting/reports/aging', {
       tenantId,
       query: {
-        fiscal_year_id: fiscalYearId, account_id: accountId, dimension_type_id: dimensionTypeId,
+        fiscal_year_id: fiscalYearId, account_id: accountId, tafsili_type: tafsiliType != null ? String(tafsiliType) : undefined,
         as_of_date: asOfDate, direction, include_non_final: includeNonFinal ? 'true' : undefined,
       },
     });

@@ -9,25 +9,27 @@ import {
   ReportFilterBar, ReportFilterField, reportSelectClass,
   type ReportFilterValue,
 } from '@/features/accounting/components/ReportFilterBar';
-import { floatingSubLedgerAction, listFloatingSubsAction } from '@/features/accounting/actions';
+import { floatingSubLedgerAction } from '@/features/accounting/actions';
+import { listTafsilisAction } from '@/features/accounting/actions/tafsili';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { FiscalYearAccounting, FSLReport, FloatingSub, DimensionType, Tenant } from '@/types/api';
+import type { FiscalYearAccounting, FSLReport, Tafsili, TafsiliType, Tenant } from '@/types/api';
+import { fullTafsiliCode } from '@/types/api';
 import { FloatingSubLedgerPrintView } from './FloatingSubLedgerPrintView';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  dimensionTypes: DimensionType[];
+  tafsiliTypes: TafsiliType[];
   tenant: Tenant | null;
 };
 
-export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes, tenant }: Props) {
+export function FloatingSubLedgerClient({ tenantId, fiscalYears, tafsiliTypes, tenant }: Props) {
   const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
-  const [dimensionTypeId, setDimensionTypeId] = useState<string>(dimensionTypes[0]?.id ?? '');
+  const [dimensionTypeId, setDimensionTypeId] = useState<string>('');
   const [search, setSearch] = useState('');
-  const [subs, setSubs] = useState<FloatingSub[]>([]);
+  const [subs, setSubs] = useState<Tafsili[]>([]);
   const [subId, setSubId] = useState('');
 
   const [pending, startTransition] = useTransition();
@@ -36,16 +38,13 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
   const [appliedFilter, setAppliedFilter] = useState<ReportFilterValue | null>(null);
   const [printDateTime, setPrintDateTime] = useState('');
 
-  // بارگذاری تفصیل‌های شناور بر اساس نوع تفصیلی + جستجو (با debounce سبک)
+  // بارگذاری تفصیلی‌ها بر اساس نوع (خالی = همه) + جستجو (با debounce سبک)
   useEffect(() => {
-    if (!dimensionTypeId) {
-      setSubs([]);
-      return;
-    }
     const t = setTimeout(async () => {
-      const res = await listFloatingSubsAction(tenantId, {
-        dimension_type_id: dimensionTypeId,
+      const res = await listTafsilisAction(tenantId, {
+        tafsiliType: dimensionTypeId === '' ? undefined : Number(dimensionTypeId),
         q: search || undefined,
+        limit: 200,
       });
       if (res.status === 'success') setSubs(res.data);
     }, 300);
@@ -131,8 +130,8 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
             }}
             className={reportSelectClass}
           >
-            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-            {dimensionTypes.map((dt) => (
+            <option value="">همه‌ی انواع</option>
+            {tafsiliTypes.map((dt) => (
               <option key={dt.id} value={dt.id}>{dt.name}</option>
             ))}
           </select>
@@ -157,7 +156,7 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, dimensionTypes,
           >
             <option value="">— انتخاب تفصیل —</option>
             {subs.map((s) => (
-              <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+              <option key={s.id} value={s.id}>{fullTafsiliCode(s.moen_code, s.code)} — {s.name}</option>
             ))}
           </select>
         </ReportFilterField>

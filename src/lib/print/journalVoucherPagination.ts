@@ -38,10 +38,10 @@ function num(s: string | number | null | undefined): number {
 }
 
 function rowCost(line: JournalLine): number {
-  // سطر معمولی هزینه ۱ دارد. اگر شرح طولانی یا dimensions دارد، هزینه بیشتر.
+  // سطر معمولی هزینه ۱ دارد. اگر شرح طولانی یا تفصیلی دارد، هزینه بیشتر.
   const descLen = (line.description || '').length;
-  const hasDimensions = (line.dimensions ?? []).length > 0;
-  if (descLen > 80 || hasDimensions) return 1.5;
+  const hasTafsilis = (line.tafsilis ?? []).length > 0;
+  if (descLen > 80 || hasTafsilis) return 1.5;
   if (descLen > 40) return 1.2;
   return 1;
 }

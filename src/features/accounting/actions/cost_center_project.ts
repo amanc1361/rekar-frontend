@@ -88,14 +88,14 @@ export async function deleteCostCenterAction(
 export async function dimensionalPnLAction(
   tenantId: string,
   fiscalYearId: string,
-  dimensionTypeId: string,
+  tafsiliType: number,
   fromDate: string,
   toDate: string,
 ): Promise<ActionResult<DimensionPnLReport>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    const data = await dimensionalPnLApi({ accessToken, tenantId }, fiscalYearId, dimensionTypeId, fromDate, toDate);
+    const data = await dimensionalPnLApi({ accessToken, tenantId }, fiscalYearId, tafsiliType, fromDate, toDate);
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

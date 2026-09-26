@@ -234,7 +234,8 @@ export type JournalLineInput = {
   currency_code?: string;
   fc_amount?: string;
   exchange_rate?: string;
-  dimensions?: { dimension_type_id: string; floating_sub_id: string }[];
+  /** تفصیلی‌ها — اختیاری، بیش از یکی مجاز */
+  tafsili_ids?: string[];
 };
 
 export type JournalCreateInput = {
@@ -747,11 +748,11 @@ export async function generalLedgerApi(
 export async function subsidiaryLedgerApi(
   args: AuthArgs,
   accountId: string,
-  dimensionTypeId: string,
+  tafsiliType: number | null | undefined,
   filter: ReportFilter
 ): Promise<SLReport> {
   return apiFetch<SLReport>(
-    `/accounting/reports/subsidiary-ledger/${accountId}/${dimensionTypeId}`,
+    `/accounting/reports/subsidiary-ledger/${accountId}`,
     {
       accessToken: args.accessToken,
       tenantId: args.tenantId,
@@ -1255,8 +1256,8 @@ export type DimensionPnLLine = {
 };
 
 export type DimensionPnLReport = {
-  dimension_type_code: string;
-  dimension_type_name: string;
+  tafsili_type: number;
+  tafsili_type_name: string;
   from_date: string;
   to_date: string;
   lines: DimensionPnLLine[];
@@ -1268,7 +1269,7 @@ export type DimensionPnLReport = {
 export async function dimensionalPnLApi(
   args: AuthArgs,
   fiscalYearId: string,
-  dimensionTypeId: string,
+  tafsiliType: number,
   fromDate: string,
   toDate: string,
 ): Promise<DimensionPnLReport> {
@@ -1276,7 +1277,7 @@ export async function dimensionalPnLApi(
     accessToken: args.accessToken, tenantId: args.tenantId,
     query: {
       fiscal_year_id: fiscalYearId,
-      dimension_type_id: dimensionTypeId,
+      tafsili_type: String(tafsiliType),
       from_date: fromDate,
       to_date: toDate,
     },
@@ -1840,13 +1841,13 @@ export async function cancelChequeApi(
 }
 
 // ── افزوده‌های محلی ──
-export function agingXlsxUrl(fiscalYearId: string, accountId: string, dimensionTypeId: string, asOfDate: string, direction: string): string {
-  const qs = new URLSearchParams({ fiscal_year_id: fiscalYearId, account_id: accountId, dimension_type_id: dimensionTypeId, as_of_date: asOfDate, direction, format: 'xlsx' });
+export function agingXlsxUrl(fiscalYearId: string, accountId: string, tafsiliType: number | null | undefined, asOfDate: string, direction: string): string {
+  const qs = new URLSearchParams({ fiscal_year_id: fiscalYearId, account_id: accountId, ...(tafsiliType != null ? { tafsili_type: String(tafsiliType) } : {}), as_of_date: asOfDate, direction, format: 'xlsx' });
   return `/api/v1/accounting/reports/aging?${qs.toString()}`;
 }
 
-export function floatingTrialBalanceXlsxUrl(filter: ReportFilter, dimensionTypeId: string, accountId?: string | null): string {
-  return `/api/v1/accounting/reports/floating-trial-balance?${reportQs(filter, { dimension_type_id: dimensionTypeId, account_id: accountId || undefined })}`;
+export function floatingTrialBalanceXlsxUrl(filter: ReportFilter, tafsiliType: number | null | undefined, accountId?: string | null): string {
+  return `/api/v1/accounting/reports/floating-trial-balance?${reportQs(filter, { ...(tafsiliType != null ? { tafsili_type: String(tafsiliType) } : {}), account_id: accountId || undefined })}`;
 }
 
 function reportQs(filter: Partial<ReportFilter> & { fiscal_year_id: string }, extra: Record<string, string | undefined> = {}): string {

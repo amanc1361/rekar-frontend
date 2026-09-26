@@ -33,6 +33,7 @@ import { ReverseJournalDialog } from "@/features/accounting/components/ReverseJo
 import { SoftDeleteJournalDialog } from "@/features/accounting/components/SoftDeleteJournalDialog";
 import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from "@/types/api";
+import { fullTafsiliCode } from "@/types/api";
 import { JournalVoucherPrintView } from "./JournalVoucherPrintView";
 type JournalLineWithAccount = JournalEntry["lines"][number] & {
   account_code?: string;
@@ -541,14 +542,18 @@ export function JournalDetailClient({
                     </span>
                   </p>
 
-                  {line.dimensions.length > 0 && (
+                  {(line.tafsilis ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {line.dimensions.map((d) => (
+                      {line.tafsilis.map((t) => (
                         <span
-                          key={`${d.dimension_type_id}-${d.floating_sub_id}`}
+                          key={t.id}
+                          title={t.name}
                           className="text-xs px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
                         >
-                          {d.floating_sub_name}
+                          <span className="font-mono tabular-nums">
+                            {toFa(fullTafsiliCode(accountLabel.code ?? '', t.code))}
+                          </span>{' '}
+                          {t.name}
                         </span>
                       ))}
                     </div>

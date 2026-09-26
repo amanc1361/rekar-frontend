@@ -14,21 +14,22 @@ import { PrintButton, PrintHeader } from '@/components/print';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { dimensionalPnLAction } from '@/features/accounting/actions';
-import type { FiscalYearAccounting, DimensionType } from '@/types/api';
+import type { FiscalYearAccounting, TafsiliType } from '@/types/api';
 import type { DimensionPnLReport, DimensionPnLLine } from '@/features/accounting/api';
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  dimensionTypes: DimensionType[];
+  tafsiliTypes: TafsiliType[];
 };
 
-export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
+export function DimensionalPnLClient({ tenantId, fiscalYears, tafsiliTypes }: Props) {
   const defaultFy = fiscalYears.find((y) => y.status === 'open') || fiscalYears[0];
-  const defaultDim = dimensionTypes.find((d) => d.code === 'project') || dimensionTypes[0];
+  // پیش‌فرض: پروژه (۵۱)، وگرنه مرکز هزینه‌ی غیرتولیدی (۳۱)
+  const defaultDim = tafsiliTypes.find((d) => d.id === 51) || tafsiliTypes.find((d) => d.id === 31);
 
   const [fyId, setFyId] = useState(defaultFy?.id || '');
-  const [dimTypeId, setDimTypeId] = useState(defaultDim?.id || '');
+  const [dimTypeId, setDimTypeId] = useState(defaultDim ? String(defaultDim.id) : '');
   const [fromDate, setFromDate] = useState(defaultFy?.start_date || '');
   const [toDate, setToDate] = useState(defaultFy?.end_date || '');
   const [report, setReport] = useState<DimensionPnLReport | null>(null);
@@ -43,7 +44,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
     }
     setError(null);
     startTransition(async () => {
-      const r = await dimensionalPnLAction(tenantId, fyId, dimTypeId, fromDate, toDate);
+      const r = await dimensionalPnLAction(tenantId, fyId, Number(dimTypeId), fromDate, toDate);
       if (r.status === 'error') {
         setError(r.message);
         return;
@@ -105,7 +106,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
             disabled={pending}
             className={reportSelectClass}
           >
-            {dimensionTypes.map((d) => (
+            {tafsiliTypes.filter((d) => d.id !== 0).map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
@@ -166,7 +167,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
           <CardContent className="p-0">
             <div className="px-5 py-3 border-b border-[var(--border-primary)] flex items-center justify-between flex-wrap gap-2">
               <h3 className="font-semibold text-[var(--text-primary)]">
-                جزئیات به‌تفکیک {report.dimension_type_name}
+                جزئیات به‌تفکیک {report.tafsili_type_name}
               </h3>
               <span className="text-xs text-[var(--text-tertiary)] tabular-nums" dir="ltr">
                 {formatIsoJalali(report.from_date)} → {formatIsoJalali(report.to_date)}
@@ -178,7 +179,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
                 <BarChart3 size={36} className="mx-auto text-[var(--text-tertiary)] mb-3" />
                 <h3 className="font-semibold text-[var(--text-primary)] mb-1">داده‌ای یافت نشد</h3>
                 <p className="text-sm text-[var(--text-secondary)]">
-                  در این بازه، هیچ سند با {report.dimension_type_name} تخصیص داده‌شده ثبت نشده است
+                  در این بازه، هیچ سند با {report.tafsili_type_name} تخصیص داده‌شده ثبت نشده است
                 </p>
               </div>
             ) : (
@@ -186,7 +187,7 @@ export function DimensionalPnLClient({ tenantId, fiscalYears, dimensionTypes }: 
                 <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                   <tr>
                     <th className="px-4 py-2 text-start w-8"></th>
-                    <th className="px-4 py-2 text-start">{report.dimension_type_name}</th>
+                    <th className="px-4 py-2 text-start">{report.tafsili_type_name}</th>
                     <th className="px-4 py-2 text-end w-36">درآمد</th>
                     <th className="px-4 py-2 text-end w-36">هزینه</th>
                     <th className="px-4 py-2 text-end w-36">سود/زیان</th>

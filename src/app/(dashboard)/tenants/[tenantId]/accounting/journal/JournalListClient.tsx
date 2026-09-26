@@ -24,6 +24,7 @@ import { AggregationDialog } from '@/features/accounting/components/AggregationD
 import { CopyJournalDialog } from '@/features/accounting/components/CopyJournalDialog';
 import { deleteJournalAction, getJournalAction, listAccountsAction } from '@/features/accounting/actions';
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from '@/types/api';
+import { fullTafsiliCode } from '@/types/api';
 
 type Props = {
   tenantId: string;
@@ -58,8 +59,11 @@ function getAccountLabel(
 }
 
 function renderLineDimensionSubtitle(line: JournalLineWithAccount): string {
-  if (line.dimensions.length === 0) return '';
-  return line.dimensions.map((dimension) => dimension.floating_sub_name).join('، ');
+  if (!line.tafsilis || line.tafsilis.length === 0) return '';
+  // کد کامل تفصیلی: «کد معین-کد تفصیلی»
+  return line.tafsilis
+    .map((t) => `${fullTafsiliCode(line.account_code ?? '', t.code)} ${t.name}`)
+    .join('، ');
 }
 
 export function JournalListClient({

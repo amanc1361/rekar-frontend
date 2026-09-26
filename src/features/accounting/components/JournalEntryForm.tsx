@@ -12,27 +12,17 @@ import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStat
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { AccountPicker } from './AccountPicker';
-import { DimensionPicker, type DimensionValue } from './DimensionPicker';
+import { TafsiliPicker } from './TafsiliPicker';
 import { MoneyInput } from './MoneyInput';
 import { createJournalAction, updateJournalAction } from '../actions';
 import type {
-  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant, JournalLine,
+  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant, JournalLine, LineTafsili,
 } from '@/types/api';
+import { fullTafsiliCode } from '@/types/api';
 import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
 import { useActiveFiscalYear } from '../hooks/active_fiscal_year';
 
-
-const DIM_FA_LABELS: Record<string, string> = {
-  customer: 'مشتری',
-  supplier: 'تأمین‌کننده',
-  employee: 'پرسنل',
-  bank_account: 'حساب بانکی',
-  cost_center: 'مرکز هزینه',
-  project: 'پروژه',
-  shareholder: 'سهامدار',
-  warehouse: 'انبار',
-};
 import { buildJournalVoucherPagesFromRanges } from '@/lib/print/journalVoucherPagination';
 import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 
@@ -43,7 +33,8 @@ type LineRow = {
   description: string;
   debit: string;
   credit: string;
-  dimensions: DimensionValue[];
+  /** تفصیلی‌ها — اختیاری، بیش از یکی مجاز */
+  tafsilis: LineTafsili[];
 };
 
 type Props = {
@@ -60,7 +51,7 @@ const newRow = (): LineRow => ({
   description: '',
   debit: '',
   credit: '',
-  dimensions: [],
+  tafsilis: [],
 });
 
 /**
@@ -69,7 +60,7 @@ const newRow = (): LineRow => ({
  * ویژگی‌ها:
  *  - چندین ردیف debit/credit
  *  - autocomplete سرفصل
- *  - DimensionPicker برای هر ردیف
+ *  - TafsiliPicker برای هر ردیف (چند تفصیلی، جمع‌وجور)
  *  - validation موازنه در real-time
  *  - افزودن/حذف ردیف dynamic
  *  - submit با Server Action
@@ -128,14 +119,7 @@ export function JournalEntryForm({
       description: l.description,
       debit: l.debit === '0' ? '' : l.debit,
       credit: l.credit === '0' ? '' : l.credit,
-      dimensions: l.dimensions.map((d) => ({
-        dimension_type_id: d.dimension_type_id,
-        dimension_type_code: d.dimension_type_code,
-        dimension_type_name: d.dimension_type_code, // best effort
-        floating_sub_id: d.floating_sub_id,
-        floating_sub_code: d.floating_sub_code,
-        floating_sub_name: d.floating_sub_name,
-      })),
+      tafsilis: l.tafsilis ?? [],
     }));
   });
 
@@ -175,7 +159,7 @@ export function JournalEntryForm({
     setRows((prev) => {
       const src = prev[idx];
       if (!src) return prev;
-      const copy = { ...newRow(), account: src.account, dimensions: [...src.dimensions], description: src.description };
+      const copy = { ...newRow(), account: src.account, tafsilis: [...src.tafsilis], description: src.description };
       return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
     });
   }, []);
@@ -225,13 +209,7 @@ export function JournalEntryForm({
     currency_code: 'IRR',
     fc_amount: '0',
     exchange_rate: '1',
-    dimensions: row.dimensions.map((dimension) => ({
-      dimension_type_id: dimension.dimension_type_id,
-      dimension_type_code: dimension.dimension_type_code,
-      floating_sub_id: dimension.floating_sub_id,
-      floating_sub_code: dimension.floating_sub_code,
-      floating_sub_name: dimension.floating_sub_name,
-    })),
+    tafsilis: row.tafsilis,
   })), [rows]);
   const { measureRef: printMeasureRef, pages: printRanges, ready: printReady } =
     useMeasuredPagination(printLines.length, {
@@ -251,22 +229,11 @@ export function JournalEntryForm({
   };
 
   const renderPrintDimensionSubtitle = (row: LineRow) => {
-    if (row.dimensions.length > 0) {
-      return `${row.dimensions
-        .map((dimension) =>
-          dimension.floating_sub_name
-        )
-        .join('، ')}`;
-    }
-
-    const allowedCodes = [
-      ...(row.account?.required_dimensions ?? []),
-      ...(row.account?.allowed_dimensions ?? []),
-    ];
-    const uniqueAllowedCodes = Array.from(new Set(allowedCodes)).filter(Boolean);
-
-    if (uniqueAllowedCodes.length === 0) return '';
-    return `انتخاب نوع تفصیلی: ${uniqueAllowedCodes.join('، ')}`;
+    if (row.tafsilis.length === 0) return '';
+    // کد کامل تفصیلی: «کد معین-کد تفصیلی»
+    return row.tafsilis
+      .map((t) => `${fullTafsiliCode(row.account?.code ?? '', t.code)} ${t.name}`)
+      .join('، ');
   };
 
   const handleAddRow = () => {
@@ -332,7 +299,7 @@ export function JournalEntryForm({
       const duplicate: LineRow = {
         ...row,
         rowKey: Math.random().toString(36).slice(2),
-        dimensions: row.dimensions.map((dimension) => ({ ...dimension })),
+        tafsilis: row.tafsilis.map((t) => ({ ...t })),
       };
 
       return [...prev.slice(0, idx + 1), duplicate, ...prev.slice(idx + 1)];
@@ -475,7 +442,17 @@ export function JournalEntryForm({
       setEntryDate(d.entryDate);
       setDescription(d.description);
       setReferenceNumber(d.referenceNumber);
-      if (Array.isArray(d.rows) && d.rows.length > 0) setRows(d.rows);
+      if (Array.isArray(d.rows) && d.rows.length > 0) {
+        // پیش‌نویس‌های قبل از تفصیلی جدید شکل قدیم دارند (dimensions)؛
+        // بدون این، row.tafsilis خالی می‌ماند و فرم هنگام ذخیره می‌شکست.
+        setRows(
+          d.rows.map((r) => {
+            const { dimensions: _legacy, ...rest } = r as LineRow & { dimensions?: unknown };
+            void _legacy;
+            return { ...rest, tafsilis: Array.isArray(rest.tafsilis) ? rest.tafsilis : [] };
+          }),
+        );
+      }
     },
   });
 
@@ -530,17 +507,6 @@ export function JournalEntryForm({
         return;
       }
 
-      // check required dimensions
-      const reqs = r.account.required_dimensions ?? [];
-      const usedCodes = new Set(r.dimensions.map((d) => d.dimension_type_code));
-      const missing = reqs.filter((c) => !usedCodes.has(c));
-      if (missing.length > 0) {
-        const faNames = missing.map((c) => DIM_FA_LABELS[c] ?? c).join('، ');
-        showValidationError(
-          `ردیف ${toFa(idx + 1)}: انتخاب تفصیلی ${faNames} برای حساب «${r.account.name}» الزامی است`
-        );
-        return;
-      }
     }
 
     // سند ناتراز رد نمی‌شود: به‌صورت پیش‌نویس ذخیره می‌شود تا کاربر کار نیمه‌تمام
@@ -567,10 +533,7 @@ export function JournalEntryForm({
         description: r.description || undefined,
         debit: r.debit || '0',
         credit: r.credit || '0',
-        dimensions: r.dimensions.map((d) => ({
-          dimension_type_id: d.dimension_type_id,
-          floating_sub_id: d.floating_sub_id,
-        })),
+        tafsili_ids: r.tafsilis.length ? r.tafsilis.map((t) => t.id) : undefined,
       })),
     };
 
@@ -938,35 +901,28 @@ export function JournalEntryForm({
                       allowCreate
                       value={row.account}
                       onChange={(acc) => {
-                        const allowedCodes = acc?.allowed_dimensions ?? [];
+                        // تفصیلی‌های مجاز به معین بسته‌اند؛ با عوض شدن معین پاک می‌شوند
                         updateRow(idx, {
                           account: acc,
-                          dimensions: allowedCodes.length > 0
-                            ? row.dimensions.filter((dim) => allowedCodes.includes(dim.dimension_type_code))
-                            : row.dimensions,
+                          tafsilis: acc?.id === row.account?.id ? row.tafsilis : [],
                         });
                       }}
                       onSelectComplete={() => {
                         document
                           .querySelector<HTMLElement>(
-                            `[data-journal-row="${idx}"][data-journal-col="1"] button`
+                            `[data-journal-row="${idx}"][data-journal-col="1"] input`
                           )
                           ?.focus();
                       }}
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={1}>
-                    <DimensionPicker
+                    <TafsiliPicker
                       tenantId={tenantId}
-                      value={row.dimensions}
-                      onChange={(dims) => updateRow(idx, { dimensions: dims })}
-                      onSelectComplete={() => {
-                        document
-                          .querySelector<HTMLInputElement>(`[data-journal-row-description="${idx}"]`)
-                          ?.focus();
-                      }}
-                      requiredDimensionCodes={row.account?.required_dimensions}
-                      allowedDimensionCodes={row.account?.allowed_dimensions}
+                      moenId={row.account?.is_postable ? row.account.id : null}
+                      moenCode={row.account?.code ?? ''}
+                      value={row.tafsilis}
+                      onChange={(next) => updateRow(idx, { tafsilis: next })}
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={2}>

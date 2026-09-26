@@ -17,6 +17,7 @@ import { useEffect, useRef } from "react";
 import { amountToPersianWords, formatNumber, toFa } from "@/lib/utils";
 import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
 import type { JournalEntry, LedgerAccount, Tenant } from "@/types/api";
+import { fullTafsiliCode } from "@/types/api";
 
 type JournalLineWithAccount = JournalEntry["lines"][number] & {
   account_code?: string;
@@ -49,8 +50,11 @@ function getAccountLabel(
 }
 
 function renderLineDimensionSubtitle(line: JournalLineWithAccount): string {
-  if (!line.dimensions || line.dimensions.length === 0) return "";
-  return line.dimensions.map((d) => d.floating_sub_name).join("، ");
+  if (!line.tafsilis || line.tafsilis.length === 0) return '';
+  // کد کامل تفصیلی: «کد معین-کد تفصیلی»
+  return line.tafsilis
+    .map((t) => `${fullTafsiliCode(line.account_code ?? '', t.code)} ${t.name}`)
+    .join('، ');
 }
 
 function num(s: string | number | null | undefined): number {

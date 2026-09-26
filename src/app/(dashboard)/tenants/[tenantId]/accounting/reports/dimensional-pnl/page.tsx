@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { listFiscalYearsAction, listDimensionTypesAction } from '@/features/accounting/actions';
+import { listFiscalYearsAction } from '@/features/accounting/actions';
+import { listTafsiliTypesAction } from '@/features/accounting/actions/tafsili';
 import { Alert } from '@/components/ui';
 import { DimensionalPnLClient } from './DimensionalPnLClient';
 
@@ -13,7 +14,7 @@ export default async function DimensionalPnLPage({ params }: Props) {
   const { tenantId } = await params;
   const [fyR, dtR] = await Promise.all([
     listFiscalYearsAction(tenantId),
-    listDimensionTypesAction(tenantId),
+    listTafsiliTypesAction(tenantId),
   ]);
 
   if (fyR.status === 'error') {
@@ -33,8 +34,8 @@ export default async function DimensionalPnLPage({ params }: Props) {
     );
   }
 
-  // فقط cost_center و project قابل گزارش‌گیری هستند
-  const dimTypes = dtR.data.filter((d) => d.code === 'cost_center' || d.code === 'project');
+  // سود و زیان تفکیکی برای مراکز هزینه (۳۱، ۳۲، ۳۳) و پروژه (۵۱)
+  const dimTypes = dtR.data.filter((d) => [31, 32, 33, 51].includes(d.id));
 
   return (
     <TenantModulePageContainer>
@@ -42,7 +43,7 @@ export default async function DimensionalPnLPage({ params }: Props) {
       <DimensionalPnLClient
         tenantId={tenantId}
         fiscalYears={fyR.data}
-        dimensionTypes={dimTypes}
+        tafsiliTypes={dimTypes}
       />
     </TenantModulePageContainer>
   );
