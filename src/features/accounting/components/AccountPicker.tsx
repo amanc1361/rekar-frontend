@@ -313,7 +313,7 @@ export function AccountPicker({
 
           {/* لینک ساخت سرفصل جدید — در تب جدید تا سند فعلی از دست نرود */}
           <Link
-            href={`/tenants/${tenantId}/accounting/coa/new`}
+            href={`/tenants/${tenantId}/accounting/coa`}
             target="_blank"
             className="flex items-center gap-2 border-t border-[var(--border-primary)] px-3 py-2.5 text-xs font-medium text-[var(--brand-primary)] transition-colors hover:bg-[var(--interactive-hover)]"
           >

@@ -186,7 +186,12 @@ export type LedgerAccount = {
   level: number;
   path: string;
   is_postable: boolean;
+  /** فقط گروه‌ها — ثابت و غیرقابل تغییر */
   is_system: boolean;
+  /** فقط کل: ۱ بدون ماهیت، ۲ مانده بدهکار، ۳ مانده بستانکار */
+  atr: 1 | 2 | 3 | null;
+  /** ساخته‌ی برنامه — به کاربر نشان داده نمی‌شود؛ پیش از ویرایش/حذف هشدار */
+  rsv: boolean;
   is_active: boolean;
   required_dimensions: string[];
   allowed_dimensions: string[];

@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createLedgerAccountAction } from '../actions/coa';
 import { Loader2, Sparkles } from 'lucide-react';
-import { Alert, Button, FormField, Input, Select } from '@/components/ui';
+import { Alert, Button, FormField, Input } from '@/components/ui';
 import {
-  createAccountDirectAction,
   nextAccountCodeAction,
   searchAccountsAction,
 } from '@/features/accounting/actions';
 import { toFa } from '@/lib/utils';
-import type { AccountType, LedgerAccount } from '@/types/api';
+import type { LedgerAccount } from '@/types/api';
 
 type Props = {
   tenantId: string;
@@ -20,13 +20,6 @@ type Props = {
   onCreated: (account: LedgerAccount) => void;
 };
 
-const TYPES: { value: AccountType; label: string }[] = [
-  { value: 'asset', label: 'دارایی' },
-  { value: 'liability', label: 'بدهی' },
-  { value: 'equity', label: 'سرمایه' },
-  { value: 'revenue', label: 'درآمد' },
-  { value: 'expense', label: 'هزینه' },
-];
 
 /**
  * QuickAccountDialog — ساخت حساب بدون ترک فرم سند.
@@ -44,7 +37,6 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
   const [parent, setParent] = useState<LedgerAccount | null>(null);
   const [parentQuery, setParentQuery] = useState('');
   const [parents, setParents] = useState<LedgerAccount[]>([]);
-  const [accountType, setAccountType] = useState<AccountType>('asset');
   const [saving, setSaving] = useState(false);
   const [loadingCode, setLoadingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +62,8 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
     const t = setTimeout(async () => {
       const r = await searchAccountsAction(tenantId, q, false);
       if (r.status === 'success') {
-        setParents(r.data.filter((a) => !a.is_postable));
+        // معین (قابل ثبت) فقط زیر «کل» ساخته می‌شود
+        setParents(r.data.filter((a) => a.level === 1));
       }
     }, 250);
     return () => clearTimeout(t);
@@ -81,7 +74,6 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
     setParent(p);
     setParents([]);
     setParentQuery('');
-    if (p.account_type) setAccountType(p.account_type as AccountType);
     setLoadingCode(true);
     try {
       const r = await nextAccountCodeAction(tenantId, p.id);
@@ -94,20 +86,16 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
   const submit = async () => {
     const n = name.trim();
     if (!n) { setError('نام حساب را وارد کنید'); nameRef.current?.focus(); return; }
-    if (!parent) { setError('حساب معین (والد) را انتخاب کنید'); return; }
-    if (!code.trim()) { setError('کد حساب را وارد کنید'); return; }
+    if (!parent) { setError('سرفصل کل (والد) را انتخاب کنید'); return; }
 
     setSaving(true);
     setError(null);
     try {
-      const r = await createAccountDirectAction(tenantId, {
+      // نوع و ماهیت را سرور از «کل» والد استنتاج می‌کند؛ کد خالی = خودکار
+      const r = await createLedgerAccountAction(tenantId, {
         parent_id: parent.id,
-        code: code.trim(),
+        code: code.trim() || undefined,
         name: n,
-        account_type: accountType,
-        is_postable: true,
-        // تفصیل‌های الزامی از والد به ارث می‌رسند
-        required_dimensions: parent.required_dimensions ?? [],
       });
       if (r.status === 'success') {
         onCreated(r.data);
@@ -143,7 +131,7 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
           />
         </FormField>
 
-        <FormField label="زیرمجموعه‌ی کدام معین؟" required htmlFor="qa_parent">
+        <FormField label="زیرمجموعه‌ی کدام کل؟" required htmlFor="qa_parent">
           {parent ? (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 py-2">
               <span className="min-w-0 truncate text-sm">
@@ -207,22 +195,6 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
                 <Sparkles size={10} />
                 کد خالی بعدی پیشنهاد شد — قابل ویرایش است
               </p>
-            )}
-          </FormField>
-
-          <FormField label="ماهیت حساب" htmlFor="qa_type">
-            <Select
-              id="qa_type"
-              value={accountType}
-              onChange={(e) => setAccountType(e.target.value as AccountType)}
-              disabled={!!parent}
-            >
-              {TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </Select>
-            {parent && (
-              <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">از معین والد گرفته شد</p>
             )}
           </FormField>
         </div>
