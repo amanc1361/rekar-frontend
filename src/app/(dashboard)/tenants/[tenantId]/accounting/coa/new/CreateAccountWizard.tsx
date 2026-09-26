@@ -3,10 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ChevronLeft, ChevronRight, Layers, FolderTree, FileText,
-  Check, Plus, Users, Sparkles,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, FolderTree, FileText, Check, Plus, Users } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import {
   createAccountDirectAction,
@@ -508,19 +505,6 @@ export function CreateAccountWizard({ tenantId, tree }: Props) {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-[var(--text-tertiary)] mt-3 flex items-center gap-1">
-              <Sparkles size={11} />
-              سرفصل‌های تفصیلی در بخش
-              {' '}
-              <Link
-                href={`/tenants/${tenantId}/accounting/floating-subs`}
-                className="text-[var(--color-brand-600)] hover:underline"
-              >
-                حساب‌های تفصیلی
-              </Link>
-              {' '}
-              مدیریت می‌شوند.
-            </p>
           </div>
 
           <div className="flex items-center justify-between pt-2">

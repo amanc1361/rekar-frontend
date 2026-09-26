@@ -31,7 +31,6 @@ function navCommands(tenantId: string): Nav[] {
     { id: 'nav-journal', label: 'اسناد حسابداری', icon: <BookOpen size={16} />, href: `${b}/accounting/journal`, group: 'رفتن به', keywords: 'سند روزنامه ثبت آرتیکل' },
     { id: 'nav-coa', label: 'دفتر حساب‌ها (کدینگ)', icon: <BookOpen size={16} />, href: `${b}/accounting/coa`, group: 'رفتن به', keywords: 'حساب کدینگ کل معین تفصیلی سرفصل' },
     { id: 'nav-acc-import', label: 'بارگذاری از Excel (حسابداری)', icon: <FileSpreadsheet size={16} />, href: `${b}/accounting/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل سرفصل سند طرف‌حساب مهاجرت' },
-    { id: 'nav-recon', label: 'مغایرت‌گیری بانکی', icon: <Landmark size={16} />, href: `${b}/accounting/bank-statements`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب بانک مغایرت' },
     { id: 'nav-treasury', label: 'خزانه‌داری', icon: <Wallet size={16} />, href: `${b}/treasury`, group: 'رفتن به', keywords: 'صندوق بانک نقد' },
     { id: 'nav-tx', label: 'دریافت و پرداخت', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transactions`, group: 'رفتن به', keywords: 'تراکنش دریافت پرداخت خزانه' },
     { id: 'nav-cashboxes', label: 'صندوق‌ها', icon: <Wallet size={16} />, href: `${b}/treasury/cash-boxes`, group: 'رفتن به', keywords: 'صندوق نقد' },
