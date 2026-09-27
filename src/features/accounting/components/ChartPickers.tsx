@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { getAccountTreeAction } from '../actions';
 import type { AccountTreeNode } from '@/types/api';
+import { dropdownPlacement, type DropdownPos } from './dropdownPlacement';
 
 const faDigits = (s: string) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const toEn = (s: string) => s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -92,7 +93,7 @@ function LocalCombo({
   // Enter فقط وقتی انتخاب می‌کند که کاربر تایپ کرده یا با فلش حرکت کرده —
   // نه وقتی با Tab وارد خانه‌ی خالی شده و Enter زده تا رد شود
   const [navigated, setNavigated] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<DropdownPos | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -108,9 +109,7 @@ function LocalCombo({
   const place = useCallback(() => {
     const r = boxRef.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, 300);
-    const below = window.innerHeight - r.bottom > 300;
-    setPos({ top: below ? r.bottom + 4 : r.top - 304, left: Math.max(8, r.right - width), width });
+    setPos(dropdownPlacement(r, 300));
   }, []);
 
   useEffect(() => {
@@ -210,8 +209,8 @@ function LocalCombo({
       />
       {editing && pos && !disabled && (
         <div
-          className="fixed z-50 max-h-72 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg"
-          style={{ top: pos.top, left: pos.left, width: pos.width }}
+          className="fixed z-50 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg"
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
           onMouseDown={(e) => e.preventDefault()}
         >
           {shown.length === 0 && !canCreate && (

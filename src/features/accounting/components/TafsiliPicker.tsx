@@ -9,6 +9,7 @@ import {
   listTafsiliTypesAction,
 } from '../actions/tafsili';
 import { fullTafsiliCode, type LineTafsili, type Tafsili } from '@/types/api';
+import { dropdownPlacement, type DropdownPos } from './dropdownPlacement';
 
 // نام انواع تفصیلی ثابت است؛ یک‌بار در هر بارگذاری برنامه خوانده می‌شود
 let typeNamesCache: Promise<Record<number, string>> | null = null;
@@ -59,7 +60,7 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
   const [itemsFor, setItemsFor] = useState<string | null>(null);
   const [hi, setHi] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<DropdownPos | null>(null);
   // ساخت سریع: انواع مجاز این معین + نام انواع
   const [allowed, setAllowed] = useState<{ moenId: string; types: number[]; names: Record<number, string> } | null>(null);
   const [creating, setCreating] = useState(false);
@@ -70,9 +71,7 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
   const place = useCallback(() => {
     const r = boxRef.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, 320);
-    const below = window.innerHeight - r.bottom > 300;
-    setPos({ top: below ? r.bottom + 4 : r.top - 304, left: Math.max(8, r.right - width), width });
+    setPos(dropdownPlacement(r, 320));
   }, []);
 
   // جست‌وجو با تأخیر کوتاه، فقط وقتی فهرست باز است
@@ -188,7 +187,7 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
   return (
     <div
       ref={boxRef}
-      className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm transition-all duration-150 ${
+      className={`flex h-10 flex-nowrap items-center gap-1 overflow-hidden rounded-md border px-2 text-sm transition-all duration-150 ${
         inactive
           ? 'cursor-not-allowed border-[var(--border-primary)] bg-[var(--bg-secondary)]/50'
           : required
@@ -207,11 +206,11 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
       {value.length === 0 && !inactive && (
         <Search size={15} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
       )}
-      {value.map((t) => (
+      {value.slice(0, 2).map((t) => (
         <span
           key={t.id}
           title={`${fullTafsiliCode(moenCode, t.code)} ${t.name}`}
-          className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--color-brand-500)]/10 py-1 pe-1 ps-2 text-xs font-medium text-[var(--color-brand-600)]"
+          className="inline-flex min-w-0 max-w-[9rem] shrink items-center gap-1 rounded-md bg-[var(--color-brand-500)]/10 py-1 pe-1 ps-2 text-xs font-medium text-[var(--color-brand-600)]"
         >
           <span className="truncate">{t.name}</span>
           {!disabled && (
@@ -230,6 +229,14 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
           )}
         </span>
       ))}
+      {value.length > 2 && (
+        <span
+          title={value.slice(2).map((t) => t.name).join('، ')}
+          className="shrink-0 rounded-md bg-[var(--bg-secondary)] px-1.5 py-1 text-xs tabular-nums text-[var(--text-secondary)]"
+        >
+          +{faDigits(String(value.length - 2))}
+        </span>
+      )}
       <input
         ref={inputRef}
         value={q}
@@ -240,15 +247,15 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
           setOpen(e.target.value.trim() !== '');
         }}
         onKeyDown={onKeyDown}
-        placeholder={inactive ? 'ابتدا معین' : value.length ? 'افزودن…' : required ? 'تفصیلی (الزامی)' : 'تفصیلی'}
+        placeholder={inactive ? 'ابتدا معین' : value.length ? '' : required ? 'تفصیلی (الزامی)' : 'تفصیلی'}
         aria-label="جست‌وجو و افزودن تفصیلی"
-        className="h-7 min-w-[6rem] flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] disabled:cursor-not-allowed"
+        className="h-8 w-8 min-w-[2rem] flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] disabled:cursor-not-allowed"
       />
 
       {open && pos && (
         <div
-          className="fixed z-50 max-h-72 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg"
-          style={{ top: pos.top, left: pos.left, width: pos.width }}
+          className="fixed z-50 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg"
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
           onMouseDown={(e) => e.preventDefault()}
         >
           {loading && items.length === 0 && createOptions.length === 0 ? (

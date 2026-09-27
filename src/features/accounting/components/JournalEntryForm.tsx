@@ -853,6 +853,8 @@ export function JournalEntryForm({
     `}</style>
 
     <form
+      // پیام‌های فارسی خود فرم به‌جای پیام انگلیسی مرورگر (Please fill out this field)
+      noValidate
       onSubmit={handleSubmit}
       onKeyDown={handleFormKeyDown}
       className="flex flex-col gap-6 overflow-visible pb-44"
