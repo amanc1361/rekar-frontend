@@ -34,6 +34,22 @@ const MAX_TABS = 12;
 const TITLE_SUFFIX = ' | ریکار';
 const ID_LIKE = /^[0-9a-f-]{16,}$|^\d+$/i;
 
+// رنگ ماژول هر تب — همان رنگ‌هایی که منو و هاب ماژول‌ها دارند
+const MODULE_COLOR: Record<string, string> = {
+  accounting: 'accounting', inventory: 'inventory', sales: 'sales', purchases: 'purchases',
+  treasury: 'treasury', manufacturing: 'manufacturing', payroll: 'payroll',
+  'fixed-assets': 'fixed-assets', storefront: 'storefront', ticketing: 'ticketing',
+  settings: 'management', members: 'management', roles: 'management',
+  'permission-matrix': 'management', 'activity-log': 'management', notifications: 'management',
+  subscription: 'management',
+};
+
+/** رنگ ماژولِ یک آدرس داخل شرکت؛ پیشخوان و بقیه رنگ اصلی برند */
+function tabColor(href: string): string {
+  const seg = href.split('?')[0].split('/').filter(Boolean)[2] ?? '';
+  return `var(--module-${MODULE_COLOR[seg] ?? 'home'})`;
+}
+
 const storageKey = (tenantId: string) => `rekar:tabs:v1:${tenantId}`;
 
 function loadTabs(tenantId: string): Tab[] {
@@ -240,11 +256,22 @@ export function WorkspaceTabs() {
                   close(t.href);
                 }
               }}
+              // رنگ کم‌رنگ ماژول: تب فعال کمی پررنگ‌تر با خط رنگی بالا، بقیه
+              // ملایم — هم زیباتر، هم با یک نگاه معلوم است هر تب مال کدام بخش است.
+              style={{
+                ['--tab-c' as string]: tabColor(t.href),
+                background: active
+                  ? 'color-mix(in srgb, var(--tab-c) 14%, var(--bg-primary))'
+                  : 'color-mix(in srgb, var(--tab-c) 7%, transparent)',
+                borderTopColor: active ? 'var(--tab-c)' : undefined,
+                // لبه‌ی پایین تب فعال هم‌رنگ خودش تا به محتوای زیرش «وصل» بماند
+                borderBottomColor: active ? 'color-mix(in srgb, var(--tab-c) 14%, var(--bg-primary))' : undefined,
+              }}
               className={[
-                'group relative flex max-w-[13rem] shrink-0 items-center gap-1.5 rounded-t-lg border px-3 py-1.5 text-[13px] transition-colors',
+                'group relative flex max-w-[13rem] shrink-0 items-center gap-1.5 rounded-t-lg border px-3 py-1.5 text-[13px] transition-[background-color,color] duration-150',
                 active
-                  ? '-mb-px border-[var(--border-primary)] border-b-[var(--bg-primary)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
-                  : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]/60 hover:text-[var(--text-primary)]',
+                  ? '-mb-px border-t-2 border-[var(--border-primary)] font-medium text-[var(--text-primary)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:[filter:saturate(1.6)]',
               ].join(' ')}
             >
               <span className="truncate">{t.title}</span>

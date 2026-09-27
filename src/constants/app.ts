@@ -1152,7 +1152,7 @@ export const LANDING_FEATURES = [
   {
     icon: Zap,
     title: 'دسترسی تحت وب',
-    description: 'بدون نصب نرم‌افزار، از مرورگر وارد شوید و روی دستگاه‌های مختلف ادامه دهید.',
+    description: 'بدون نصب نرم‌افزار، با دسترسی به اینترنت و از طریق مرورگر.',
   },
   {
     icon: BarChart3,

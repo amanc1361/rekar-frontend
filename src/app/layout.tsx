@@ -21,8 +21,14 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'ریکار',
   },
+  // favicon.ico و آیکن‌های ریشه‌ی public در revert «add otp» ناخواسته حذف
+  // شده بودند؛ تب مرورگر آیکن پیش‌فرض نشان می‌داد.
   icons: {
-    icon: '/favicon.ico',
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/icons/rekar-icon-light-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/rekar-icon-light-192.png', type: 'image/png', sizes: '192x192' },
+    ],
     apple: '/icons/apple-touch-icon.png',
   },
 };
