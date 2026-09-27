@@ -14,6 +14,8 @@ type Props = {
   open: boolean;
   /** متنی که کاربر تایپ کرده بود و نتیجه نداشت — نام پیشنهادی */
   initialName?: string;
+  /** کلِ ردیف سند — بر «آخرین کل استفاده‌شده» مقدم است */
+  initialKolId?: string | null;
   onClose: () => void;
   onCreated: (account: LedgerAccount) => void;
 };
@@ -46,7 +48,7 @@ const lastKolKey = (tenantId: string) => `rekar:quick-account:last-kol:${tenantI
  *   - انواع تفصیلی مجاز با یک کلیک (اشخاص، بانک، صندوق، …)
  *   - کد خودکار؛ کاملاً با صفحه‌کلید: ↑↓ برای کل، Enter برای ساخت
  */
-export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, onCreated }: Props) {
+export function QuickAccountDialog({ tenantId, open, initialName = '', initialKolId, onClose, onCreated }: Props) {
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
   const [rows, setRows] = useState<KolRow[] | null>(null);
@@ -77,12 +79,13 @@ export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, 
       } catch {
         /* */
       }
-      setKolId(list.some((x) => x.kol.id === last) ? last : null);
+      const pre = initialKolId ?? last;
+      setKolId(list.some((x) => x.kol.id === pre) ? pre : null);
     });
     listTafsiliTypesAction(tenantId).then((r) => {
       if (r.status === 'success') setTypeNames(Object.fromEntries(r.data.map((t: TafsiliType) => [t.id, t.name])));
     });
-  }, [open, initialName, tenantId]);
+  }, [open, initialName, initialKolId, tenantId]);
 
   const shown = useMemo(() => {
     const f = filter.trim();

@@ -33,6 +33,8 @@ type Props = {
   value: LineTafsili[];
   onChange: (next: LineTafsili[]) => void;
   disabled?: boolean;
+  /** معین نوع تفصیلی دارد و هنوز تفصیلی‌ای از آن انواع انتخاب نشده */
+  required?: boolean;
 };
 
 /**
@@ -49,7 +51,7 @@ type Props = {
  * ورودی خالی = حذف آخرین، Esc = بستن. Enter وقتی فهرست بسته است به فرم
  * می‌رسد و مثل بقیه‌ی خانه‌ها به خانه‌ی بعد می‌رود.
  */
-export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, disabled }: Props) {
+export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, disabled, required }: Props) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Tafsili[]>([]);
@@ -81,8 +83,9 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
       const r = await accessibleTafsilisAction(tenantId, moenId, q.trim());
       setLoading(false);
       if (r.status === 'success') {
-        const chosen = new Set(value.map((v) => v.id));
-        setItems(r.data.filter((x) => !chosen.has(x.id)));
+        // حداکثر یکی از هر نوع: نوع‌هایی که در ردیف انتخاب شده‌اند پیشنهاد نمی‌شوند
+        const chosenTypes = new Set(value.map((v) => v.type_id));
+        setItems(r.data.filter((x) => !chosenTypes.has(x.type_id)));
         setItemsFor(q.trim());
         setHi(0);
       }
@@ -105,9 +108,10 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
       ? []
       : [
           ...[...allowed.types]
+            .filter((id) => !value.some((v) => v.type_id === id))
             .sort((a, b) => a - b)
             .map((id) => ({ typeId: id, label: allowed.names[id] ?? `نوع ${id}` })),
-          { typeId: 0, label: 'وابسته به همین معین' },
+          ...(value.some((v) => v.type_id === 0) ? [] : [{ typeId: 0, label: 'وابسته به همین معین' }]),
         ];
   const total = items.length + createOptions.length;
 
@@ -187,7 +191,9 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
       className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm transition-all duration-150 ${
         inactive
           ? 'cursor-not-allowed border-[var(--border-primary)] bg-[var(--bg-secondary)]/50'
-          : 'cursor-text border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--border-secondary)] focus-within:border-[var(--color-brand-500)] focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/15'
+          : required
+            ? 'cursor-text border-[var(--warning)] bg-[var(--warning)]/5 focus-within:ring-2 focus-within:ring-[var(--warning)]/20'
+            : 'cursor-text border-[var(--border-primary)] bg-[var(--bg-primary)] hover:border-[var(--border-secondary)] focus-within:border-[var(--color-brand-500)] focus-within:ring-2 focus-within:ring-[var(--color-brand-500)]/15'
       }`}
       onMouseDown={(e) => {
         if (inactive || (e.target as HTMLElement).closest('button')) return;
@@ -234,7 +240,7 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
           setOpen(e.target.value.trim() !== '');
         }}
         onKeyDown={onKeyDown}
-        placeholder={inactive ? 'ابتدا معین را انتخاب کنید' : value.length ? 'افزودن…' : 'جست‌وجوی تفصیلی…'}
+        placeholder={inactive ? 'ابتدا معین' : value.length ? 'افزودن…' : required ? 'تفصیلی (الزامی)' : 'تفصیلی'}
         aria-label="جست‌وجو و افزودن تفصیلی"
         className="h-7 min-w-[6rem] flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] disabled:cursor-not-allowed"
       />

@@ -1,5 +1,6 @@
 "use client";
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { JournalAttachments } from "@/features/accounting/components/JournalAttachments";
 import { RouteBreadcrumbs } from "@/components/layout";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -595,6 +596,11 @@ export function JournalDetailClient({
             </tr>
           </tfoot>
         </table>
+      </div>
+
+      {/* پیوست‌ها: مشاهده و دانلود همیشه؛ افزودن و حذف فقط در پیش‌نویس و موقت */}
+      <div className="mt-4">
+        <JournalAttachments tenantId={tenantId} entryId={entry.id} />
       </div>
 
       {showCopyDialog && (

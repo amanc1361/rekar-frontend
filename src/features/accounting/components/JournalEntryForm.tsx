@@ -11,7 +11,10 @@ import { useFormDraft } from '@/lib/drafts/useFormDraft';
 import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
-import { AccountPicker } from './AccountPicker';
+import { KolPicker, MoenPicker, useChartIndex } from './ChartPickers';
+import { QuickAccountDialog } from './QuickAccountDialog';
+import { JournalAttachments, uploadJournalAttachment } from './JournalAttachments';
+import { getMoenTafsiliTypesAction } from '../actions/tafsili';
 import { TafsiliPicker } from './TafsiliPicker';
 import { MoneyInput } from './MoneyInput';
 import { createJournalAction, updateJournalAction } from '../actions';
@@ -29,6 +32,8 @@ import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 type LineRow = {
   // local state
   rowKey: string;
+  /** کل انتخاب‌شده — معین فقط از میان معین‌های همین کل */
+  kolId: string | null;
   account: LedgerAccount | null;
   description: string;
   debit: string;
@@ -47,6 +52,7 @@ type Props = {
 
 const newRow = (): LineRow => ({
   rowKey: Math.random().toString(36).slice(2),
+  kolId: null,
   account: null,
   description: '',
   debit: '',
@@ -79,6 +85,13 @@ export function JournalEntryForm({
     null;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // کدینگ برای سه ورودی کل ← معین ← تفصیلی (یک‌بار، بدون درخواست برای هر حرف)
+  const chart = useChartIndex(tenantId);
+  // انواع تفصیلی مجاز هر معینِ استفاده‌شده — برای «تفصیلی الزامی»
+  const [moenTypes, setMoenTypes] = useState<Record<string, number[]>>({});
+  const [createMoen, setCreateMoen] = useState<{ rowIdx: number; name: string; kolId: string | null } | null>(null);
+  // پیوست‌های سند تازه — بلافاصله بعد از ذخیره‌ی سند آپلود می‌شوند
+  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
   const [bannerVersion, setBannerVersion] = useState(0);
 
@@ -116,6 +129,7 @@ export function JournalEntryForm({
     return initialEntry.lines.map((l) => ({
       rowKey: l.id,
       account: initialAccountsByID[l.account_id] ?? null,
+      kolId: initialAccountsByID[l.account_id]?.parent_id ?? null,
       description: l.description,
       debit: l.debit === '0' ? '' : l.debit,
       credit: l.credit === '0' ? '' : l.credit,
@@ -159,7 +173,7 @@ export function JournalEntryForm({
     setRows((prev) => {
       const src = prev[idx];
       if (!src) return prev;
-      const copy = { ...newRow(), account: src.account, tafsilis: [...src.tafsilis], description: src.description };
+      const copy = { ...newRow(), kolId: src.kolId, account: src.account, tafsilis: [...src.tafsilis], description: src.description };
       return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
     });
   }, []);
@@ -223,6 +237,29 @@ export function JournalEntryForm({
     () => buildJournalVoucherPagesFromRanges(printLines, printRanges),
     [printLines, printRanges],
   );
+
+  // انواع تفصیلی معین‌های تازه‌ی ردیف‌ها
+  const usedMoenIds = rows.map((r) => r.account?.id).filter((x): x is string => !!x);
+  const usedMoenKey = Array.from(new Set(usedMoenIds)).sort().join(',');
+  useEffect(() => {
+    const missing = Array.from(new Set(usedMoenIds)).filter((id) => !(id in moenTypes));
+    if (missing.length === 0) return;
+    Promise.all(missing.map((id) => getMoenTafsiliTypesAction(tenantId, id).then((r) => [id, r.status === 'success' ? r.data.type_ids : []] as const)))
+      .then((pairs) => setMoenTypes((prev) => ({ ...prev, ...Object.fromEntries(pairs) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usedMoenKey, tenantId]);
+
+  /** معین نوع تفصیلی دارد و تفصیلی‌ای از همان انواع انتخاب نشده */
+  const tafsiliMissing = (r: LineRow) => {
+    const types = r.account ? moenTypes[r.account.id] : undefined;
+    return !!types && types.length > 0 && !r.tafsilis.some((t) => types.includes(t.type_id));
+  };
+
+  const focusCell = (idx: number, col: number) =>
+    window.setTimeout(
+      () => document.querySelector<HTMLElement>(`[data-journal-row="${idx}"][data-journal-col="${col}"] input`)?.focus(),
+      0,
+    );
 
   const updateRow = (idx: number, patch: Partial<LineRow>) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -362,7 +399,7 @@ export function JournalEntryForm({
         const colIndex = Number(currentCell.dataset.journalCol);
         if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
 
-        if (colIndex < 4) {
+        if (colIndex < 5) {
           focusInCell(rowIndex, colIndex + 1);
           return;
         }
@@ -449,7 +486,11 @@ export function JournalEntryForm({
           d.rows.map((r) => {
             const { dimensions: _legacy, ...rest } = r as LineRow & { dimensions?: unknown };
             void _legacy;
-            return { ...rest, tafsilis: Array.isArray(rest.tafsilis) ? rest.tafsilis : [] };
+            return {
+              ...rest,
+              tafsilis: Array.isArray(rest.tafsilis) ? rest.tafsilis : [],
+              kolId: rest.kolId ?? rest.account?.parent_id ?? null,
+            };
           }),
         );
       }
@@ -493,7 +534,12 @@ export function JournalEntryForm({
     }
     for (const [idx, r] of rows.entries()) {
       if (!r.account) {
-        showValidationError(`ردیف ${toFa(idx + 1)}: سرفصل را انتخاب کنید`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: ${r.kolId ? 'معین' : 'کل و معین'} را انتخاب کنید`);
+        return;
+      }
+      if (tafsiliMissing(r)) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: این معین تفصیلی دارد؛ انتخاب تفصیلی الزامی است`);
+        focusCell(idx, 2);
         return;
       }
       const debit = Number(r.debit) || 0;
@@ -545,6 +591,16 @@ export function JournalEntryForm({
       if (result.ok && result.data) {
         journalDraft.clear();
         const id = isEdit ? initialEntry?.id : (result.data.id as string);
+        if (!isEdit && id && queuedFiles.length > 0) {
+          const failed: string[] = [];
+          for (const file of queuedFiles) {
+            const e = await uploadJournalAttachment(tenantId, id, file);
+            if (e) failed.push(e);
+          }
+          if (failed.length > 0) {
+            window.alert(`سند ذخیره شد، ولی بارگذاری بعضی پیوست‌ها ناموفق بود:\n${failed.join('\n')}\n\nمی‌توانید از صفحه‌ی سند دوباره اضافه‌شان کنید.`);
+          }
+        }
         router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
       } else {
         showValidationError(result.message ?? 'خطا در ذخیره سند');
@@ -809,7 +865,6 @@ export function JournalEntryForm({
             id="description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="مثلاً: فروش نقدی به مشتری الف"
             required
           />
         </FormField>
@@ -830,7 +885,6 @@ export function JournalEntryForm({
             id="reference_number"
             value={referenceNumber}
             onChange={(e) => setReferenceNumber(e.target.value)}
-            placeholder="چک #۱۲۳"
           />
         </FormField>
       </div>
@@ -854,8 +908,9 @@ export function JournalEntryForm({
             <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs font-medium text-[var(--text-secondary)]">
               <tr>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-center w-12">ردیف</th>
-                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[28%]">سرفصل حساب</th>
-                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[18%]">تفصیلی</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[15%]">کل</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[18%]">معین</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[17%]">تفصیلی</th>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start">شرح ردیف</th>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-end w-36">
                   <span className="inline-flex items-center gap-1">
@@ -896,36 +951,44 @@ export function JournalEntryForm({
                     </span>
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={0}>
-                    <AccountPicker
-                      tenantId={tenantId}
-                      allowCreate
-                      value={row.account}
-                      onChange={(acc) => {
-                        // تفصیلی‌های مجاز به معین بسته‌اند؛ با عوض شدن معین پاک می‌شوند
-                        updateRow(idx, {
-                          account: acc,
-                          tafsilis: acc?.id === row.account?.id ? row.tafsilis : [],
-                        });
+                    <KolPicker
+                      index={chart}
+                      value={row.kolId}
+                      onChange={(kolId) =>
+                        // کل عوض شد: معین و تفصیلی‌های کلِ قبلی دیگر معتبر نیستند
+                        updateRow(idx, kolId === row.kolId ? {} : { kolId, account: null, tafsilis: [] })
+                      }
+                      onMoenShortcut={(m) => {
+                        updateRow(idx, { kolId: m.parent_id ?? null, account: m, tafsilis: m.id === row.account?.id ? row.tafsilis : [] });
+                        focusCell(idx, 2);
                       }}
-                      onSelectComplete={() => {
-                        document
-                          .querySelector<HTMLElement>(
-                            `[data-journal-row="${idx}"][data-journal-col="1"] input`
-                          )
-                          ?.focus();
-                      }}
+                      onSelectComplete={() => focusCell(idx, 1)}
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={1}>
+                    <MoenPicker
+                      index={chart}
+                      kolId={row.kolId}
+                      value={row.account?.id ?? null}
+                      onChange={(m) =>
+                        // تفصیلی‌های مجاز به معین بسته‌اند؛ با عوض شدن معین پاک می‌شوند
+                        updateRow(idx, { account: m, tafsilis: m.id === row.account?.id ? row.tafsilis : [] })
+                      }
+                      onSelectComplete={() => focusCell(idx, 2)}
+                      onCreate={(name) => setCreateMoen({ rowIdx: idx, name, kolId: row.kolId })}
+                    />
+                  </td>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={2}>
                     <TafsiliPicker
                       tenantId={tenantId}
                       moenId={row.account?.is_postable ? row.account.id : null}
                       moenCode={row.account?.code ?? ''}
                       value={row.tafsilis}
                       onChange={(next) => updateRow(idx, { tafsilis: next })}
+                      required={tafsiliMissing(row)}
                     />
                   </td>
-                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={2}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>
                     <Input
                       value={row.description}
                       onChange={(e) => updateRow(idx, { description: e.target.value })}
@@ -945,13 +1008,13 @@ export function JournalEntryForm({
                       }
                     />
                   </td>
-                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={4}>
                     <MoneyInput
                       value={row.debit}
                       onChange={(v) => updateRow(idx, { debit: v, credit: v ? '' : row.credit })}
                     />
                   </td>
-                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={4}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={5}>
                     <MoneyInput
                       value={row.credit}
                       onChange={(v) => updateRow(idx, { credit: v, debit: v ? '' : row.debit })}
@@ -1002,6 +1065,12 @@ export function JournalEntryForm({
         </div>
 
       </div>
+
+      {initialEntry ? (
+        <JournalAttachments tenantId={tenantId} entryId={initialEntry.id} />
+      ) : (
+        <JournalAttachments tenantId={tenantId} entryId={null} queued={queuedFiles} onQueuedChange={setQueuedFiles} />
+      )}
 
       {error && !isBannerDismissed && (
         <div className="fixed bottom-24 left-0 right-64 z-50">
@@ -1133,6 +1202,20 @@ export function JournalEntryForm({
           </div>
         </div>
       </div>
+      {/* ساخت سریع معین از ورودی معین ردیف — کلِ همان ردیف از پیش انتخاب‌شده */}
+      <QuickAccountDialog
+        tenantId={tenantId}
+        open={createMoen !== null}
+        initialName={createMoen?.name ?? ''}
+        initialKolId={createMoen?.kolId ?? null}
+        onClose={() => setCreateMoen(null)}
+        onCreated={(acc) => {
+          const idx = createMoen?.rowIdx ?? 0;
+          chart.reload();
+          updateRow(idx, { kolId: acc.parent_id ?? null, account: acc, tafsilis: [] });
+          focusCell(idx, 2);
+        }}
+      />
     </form>
 
     {/* Measure pass: اندازه‌گیری ارتفاع واقعی سطرها برای صفحه‌بندی دقیق */}
