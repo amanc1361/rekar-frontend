@@ -601,7 +601,7 @@ export function JournalEntryForm({
             window.alert(`سند ذخیره شد، ولی بارگذاری بعضی پیوست‌ها ناموفق بود:\n${failed.join('\n')}\n\nمی‌توانید از صفحه‌ی سند دوباره اضافه‌شان کنید.`);
           }
         }
-        router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
+        router.push(`/tenants/${tenantId}/accounting/journal/${id}?saved=1`);
       } else {
         showValidationError(result.message ?? 'خطا در ذخیره سند');
       }

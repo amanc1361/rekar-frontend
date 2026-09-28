@@ -8,7 +8,7 @@ import type { LedgerAccount } from '@/types/api';
 
 type Props = {
   params: Promise<{ tenantId: string; entryId: string }>;
-  searchParams?: Promise<{ fromReport?: string }>;
+  searchParams?: Promise<{ fromReport?: string; saved?: string }>;
 };
 
 export default async function JournalDetailPage({ params, searchParams }: Props) {
@@ -47,6 +47,7 @@ export default async function JournalDetailPage({ params, searchParams }: Props)
       initialFiscalYears={fiscalYearsResult.status === 'success' ? fiscalYearsResult.data : []}
       accountsById={accountsById}
       fromReport={resolvedSearchParams?.fromReport}
+      justSaved={resolvedSearchParams?.saved === '1'}
     />
   );
 }

@@ -342,6 +342,8 @@ export type BulkPromoteParams = {
   to_number?: number;
   from_date?: string;
   to_date?: string;
+  /** اسناد انتخاب‌شده در فهرست — جای بازه‌ها */
+  entry_ids?: string[];
 };
 
 export type BulkPromoteResult = {
@@ -674,8 +676,12 @@ export async function aggregateEntriesApi(
   args: AuthArgs,
   input: {
     fiscal_year_id: string;
-    from_date: string;
-    to_date: string;
+    // یکی از سه حالت: بازه‌ی تاریخ، بازه‌ی شماره، یا اسناد انتخاب‌شده
+    from_date?: string;
+    to_date?: string;
+    from_number?: number;
+    to_number?: number;
+    entry_ids?: string[];
     period: 'daily' | 'weekly' | 'monthly';
     description: string;
     only_account_id?: string;

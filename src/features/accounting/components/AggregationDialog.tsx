@@ -13,6 +13,9 @@ import type { FiscalYearAccounting } from '@/types/api';
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
+  /** اسناد انتخاب‌شده در فهرست — حالت «انتخاب‌شده» */
+  selectedEntryIds?: string[];
+  selectedFiscalYearId?: string;
   onClose: () => void;
 };
 
@@ -26,14 +29,19 @@ type Props = {
  *
  * نتیجه: یک سند draft با مجموع‌های ادغام شده، مرجع به اسناد اصلی نگه داشته می‌شود
  */
-export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
+export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, selectedFiscalYearId, onClose }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const activeFY = fiscalYears.find((f) => f.status === 'open');
-  const [fiscalYearId, setFiscalYearId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
+  const [fiscalYearId, setFiscalYearId] = useState<string>(selectedFiscalYearId ?? activeFY?.id ?? fiscalYears[0]?.id ?? '');
+  // سه حالت انتخاب: بازه‌ی تاریخ، بازه‌ی شماره سند، اسناد انتخاب‌شده در فهرست
+  const hasSelection = (selectedEntryIds?.length ?? 0) > 0;
+  const [mode, setMode] = useState<'date' | 'number' | 'selected'>(hasSelection ? 'selected' : 'date');
+  const [fromNumber, setFromNumber] = useState('');
+  const [toNumber, setToNumber] = useState('');
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
   const today = new Date();
@@ -52,13 +60,19 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
       setError('شرح سند ادغامی الزامی است');
       return;
     }
+    const from = Number(fromNumber), to = Number(toNumber);
+    if (mode === 'number' && (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from)) {
+      setError('بازه‌ی شماره سند را درست وارد کنید (از ≤ تا)');
+      return;
+    }
 
     startTransition(async () => {
       const result = await aggregateEntriesAction(tenantId, {
         fiscal_year_id: fiscalYearId,
-        from_date: fromDate,
-        to_date: toDate,
-        period,
+        ...(mode === 'date' ? { from_date: fromDate, to_date: toDate } : {}),
+        ...(mode === 'number' ? { from_number: from, to_number: to } : {}),
+        ...(mode === 'selected' ? { entry_ids: selectedEntryIds } : {}),
+        period: mode === 'date' ? period : 'daily',
         description: description.trim(),
       });
       if (result.ok && result.data) {
@@ -88,7 +102,7 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <Alert variant="info">
             <p className="text-xs">
-              همه‌ی سندهای دائم در بازه‌ی انتخاب شده در یک سند ادغامی خلاصه می‌شوند.
+              فقط اسناد دائم ادغام می‌شوند و در یک سند ادغامی خلاصه می‌شوند.
               سندهای اصلی پاک نمی‌شوند ولی نمی‌توان دوباره آن‌ها را ادغام کرد.
             </p>
           </Alert>
@@ -109,6 +123,31 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
             </select>
           </FormField>
 
+          <div className="grid grid-cols-3 gap-1 rounded-md bg-[var(--bg-secondary)] p-1" role="tablist" aria-label="روش انتخاب اسناد">
+            {([
+              ['date', 'بازه‌ی تاریخ'],
+              ['number', 'بازه‌ی شماره'],
+              ['selected', hasSelection ? `انتخاب‌شده (${(selectedEntryIds?.length ?? 0).toLocaleString('fa-IR')})` : 'انتخاب‌شده'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                disabled={key === 'selected' && !hasSelection}
+                title={key === 'selected' && !hasSelection ? 'ابتدا اسناد را در فهرست تیک بزنید' : undefined}
+                onClick={() => setMode(key)}
+                className={cn(
+                  'h-9 rounded text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                  mode === key ? 'bg-[var(--bg-primary)] font-medium text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'date' && (
           <FormField label="نوع دوره" required htmlFor="agg_period">
             <select
               id="agg_period"
@@ -122,6 +161,9 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
             </select>
           </FormField>
 
+          )}
+
+          {mode === 'date' && (
           <div className="grid grid-cols-2 gap-3">
             <FormField label="از تاریخ" required htmlFor="agg_from">
               <Input id="agg_from" type="date" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} required />
@@ -130,6 +172,24 @@ export function AggregationDialog({ tenantId, fiscalYears, onClose }: Props) {
               <Input id="agg_to" type="date" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} required />
             </FormField>
           </div>
+          )}
+
+          {mode === 'number' && (
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="از شماره سند" required htmlFor="agg_from_no">
+                <Input id="agg_from_no" type="number" dir="ltr" min={1} value={fromNumber} onChange={(e) => setFromNumber(e.target.value)} />
+              </FormField>
+              <FormField label="تا شماره سند" required htmlFor="agg_to_no">
+                <Input id="agg_to_no" type="number" dir="ltr" min={1} value={toNumber} onChange={(e) => setToNumber(e.target.value)} />
+              </FormField>
+            </div>
+          )}
+
+          {mode === 'selected' && (
+            <p className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-secondary)]">
+              {(selectedEntryIds?.length ?? 0).toLocaleString('fa-IR')} سند انتخاب‌شده در فهرست ادغام می‌شوند. اگر سندی دائم نباشد، ادغام انجام نمی‌شود و نام آن سند گفته می‌شود.
+            </p>
+          )}
 
           <FormField label="شرح سند ادغامی" required htmlFor="agg_desc">
             <Input id="agg_desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="ادغام فروش روز ۱۴۰۳/۰۱/۱۵" required />

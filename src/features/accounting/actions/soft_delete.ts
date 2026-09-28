@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
+import { apiAuthed } from '@/lib/auth/session';
 import { softDeleteJournalApi, restoreJournalApi, listDeletedJournalsApi, type DeletedListResult, type GapReport, type CompactResult, type SoftDeleteResult } from '../api';
 import type { ActionResult } from '@/features/auth/types';
 
@@ -58,3 +59,30 @@ export async function listDeletedJournalsAction(
 
 
 
+
+export type BulkDeleteResult = {
+  deleted: number;
+  errors: { entry_id: string; message: string }[];
+};
+
+/**
+ * حذف نرم گروهی — اسناد به «اسناد حذف‌شده» می‌روند و قابل بازیابی‌اند.
+ * سند دائم در سرور رد می‌شود و در errors گزارش می‌شود.
+ */
+export async function bulkDeleteJournalsAction(
+  tenantId: string,
+  entryIds: string[],
+  reason: string,
+): Promise<ActionResult<BulkDeleteResult>> {
+  try {
+    const data = await apiAuthed<BulkDeleteResult>('/accounting/journal/bulk-delete', {
+      tenantId,
+      method: 'POST',
+      body: { entry_ids: entryIds, reason },
+    });
+    revalidatePath(`/tenants/${tenantId}/accounting/journal`);
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

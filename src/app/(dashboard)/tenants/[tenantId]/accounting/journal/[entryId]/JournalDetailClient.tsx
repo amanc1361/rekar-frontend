@@ -47,6 +47,8 @@ type Props = {
   initialFiscalYears: FiscalYearAccounting[];
   accountsById: Record<string, LedgerAccount>;
   fromReport?: string | null;
+  /** تازه از فرم ذخیره شده — پیام وضعیت ذخیره */
+  justSaved?: boolean;
 };
 const statusLabels: Record<
   string,
@@ -79,7 +81,7 @@ function getAccountLabel(
 }
 
 export function JournalDetailClient({
-  tenantId, entry, tenant = null, accountsById, fromReport = null,
+  tenantId, entry, tenant = null, accountsById, fromReport = null, justSaved = false,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -405,6 +407,14 @@ export function JournalDetailClient({
           )}
         </div>
       </div>
+
+      {justSaved && (entry.status === 'temp' || entry.status === 'draft') && (
+        <Alert variant={entry.status === 'temp' ? 'success' : 'warning'} className="mb-4">
+          {entry.status === 'temp'
+            ? 'سند ذخیره شد و چون تراز است، به‌صورت موقت ثبت شد.'
+            : 'سند به‌صورت پیش‌نویس ذخیره شد، چون تراز نیست. پس از تراز کردن، با ذخیره‌ی دوباره موقت می‌شود.'}
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="danger" className="mb-4">

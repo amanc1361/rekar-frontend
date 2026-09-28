@@ -3,10 +3,10 @@
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
-import { useState, useTransition } from 'react';
+import { Fragment, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Copy, FileText, Layers, Printer, Search, Trash2 } from 'lucide-react';
+import { CheckCheck, Copy, FileText, Layers, Printer, Search, Trash2, X } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -23,6 +23,9 @@ import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
 import { AggregationDialog } from '@/features/accounting/components/AggregationDialog';
 import { CopyJournalDialog } from '@/features/accounting/components/CopyJournalDialog';
 import { deleteJournalAction, getJournalAction, listAccountsAction } from '@/features/accounting/actions';
+import { bulkPromoteJournalsAction } from '@/features/accounting/actions/journal';
+import { bulkDeleteJournalsAction } from '@/features/accounting/actions/soft_delete';
+import { loadPrintAttachments, type PrintAttachment } from '@/features/accounting/print/loadPrintAttachments';
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from '@/types/api';
 import { fullTafsiliCode } from '@/types/api';
 
@@ -95,7 +98,23 @@ export function JournalListClient({
   };
   const [showAggregationDialog, setShowAggregationDialog] = useState(false);
   const [copyEntry, setCopyEntry] = useState<JournalEntry | null>(null);
-  const [printEntry, setPrintEntry] = useState<JournalEntry | null>(null);
+  // چاپ: یک یا چند سند، هر کدام با پیوست‌هایش
+  const [printEntryList, setPrintEntryList] = useState<JournalEntry[]>([]);
+  const [printAttachments, setPrintAttachments] = useState<Record<string, PrintAttachment[]>>({});
+  const [printingMany, setPrintingMany] = useState(false);
+  // انتخاب چندتایی در فهرست
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
+  const [mergeSelection, setMergeSelection] = useState<{ ids: string[]; fy: string } | null>(null);
+  const selectedEntries = initialEntries.filter((e) => selected.has(e.id));
+  const toggleSelect = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const allSelected = initialEntries.length > 0 && initialEntries.every((e) => selected.has(e.id));
   const [printAccountsById, setPrintAccountsById] = useState<Record<string, LedgerAccount>>({});
   const [printingEntryId, setPrintingEntryId] = useState<string | null>(null);
   const [printDate, setPrintDate] = useState('');
@@ -106,7 +125,7 @@ export function JournalListClient({
     tenant?.national_id ? `شناسه ملی: ${toFa(tenant.national_id)}` : null,
     tenant?.tax_id ? `کد اقتصادی: ${toFa(tenant.tax_id)}` : null,
   ].filter(Boolean).join(' · ');
-  const printEntries = printEntry ? [printEntry] : [];
+  const printEntries = printEntryList;
   const printTotal = printEntries.reduce((sum, entry) => sum + (Number(entry.total_debit) || 0), 0);
 
   const formatJalaliDate = (isoDate: string): string => {
@@ -124,33 +143,80 @@ export function JournalListClient({
     router.push(`/tenants/${tenantId}/accounting/journal?${params.toString()}`);
   };
 
-  const handlePrint = async (entry: JournalEntry) => {
-    setPrintingEntryId(entry.id);
+  // چاپ یک یا چند سند؛ پیوست‌های هر سند بعد از خودش. همه‌چیز (جزئیات سند،
+  // تصویرها، صفحه‌های PDF) پیش از باز شدن پنجره‌ی چاپ آماده می‌شود.
+  const handlePrintMany = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setPrintingMany(true);
+    if (ids.length === 1) setPrintingEntryId(ids[0]);
     try {
-      const [entryResult, accountsResult] = await Promise.all([
-        getJournalAction(tenantId, entry.id),
+      const [entryResults, accountsResult] = await Promise.all([
+        Promise.all(ids.map((id) => getJournalAction(tenantId, id))),
         Object.keys(printAccountsById).length === 0
           ? listAccountsAction(tenantId)
           : Promise.resolve({ status: 'success' as const, data: Object.values(printAccountsById) }),
       ]);
-
-      if (entryResult.status === 'error') {
-        alert(entryResult.message ?? 'خطا در دریافت جزئیات سند برای چاپ');
+      const failed = entryResults.find((r) => r.status === 'error');
+      if (failed && failed.status === 'error') {
+        alert(failed.message ?? 'خطا در دریافت جزئیات سند برای چاپ');
         return;
       }
-
       if (accountsResult.status === 'success') {
-        setPrintAccountsById(
-          Object.fromEntries(accountsResult.data.map((account) => [account.id, account]))
-        );
+        setPrintAccountsById(Object.fromEntries(accountsResult.data.map((account) => [account.id, account])));
       }
-
-      setPrintEntry(entryResult.data);
+      const entries = entryResults.flatMap((r) => (r.status === 'success' ? [r.data] : []));
+      const attachments: Record<string, PrintAttachment[]> = {};
+      for (const e of entries) attachments[e.id] = await loadPrintAttachments(tenantId, e.id);
+      setPrintAttachments(attachments);
+      setPrintEntryList(entries);
       setPrintDate(new Date().toLocaleDateString('fa-IR'));
-      window.setTimeout(() => window.print(), 0);
+      // فرصت رندر و رمزگشایی تصویرها پیش از پنجره‌ی چاپ
+      window.setTimeout(() => window.print(), 300);
     } finally {
+      setPrintingMany(false);
       setPrintingEntryId(null);
     }
+  };
+
+  const handlePrint = (entry: JournalEntry) => handlePrintMany([entry.id]);
+
+  // ثبت دائم اسناد انتخاب‌شده — به تفکیک سال مالی (سرور هر بار یک سال را می‌پذیرد)
+  const handleBulkFinalize = async () => {
+    const targets = selectedEntries.filter((e) => e.status !== 'final');
+    if (targets.length === 0) return;
+    if (!(await confirmAction(`${toFa(targets.length)} سند دائم شوند؟ سند دائم دیگر ویرایش و حذف نمی‌شود.`, { confirmLabel: 'ثبت دائم' }))) return;
+    startTransition(async () => {
+      const byFy = new Map<string, string[]>();
+      for (const e of targets) byFy.set(e.fiscal_year_id, [...(byFy.get(e.fiscal_year_id) ?? []), e.id]);
+      let done = 0;
+      const errors: string[] = [];
+      for (const [fyId, ids] of byFy) {
+        const r = await bulkPromoteJournalsAction(tenantId, { fiscal_year_id: fyId, target: 'final', entry_ids: ids });
+        if (r.status === 'error') errors.push(r.message ?? 'خطا');
+        else {
+          done += r.data.promoted ?? 0;
+          errors.push(...(r.data.errors ?? []).map((x) => (x.document_number ? `سند ${toFa(x.document_number)}: ` : '') + x.message));
+        }
+      }
+      alert(`${toFa(done)} سند دائم شد.` + (errors.length ? `\n\nانجام نشد:\n${errors.join('\n')}` : ''));
+      setSelected(new Set());
+      router.refresh();
+    });
+  };
+
+  // ادغام اسناد انتخاب‌شده — فقط اسناد دائم و از یک سال مالی
+  const handleMergeSelected = () => {
+    const notFinal = selectedEntries.filter((e) => e.status !== 'final');
+    if (notFinal.length > 0) {
+      alert(`فقط اسناد دائم ادغام می‌شوند. این اسناد دائم نیستند: ${notFinal.map((e) => toFa(e.document_number)).join('، ')}`);
+      return;
+    }
+    const fys = new Set(selectedEntries.map((e) => e.fiscal_year_id));
+    if (fys.size !== 1) {
+      alert('اسناد انتخاب‌شده باید از یک سال مالی باشند');
+      return;
+    }
+    setMergeSelection({ ids: selectedEntries.map((e) => e.id), fy: selectedEntries[0].fiscal_year_id });
   };
 
   const handleDelete = async (entry: JournalEntry) => {
@@ -166,6 +232,32 @@ export function JournalListClient({
   };
 
   const columns: DataTableColumn<JournalEntry>[] = [
+    {
+      key: 'select',
+      width: '40px',
+      header: (
+        <input
+          type="checkbox"
+          aria-label="انتخاب همه‌ی اسناد این صفحه"
+          checked={allSelected}
+          ref={(el) => {
+            if (el) el.indeterminate = !allSelected && initialEntries.some((e) => selected.has(e.id));
+          }}
+          onChange={() => setSelected(allSelected ? new Set() : new Set(initialEntries.map((e) => e.id)))}
+          className="h-4 w-4 cursor-pointer accent-[var(--color-brand-600)]"
+        />
+      ),
+      render: (entry) => (
+        <input
+          type="checkbox"
+          aria-label={`انتخاب سند ${toFa(entry.document_number)}`}
+          checked={selected.has(entry.id)}
+          onClick={(e) => e.stopPropagation()}
+          onChange={() => toggleSelect(entry.id)}
+          className="h-4 w-4 cursor-pointer accent-[var(--color-brand-600)]"
+        />
+      ),
+    },
     {
       key: 'number',
       width: 'w-20',
@@ -360,6 +452,12 @@ export function JournalListClient({
           .voucher-foot .left { display: flex; gap: 14px; }
           .voucher-foot b { color: var(--ink2); font-weight: 700; }
           .journal-list-sheet { display: none !important; }
+          /* هر سند و هر صفحه‌ی پیوست در برگه‌ی جداگانه */
+          .voucher-sheet ~ .voucher-sheet, .attach-sheet { break-before: page; }
+          .attach-sheet { width: 210mm; height: 297mm; padding: 10mm 10mm 8mm; display: flex; flex-direction: column; background: #fff; box-sizing: border-box; }
+          .attach-head { font-size: 11px; color: var(--ink2); font-weight: 700; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+          .attach-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+          .voucher-attach-note { margin-top: 8px; font-size: 10px; color: var(--ink2); }
         }
       `}</style>
 
@@ -437,6 +535,55 @@ export function JournalListClient({
           />
         )}
 
+        {selected.size > 0 && (
+          <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-brand-500)]/30 bg-[var(--bg-elevated,var(--bg-primary))] px-3 py-2 shadow-sm">
+            <span className="text-sm font-medium text-[var(--text-primary)]">{toFa(selected.size)} سند انتخاب شد</span>
+            <button type="button" onClick={() => setSelected(new Set())} className="flex items-center gap-1 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
+              <X size={13} /> لغو انتخاب
+            </button>
+            <div className="ms-auto flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} loading={printingMany}
+                onClick={() => handlePrintMany(initialEntries.filter((e) => selected.has(e.id)).map((e) => e.id))}>
+                چاپ
+              </Button>
+              <Button type="button" variant="secondary" size="sm" iconStart={<CheckCheck size={14} />} disabled={pending || selectedEntries.every((e) => e.status === 'final')}
+                onClick={handleBulkFinalize}>
+                ثبت دائم
+              </Button>
+              <Button type="button" variant="secondary" size="sm" iconStart={<Layers size={14} />} disabled={pending || selected.size < 2}
+                onClick={handleMergeSelected}>
+                ادغام
+              </Button>
+              <Button type="button" variant="secondary" size="sm" iconStart={<Trash2 size={14} />} className="text-[var(--danger)]"
+                disabled={pending || selectedEntries.every((e) => e.status === 'final')}
+                title="اسناد دائم حذف نمی‌شوند"
+                onClick={() => setDeleteIds(selectedEntries.filter((e) => e.status !== 'final').map((e) => e.id))}>
+                حذف{selectedEntries.some((e) => e.status === 'final') ? ` (${toFa(selectedEntries.filter((e) => e.status !== 'final').length)})` : ''}
+              </Button>
+            </div>
+          </div>
+        )}
+        {deleteIds && (
+          <BulkDeleteDialog
+            tenantId={tenantId}
+            ids={deleteIds}
+            onClose={() => setDeleteIds(null)}
+            onDone={() => {
+              setDeleteIds(null);
+              setSelected(new Set());
+              router.refresh();
+            }}
+          />
+        )}
+        {mergeSelection && (
+          <AggregationDialog
+            tenantId={tenantId}
+            fiscalYears={fiscalYears}
+            selectedEntryIds={mergeSelection.ids}
+            selectedFiscalYearId={mergeSelection.fy}
+            onClose={() => setMergeSelection(null)}
+          />
+        )}
         <DataTable
           columns={columns}
           rows={initialEntries}
@@ -471,6 +618,20 @@ export function JournalListClient({
               >
                 <Copy size={14} />
               </Button>
+              {entry.status === 'temp' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 px-0 text-[var(--danger)]"
+                  title="حذف"
+                  aria-label="حذف"
+                  onClick={() => setDeleteIds([entry.id])}
+                  disabled={pending}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              )}
               {entry.status === 'draft' && (
                 <Button
                   type="button"
@@ -497,7 +658,8 @@ export function JournalListClient({
       </div>
 
       <section className="journal-list-print" aria-hidden="true">
-        {printEntry && (
+        {printEntryList.map((printEntry) => (
+          <Fragment key={printEntry.id}>
           <div className="voucher-sheet">
             <div className="voucher-head">
               <div className="voucher-brand">
@@ -630,8 +792,28 @@ export function JournalListClient({
               </div>
               <div>ریکار · نرم افزار جامع حسابداری</div>
             </div>
+            {(printAttachments[printEntry.id] ?? []).some((a) => a.pages.length === 0) && (
+              <div className="voucher-attach-note">
+                <b>پیوست‌های چاپ‌نشده:</b>{' '}
+                {(printAttachments[printEntry.id] ?? []).filter((a) => a.pages.length === 0).map((a) => `${a.name} (${a.note})`).join('، ')}
+              </div>
+            )}
           </div>
-        )}
+          {(printAttachments[printEntry.id] ?? []).flatMap((a) =>
+            a.pages.map((src, pi) => (
+              <div key={`${a.name}-${pi}`} className="attach-sheet">
+                <div className="attach-head">
+                  پیوست سند SV-{toFa(printEntry.document_number)} — {a.name}
+                  {a.pages.length > 1 ? ` — صفحه‌ی ${toFa(pi + 1)} از ${toFa(a.pages.length)}` : ''}
+                  {a.note && pi === a.pages.length - 1 ? ` (${a.note})` : ''}
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={a.name} className="attach-img" />
+              </div>
+            )),
+          )}
+          </Fragment>
+        ))}
         <div className="journal-list-sheet">
           <div className="journal-list-head">
             <div className="journal-list-brand">
@@ -707,5 +889,73 @@ export function JournalListClient({
         </div>
       </section>
     </>
+  );
+}
+
+/**
+ * BulkDeleteDialog — حذف یک یا چند سند موقت/پیش‌نویس با دلیل.
+ * حذف نرم است: اسناد به «اسناد حذف‌شده» می‌روند و قابل بازیابی‌اند.
+ * سند دائم در سرور رد و در نتیجه گزارش می‌شود.
+ */
+function BulkDeleteDialog({
+  tenantId, ids, onClose, onDone,
+}: { tenantId: string; ids: string[]; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const submit = () => {
+    if (reason.trim().length < 5) {
+      setError('دلیل حذف را بنویسید (دست‌کم ۵ حرف)');
+      return;
+    }
+    setError(null);
+    start(async () => {
+      const r = await bulkDeleteJournalsAction(tenantId, ids, reason.trim());
+      if (r.status === 'error') {
+        setError(r.message ?? 'خطا در حذف');
+        return;
+      }
+      if (r.data.errors.length > 0) {
+        alert(`${toFa(r.data.deleted)} سند حذف شد.\n\nانجام نشد:\n${r.data.errors.map((e) => e.message).join('\n')}`);
+      }
+      onDone();
+    });
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div
+        className="w-full max-w-md rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-primary)] p-4">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text-primary)]">
+            <Trash2 size={18} /> حذف {toFa(ids.length)} سند
+          </h2>
+          <button type="button" onClick={onClose} aria-label="بستن" className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="space-y-3 p-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            اسناد به بخش «اسناد حذف‌شده» می‌روند و از آنجا قابل بازیابی‌اند. اسناد دائم حذف نمی‌شوند.
+          </p>
+          <label className="block space-y-1">
+            <span className="text-xs text-[var(--text-secondary)]">دلیل حذف</span>
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              autoFocus
+              className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2 text-sm outline-none focus:border-[var(--color-brand-500)] focus:ring-2 focus:ring-[var(--color-brand-500)]/15"
+            />
+          </label>
+          {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-[var(--border-primary)] p-4">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>انصراف</Button>
+          <Button type="button" variant="danger" onClick={submit} loading={pending}>حذف</Button>
+        </div>
+      </div>
+    </div>
   );
 }
