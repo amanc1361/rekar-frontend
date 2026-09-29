@@ -105,6 +105,8 @@ export function JournalDetailClient({
     fromReport === "account-browse"
       ? `/tenants/${tenantId}/accounting/reports/account-browse/${entry.id}`
       : undefined;
+  // سند خودکار موتور ثبت سند: اصلاح فقط از مدرک مبدأ (سرور هم قفل می‌کند)
+  const isAuto = !!entry.posting_source;
   const editHref = `/tenants/${tenantId}/accounting/journal/${entry.id}/edit${
     fromReport ? `?fromReport=${encodeURIComponent(fromReport)}` : ""
   }`;
@@ -287,7 +289,7 @@ export function JournalDetailClient({
             چاپ
           </Button>
 
-          {(entry.status === "draft" || entry.status === "temp") && (
+          {(entry.status === "draft" || entry.status === "temp") && !isAuto && (
             <Link
               href={editHref}
             >
@@ -332,7 +334,7 @@ export function JournalDetailClient({
 
           {/* Soft Delete — for final/voided, exclude system entries */}
           {(entry.status === "final" || entry.status === "voided") &&
-            entry.source !== 'closing' && entry.source !== 'opening' && (
+            entry.source !== 'closing' && entry.source !== 'opening' && !isAuto && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -358,6 +360,7 @@ export function JournalDetailClient({
                 ارتقا به موقت
               </Button>
 
+              {!isAuto && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -367,6 +370,7 @@ export function JournalDetailClient({
               >
                 حذف
               </Button>
+              )}
             </>
           )}
 
@@ -394,7 +398,7 @@ export function JournalDetailClient({
             </>
           )}
 
-          {(entry.status === "draft" || entry.status === "temp") && (
+          {(entry.status === "draft" || entry.status === "temp") && !isAuto && (
             <Button
               variant="ghost"
               size="sm"
@@ -407,6 +411,15 @@ export function JournalDetailClient({
           )}
         </div>
       </div>
+
+      {entry.posting_source && (
+        <Alert variant="info" className="mb-4">
+          سند خودکار — ساخته‌شده از «{entry.posting_source.document_type_title}»
+          {entry.posting_source.document_number ? ` شماره ${entry.posting_source.document_number}` : ''}
+          {entry.posting_source.module ? ` (ماژول ${entry.posting_source.module})` : ''}.
+          {' '}اصلاح این سند فقط از مدرک مبدأ ممکن است؛ ویرایش، حذف و ابطال در حسابداری غیرفعال است. دائم کردن و سند معکوس مجازند.
+        </Alert>
+      )}
 
       {justSaved && (entry.status === 'temp' || entry.status === 'draft') && (
         <Alert variant={entry.status === 'temp' ? 'success' : 'warning'} className="mb-4">

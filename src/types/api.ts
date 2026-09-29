@@ -298,6 +298,15 @@ export type JournalEntry = {
   // soft delete
   deleted_at?: string | null;
   deleted_by?: string | null;
+  /** فقط برای سند خودکار موتور ثبت سند؛ چنین سندی در حسابداری قابل ویرایش و حذف نیست */
+  posting_source?: {
+    document_type_title: string;
+    module: string;
+    document_type: string;
+    document_id: string;
+    document_number: string;
+    revision?: number;
+  };
   delete_reason?: string;
 };
 

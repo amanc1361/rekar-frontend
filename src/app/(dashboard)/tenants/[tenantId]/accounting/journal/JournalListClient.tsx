@@ -314,9 +314,13 @@ export function JournalListClient({
       render: (entry) => (
         <Link
           href={`/tenants/${tenantId}/accounting/journal/${entry.id}`}
-          className="block truncate text-[var(--text-primary)]"
+          className="flex items-center gap-2 truncate text-[var(--text-primary)]"
+          title={entry.posting_source ? `سند خودکار از «${entry.posting_source.document_type_title}»` : undefined}
         >
-          {entry.description}
+          {entry.posting_source && (
+            <span className="shrink-0 rounded bg-[var(--color-brand-500)]/10 px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-brand-600)]">خودکار</span>
+          )}
+          <span className="truncate">{entry.description}</span>
         </Link>
       ),
     },
@@ -618,7 +622,7 @@ export function JournalListClient({
               >
                 <Copy size={14} />
               </Button>
-              {entry.status === 'temp' && (
+              {entry.status === 'temp' && !entry.posting_source && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -632,7 +636,7 @@ export function JournalListClient({
                   <Trash2 size={14} />
                 </Button>
               )}
-              {entry.status === 'draft' && (
+              {entry.status === 'draft' && !entry.posting_source && (
                 <Button
                   type="button"
                   variant="ghost"
