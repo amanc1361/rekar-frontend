@@ -5,7 +5,7 @@ import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Trash2, Lock, ArrowLeft, Check } from 'lucide-react';
+import { Save, Trash2, ArrowLeft, Check } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
@@ -15,7 +15,7 @@ import {
 } from '@/features/inventory/actions';
 import { ProductImageUpload } from '@/features/inventory/components/ProductImageUpload';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
-import { PRODUCT_TYPE_LABELS, VALUATION_LABELS, COMMON_UNITS, ALL_COMMON_UNITS } from '@/features/inventory/helpers';
+import { PRODUCT_TYPE_LABELS, INVENTORY_PRODUCT_TYPES, ALL_COMMON_UNITS } from '@/features/inventory/helpers';
 import type { Product, ProductCategory } from '@/types/api';
 
 type Props = {
@@ -23,6 +23,8 @@ type Props = {
   mode: 'create' | 'edit';
   product?: Product;
   categories: ProductCategory[];
+  /** واحدهای کالاهای همین شرکت — پیشنهاد در ورودی واحد */
+  unitSuggestions?: string[];
 };
 
 /**
@@ -32,7 +34,7 @@ type Props = {
  * در ویرایش هم قابل تغییر است به شرط یکتا بودن (سرور کد تکراری را رد می‌کند).
  * در حالت edit، نوع و روش قیمت‌گذاری قابل تغییر نیستند.
  */
-export function ProductForm({ tenantId, mode, product, categories }: Props) {
+export function ProductForm({ tenantId, mode, product, categories, unitSuggestions = [] }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -47,17 +49,10 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '');
   const [productType, setProductType] = useState(product?.product_type ?? 'goods');
   const [baseUnit, setBaseUnit] = useState(product?.base_unit ?? 'عدد');
-  // اگر واحد فعلی در لیست رایج نباشد، حالت «سایر» (تایپ دستی) فعال می‌شود
-  const [customUnit, setCustomUnit] = useState(
-    product?.base_unit ? !ALL_COMMON_UNITS.includes(product.base_unit) : false
-  );
-  const [valuationMethod, setValuationMethod] = useState(product?.valuation_method ?? 'weighted_average');
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
   const [trackingMode, setTrackingMode] = useState(product?.tracking_mode ?? 'none');
-  const [minStock, setMinStock] = useState(product?.min_stock_level ?? '0');
   const [reorderPoint, setReorderPoint] = useState(product?.reorder_point ?? '');
   const [barcode, setBarcode] = useState(product?.barcode ?? '');
-  const [sku, setSku] = useState(product?.sku ?? '');
   const [taxRate, setTaxRate] = useState(product?.tax_rate ?? '0');
   const [isActive, setIsActive] = useState(product?.is_active ?? true);
 
@@ -96,13 +91,11 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           code: code.trim(), name: name.trim(), description,
           category_id: categoryId || null,
           product_type: productType,
-          base_unit: baseUnit,
-          valuation_method: valuationMethod,
+          base_unit: baseUnit.trim(),
           track_stock: trackStock,
           tracking_mode: trackingMode,
-          min_stock_level: minStock,
           reorder_point: reorderPoint || null,
-          barcode, sku, tax_rate: taxRate,
+          barcode, tax_rate: taxRate,
         });
         if (result.status === 'success') {
           // به‌جای redirect فوری، مرحله‌ی افزودن عکس را نمایش می‌دهیم
@@ -116,11 +109,10 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           code: code.trim(),
           name: name.trim(), description,
           category_id: categoryId || null,
-          base_unit: baseUnit,
+          base_unit: baseUnit.trim(),
           tracking_mode: trackingMode,
-          min_stock_level: minStock,
           reorder_point: reorderPoint || null,
-          barcode, sku, tax_rate: taxRate,
+          barcode, tax_rate: taxRate,
           is_active: isActive,
         });
         if (result.status === 'success') {
@@ -183,8 +175,8 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
               setError(null);
               setCode(''); setName(''); setDescription('');
               codeTouchedRef.current = false; setCodeNonce((n) => n + 1);
-              setCategoryId(''); setBarcode(''); setSku('');
-              setMinStock('0'); setReorderPoint(''); setTaxRate('0');
+              setCategoryId(''); setBarcode('');
+              setReorderPoint(''); setTaxRate('0');
             }}
           >
             افزودن کالای دیگر
@@ -260,75 +252,27 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
                 disabled={mode === 'edit'}
                 className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)] disabled:opacity-50')}
               >
-                {Object.entries(PRODUCT_TYPE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
+                {(productType === 'service' ? [...INVENTORY_PRODUCT_TYPES, 'service' as const] : INVENTORY_PRODUCT_TYPES).map((k) => (
+                  <option key={k} value={k}>{PRODUCT_TYPE_LABELS[k]}</option>
                 ))}
               </select>
             </FormField>
             <FormField label="واحد اندازه‌گیری" required htmlFor="p_unit">
-              {customUnit ? (
-                <div className="flex gap-2">
-                  <Input
-                    id="p_unit"
-                    value={baseUnit}
-                    onChange={(e) => setBaseUnit(e.target.value)}
-                    placeholder="واحد دلخواه را بنویسید"
-                    required
-                    autoFocus
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => { setCustomUnit(false); setBaseUnit('عدد'); }}
-                  >
-                    لیست
-                  </Button>
-                </div>
-              ) : (
-                <select
-                  id="p_unit"
-                  value={baseUnit}
-                  onChange={(e) => {
-                    if (e.target.value === '__custom__') {
-                      setCustomUnit(true);
-                      setBaseUnit('');
-                    } else {
-                      setBaseUnit(e.target.value);
-                    }
-                  }}
-                  className="h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)]"
-                  required
-                >
-                  {COMMON_UNITS.map((g) => (
-                    <optgroup key={g.group} label={g.group}>
-                      {g.units.map((u) => (
-                        <option key={u} value={u}>{u}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                  <option value="__custom__">واحد دیگر (تایپ دستی)…</option>
-                </select>
-              )}
+              {/* قابل تایپ؛ پیشنهاد از واحدهای رایج و واحدهای کالاهای همین شرکت */}
+              <Input
+                id="p_unit"
+                list="p_unit_suggestions"
+                value={baseUnit}
+                onChange={(e) => setBaseUnit(e.target.value)}
+                autoComplete="off"
+                required
+              />
+              <datalist id="p_unit_suggestions">
+                {Array.from(new Set([...unitSuggestions, ...ALL_COMMON_UNITS])).map((u) => <option key={u} value={u} />)}
+              </datalist>
             </FormField>
           </div>
 
-          <FormField label="روش محاسبه قیمت تمام‌شده" required htmlFor="p_val">
-            <select
-              id="p_val" value={valuationMethod} onChange={(e) => setValuationMethod(e.target.value as any)}
-              disabled={mode === 'edit'}
-              className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)] disabled:opacity-50')}
-            >
-              {Object.entries(VALUATION_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
-            {mode === 'edit' && (
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                <Lock size={10} className="inline me-1" />
-                نوع و روش پس از ثبت اولین حرکت قابل تغییر نیست
-              </p>
-            )}
-          </FormField>
         </CardContent>
       </Card>
 
@@ -337,9 +281,6 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">سطوح موجودی</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FormField label="حداقل موجودی" htmlFor="p_min">
-              <MoneyInput value={minStock} onChange={setMinStock} />
-            </FormField>
             <FormField label="نقطه سفارش" htmlFor="p_reorder">
               <MoneyInput value={reorderPoint} onChange={setReorderPoint} />
             </FormField>
@@ -368,9 +309,6 @@ export function ProductForm({ tenantId, mode, product, categories }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="بارکد" htmlFor="p_barcode">
               <Input id="p_barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} dir="ltr" />
-            </FormField>
-            <FormField label="SKU" htmlFor="p_sku">
-              <Input id="p_sku" value={sku} onChange={(e) => setSku(e.target.value)} dir="ltr" />
             </FormField>
           </div>
 

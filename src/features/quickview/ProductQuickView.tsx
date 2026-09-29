@@ -113,13 +113,16 @@ export function ProductQuickView({ tenantId, productId }: { tenantId: string; pr
           value={tracksStock ? formatNumber(String(totalQty)) : 'ردیابی نمی‌شود'}
           tone={tracksStock && totalQty <= 0 ? 'danger' : undefined}
         />
-        <Stat
-          label="آخرین خرید"
-          value={lastPurchase ? formatNumber(lastPurchase.unit_cost) : '—'}
-          hint={lastPurchase ? formatIsoJalali(lastPurchase.movement_date) : undefined}
-        />
+        {/* بها فقط برای کاربر با مجوز حسابداری؛ برای بقیه سرور نمی‌فرستد */}
+        {lastPurchase?.unit_cost !== undefined && (
+          <Stat
+            label="آخرین خرید"
+            value={formatNumber(lastPurchase.unit_cost)}
+            hint={formatIsoJalali(lastPurchase.movement_date)}
+          />
+        )}
         {salePrice && Number(salePrice) > 0 && <Stat label="قیمت فروش" value={formatNumber(salePrice)} />}
-        {stock.length > 0 && (
+        {stock.length > 0 && stock[0]?.avg_cost !== undefined && (
           <Stat
             label="میانگین بها"
             value={formatNumber(String(Math.round(Number(stock[0]?.avg_cost || 0))))}

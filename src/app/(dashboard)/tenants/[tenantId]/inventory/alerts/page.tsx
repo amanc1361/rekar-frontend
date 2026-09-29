@@ -167,7 +167,9 @@ type ClassifiedStock = StockBalance & {
 
 function classifyStock(s: StockBalance): ClassifiedStock {
   const qty = Number(s.quantity);
-  const minLevel = Number(s.min_stock_level);
+  // «حداقل موجودی» حذف شد (تصمیم مالک محصول)؛ بدون آن دسته‌ی «بحرانی» خالی می‌ماند
+  // و «ناموجود» و «رسیده به نقطه سفارش» مثل قبل کار می‌کنند.
+  const minLevel = 0;
   const reorderAt = s.reorder_point ? Number(s.reorder_point) : null;
 
   let status: StockStatus;

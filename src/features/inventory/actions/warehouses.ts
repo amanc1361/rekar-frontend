@@ -29,7 +29,8 @@ export async function getWarehouseAction(tenantId: string, id: string): Promise<
 
 export async function createWarehouseAction(
   tenantId: string,
-  input: { code: string; name: string; description?: string; address?: string; is_default: boolean }
+  /** code خالی = کد خودکار */
+  input: { code?: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_default: boolean }
 ): Promise<ActionResult<Warehouse>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
@@ -43,7 +44,7 @@ export async function createWarehouseAction(
 
 export async function updateWarehouseAction(
   tenantId: string, id: string,
-  input: { name: string; description?: string; address?: string; is_active: boolean }
+  input: { code: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_active: boolean }
 ): Promise<ActionResult<Warehouse>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
@@ -74,5 +75,15 @@ export async function setDefaultWarehouseAction(tenantId: string, id: string): P
     return { status: 'success', data: undefined };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** کد پیشنهادی انبار تازه (بزرگ‌ترین کد عددی + ۱) */
+export async function nextWarehouseCodeAction(tenantId: string): Promise<string> {
+  try {
+    const d = await apiAuthed<{ code: string }>('/inventory/warehouses/next-code', { tenantId });
+    return d.code;
+  } catch {
+    return '';
   }
 }

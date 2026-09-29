@@ -1,6 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { listCategoriesAction } from "@/features/inventory/actions";
+import { listProductUnitsAction } from '@/features/inventory/actions/product_list';
 import { Alert } from "@/components/ui";
 import { ProductForm } from "../ProductForm";
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
 export const metadata = { title: "کالای جدید" };
 export default async function NewProductPage({ params }: Props) {
   const { tenantId } = await params;
-  const result = await listCategoriesAction(tenantId);
+  const [result, units] = await Promise.all([listCategoriesAction(tenantId), listProductUnitsAction(tenantId)]);
   return (
     <TenantModulePageContainer>
       {" "}
@@ -23,6 +24,7 @@ export default async function NewProductPage({ params }: Props) {
         tenantId={tenantId}
         mode="create"
         categories={result.status === "success" ? result.data : []}
+        unitSuggestions={units}
       />{" "}
     </TenantModulePageContainer>
   );

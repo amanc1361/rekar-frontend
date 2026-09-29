@@ -25,6 +25,8 @@ export async function ProductStockPanel({ tenantId, product, warehouses }: Props
 
   const totalQty = rows.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
   const totalValue = rows.reduce((sum, r) => sum + Number(r.total_value || 0), 0);
+  // مبالغ فقط برای کاربر با مجوز حسابداری؛ برای بقیه سرور نمی‌فرستد و ستون‌ها نمایش داده نمی‌شوند
+  const showMoney = rows.some((r) => r.avg_cost !== undefined);
 
   return (
     <div className="mt-6 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] overflow-hidden">
@@ -61,8 +63,8 @@ export async function ProductStockPanel({ tenantId, product, warehouses }: Props
                 <tr>
                   <th className="px-5 py-2.5 text-start font-medium">انبار</th>
                   <th className="px-5 py-2.5 text-start font-medium">موجودی</th>
-                  <th className="px-5 py-2.5 text-start font-medium">میانگین قیمت (ریال)</th>
-                  <th className="px-5 py-2.5 text-start font-medium">ارزش کل (ریال)</th>
+                  {showMoney && <th className="px-5 py-2.5 text-start font-medium">میانگین قیمت (ریال)</th>}
+                  {showMoney && <th className="px-5 py-2.5 text-start font-medium">ارزش کل (ریال)</th>}
                 </tr>
               </thead>
               <tbody>
@@ -76,8 +78,8 @@ export async function ProductStockPanel({ tenantId, product, warehouses }: Props
                       {formatNumber(r.quantity)}
                       <span className="text-[var(--text-tertiary)] text-xs me-1"> {product.base_unit}</span>
                     </td>
-                    <td className="px-5 py-2.5 text-[var(--text-secondary)] tabular-nums">{formatNumber(r.avg_cost)}</td>
-                    <td className="px-5 py-2.5 text-[var(--text-secondary)] tabular-nums">{formatNumber(r.total_value)}</td>
+                    {showMoney && <td className="px-5 py-2.5 text-[var(--text-secondary)] tabular-nums">{formatNumber(r.avg_cost ?? '')}</td>}
+                    {showMoney && <td className="px-5 py-2.5 text-[var(--text-secondary)] tabular-nums">{formatNumber(r.total_value ?? '')}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -88,8 +90,12 @@ export async function ProductStockPanel({ tenantId, product, warehouses }: Props
                     {formatNumber(totalQty)}
                     <span className="text-[var(--text-tertiary)] text-xs me-1"> {product.base_unit}</span>
                   </td>
-                  <td className="px-5 py-2.5"></td>
-                  <td className="px-5 py-2.5 text-[var(--text-primary)] tabular-nums">{formatNumber(totalValue)}</td>
+                  {showMoney && (
+                    <>
+                    <td className="px-5 py-2.5"></td>
+                    <td className="px-5 py-2.5 text-[var(--text-primary)] tabular-nums">{formatNumber(totalValue)}</td>
+                    </>
+                  )}
                 </tr>
               </tfoot>
             </table>

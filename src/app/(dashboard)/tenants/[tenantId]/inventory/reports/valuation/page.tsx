@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
+import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 import { Warehouse, TrendingUp } from "lucide-react";
 import { valuationAction } from "@/features/inventory/actions";
 import { Alert, Card, CardContent } from "@/components/ui";
@@ -13,6 +14,10 @@ type Props = {
 export const metadata = { title: "ارزش موجودی" };
 export default async function ValuationReportPage({ params }: Props) {
   const { tenantId } = await params;
+  // ارزش ریالی فقط برای کاربر با دسترسی حسابداری (سرور هم ۴۰۳ می‌دهد)
+  if (!hasPermission(await loadPermissions(tenantId), 'acc:report:read')) {
+    return <TenantModulePageContainer><Alert variant="warning">این گزارش فقط برای کاربران با دسترسی حسابداری است.</Alert></TenantModulePageContainer>;
+  }
   const result = await valuationAction(tenantId);
   if (result.status === "error") {
     return (

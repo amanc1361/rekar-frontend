@@ -13,7 +13,7 @@ export {
 export {
   listWarehousesAction, getWarehouseAction,
   createWarehouseAction, updateWarehouseAction, deleteWarehouseAction,
-  setDefaultWarehouseAction,
+  setDefaultWarehouseAction, nextWarehouseCodeAction,
 } from './warehouses';
 
 export {
