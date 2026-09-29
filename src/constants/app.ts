@@ -55,6 +55,7 @@ import {
   Wallet,
   Zap,
   type LucideIcon,
+  Workflow,
 } from 'lucide-react';
 
 export type AppNavItem = {
@@ -662,6 +663,12 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       title: 'بارگذاری از اکسل',
       description: 'وارد کردن سرفصل‌ها از خروجی Excel هر نرم‌افزاری (سپیدار، محک، هلو، راهکاران)',
       featureCode: 'acc.import',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/posting-settings`,
+      icon: Workflow,
+      title: 'حساب‌های سند خودکار',
+      description: 'حسابی که عملیات هر ماژول با آن سند حسابداری می‌زند — پیش‌فرض سامانه یا تنظیم شرکت',
     },
     {
       href: `/tenants/${tenantId}/accounting/fiscal-years`,
