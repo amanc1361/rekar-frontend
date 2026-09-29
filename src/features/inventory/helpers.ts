@@ -48,10 +48,9 @@ export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   consigned_out:   'مواد و کالای امانی نزد دیگران',
   consigned_in:    'کالای امانی دیگران',
   other_inventory: 'سایر موجودی‌ها',
-  service:         'خدمات',
 };
 
-/** نُه نوع موجودی انبار — فرم کالا فقط این‌ها را پیشنهاد می‌دهد (خدمات جدا تعریف می‌شوند) */
+/** نُه نوع موجودی انبار */
 export const INVENTORY_PRODUCT_TYPES: ProductType[] = [
   'goods', 'finished_goods', 'semi_finished', 'raw_material', 'supplies',
   'spare_parts', 'consigned_out', 'consigned_in', 'other_inventory',

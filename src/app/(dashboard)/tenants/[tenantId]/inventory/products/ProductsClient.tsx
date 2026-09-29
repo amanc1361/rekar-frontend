@@ -110,7 +110,7 @@ function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onS
     const id = ++qid.current;
     const t = window.setTimeout(() => {
       searchProductsAction(tenantId, query.trim()).then((r) => {
-        if (id === qid.current && r.status === 'success') setResults(r.data.filter((p) => p.product_type !== 'service').slice(0, 20));
+        if (id === qid.current && r.status === 'success') setResults(r.data.slice(0, 20));
       });
     }, 250);
     return () => window.clearTimeout(t);

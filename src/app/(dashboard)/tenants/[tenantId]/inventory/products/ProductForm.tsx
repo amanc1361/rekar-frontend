@@ -252,7 +252,7 @@ export function ProductForm({ tenantId, mode, product, categories, unitSuggestio
                 disabled={mode === 'edit'}
                 className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm border-[var(--border-primary)] disabled:opacity-50')}
               >
-                {(productType === 'service' ? [...INVENTORY_PRODUCT_TYPES, 'service' as const] : INVENTORY_PRODUCT_TYPES).map((k) => (
+                {INVENTORY_PRODUCT_TYPES.map((k) => (
                   <option key={k} value={k}>{PRODUCT_TYPE_LABELS[k]}</option>
                 ))}
               </select>

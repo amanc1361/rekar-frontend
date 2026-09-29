@@ -70,15 +70,13 @@ export default async function EditProductPage({ params }: Props) {
         warehouses={warehousesResult.status === "success" ? warehousesResult.data : []}
       />
 
-      {productResult.data.product_type !== "service" && (
-        <ProductUnitsPanel tenantId={tenantId} product={productResult.data} />
-      )}
+      <ProductUnitsPanel tenantId={tenantId} product={productResult.data} />
 
       <ProductGalleryPanel tenantId={tenantId} productId={productResult.data.id} />
 
       <ProductPricingPanel tenantId={tenantId} product={productResult.data} />
 
-      {!productResult.data.parent_product_id && productResult.data.product_type !== "service" && (
+      {!productResult.data.parent_product_id && (
         <ProductVariantsPanel tenantId={tenantId} product={productResult.data} />
       )}
 

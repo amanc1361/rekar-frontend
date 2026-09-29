@@ -618,10 +618,10 @@ export type AccountBrowseNode = {
 // Inventory Module Types
 // ════════════════════════════════════════════════════════════
 
-/** نُه نوع موجودی انبار + «خدمات» (بیرون از انبار) */
+/** نُه نوع موجودی انبار. خدمات در انبار تعریف نمی‌شوند (بعداً در ماژول فروشگاه) */
 export type ProductType =
   | 'goods' | 'finished_goods' | 'semi_finished' | 'raw_material' | 'supplies'
-  | 'spare_parts' | 'consigned_out' | 'consigned_in' | 'other_inventory' | 'service';
+  | 'spare_parts' | 'consigned_out' | 'consigned_in' | 'other_inventory';
 
 export type ProductCategory = {
   id: string;

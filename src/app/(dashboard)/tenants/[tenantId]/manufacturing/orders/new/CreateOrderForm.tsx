@@ -112,7 +112,6 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
               value={product}
               onChange={setProduct}
               placeholder="جستجوی محصول..."
-              excludeServices
             />
           </FormField>
 

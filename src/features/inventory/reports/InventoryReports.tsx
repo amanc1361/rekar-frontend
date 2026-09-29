@@ -206,7 +206,7 @@ export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantI
     emptyText={product ? 'حرکتی در این بازه نیست' : 'کالا را انتخاب کنید'}
     toolbar={
       <>
-        <div className="w-64"><ProductPicker tenantId={tenantId} value={product} onChange={setProduct} excludeServices placeholder="انتخاب کالا" /></div>
+        <div className="w-64"><ProductPicker tenantId={tenantId} value={product} onChange={setProduct} placeholder="انتخاب کالا" /></div>
         <WarehouseSelect warehouses={warehouses} value={wh} onChange={setWh} />
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
       </>

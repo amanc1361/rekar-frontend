@@ -155,7 +155,6 @@ export function DocumentLinesEditor({ tenantId, lines, onChange, showUnitCost = 
                       tenantId={tenantId}
                       value={line.product}
                       onChange={(p) => handleProductChange(idx, p)}
-                      excludeServices={true}
                     />
                   </td>
                   <td className="px-3 py-2">

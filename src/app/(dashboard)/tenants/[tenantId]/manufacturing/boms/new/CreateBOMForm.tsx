@@ -135,7 +135,6 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
               value={product}
               onChange={setProduct}
               placeholder="جستجوی محصول..."
-              excludeServices
             />
           </FormField>
 
@@ -236,7 +235,6 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                       unit: r.unit || (p?.base_unit ?? ''),
                     })}
                     placeholder="جستجوی ماده..."
-                    excludeServices
                   />
                 </div>
                 <div className="col-span-4 md:col-span-2">
