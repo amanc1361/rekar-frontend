@@ -6,6 +6,7 @@ import {
   listCategoriesAction,
   listWarehousesAction,
 } from "@/features/inventory/actions";
+import { listProductUnitsAction } from "@/features/inventory/actions/product_list";
 import { Alert } from "@/components/ui";
 import { ProductForm } from "../ProductForm";
 import { ProductImageUpload } from "@/features/inventory/components/ProductImageUpload";
@@ -24,10 +25,11 @@ type Props = {
 export const metadata = { title: "ویرایش کالا" };
 export default async function EditProductPage({ params }: Props) {
   const { tenantId, productId } = await params;
-  const [productResult, categoriesResult, warehousesResult] = await Promise.all([
+  const [productResult, categoriesResult, warehousesResult, units] = await Promise.all([
     getProductAction(tenantId, productId),
     listCategoriesAction(tenantId),
     listWarehousesAction(tenantId),
+    listProductUnitsAction(tenantId),
   ]);
   if (productResult.status === "error") {
     if (productResult.message?.includes("not found")) notFound();
@@ -59,6 +61,7 @@ export default async function EditProductPage({ params }: Props) {
         categories={
           categoriesResult.status === "success" ? categoriesResult.data : []
         }
+        unitSuggestions={units}
       />
 
       <ProductStockPanel

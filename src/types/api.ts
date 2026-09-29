@@ -618,8 +618,10 @@ export type AccountBrowseNode = {
 // Inventory Module Types
 // ════════════════════════════════════════════════════════════
 
-export type ProductType = 'goods' | 'service' | 'raw_material' | 'semi_finished' | 'finished_goods';
-export type ValuationMethod = 'fifo' | 'weighted_average' | 'moving_average';
+/** نُه نوع موجودی انبار + «خدمات» (بیرون از انبار) */
+export type ProductType =
+  | 'goods' | 'finished_goods' | 'semi_finished' | 'raw_material' | 'supplies'
+  | 'spare_parts' | 'consigned_out' | 'consigned_in' | 'other_inventory' | 'service';
 
 export type ProductCategory = {
   id: string;
@@ -644,14 +646,11 @@ export type Product = {
   description: string;
   product_type: ProductType;
   base_unit: string;
-  valuation_method: ValuationMethod;
   track_stock: boolean;
   tracking_mode: 'none' | 'batch' | 'serial';
-  min_stock_level: string;
   max_stock_level: string | null;
   reorder_point: string | null;
   barcode: string;
-  sku: string;
   image_url: string;
   tax_rate: string;
   inventory_account_id: string | null;
@@ -687,6 +686,8 @@ export type Warehouse = {
   name: string;
   description: string;
   address: string;
+  keeper_name: string;
+  phone: string;
   is_default: boolean;
   is_active: boolean;
   created_at: string;
@@ -753,9 +754,9 @@ export type StockBalance = {
   warehouse_id: string;
   warehouse_name: string;
   quantity: string;
-  avg_cost: string;
-  total_value: string;
-  min_stock_level: string;
+  /** فقط برای کاربر با مجوز حسابداری؛ برای بقیه در پاسخ سرور نیست */
+  avg_cost?: string;
+  total_value?: string;
   reorder_point: string | null;
 };
 

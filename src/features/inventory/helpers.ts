@@ -2,7 +2,7 @@
  * Inventory helpers
  */
 
-import type { InvDocType, InvDocStatus, ProductType, ValuationMethod } from '@/types/api';
+import type { InvDocType, InvDocStatus, ProductType } from '@/types/api';
 
 // ── Document type labels ────────────────────────────────────────
 
@@ -39,20 +39,23 @@ export const DOC_STATUS_LABELS: Record<InvDocStatus, { label: string; variant: '
 // ── Product type labels ─────────────────────────────────────────
 
 export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  goods:           'کالا',
-  service:         'خدمت',
-  raw_material:    'مواد اولیه',
-  semi_finished:   'محصول نیمه‌ساخته',
-  finished_goods:  'محصول نهایی',
+  goods:           'کالای آماده‌ی فروش',
+  finished_goods:  'کالای ساخته‌شده',
+  semi_finished:   'کالای نیمه‌ساخته',
+  raw_material:    'مواد اولیه‌ی مستقیم',
+  supplies:        'مواد کمکی و بسته‌بندی',
+  spare_parts:     'قطعات و لوازم یدکی',
+  consigned_out:   'مواد و کالای امانی نزد دیگران',
+  consigned_in:    'کالای امانی دیگران',
+  other_inventory: 'سایر موجودی‌ها',
+  service:         'خدمات',
 };
 
-// ── Valuation method labels ─────────────────────────────────────
-
-export const VALUATION_LABELS: Record<ValuationMethod, string> = {
-  fifo:             'اولین وارده، اولین صادره (FIFO)',
-  weighted_average: 'میانگین موزون',
-  moving_average:   'میانگین متحرک',
-};
+/** نُه نوع موجودی انبار — فرم کالا فقط این‌ها را پیشنهاد می‌دهد (خدمات جدا تعریف می‌شوند) */
+export const INVENTORY_PRODUCT_TYPES: ProductType[] = [
+  'goods', 'finished_goods', 'semi_finished', 'raw_material', 'supplies',
+  'spare_parts', 'consigned_out', 'consigned_in', 'other_inventory',
+];
 
 export const DOC_TYPES_WITH_COUNTERPARTY_ACCOUNT: InvDocType[] = [
   'receipt',
