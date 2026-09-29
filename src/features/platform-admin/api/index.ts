@@ -13,7 +13,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1
 
 type Envelope<T> = { success: boolean; data: T; error?: { code: string; message: string } };
 
-async function adminFetch<T>(
+export async function adminFetch<T>(
   path: string,
   token: string,
   options: { method?: string; body?: unknown; query?: Record<string, string | undefined> } = {}
