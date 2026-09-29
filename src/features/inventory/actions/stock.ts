@@ -45,15 +45,17 @@ export async function lastPurchasePriceAction(
 
 export type GoodsMovementRow = {
   product_id: string; product_code: string; product_name: string; base_unit: string;
-  opening_qty: string; opening_value: string;
-  in_qty: string; in_value: string;
-  out_qty: string; out_value: string;
-  closing_qty: string; closing_value: string;
+  // مبالغ فقط برای کاربر با مجوز حسابداری؛ برای بقیه در پاسخ سرور نیست
+  opening_qty: string; opening_value?: string;
+  in_qty: string; in_value?: string;
+  out_qty: string; out_value?: string;
+  closing_qty: string; closing_value?: string;
 };
 
 export async function goodsMovementAction(
   tenantId: string,
-  opts: { warehouse_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
+  /** warehouse_ids و product_ids: فهرست با کاما؛ category_id: با زیرشاخه‌ها */
+  opts: { warehouse_id?: string; warehouse_ids?: string; category_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
 ): Promise<ActionResult<GoodsMovementRow[]>> {
   try {
     const data = await apiAuthed<GoodsMovementRow[]>('/inventory/reports/goods-movement', {
@@ -68,7 +70,7 @@ export async function goodsMovementAction(
 /** KardexResult — حرکات کالا به‌همراه مانده‌ی ابتدای دوره */
 export type KardexResult = {
   opening_qty: string;
-  opening_value: string;
+  opening_value?: string;
   movements: StockMovement[];
 };
 
@@ -129,6 +131,33 @@ export async function reorderSuggestionsAction(
         coverage_days: opts.coverage_days ? String(opts.coverage_days) : undefined,
       },
     });
+    return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+// ── کارت حسابداری موجودی کالا (فقط با مجوز حسابداری) ─────────────────
+
+export type AccountingKardexLine = {
+  date: string; movement_type: string; document_id: string; warehouse_id: string;
+  in_qty: string; out_qty: string; unit_cost: string; in_value: string; out_value: string;
+  balance_qty: string; balance_value: string;
+};
+
+export type AccountingKardexGroup = {
+  product_id: string; product_code: string; product_name: string; base_unit: string;
+  opening_qty: string; opening_value: string; in_qty: string; in_value: string;
+  out_qty: string; out_value: string; closing_qty: string; closing_value: string;
+  lines: AccountingKardexLine[];
+};
+
+export async function accountingKardexAction(
+  tenantId: string,
+  opts: { warehouse_ids?: string; category_id?: string; product_ids?: string; from_date?: string; to_date?: string } = {},
+): Promise<ActionResult<AccountingKardexGroup[]>> {
+  try {
+    const data = await apiAuthed<AccountingKardexGroup[]>('/inventory/reports/accounting-kardex', { tenantId, query: opts });
     return { status: 'success', data };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

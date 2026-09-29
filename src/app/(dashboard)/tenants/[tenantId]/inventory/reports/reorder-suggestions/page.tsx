@@ -1,24 +1,25 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
+import { Alert } from '@/components/ui';
 import { listWarehousesAction } from '@/features/inventory/actions';
-import { ReorderSuggestionsClient } from './ReorderSuggestionsClient';
+import { ReorderReport } from '@/features/inventory/reports/InventoryReports';
 
-type Props = { params: Promise<{ tenantId: string }> };
 export const metadata = { title: 'پیشنهاد سفارش خرید' };
 
-export default async function ReorderSuggestionsPage({ params }: Props) {
-  const { tenantId } = await params;
-  const wh = await listWarehousesAction(tenantId);
-  const warehouses = wh.status === 'success' ? wh.data : [];
+type Props = { params: Promise<{ tenantId: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
+export default async function Page({ params, searchParams }: Props) {
+  const { tenantId } = await params;
+  const sp = await searchParams;
+  void sp;
+  const wh = await listWarehousesAction(tenantId);
+  const warehouses = wh.status === 'success' ? wh.data.filter((w) => w.is_active) : [];
   return (
     <TenantModulePageContainer>
-      <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">پیشنهاد سفارش خرید</h1>
-      <p className="text-sm text-[var(--text-secondary)] mb-6">
-        بر اساس سرعت فروش واقعی — نه فقط نقطه‌ی سفارش. کالاهایی که با روند فعلی
-        تا افق پوشش تمام می‌شوند، با مقدار پیشنهادی نمایش داده می‌شوند.
-      </p>
-      <ReorderSuggestionsClient tenantId={tenantId} warehouses={warehouses} />
+      <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
+        <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">پیشنهاد سفارش خرید</h1>
+      </div>
+      <ReorderReport tenantId={tenantId} warehouses={warehouses} />
     </TenantModulePageContainer>
   );
 }

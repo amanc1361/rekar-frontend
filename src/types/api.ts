@@ -811,11 +811,11 @@ export type StockMovement = {
   product_id: string;
   warehouse_id: string;
   quantity: string;
-  unit_cost: string;
-  total_cost: string;
+  unit_cost?: string;
+  total_cost?: string;
   balance_after_qty: string;
-  balance_after_value: string;
-  avg_cost_after: string;
+  balance_after_value?: string;
+  avg_cost_after?: string;
   created_at: string;
 };
 
@@ -2173,8 +2173,8 @@ export type ReorderSuggestion = {
   suggested_qty: string;
   supplier_id: string | null;
   supplier_name: string;
-  last_price: string;
-  estimated_amount: string;
+  last_price?: string;
+  estimated_amount?: string;
   urgency: 'critical' | 'warning' | 'normal';
 };
 

@@ -1,38 +1,27 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { listWarehousesAction } from '@/features/inventory/actions';
 import { Alert } from '@/components/ui';
-import { GoodsMovementClient } from './GoodsMovementClient';
+import { listCategoriesAction, listWarehousesAction } from '@/features/inventory/actions';
+import { GoodsMovementReport } from '@/features/inventory/reports/InventoryReports';
 
-type Props = {
-  params: Promise<{ tenantId: string }>;
-};
+export const metadata = { title: 'گردش کالا' };
 
-export const metadata = { title: 'گزارش گردش کالا' };
+type Props = { params: Promise<{ tenantId: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-export default async function GoodsMovementReportPage({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { tenantId } = await params;
-  const warehousesResult = await listWarehousesAction(tenantId);
-
+  const sp = await searchParams;
+  void sp;
+  const wh = await listWarehousesAction(tenantId);
+  const warehouses = wh.status === 'success' ? wh.data.filter((w) => w.is_active) : [];
+  const cats = await listCategoriesAction(tenantId);
+  const categories = cats.status === 'success' ? cats.data : [];
   return (
     <TenantModulePageContainer>
-      <RouteBreadcrumbs tenantId={tenantId} />
-      <div className="mt-1 mb-6">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-1">
-          گزارش گردش کالا
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          خلاصه‌ی حرکات کالاها در یک بازه: موجودی اول دوره، ورود، خروج و موجودی پایان دوره
-        </p>
+      <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
+        <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">گردش کالا</h1>
       </div>
-
-      {warehousesResult.status === 'error' ? (
-        <Alert variant="danger">{warehousesResult.message}</Alert>
-      ) : (
-        <GoodsMovementClient
-          tenantId={tenantId}
-          warehouses={warehousesResult.data}
-        />
-      )}
+      <GoodsMovementReport tenantId={tenantId} warehouses={warehouses} categories={categories} accounting={false} />
     </TenantModulePageContainer>
   );
 }
