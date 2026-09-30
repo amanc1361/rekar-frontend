@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { AlertTriangle, CheckCircle2, Lock, Pencil, Plus, Power, ShieldCheck, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
@@ -334,19 +334,13 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
   const detailFields = contract.filter((c) => c.field_type === 'detail');
 
   // درخت کاتالوگ: گروه › کل › معین
-  const tree = useMemo(() => {
-    const byCode = new Map(chart.accounts.map((a) => [a.Code, a]));
-    const kols = chart.accounts.filter((a) => a.Level === 1);
-    const moensOf = (kol: string) => chart.accounts.filter((a) => a.Level === 2 && a.ParentCode === kol);
-    return { byCode, kols, moensOf };
-  }, [chart]);
+  // حساب‌ها بر اساس کد — برای مسیر «گروه › کل» و نام‌ها
+  const tree = useMemo(() => ({ byCode: new Map(chart.accounts.map((a) => [a.Code, a])) }), [chart]);
 
-  const initialKol = line?.default_moen_code ? tree.byCode.get(line.default_moen_code)?.ParentCode ?? '' : '';
   const [seq, setSeq] = useState(String(line?.sequence ?? nextSequence));
   const [title, setTitle] = useState(line?.title ?? '');
   const [amountField, setAmountField] = useState(line?.amount_field_id ?? amountFields[0]?.field_id ?? '');
   const [side, setSide] = useState<PostingSide>(line?.posting_side ?? 'debit');
-  const [kol, setKol] = useState(initialKol);
   const [moen, setMoen] = useState(line?.default_moen_code ?? '');
   const [detailSource, setDetailSource] = useState<DetailSource>(line?.detail_source ?? 'none');
   const [tafsili, setTafsili] = useState(line?.default_tafsili_id ?? '');
@@ -364,6 +358,18 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
   }, [chart, moen]);
 
   const groupName = (code: string | null | undefined) => (code ? tree.byCode.get(code)?.Name ?? '' : '');
+
+  // همه‌ی معین‌ها با مسیر «گروه › کل» برای جست‌وجو با کد یا شرح
+  const moenItems = useMemo<SearchItem[]>(() => chart.accounts.filter((a) => a.Level === 2).map((m) => {
+    const kolCode = m.ParentCode ?? '';
+    const groupCode = tree.byCode.get(kolCode)?.ParentCode ?? '';
+    return { value: m.Code, code: m.Code, label: m.Name, hint: `${groupName(groupCode)} › ${fa(kolCode)} ${groupName(kolCode)}` };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [chart, tree]);
+  const tafsiliItems = useMemo<SearchItem[]>(() => [
+    ...tafsiliOptions.dep.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, hint: 'وابسته به همین معین' })),
+    ...tafsiliOptions.typed.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, hint: 'نوع‌دار' })),
+  ], [tafsiliOptions]);
 
   const save = () =>
     start(async () => {
@@ -413,42 +419,16 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
       </FormField>
       <FormField label="طرف" required>{segment(side, [['debit', 'بدهکار'], ['credit', 'بستانکار']], setSide)}</FormField>
 
-      <FormField label="حساب پیش‌فرض" required hint="از کدینگ پیش‌فرض؛ هر شرکت می‌تواند در تنظیمات خودش حساب دیگری بگذارد">
-        <div className="space-y-2">
-          <select className={selectCls} value={kol} onChange={(e) => { setKol(e.target.value); setMoen(''); setTafsili(''); }}>
-            <option value="">— کل —</option>
-            {tree.kols.map((k) => (
-              <option key={k.Code} value={k.Code}>{fa(k.Code)} {k.Name} ({groupName(k.ParentCode)})</option>
-            ))}
-          </select>
-          <select className={selectCls} value={moen} disabled={!kol} onChange={(e) => { setMoen(e.target.value); setTafsili(''); }}>
-            <option value="">{kol ? '— معین —' : 'ابتدا کل را انتخاب کنید'}</option>
-            {kol && tree.moensOf(kol).map((m) => <option key={m.Code} value={m.Code}>{fa(m.Code)} {m.Name}</option>)}
-          </select>
-          {moen && (
-            <p className="text-xs text-[var(--text-tertiary)]">
-              {groupName(tree.byCode.get(kol)?.ParentCode)} › {fa(kol)} {groupName(kol)} › <b className="text-[var(--text-primary)]">{fa(moen)} {groupName(moen)}</b>
-            </p>
-          )}
-        </div>
+      <FormField label="حساب پیش‌فرض (معین)" required hint="کد یا بخشی از شرح را تایپ کنید؛ هر شرکت می‌تواند در تنظیمات خودش حساب دیگری بگذارد">
+        <CatalogSearch items={moenItems} value={moen} onChange={(v) => { setMoen(v); setTafsili(''); }} placeholder="مثلاً ۱۰۲۰۱ یا صندوق" autoFocus={false} />
       </FormField>
 
       <FormField label="تفصیلی">
         {segment(detailSource, [['none', DETAIL_LABEL.none], ['fixed', DETAIL_LABEL.fixed], ['from_request', DETAIL_LABEL.from_request]], setDetailSource)}
       </FormField>
       {detailSource === 'fixed' && (
-        <FormField label="تفصیلی ثابت" required hint="از کدینگ پیش‌فرض؛ در هر شرکت با همین کد پیدا می‌شود">
-          <select className={selectCls} value={tafsili} onChange={(e) => setTafsili(e.target.value)}>
-            <option value="">— انتخاب تفصیلی —</option>
-            {tafsiliOptions.dep.length > 0 && (
-              <optgroup label="وابسته به همین معین">
-                {tafsiliOptions.dep.map((t) => <option key={t.ID} value={t.ID}>{fa(t.Code)} {t.Name}</option>)}
-              </optgroup>
-            )}
-            <optgroup label="نوع‌دار">
-              {tafsiliOptions.typed.map((t) => <option key={t.ID} value={t.ID}>{fa(t.Code)} {t.Name}</option>)}
-            </optgroup>
-          </select>
+        <FormField label="تفصیلی ثابت" required hint="کد یا شرح را تایپ کنید؛ در هر شرکت با همین کد پیدا می‌شود">
+          <CatalogSearch items={tafsiliItems} value={tafsili} onChange={setTafsili} placeholder="کد یا نام تفصیلی" />
         </FormField>
       )}
       {detailSource === 'from_request' && (
@@ -469,5 +449,82 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
         <Button type="button" variant="primary" loading={pending} disabled={!title.trim() || !amountField || !moen} onClick={save}>ذخیره</Button>
       </div>
     </PostingDialog>
+  );
+}
+
+// ── جست‌وجوی قابل تایپ در کاتالوگ: با کد (از ابتدا) یا شرح (هر جا) ────────
+
+type SearchItem = { value: string; code: string; label: string; hint?: string };
+
+/** ارقام فارسی/عربی ← لاتین؛ «ي/ك» عربی ← «ی/ک»؛ نیم‌فاصله ← فاصله */
+const normalize = (s: string) => s
+  .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ')
+  .toLowerCase().trim();
+
+function CatalogSearch({ items, value, onChange, placeholder, autoFocus }: {
+  items: SearchItem[]; value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean;
+}) {
+  const selected = items.find((i) => i.value === value);
+  const [text, setText] = useState(selected ? `${fa(selected.code)} ${selected.label}` : '');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  useEffect(() => { setText(selected ? `${fa(selected.code)} ${selected.label}` : ''); }, [selected?.value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const q = normalize(text);
+  const matches = useMemo(() => {
+    if (!q || (selected && text === `${fa(selected.code)} ${selected.label}`)) return items.slice(0, 50);
+    const byCode = items.filter((i) => i.code.startsWith(q));
+    const byName = items.filter((i) => !i.code.startsWith(q) && normalize(i.label).includes(q));
+    return [...byCode, ...byName].slice(0, 50);
+  }, [items, q, selected, text]);
+
+  const pick = (i: SearchItem) => {
+    onChange(i.value);
+    setText(`${fa(i.code)} ${i.label}`);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        value={text}
+        autoFocus={autoFocus}
+        placeholder={placeholder}
+        onChange={(e) => { setText(e.target.value); setOpen(true); setActive(0); if (value) onChange(''); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, matches.length - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+          else if (e.key === 'Enter' && open && matches[active]) { e.preventDefault(); pick(matches[active]); }
+          else if (e.key === 'Escape') setOpen(false);
+        }}
+        role="combobox"
+        aria-expanded={open}
+        aria-autocomplete="list"
+        className={`h-10 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm outline-none focus:border-[var(--color-brand-500)] ${
+          value ? 'border-[var(--border-primary)]' : text ? 'border-[var(--warning)]' : 'border-[var(--border-primary)]'
+        }`}
+      />
+      {open && (
+        <div role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg">
+          {matches.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-[var(--text-tertiary)]">موردی پیدا نشد</p>
+          ) : matches.map((i, idx) => (
+            <button key={i.value} type="button" role="option" aria-selected={idx === active}
+              onMouseDown={(e) => { e.preventDefault(); pick(i); }}
+              onMouseEnter={() => setActive(idx)}
+              className={`flex w-full items-baseline gap-3 px-3 py-2 text-start text-sm ${idx === active ? 'bg-[var(--bg-secondary)]' : ''}`}>
+              <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-[var(--text-secondary)]">{fa(i.code)}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{i.label}</span>
+              {i.hint && <span className="shrink-0 truncate text-xs text-[var(--text-tertiary)]">{i.hint}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
