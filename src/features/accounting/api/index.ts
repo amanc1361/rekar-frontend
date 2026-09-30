@@ -1166,41 +1166,30 @@ export type CompactResult = {
 
 // ── Cost Center ──────────────────────────────────────────────────
 
-export type CostCenterType = 'branch' | 'department' | 'team' | 'machine' | 'product_line' | 'other';
+/** نوع مرکز هزینه — هر مرکز یک تفصیلی نوع‌دار دارد: غیرتولیدی ۳۱، تولیدی ۳۲، خدماتی ۳۳ */
+export type CostCenterType = 'non_production' | 'production' | 'service';
 
 export type CostCenter = {
   id: string;
+  /** کد تفصیلی مرکز (مثلاً ۳۲۰۰۰۰۱) */
   code: string;
   name: string;
+  center_type: CostCenterType;
+  accounting_detail_id: string;
   description: string;
   is_active: boolean;
-  parent_id?: string | null;
-  level: number;
-  path: string;
-  center_type: CostCenterType;
-  annual_budget: string;
-  manager_user_id?: string | null;
-  address: string;
-  notes: string;
-  created_at: string;
-  updated_at: string;
+  /** تفصیلی‌اش در سند آمده: نوع قابل تغییر نیست و حذف نمی‌شود */
+  in_use: boolean;
 };
 
 export type CreateCostCenterRequest = {
-  code?: string;
   name: string;
+  center_type: CostCenterType;
   description?: string;
-  parent_id?: string | null;
-  center_type?: CostCenterType;
-  annual_budget?: string;
-  manager_user_id?: string | null;
-  address?: string;
-  notes?: string;
-};
-
-export type UpdateCostCenterRequest = CreateCostCenterRequest & {
   is_active?: boolean;
 };
+
+export type UpdateCostCenterRequest = CreateCostCenterRequest;
 
 export async function listCostCentersApi(
   args: AuthArgs,
