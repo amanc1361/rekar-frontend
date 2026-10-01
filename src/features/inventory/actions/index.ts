@@ -31,7 +31,4 @@ export {
 
 export {
   listBatchesAction, createBatchAction, listExpiringBatchesAction,
-  listSerialsAction, createSerialsAction, updateSerialStatusAction,
-  listStockCountsAction, getStockCountAction, startStockCountAction,
-  recordStockCountAction, finalizeStockCountAction, cancelStockCountAction,
-} from './tracking';
+  listSerialsAction, createSerialsAction, updateSerialStatusAction, } from './tracking';

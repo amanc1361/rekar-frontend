@@ -6,8 +6,7 @@ import type {
   ProductCategory, Product, Warehouse, StockBalance,
   InventoryDocument, StockMovement, InvDocType, InvDocStatus,
   InventorySettings,
-  InventoryBatch, InventorySerial, SerialStatus, StockCount,
-} from '@/types/api';
+  InventoryBatch, InventorySerial, SerialStatus, } from '@/types/api';
 
 type AuthArgs = { accessToken: string; tenantId: string };
 
@@ -460,43 +459,11 @@ export async function updateSerialStatusApi(args: AuthArgs, id: string, status: 
   });
 }
 
-// ── انبارگردانی ──────────────────────────────────────────────
-export async function listStockCountsApi(args: AuthArgs): Promise<StockCount[]> {
-  return apiFetch<StockCount[]>('/inventory/stock-counts', {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function getStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}`, {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function startStockCountApi(args: AuthArgs, warehouseId: string, description: string): Promise<StockCount> {
-  return apiFetch<StockCount>('/inventory/stock-counts', {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-    body: { warehouse_id: warehouseId, description },
-  });
-}
 
-export async function recordStockCountApi(args: AuthArgs, id: string, lines: { variant_id: string; counted_quantity: string; note?: string }[]): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/record`, {
-    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: { lines },
-  });
-}
 
-export async function finalizeStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/finalize`, {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function cancelStockCountApi(args: AuthArgs, id: string): Promise<void> {
-  return apiFetch<void>(`/inventory/stock-counts/${id}/cancel`, {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
 // ── افزوده‌های محلی: گالری تصاویر و پیوست ─────────────────────
 export type ProductImage = {

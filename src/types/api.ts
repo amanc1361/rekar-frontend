@@ -721,32 +721,8 @@ export type InventorySerial = {
 };
 
 // ── انبارگردانی ──────────────────────────────────────────────
-export type StockCountStatus = 'draft' | 'counting' | 'completed' | 'cancelled';
 
-export type StockCountLine = {
-  id: string;
-  variant_id: string;
-  product_name: string;
-  /** برچسب گونه («مشکی / M»)؛ کالای ساده خالی */
-  variant_label?: string;
-  product_code: string;
-  system_quantity: string;
-  counted_quantity: string | null;
-  variance: string;
-  unit_cost: string;
-  note: string;
-};
 
-export type StockCount = {
-  id: string;
-  warehouse_id: string;
-  count_number: string;
-  count_date: string;
-  status: StockCountStatus;
-  description: string;
-  created_at: string;
-  lines?: StockCountLine[];
-};
 
 export type StockBalance = {
   variant_id: string;
