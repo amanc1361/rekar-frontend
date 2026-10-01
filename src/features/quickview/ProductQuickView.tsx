@@ -4,14 +4,15 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownLeft, ArrowUpRight, ExternalLink, Loader2, Package } from 'lucide-react';
 import {
-  getProductAction,
   kardexAction,
   listWarehousesAction,
   productStockAction,
 } from '@/features/inventory/actions';
 import { formatNumber } from '@/lib/utils/format';
 import { formatIsoJalali } from '@/lib/utils/jalali';
-import type { Product, StockMovement, Warehouse } from '@/types/api';
+import type { StockMovement, Warehouse } from '@/types/api';
+import type { ProductDetail } from '@/features/inventory/catalog/types';
+import { getProductDetailAction } from '@/features/inventory/catalog/actions';
 
 type StockRow = { warehouse_id: string; quantity: string; avg_cost: string };
 
@@ -29,7 +30,7 @@ function sixMonthsAgo(): string {
 }
 
 export function ProductQuickView({ tenantId, productId }: { tenantId: string; productId: string }) {
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<ProductDetail | null>(null);
   const [stock, setStock] = useState<StockRow[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [moves, setMoves] = useState<StockMovement[]>([]);
@@ -38,19 +39,21 @@ export function ProductQuickView({ tenantId, productId }: { tenantId: string; pr
 
   useEffect(() => {
     let alive = true;
-    // هر چهار درخواست موازی — پنل باید در کسری از ثانیه پر شود
-    Promise.all([
-      getProductAction(tenantId, productId),
-      productStockAction(tenantId, productId),
-      listWarehousesAction(tenantId),
-      kardexAction(tenantId, productId, { from_date: sixMonthsAgo() }),
-    ])
-      .then(([p, s, w, k]) => {
+    // جزئیات کالا، سپس موجودی و کاردکسِ گونه‌ی پیش‌فرض (موازی)
+    getProductDetailAction(tenantId, productId)
+      .then(async (p) => {
         if (!alive) return;
         if (p.status !== 'success') {
           setError(p.message);
           return;
         }
+        const variantId = (p.data.variants.find((v) => v.is_default) ?? p.data.variants[0])?.id ?? productId;
+        const [s, w, k] = await Promise.all([
+          productStockAction(tenantId, variantId),
+          listWarehousesAction(tenantId),
+          kardexAction(tenantId, variantId, { from_date: sixMonthsAgo() }),
+        ]);
+        if (!alive) return;
         setProduct(p.data);
         if (s.status === 'success') setStock(s.data);
         if (w.status === 'success') setWarehouses(w.data);
@@ -89,9 +92,9 @@ export function ProductQuickView({ tenantId, productId }: { tenantId: string; pr
       {/* سربرگ */}
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-secondary)]">
-          {product.image_url ? (
+          {(product.images.find((i) => i.is_primary) ?? product.images[0])?.card_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image_url} alt="" className="h-11 w-11 rounded-xl object-cover" />
+            <img src={(product.images.find((i) => i.is_primary) ?? product.images[0])?.card_url} alt="" className="h-11 w-11 rounded-xl object-cover" />
           ) : (
             <Package size={20} className="text-[var(--text-tertiary)]" />
           )}
@@ -101,7 +104,7 @@ export function ProductQuickView({ tenantId, productId }: { tenantId: string; pr
           <p className="text-xs text-[var(--text-tertiary)]">
             <span className="font-mono">{product.code}</span>
             {' · '}
-            واحد: {product.base_unit}
+            واحد: {product.base_unit_name}
           </p>
         </div>
       </div>

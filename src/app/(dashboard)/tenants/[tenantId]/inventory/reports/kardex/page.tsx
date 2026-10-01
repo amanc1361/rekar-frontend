@@ -1,6 +1,7 @@
+import { getVariantAction } from '@/features/inventory/catalog/actions';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
-import { getProductAction, listWarehousesAction } from '@/features/inventory/actions';
+import { listWarehousesAction } from '@/features/inventory/actions';
 import { KardexReport } from '@/features/inventory/reports/InventoryReports';
 
 export const metadata = { title: 'کاردکس کالا' };
@@ -13,7 +14,7 @@ export default async function Page({ params, searchParams }: Props) {
   void sp;
   const wh = await listWarehousesAction(tenantId);
   const warehouses = wh.status === 'success' ? wh.data.filter((w) => w.is_active) : [];
-  const pr = sp.product ? await getProductAction(tenantId, sp.product) : null;
+  const pr = sp.product ? await getVariantAction(tenantId, sp.product) : null;
   const initialProduct = pr && pr.status === 'success' ? pr.data : null;
   return (
     <TenantModulePageContainer>

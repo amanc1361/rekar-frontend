@@ -63,18 +63,13 @@ export function DocumentForm({ tenantId, mode, document, initialType, fiscalYear
   const [counterpartyAccountId, setCounterpartyAccountId] = useState(document?.counterparty_account_id ?? '');
   const [description, setDescription] = useState(document?.description ?? '');
 
-  // Initial lines - resolve products from existingProducts list
-  const productMap = useMemo(() => {
-    const m = new Map<string, Product>();
-    for (const p of existingProducts) m.set(p.id, p);
-    return m;
-  }, [existingProducts]);
 
   const [lines, setLines] = useState<EditableLine[]>(() => {
     if (document && document.lines.length > 0) {
       return document.lines.map((l) => ({
         uid: l.id,
-        product: productMap.get(l.product_id) ?? null,
+        product: { variant_id: l.variant_id, product_id: '', code: l.product_code ?? '', name: l.product_name ?? '', label: '',
+          display_name: l.product_name ?? '', base_unit: l.base_unit ?? '', product_type: '', tracking_type: 'none', is_active: true },
         quantity: l.quantity,
         unit_cost: l.unit_cost,
         description: l.description,
@@ -121,16 +116,11 @@ export function DocumentForm({ tenantId, mode, document, initialType, fiscalYear
       reference, description,
       counterparty_account_id: counterpartyAccountId || null,
       lines: validLines.map((l) => {
-        const factor = Number(l.conversionFactor || '1') || 1;
-        const qtyInBase = (Number(l.quantity) || 0) * factor;
-        // اگر قیمت per واحد انتخابی وارد شده، به per واحد پایه تبدیل می‌شود
-        const costPerBase = incoming && factor !== 1
-          ? (Number(l.unit_cost || '0') / factor)
-          : Number(l.unit_cost || '0');
+        // مقدار و بها بر حسب واحد اصلی
         return {
-          product_id: l.product!.id,
-          quantity: String(qtyInBase),
-          unit_cost: incoming ? String(costPerBase) : '0',
+          variant_id: l.product!.variant_id,
+          quantity: String(Number(l.quantity) || 0),
+          unit_cost: incoming ? String(Number(l.unit_cost || '0')) : '0',
           description: l.description,
         };
       }),

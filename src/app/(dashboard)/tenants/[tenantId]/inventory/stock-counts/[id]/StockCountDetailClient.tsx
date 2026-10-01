@@ -67,7 +67,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
     setError(null); setSuccess(null);
     const payload = Object.entries(counted)
       .filter(([, v]) => v !== '')
-      .map(([product_id, v]) => ({ product_id, counted_quantity: v }));
+      .map(([variant_id, v]) => ({ variant_id, counted_quantity: v }));
     if (payload.length === 0) {
       setError('حداقل یک کالا را بشمارید');
       return;
@@ -88,7 +88,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
       // اول ذخیره، بعد نهایی‌سازی
       const payload = Object.entries(counted)
         .filter(([, v]) => v !== '')
-        .map(([product_id, v]) => ({ product_id, counted_quantity: v }));
+        .map(([variant_id, v]) => ({ variant_id, counted_quantity: v }));
       if (payload.length > 0) {
         const rec = await recordStockCountAction(tenantId, count.id, payload);
         if (rec.status === 'error') { setError(rec.message); return; }

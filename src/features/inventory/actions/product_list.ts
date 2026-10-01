@@ -7,6 +7,7 @@ import type { ActionResult } from '@/features/auth/types';
 
 /** یک ردیف لیست کالاها: کالا × انبار */
 export type ProductStockRow = {
+  variant_id: string;
   product_id: string;
   code: string;
   name: string;
@@ -37,7 +38,7 @@ export async function listProductStockAction(
 export async function getProductLocationAction(tenantId: string, warehouseId: string, productId: string): Promise<ActionResult<string>> {
   try {
     const d = await apiAuthed<{ location: string }>('/inventory/product-locations', {
-      tenantId, query: { warehouse_id: warehouseId, product_id: productId },
+      tenantId, query: { warehouse_id: warehouseId, variant_id: productId },
     });
     return { status: 'success', data: d.location };
   } catch (e) {
@@ -51,7 +52,7 @@ export async function setProductLocationAction(
 ): Promise<ActionResult<null>> {
   try {
     await apiAuthed('/inventory/product-locations', {
-      tenantId, method: 'PUT', body: { warehouse_id: warehouseId, product_id: productId, location },
+      tenantId, method: 'PUT', body: { warehouse_id: warehouseId, variant_id: productId, location },
     });
     return { status: 'success', data: null };
   } catch (e) {

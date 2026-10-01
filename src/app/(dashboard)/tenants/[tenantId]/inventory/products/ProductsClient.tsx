@@ -13,7 +13,8 @@ import {
   setProductLocationAction,
   type ProductStockRow,
 } from '@/features/inventory/actions/product_list';
-import { searchProductsAction } from '@/features/inventory/actions';
+import { searchVariantsAction } from '@/features/inventory/catalog/actions';
+import type { VariantInfo } from '@/features/inventory/catalog/types';
 import type { Product, Warehouse } from '@/types/api';
 
 const faNum = (v: string | number) => {
@@ -66,7 +67,7 @@ export function ProductsClient({ tenantId, warehouses }: Props) {
       <ServerDataTable
         columns={columns}
         fetchPage={fetchPage}
-        rowKey={(r) => `${r.product_id}:${r.warehouse_id ?? '-'}`}
+        rowKey={(r) => `${r.variant_id}:${r.warehouse_id ?? '-'}`}
         defaultSort="code"
         title="لیست کالاها"
         extra={{ warehouse_ids: selected.join(','), _r: String(refresh) }}
@@ -98,8 +99,8 @@ function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onS
 }) {
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Product[]>([]);
-  const [product, setProduct] = useState<Product | null>(null);
+  const [results, setResults] = useState<VariantInfo[]>([]);
+  const [product, setProduct] = useState<VariantInfo | null>(null);
   const [location, setLocation] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -109,7 +110,7 @@ function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onS
     if (product || query.trim().length < 1) { setResults([]); return; }
     const id = ++qid.current;
     const t = window.setTimeout(() => {
-      searchProductsAction(tenantId, query.trim()).then((r) => {
+      searchVariantsAction(tenantId, query.trim()).then((r) => {
         if (id === qid.current && r.status === 'success') setResults(r.data.slice(0, 20));
       });
     }, 250);
@@ -119,13 +120,13 @@ function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onS
   // موقعیت فعلی کالا در این انبار
   useEffect(() => {
     if (!product || !warehouseId) return;
-    getProductLocationAction(tenantId, warehouseId, product.id).then((r) => r.status === 'success' && setLocation(r.data));
+    getProductLocationAction(tenantId, warehouseId, product.variant_id).then((r) => r.status === 'success' && setLocation(r.data));
   }, [product, warehouseId, tenantId]);
 
   const save = async () => {
     if (!warehouseId || !product) return setError('انبار و کالا را انتخاب کنید');
     setSaving(true);
-    const r = await setProductLocationAction(tenantId, warehouseId, product.id, location);
+    const r = await setProductLocationAction(tenantId, warehouseId, product.variant_id, location);
     setSaving(false);
     if (r.status === 'error') setError(r.message);
     else onSaved();
@@ -159,10 +160,10 @@ function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onS
                 {results.length > 0 && (
                   <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg">
                     {results.map((p) => (
-                      <button key={p.id} type="button" onClick={() => setProduct(p)}
+                      <button key={p.variant_id} type="button" onClick={() => setProduct(p)}
                         className="flex w-full items-center gap-3 px-3 py-2 text-start text-sm hover:bg-[var(--bg-secondary)]">
                         <span className="w-16 shrink-0 font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{p.code}</span>
-                        <span className="truncate">{p.name}</span>
+                        <span className="truncate">{p.display_name}</span>
                       </button>
                     ))}
                   </div>

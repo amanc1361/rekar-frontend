@@ -89,12 +89,20 @@ export async function listProductsAction(
   }
 }
 
+/**
+ * searchProductsAction — انتخابگر کالای ماژول‌های فروش، خرید، تولید و ویزیتور.
+ * از جست‌وجوی گونه می‌خواند: شناسه‌ی برگشتی شناسه‌ی گونه است (همان چیزی که
+ * آن ماژول‌ها پس از بازنویسی ذخیره می‌کنند). فیلدهای قیمت و مالیات قدیمی پر
+ * نمی‌شوند — قیمت از سرویس حل قیمت می‌آید.
+ */
 export async function searchProductsAction(tenantId: string, query: string): Promise<ActionResult<Product[]>> {
   try {
-    const data = await apiAuthed<Product[]>('/inventory/products/search', {
-      tenantId, query: { q: query },
-    });
-    return { status: 'success', data };
+    const data = await apiAuthed<{ variant_id: string; code: string; display_name: string; base_unit: string; product_type: string; is_active: boolean }[]>(
+      '/inventory/variants/search', { tenantId, query: { q: query } });
+    return {
+      status: 'success',
+      data: data.map((v) => ({ id: v.variant_id, code: v.code, name: v.display_name, base_unit: v.base_unit, product_type: v.product_type, is_active: v.is_active }) as unknown as Product),
+    };
   } catch (e) {
     return errorToResult(e);
   }

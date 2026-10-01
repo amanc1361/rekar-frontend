@@ -25,7 +25,6 @@ const STATUS_LABEL: Record<string, { label: string; bg: string; color: string }>
 };
 
 export function InventoryDocPrintView({ document, warehouses, products, tenant = null, printDate }: Props) {
-  const productMap = new Map(products.map((p) => [p.id, p]));
   const tenantName = tenant?.name?.trim() || 'ریکار';
   const tenantInitial = tenantName.charAt(0);
   const tenantOfficialName = tenant?.legal_name?.trim() || tenantName;
@@ -89,7 +88,7 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
         </colgroup>
         <tbody ref={measureRef}>
           {lines.map((l) => {
-            const product = productMap.get(l.product_id);
+            const product = { code: l.product_code ?? '', name: l.product_name ?? '', base_unit: l.base_unit ?? '' };
             return (
               <tr key={`m-inv-${l.id}`} data-measure-row>
                 <td style={{ padding: '7px 8px', lineHeight: 1.5 }}>{toFa(l.line_no)}</td>
@@ -319,13 +318,13 @@ export function InventoryDocPrintView({ document, warehouses, products, tenant =
               )}
 
               {page.rows.map((l) => {
-                const product = productMap.get(l.product_id);
+                const product = { code: l.product_code ?? '', name: l.product_name ?? '', base_unit: l.base_unit ?? '' };
                 return (
                   <tr key={l.id}>
                     <td className="num">{toFa(l.line_no)}</td>
                     <td className="code">{product ? toFa(product.code) : DASH}</td>
                     <td className="prod">
-                      <div className="name">{product?.name || l.product_id.slice(0, 8)}</div>
+                      <div className="name">{product.name || l.variant_id.slice(0, 8)}</div>
                       {product?.base_unit && <div className="unit">واحد: {product.base_unit}</div>}
                     </td>
                     <td className="qty">{formatNumber(l.quantity)}</td>

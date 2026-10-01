@@ -8,13 +8,14 @@ import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTa
 import { localFetcher } from '@/lib/list/local';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
-import { ProductPicker } from '@/features/inventory/components/ProductPicker';
+import { VariantPicker } from '@/features/inventory/components/VariantPicker';
+import type { VariantInfo } from '@/features/inventory/catalog/types';
 import { WarehouseMultiFilter } from '@/features/inventory/components/WarehouseMultiFilter';
 import {
   accountingKardexAction, goodsMovementAction, kardexAction, listStockAction, lowStockAction, reorderSuggestionsAction,
   type AccountingKardexGroup, type GoodsMovementRow,
 } from '@/features/inventory/actions/stock';
-import type { Product, ProductCategory, ReorderSuggestion, StockBalance, StockMovement, Warehouse } from '@/types/api';
+import type { ProductCategory, ReorderSuggestion, StockBalance, StockMovement, Warehouse } from '@/types/api';
 
 // ════════════════════════════════════════════════════════════════════
 // گزارش‌های انبار — همه روی کامپوننت مشترک (چاپ، اکسل، فیلتر ستون،
@@ -173,14 +174,14 @@ export function LowStockReport({ tenantId }: { tenantId: string }) {
 
 type KardexRow = { seq: number; date: string; type: string; in_qty: number | null; out_qty: number | null; balance: number };
 
-export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantId: string; warehouses: Warehouse[]; initialProduct?: Product | null }) {
-  const [product, setProduct] = useState<Product | null>(initialProduct ?? null);
+export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantId: string; warehouses: Warehouse[]; initialProduct?: VariantInfo | null }) {
+  const [product, setProduct] = useState<VariantInfo | null>(initialProduct ?? null);
   const [wh, setWh] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const r = useReport<KardexRow>(async () => {
     if (!product) return { status: 'success', data: [] };
-    const res = await kardexAction(tenantId, product.id, { warehouse_id: wh || undefined, from_date: from || undefined, to_date: to || undefined });
+    const res = await kardexAction(tenantId, product.variant_id, { warehouse_id: wh || undefined, from_date: from || undefined, to_date: to || undefined });
     if (res.status === 'error') return res;
     // مانده‌ی جاری در مرورگر: با «همه‌ی انبارها» مانده‌ی ذخیره‌شده‌ی هر حرکت
     // مال همان انبار است، نه جمع انبارها
@@ -193,7 +194,7 @@ export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantI
         in_qty: q > 0 ? q : null, out_qty: q < 0 ? -q : null, balance: bal });
     });
     return { status: 'success', data: rows };
-  }, [product?.id, wh, from, to]);
+  }, [product?.variant_id, wh, from, to]);
   const columns: ServerColumn<KardexRow>[] = [
     { key: 'date', header: 'تاریخ', kind: 'date', width: '8rem', value: (k) => (k.date ? jd(k.date) : ''), render: (k) => (k.date ? jd(k.date) : '') },
     { key: 'type', header: 'نوع حرکت', width: '9rem' },
@@ -201,12 +202,12 @@ export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantI
     { key: 'out_qty', header: 'خروج', kind: 'number', align: 'end', render: (k) => faNum(k.out_qty) },
     { key: 'balance', header: 'مانده مقدار', kind: 'number', align: 'end', render: (k) => <b>{faNum(k.balance)}</b> },
   ];
-  return <Report title={`کاردکس ${product ? product.name : ''}`.trim()} {...r} columns={columns} defaultSort="seq" rowKey={(k) => String(k.seq)}
+  return <Report title={`کاردکس ${product ? product.display_name : ''}`.trim()} {...r} columns={columns} defaultSort="seq" rowKey={(k) => String(k.seq)}
     accessor={(k, key) => (key === 'date' ? k.date : (k as unknown as Record<string, unknown>)[key])}
     emptyText={product ? 'حرکتی در این بازه نیست' : 'کالا را انتخاب کنید'}
     toolbar={
       <>
-        <div className="w-64"><ProductPicker tenantId={tenantId} value={product} onChange={setProduct} placeholder="انتخاب کالا" /></div>
+        <div className="w-64"><VariantPicker tenantId={tenantId} value={product} onChange={setProduct} placeholder="انتخاب کالا" /></div>
         <WarehouseSelect warehouses={warehouses} value={wh} onChange={setWh} />
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
       </>

@@ -750,6 +750,7 @@ export type StockCount = {
 
 export type StockBalance = {
   variant_id: string;
+  product_id: string;
   product_code: string;
   product_name: string;
   /** برچسب گونه («مشکی / M»)؛ کالای ساده خالی */
@@ -780,6 +781,10 @@ export type DocumentLine = {
   id: string;
   line_no: number;
   variant_id: string;
+  /** از view گونه (فقط خواندنی) */
+  product_code?: string;
+  product_name?: string;
+  base_unit?: string;
   quantity: string;
   unit_cost: string;
   total_cost: string;
@@ -2166,7 +2171,7 @@ export type StageHistoryEntry = { id: string; stage_id: string | null; stage_nam
 
 // ── پیشنهاد سفارش خرید ───────────────────────────────────────────
 export type ReorderSuggestion = {
-  product_id: string;
+  variant_id: string;
   product_code: string;
   product_name: string;
   base_unit: string;

@@ -111,7 +111,7 @@ export async function startStockCountAction(tenantId: string, warehouseId: strin
   }
 }
 
-export async function recordStockCountAction(tenantId: string, id: string, lines: { product_id: string; counted_quantity: string; note?: string }[]): Promise<ActionResult<StockCount>> {
+export async function recordStockCountAction(tenantId: string, id: string, lines: { variant_id: string; counted_quantity: string; note?: string }[]): Promise<ActionResult<StockCount>> {
   try {
     const data = await apiAuthed<StockCount>(`/inventory/stock-counts/${id}/record`, {
       method: 'PUT', tenantId, body: { lines },

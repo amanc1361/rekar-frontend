@@ -175,7 +175,7 @@ export type CreateDocumentInput = {
   counterparty_account_id?: string | null;
   description?: string;
   lines: Array<{
-    product_id: string;
+    variant_id: string;
     quantity: string;
     unit_cost?: string;
     description?: string;
@@ -480,7 +480,7 @@ export async function startStockCountApi(args: AuthArgs, warehouseId: string, de
   });
 }
 
-export async function recordStockCountApi(args: AuthArgs, id: string, lines: { product_id: string; counted_quantity: string; note?: string }[]): Promise<StockCount> {
+export async function recordStockCountApi(args: AuthArgs, id: string, lines: { variant_id: string; counted_quantity: string; note?: string }[]): Promise<StockCount> {
   return apiFetch<StockCount>(`/inventory/stock-counts/${id}/record`, {
     method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: { lines },
   });

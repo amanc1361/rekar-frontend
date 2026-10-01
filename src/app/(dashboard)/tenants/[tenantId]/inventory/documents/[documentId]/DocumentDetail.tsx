@@ -36,7 +36,6 @@ type Props = {
 };
 
 export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, products, tenant = null }: Props) {
-  const productMap = new Map(products.map((p) => [p.id, p]));
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -224,7 +223,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
             </thead>
             <tbody>
               {document.lines.map((l) => {
-                const product = productMap.get(l.product_id);
+                const product = { code: l.product_code ?? '', name: l.product_name ?? '', base_unit: l.base_unit ?? '' };
                 return (
                 <tr key={l.id} className="border-b border-[var(--border-primary)] last:border-0">
                   <td className="px-3 py-2 text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(l.line_no)}</td>
@@ -236,7 +235,7 @@ export function DocumentDetail({ tenantId, document, fiscalYears, warehouses, pr
                         <span className="text-xs text-[var(--text-tertiary)]">({product.base_unit})</span>
                       </div>
                     ) : (
-                      <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{l.product_id.slice(0, 8)}</span>
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{l.variant_id.slice(0, 8)}</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-end tabular-nums">{formatNumber(l.quantity)}</td>
