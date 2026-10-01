@@ -56,6 +56,7 @@ import {
   Zap,
   type LucideIcon,
   Workflow,
+  FolderCog,
 } from 'lucide-react';
 
 export type AppNavItem = {
@@ -688,32 +689,11 @@ export const INVENTORY_HUB_COPY = {
 export function getInventoryHubSections(tenantId: string): HubSection[] {
   return [
     {
-      href: `/tenants/${tenantId}/inventory/alerts`,
-      icon: AlertTriangle,
-      title: 'هشدارهای موجودی',
-      description: 'موجودی صفر، بحرانی، و کالاهایی که نیاز به سفارش مجدد دارند',
-      featureCode: 'inv.dashboard',
-    },
-    {
       href: `/tenants/${tenantId}/inventory/products`,
       icon: Package,
       title: 'کالاها',
       description: 'تعریف، ویرایش، دسته‌بندی کالاها و خدمات',
       featureCode: 'inv.products',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/categories`,
-      icon: FolderTree,
-      title: 'دسته‌بندی‌ها',
-      description: 'سازماندهی درختی کالاها',
-      featureCode: 'inv.categories',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/warehouses`,
-      icon: Warehouse,
-      title: 'انبارها',
-      description: 'مدیریت انبارها و انبار پیش‌فرض',
-      featureCode: 'inv.warehouses',
     },
     {
       href: `/tenants/${tenantId}/inventory/documents`,
@@ -737,18 +717,17 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       featureCode: 'inv.stock_counts',
     },
     {
+      href: `/tenants/${tenantId}/inventory/setup`,
+      icon: FolderCog,
+      title: 'تعاریف اولیه',
+      description: 'انبارها، دسته‌بندی کالا، و بارگذاری از اکسل',
+    },
+    {
       href: `/tenants/${tenantId}/inventory/settings`,
       icon: Settings,
       title: 'تنظیمات حسابداری',
       description: 'حساب‌های پیش‌فرض برای اتصال خودکار سند به حسابداری',
       featureCode: 'inv.settings',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/import`,
-      icon: FileSpreadsheet,
-      title: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)',
-      description: 'تعریف کالاها، ثبت موجودی اولیه، و بارگذاری رسید/حواله از خروجی هر نرم‌افزار',
-      featureCode: 'inv.import',
     },
   ];
 }

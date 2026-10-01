@@ -278,7 +278,6 @@ export function ProductForm({ tenantId, mode, product, categories, unitSuggestio
 
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">سطوح موجودی</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="نقطه سفارش" htmlFor="p_reorder">

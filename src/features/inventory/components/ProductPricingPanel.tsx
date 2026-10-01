@@ -58,8 +58,9 @@ export function ProductPricingPanel({ tenantId, product }: Props) {
   const [basePrice, setBasePrice] = useState(product.base_price ?? '0');
   const [unitLabel, setUnitLabel] = useState(product.pricing_unit_label ?? '');
   const [options, setOptions] = useState<EditOption[]>((product.options ?? []).map(fromOption));
-  const [prodMode, setProdMode] = useState<'none' | 'on_order' | 'manual'>(product.production_mode ?? 'none');
-  const [mtoSource, setMtoSource] = useState<'quantity' | 'base_units'>(product.mto_quantity_source ?? 'quantity');
+  // حالت تأمین در این پنل نمایش داده نمی‌شود؛ مقدار فعلی کالا حفظ می‌شود
+  const prodMode = product.production_mode ?? 'none';
+  const mtoSource = product.mto_quantity_source ?? 'quantity';
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startTransition] = useTransition();
@@ -269,55 +270,6 @@ export function ProductPricingPanel({ tenantId, product }: Props) {
                 );
               })}
             </ul>
-          )}
-        </section>
-
-        {/* ۳. ساخت بر اساس سفارش */}
-        <section>
-          <h3 className="text-sm font-medium text-[var(--text-primary)] mb-1">۳. این کالا چطور تأمین می‌شود؟</h3>
-          <p className="text-xs text-[var(--text-tertiary)] mb-3">برای کالای تولیدی یا سفارشی (بنر، مبل، محصول کارگاهی)</p>
-          <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {([
-              { v: 'none' as const, title: 'از موجودی انبار', desc: 'کالای آماده — فروش مستقیم از موجودی' },
-              { v: 'on_order' as const, title: 'تولید با هر سفارش', desc: 'با تأیید فاکتور، سفارش تولید خودکار ساخته می‌شود' },
-              { v: 'manual' as const, title: 'تولیدی، دستی', desc: 'سفارش تولید را خودم ثبت می‌کنم' },
-            ]).map((o) => {
-              const sel = prodMode === o.v;
-              return (
-                <button key={o.v} type="button" role="radio" aria-checked={sel}
-                  onClick={() => { setProdMode(o.v); dirty(); }}
-                  className={cn('text-start rounded-xl border p-3 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]',
-                    sel ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-500)]/5 ring-1 ring-[var(--color-brand-600)]' : 'border-[var(--border-primary)] hover:border-[var(--text-tertiary)]')}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Factory size={15} className={sel ? 'text-[var(--color-brand-600)]' : 'text-[var(--text-tertiary)]'} />
-                    <span className="text-sm font-semibold text-[var(--text-primary)]">{o.title}</span>
-                  </div>
-                  <p className="text-[11px] leading-4 text-[var(--text-tertiary)]">{o.desc}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          {prodMode === 'on_order' && (
-            <div className="mt-3 rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-3">
-              <label className="block text-xs text-[var(--text-secondary)] mb-2">مقدار سفارش تولید بر چه مبنایی باشد؟</label>
-              <div className="flex flex-wrap gap-2">
-                {([
-                  { v: 'quantity' as const, label: 'تعداد ردیف فاکتور', hint: 'مثلاً ۳ عدد → تولید ۳ عدد' },
-                  { v: 'base_units' as const, label: `مبنای ${unitLabel || modeDef.unit || 'واحد'}`, hint: 'مثلاً بنر ۲×۳ → تولید ۶ مترمربع' },
-                ]).map((o) => (
-                  <button key={o.v} type="button" onClick={() => { setMtoSource(o.v); dirty(); }} aria-pressed={mtoSource === o.v}
-                    className={cn('rounded-lg border px-3 py-2 text-start transition-colors',
-                      mtoSource === o.v ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white' : 'border-[var(--border-primary)] bg-[var(--bg-primary)]')}>
-                    <span className="block text-xs font-medium">{o.label}</span>
-                    <span className={cn('block text-[10px]', mtoSource === o.v ? 'text-white/75' : 'text-[var(--text-tertiary)]')}>{o.hint}</span>
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] text-[var(--text-tertiary)] flex items-center gap-1">
-                <Sparkles size={11} /> برای این کالا باید یک فرمول ساخت (BOM) پیش‌فرض تعریف شده باشد — در ماژول تولید.
-              </p>
-            </div>
           )}
         </section>
 
