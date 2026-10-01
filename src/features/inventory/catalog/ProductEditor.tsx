@@ -520,7 +520,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
                 <tr>
                   <th className="w-10 px-3 py-2"><input type="checkbox" checked={allChecked} onChange={() => setChecked(allChecked ? new Set() : new Set(f.variants.map((_, i) => i)))} aria-label="انتخاب همه" /></th>
-                  {['گونه', 'SKU', 'بارکد', `قیمت (${defaultList?.title ?? 'فروش'})`, 'فعال'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}
+                  {['گونه', 'SKU', 'بارکد', `قیمت (${defaultList?.title ?? 'فروش'})`, 'فعال', ''].map((h) => <th key={h || 'actions'} className="px-3 py-2 text-start font-medium">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -529,19 +529,34 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
                     <td className="px-3 py-1.5"><input type="checkbox" checked={checked.has(i)} onChange={() => { const n = new Set(checked); if (n.has(i)) n.delete(i); else n.add(i); setChecked(n); }} aria-label="انتخاب" /></td>
                     <td className="px-3 py-1.5 font-medium">
                       {label(v)}
-                      {v.id && txVariant.has(v.id) && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(دارای گردش)</span>}
+                      {v.id && txVariant.has(v.id) && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(استفاده‌شده)</span>}
                       {!v.id && <span className="ms-2 text-[10px] text-[var(--color-brand-600)]">تازه</span>}
                     </td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-36 font-mono`} dir="ltr" value={v.sku ?? ''} onChange={(e) => updV(i, { sku: e.target.value })} /></td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-44 font-mono`} dir="ltr" value={baseBarcode(v)} onChange={(e) => updV(i, { barcodes: setBaseBarcode(v, e.target.value) })} /></td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" value={basePrice(v)} onChange={(e) => updV(i, { prices: setBasePrice(v, e.target.value) })} /></td>
                     <td className="px-3 py-1.5"><input type="checkbox" checked={v.is_active} onChange={(e) => updV(i, { is_active: e.target.checked })} aria-label="فعال" /></td>
+                    <td className="px-1 py-1.5">
+                      {(() => {
+                        const used = !!v.id && txVariant.has(v.id);
+                        const last = f.variants.length <= 1;
+                        const why = used ? 'در اسناد انبار استفاده شده؛ حذف نمی‌شود — تیک «فعال» را بردارید'
+                          : last ? 'کالای متغیر دست‌کم یک گونه لازم دارد' : 'حذف گونه';
+                        return (
+                          <button type="button" aria-label="حذف گونه" title={why} disabled={used || last}
+                            onClick={() => { set('variants', f.variants.filter((_, j) => j !== i)); setChecked(new Set()); }}
+                            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[var(--text-tertiary)]">
+                            <Trash2 size={14} />
+                          </button>
+                        );
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-[var(--text-tertiary)]">گونه‌ای که از ترکیب‌ها بیرون برود: اگر گردش انبار دارد غیرفعال می‌شود، وگرنه حذف.</p>
+          <p className="text-xs text-[var(--text-tertiary)]">گونه‌ی حذف‌شده با ذخیره پاک می‌شود. گونه‌ی «استفاده‌شده» (در اسناد انبار یا انبارگردانی) حذف نمی‌شود و فقط غیرفعال می‌شود. «تولید گونه‌ها» ترکیب‌های حذف‌شده را دوباره می‌سازد.</p>
         </>
       )}
     </Section>
