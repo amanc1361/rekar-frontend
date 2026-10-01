@@ -79,6 +79,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const [pending, start] = useTransition();
   const unitCache = useRef(new Map<string, UnitOpt[]>());
   const type = types.find((t) => t.id === typeId);
+  const finalized = existing?.status === 'finalized';
 
   const unitsFor = async (productId: string): Promise<UnitOpt[]> => {
     const hit = unitCache.current.get(productId);
@@ -166,6 +167,12 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   return (
     <div className="space-y-5 pb-24">
       {error && <Alert variant="danger">{error}</Alert>}
+      {finalized && (
+        <Alert variant="warning">
+          این سند قطعی است. با ذخیره، اثر قبلی آن روی موجودی برگردانده و سند با مقادیر تازه دوباره قطعی می‌شود؛ سند حسابداری‌اش هم با همان شماره ثبت مجدد می‌شود.
+          اگر سند حسابداری دائم شده باشد، ویرایش ممکن نیست.
+        </Alert>
+      )}
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-4">
         <FormField label={`نوع ${DIRECTION_LABEL[direction]}`} required htmlFor="t_type">
           <select id="t_type" className={selectCls} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
@@ -331,8 +338,15 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 px-6 py-3">
-          <Button type="button" variant="secondary" iconStart={<Save size={15} />} loading={pending} onClick={() => save(false)}>ذخیره‌ی پیش‌نویس</Button>
-          <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(true)}>ذخیره و قطعی‌سازی</Button>
+          {finalized ? (
+            // سند قطعی: سرور اثر قبلی را برمی‌گرداند، دوباره قطعی می‌کند و سند حسابداری را ثبت مجدد می‌کند
+            <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(false)}>ذخیره و ثبت مجدد</Button>
+          ) : (
+            <>
+              <Button type="button" variant="secondary" iconStart={<Save size={15} />} loading={pending} onClick={() => save(false)}>ذخیره‌ی پیش‌نویس</Button>
+              <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(true)}>ذخیره و قطعی‌سازی</Button>
+            </>
+          )}
         </div>
       </div>
     </div>

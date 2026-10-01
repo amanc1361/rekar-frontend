@@ -21,7 +21,8 @@ export default async function EditDocumentPage({ params }: Props) {
         <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">ویرایش {DIRECTION_LABEL[tx.direction]} {tx.transaction_number}</h1>
       </div>
-      {tx.status !== 'draft' ? <Alert variant="warning">فقط پیش‌نویس قابل ویرایش است؛ سند قطعی را باطل کنید.</Alert>
+      {tx.status === 'cancelled' ? <Alert variant="warning">سند باطل‌شده قابل ویرایش نیست.</Alert>
+        : tx.direction === 'receipt' && tx.paired_transaction_id ? <Alert variant="warning">این رسیدِ انتقال است؛ حواله‌ی انتقال را ویرایش کنید.</Alert>
         : data.error ? <Alert variant="danger">{data.error}</Alert>
         : <TransactionForm tenantId={tenantId} direction={tx.direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} existing={tx} />}
     </TenantModulePageContainer>

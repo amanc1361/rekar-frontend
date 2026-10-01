@@ -92,6 +92,11 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
                 onClick={() => act(() => finalizeTransactionAction(tenantId, tx.id))}>قطعی‌سازی</Button>
             </>
           )}
+          {tx.status === 'finalized' && !(tx.direction === 'receipt' && tx.paired_transaction_id) && (
+            <Link href={`${base}/${tx.id}/edit`} className="flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--bg-secondary)]">
+              <Pencil size={14} /> ویرایش
+            </Link>
+          )}
           {tx.status === 'finalized' && (
             <Button type="button" variant="ghost" iconStart={<Ban size={14} />} disabled={pending} onClick={() => setCancelling(true)}>ابطال</Button>
           )}
