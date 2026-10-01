@@ -8,7 +8,7 @@ export type TransactionType = {
   id: string; code: string; title: string; direction: Direction;
   accounting_document_type_id: string | null; accounting_document_code: string;
   requires_accounting: boolean; requires_counterparty: boolean; requires_project: boolean;
-  requires_destination_warehouse: boolean; is_system: boolean;
+  requires_destination_warehouse: boolean; is_system: boolean; requires_cost_center: boolean;
   is_active: boolean; sort_order: number; in_use: boolean;
 };
 
@@ -31,6 +31,7 @@ export type Transaction = {
   destination_warehouse_id: string | null; destination_warehouse_name: string; paired_transaction_id: string | null;
   counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; counterparty_name: string;
   project_detail_id: string | null; project_name: string;
+  cost_center_id: string | null; cost_center_name: string;
   total_quantity: string; total_cost?: string; voucher_id: string | null;
   finalized_at: string | null; cancelled_at: string | null; cancel_reason: string;
   lines?: TxLine[];
@@ -46,12 +47,13 @@ export type SaveTransactionRequest = {
   transaction_type_id: string; warehouse_id: string; document_date: string; description: string;
   destination_warehouse_id: string | null;
   counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; project_detail_id: string | null;
+  cost_center_id: string | null;
   lines: TxLineInput[];
 };
 
 export type AvailableBatch = { id: string; batch_number: string; production_date: string | null; expiration_date: string | null; quantity: string };
 
-export type ValueSource = 'DOCUMENT_TOTAL_COST' | 'DOCUMENT_TOTAL_QUANTITY' | 'COUNTERPARTY_ACCOUNTING_DETAIL' | 'PROJECT_ACCOUNTING_DETAIL' | 'WAREHOUSE_ACCOUNTING_DETAIL';
+export type ValueSource = 'DOCUMENT_TOTAL_COST' | 'DOCUMENT_TOTAL_QUANTITY' | 'COUNTERPARTY_ACCOUNTING_DETAIL' | 'PROJECT_ACCOUNTING_DETAIL' | 'WAREHOUSE_ACCOUNTING_DETAIL' | 'COST_CENTER_ACCOUNTING_DETAIL';
 
 export const VALUE_SOURCE_LABELS: Record<ValueSource, string> = {
   DOCUMENT_TOTAL_COST: 'جمع ارزش سند',
@@ -59,6 +61,7 @@ export const VALUE_SOURCE_LABELS: Record<ValueSource, string> = {
   COUNTERPARTY_ACCOUNTING_DETAIL: 'تفصیلی طرف مقابل',
   PROJECT_ACCOUNTING_DETAIL: 'تفصیلی پروژه',
   WAREHOUSE_ACCOUNTING_DETAIL: 'تفصیلی انبار',
+  COST_CENTER_ACCOUNTING_DETAIL: 'تفصیلی مرکز هزینه',
 };
 
 export const AMOUNT_SOURCES: ValueSource[] = ['DOCUMENT_TOTAL_COST', 'DOCUMENT_TOTAL_QUANTITY'];

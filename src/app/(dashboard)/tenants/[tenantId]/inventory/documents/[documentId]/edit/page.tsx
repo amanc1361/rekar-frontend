@@ -23,7 +23,7 @@ export default async function EditDocumentPage({ params }: Props) {
       </div>
       {tx.status !== 'draft' ? <Alert variant="warning">فقط پیش‌نویس قابل ویرایش است؛ سند قطعی را باطل کنید.</Alert>
         : data.error ? <Alert variant="danger">{data.error}</Alert>
-        : <TransactionForm tenantId={tenantId} direction={tx.direction} types={data.types} warehouses={data.warehouses} projects={data.projects} existing={tx} />}
+        : <TransactionForm tenantId={tenantId} direction={tx.direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} existing={tx} />}
     </TenantModulePageContainer>
   );
 }

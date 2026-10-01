@@ -62,6 +62,7 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
             {tx.destination_warehouse_name && <> ← انبار مقصد {tx.destination_warehouse_name}</>}
             {tx.counterparty_name && <> — طرف مقابل: {tx.counterparty_name}</>}
             {tx.project_name && <> — پروژه: {tx.project_name}</>}
+            {tx.cost_center_name && <> — مرکز هزینه: {tx.cost_center_name}</>}
           </p>
           {tx.description && <p>{tx.description}</p>}
           {tx.status === 'cancelled' && <p className="text-[var(--danger)]">باطل‌شده در {date(tx.cancelled_at)}: {tx.cancel_reason}</p>}

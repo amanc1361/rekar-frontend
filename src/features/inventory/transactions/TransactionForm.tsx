@@ -10,6 +10,7 @@ import type { VariantInfo } from '@/features/inventory/catalog/types';
 import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
 import { SupplierPicker } from '@/features/purchases/components/SupplierPicker';
 import type { Customer, Supplier, Tafsili, Warehouse } from '@/types/api';
+import type { CostCenter } from '@/features/accounting/api';
 import { availableBatchesAction, createTransactionAction, finalizeTransactionAction, updateTransactionAction } from './actions';
 import type { AvailableBatch, CounterpartyKind, Direction, SaveTransactionRequest, Transaction, TransactionType } from './types';
 import { DIRECTION_LABEL } from './types';
@@ -54,10 +55,11 @@ type Props = {
   types: TransactionType[];
   warehouses: Warehouse[];
   projects: Tafsili[];
+  costCenters: CostCenter[];
   existing?: Transaction | null;
 };
 
-export function TransactionForm({ tenantId, direction, types, warehouses, projects, existing }: Props) {
+export function TransactionForm({ tenantId, direction, types, warehouses, projects, costCenters, existing }: Props) {
   const router = useRouter();
   const receipt = direction === 'receipt';
   const [typeId, setTypeId] = useState(existing?.transaction_type_id ?? types[0]?.id ?? '');
@@ -71,6 +73,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const [supplier, setSupplier] = useState<Supplier | null>(existing?.counterparty_kind === 'supplier' && existing.counterparty_id
     ? ({ id: existing.counterparty_id, name: existing.counterparty_name } as Supplier) : null);
   const [projectId, setProjectId] = useState(existing?.project_detail_id ?? '');
+  const [costCenterId, setCostCenterId] = useState(existing?.cost_center_id ?? '');
   const [lines, setLines] = useState<Line[]>(() => [blank()]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -131,6 +134,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
     counterparty_kind: type?.requires_counterparty ? cpKind : null,
     counterparty_id: type?.requires_counterparty ? ((cpKind === 'customer' ? customer?.id : supplier?.id) ?? null) : null,
     project_detail_id: type?.requires_project ? projectId || null : null,
+    cost_center_id: type?.requires_cost_center ? costCenterId || null : null,
     lines: lines.filter((l) => l.variant).map((l) => ({
       variant_id: l.variant!.variant_id, unit_id: l.unit_id || null, quantity: toLatin(l.quantity), unit_cost: receipt ? toLatin(l.unit_cost) || '0' : '0',
       batch_number: l.variant!.tracking_type === 'batch' && receipt ? l.batch_number.trim() : '',
@@ -207,6 +211,21 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
             <select id="t_prj" className={selectCls} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
               <option value="">— انتخاب پروژه —</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}
+            </select>
+          </FormField>
+        )}
+        {type?.requires_cost_center && (
+          <FormField label="مرکز هزینه" required htmlFor="t_cc">
+            <select id="t_cc" className={selectCls} value={costCenterId} onChange={(e) => setCostCenterId(e.target.value)}>
+              <option value="">— انتخاب مرکز هزینه —</option>
+              {(['non_production', 'production', 'service'] as const).map((g) => {
+                const list = costCenters.filter((c) => c.center_type === g && c.is_active);
+                return list.length ? (
+                  <optgroup key={g} label={{ non_production: 'غیرتولیدی', production: 'تولیدی', service: 'خدماتی' }[g]}>
+                    {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
             </select>
           </FormField>
         )}

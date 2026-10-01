@@ -27,6 +27,7 @@ export function TransactionPrint({ tx, companyName }: { tx: Transaction; company
         {transfer && <div>انبار مقصد: {tx.destination_warehouse_name}</div>}
         {tx.counterparty_name && <div>طرف مقابل: {tx.counterparty_name}</div>}
         {tx.project_name && <div>پروژه: {tx.project_name}</div>}
+        {tx.cost_center_name && <div>مرکز هزینه: {tx.cost_center_name}</div>}
         {tx.description && <div className="col-span-2">شرح: {tx.description}</div>}
       </div>
       <table className="w-full border-collapse text-[10pt]">
