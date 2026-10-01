@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { TENANTS_COPY } from '@/constants/app';
@@ -9,17 +8,15 @@ import {
 } from '@/components/ui';
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { listMyTenantsAction } from '@/features/tenant/actions';
+import { TenantCardActions } from '@/features/tenant/components/TenantCardActions';
 import { formatRelative } from '@/lib/utils';
 
 export const metadata: Metadata = { title: TENANTS_COPY.title };
 
 export default async function TenantsPage() {
+  // این صفحه همیشه فهرست شرکت‌هاست (افزودن، ویرایش، حذف). پرش مستقیم کاربر
+  // تک‌شرکتی فقط پس از ورود است و در داشبورد انجام می‌شود.
   const result = await listMyTenantsAction();
-  // یک شرکت = بدون انتخاب. کاربری که فقط یک شرکت دارد نباید هر بار
-  // یک صفحه‌ی واسط ببیند و کلیک کند.
-  if (result.status === 'success' && result.data.length === 1) {
-    redirect(`/tenants/${result.data[0].tenant.id}`);
-  }
 
 
   return (
@@ -60,8 +57,8 @@ export default async function TenantsPage() {
       {result.status === 'success' && result.data.length > 0 && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {result.data.map((item) => (
-            <Link key={item.tenant.id} href={`/tenants/${item.tenant.id}`} className="group">
-                <Card className="hover:border-[var(--border-secondary)] hover:shadow-md transition-all cursor-pointer h-full">
+            <Card key={item.tenant.id} className="group hover:border-[var(--border-secondary)] hover:shadow-md transition-all h-full">
+              <Link href={`/tenants/${item.tenant.id}`} className="block">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-3 mb-4">
                       <div className="min-w-0">
@@ -86,8 +83,13 @@ export default async function TenantsPage() {
                     </span>
                   </div>
                 </CardContent>
-              </Card>
-            </Link>
+              </Link>
+              {item.is_owner && (
+                <div className="flex justify-end border-t border-[var(--border-primary)] px-3 py-1.5">
+                  <TenantCardActions tenantId={item.tenant.id} tenantName={item.tenant.name} />
+                </div>
+              )}
+            </Card>
           ))}
         </div>
       )}

@@ -1,5 +1,7 @@
 'use server';
 
+import { clearSelectedFiscalYearId, readSelectedFiscalYearId } from '@/features/accounting/context/cookie';
+
 import { revalidatePath } from 'next/cache';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
@@ -150,6 +152,10 @@ export async function deleteFiscalYearAction(
   }
   try {
     await deleteFiscalYearAccApi({ accessToken, tenantId }, id);
+    // اگر سال حذف‌شده همان سال انتخاب‌شده‌ی سوییچر بود، انتخاب پاک می‌شود تا
+    // صفحه‌ها به سال فعال برگردند (وگرنه با شناسه‌ی سال حذف‌شده کار می‌کردند)
+    if ((await readSelectedFiscalYearId(tenantId)) === id) await clearSelectedFiscalYearId(tenantId);
+    revalidatePath(`/tenants/${tenantId}`, 'layout');
     return { status: 'success', data: undefined };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

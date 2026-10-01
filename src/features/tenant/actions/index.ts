@@ -9,6 +9,7 @@ export {
   listInvitationsAction,
   revokeInvitationAction,
   updateTenantInfoAction,
+  deleteTenantAction,
   updateTenantSettingsAction,
   uploadLogoAction,
   runOnboardingAction, setUIModeAction, type OnboardingResult,

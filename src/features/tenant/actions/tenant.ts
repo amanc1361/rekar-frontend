@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiAuthed } from '@/lib/auth/session';
@@ -280,6 +281,18 @@ export async function setUIModeAction(
       tenantId, method: 'PUT', body: { ui_mode: uiMode },
     });
     return { status: 'success', data };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+/** حذف کامل شرکت با همه‌ی داده‌هایش — فقط مالک؛ confirmName باید نام دقیق شرکت باشد */
+export async function deleteTenantAction(tenantId: string, confirmName: string): Promise<ActionResult<null>> {
+  try {
+    await apiAuthed(`/tenants/${tenantId}`, { method: 'DELETE', body: { confirm_name: confirmName } });
+    revalidatePath('/tenants');
+    revalidatePath('/dashboard');
+    return { status: 'success', data: null };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

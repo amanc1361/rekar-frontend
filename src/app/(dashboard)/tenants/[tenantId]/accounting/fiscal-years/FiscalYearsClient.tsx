@@ -1,5 +1,6 @@
 'use client';
 
+import { TypeToConfirmDialog } from '@/components/ui/TypeToConfirmDialog';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -260,13 +261,16 @@ function ReadRow({
     });
   };
 
-  const handleDelete = async () => {
-    if (!await confirmAction(`دوره مالی "${fy.name}" حذف خواهد شد. این عمل غیرقابل بازگشت است.`)) return;
-    onActionError(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const handleDelete = () => {
+    setDeleteError(null);
     startTransition(async () => {
       const result = await deleteFiscalYearAction(tenantId, fy.id);
-      if (result.status === 'success') router.refresh();
-      else onActionError(result.message ?? 'خطا در حذف');
+      if (result.status === 'success') {
+        setDeleting(false);
+        router.refresh();
+      } else setDeleteError(result.message ?? 'خطا در حذف');
     });
   };
 
@@ -299,6 +303,19 @@ function ReadRow({
   const isClosingOrInProgress = fy.status === 'closing' || isInProgress;
 
   return (
+    <>
+    {deleting && (
+      <TypeToConfirmDialog
+        title="حذف کامل سال مالی"
+        confirmText={fy.name}
+        actionLabel="حذف سال مالی و همه‌ی داده‌هایش"
+        pending={pending}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={() => setDeleting(false)}
+        description={<>سال مالی <b>«{fy.name}»</b> همراه <b>همه‌ی داده‌های این سال</b> حذف می‌شود: اسناد حسابداری، اسناد انبار، فاکتورهای فروش و خرید، دریافت و پرداخت‌ها، تراکنش‌های خزانه و صندوق، سفارش‌های تولید، دوره‌های حقوق، بودجه و قفل‌های دوره. موجودی انبار از اسناد سال‌های دیگر دوباره محاسبه می‌شود. این کار برگشت‌پذیر نیست.</>}
+      />
+    )}
     <tr
       className={cn(
         'border-b border-[var(--border-primary)] last:border-0 transition-colors',
@@ -389,17 +406,19 @@ function ReadRow({
                 >
                   <Lock size={14} />
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={pending}
-                  className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)] transition-colors"
-                  aria-label="حذف"
-                  title="حذف"
-                >
-                  <Trash2 size={14} />
-                </button>
               </>
+            )}
+            {!isInProgress && (
+              <button
+                type="button"
+                onClick={() => setDeleting(true)}
+                disabled={pending}
+                className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)] transition-colors"
+                aria-label="حذف کامل سال مالی"
+                title="حذف کامل سال مالی با همه‌ی داده‌هایش"
+              >
+                <Trash2 size={14} />
+              </button>
             )}
             {fy.status === 'closed' && (
               <Link
@@ -415,6 +434,7 @@ function ReadRow({
         </div>
       </td>
     </tr>
+    </>
   );
 }
 
