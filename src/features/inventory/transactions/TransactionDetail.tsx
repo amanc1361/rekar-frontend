@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Ban, CheckCircle2, FileText, Pencil, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle2, FileText, Pencil, Printer, Trash2 } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { TransactionPrint } from './TransactionPrint';
 import { cancelTransactionAction, deleteTransactionAction, finalizeTransactionAction } from './actions';
 import type { Transaction } from './types';
 import { DIRECTION_LABEL, STATUS_LABEL } from './types';
@@ -20,7 +21,7 @@ const STATUS_CLS = {
 } as const;
 
 /** جزئیات رسید یا حواله — عملیات بر اساس وضعیت */
-export function TransactionDetail({ tenantId, tx, initialError }: { tenantId: string; tx: Transaction; initialError?: string | null }) {
+export function TransactionDetail({ tenantId, tx, companyName, initialError }: { tenantId: string; tx: Transaction; companyName: string; initialError?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [cancelling, setCancelling] = useState(false);
@@ -41,7 +42,9 @@ export function TransactionDetail({ tenantId, tx, initialError }: { tenantId: st
   });
 
   return (
-    <div className="space-y-5">
+    <>
+    <TransactionPrint tx={tx} companyName={companyName} />
+    <div className="space-y-5 print:hidden">
       {error && (
         <Alert variant="danger">
           <p className="font-medium">سند قطعی نشد و هیچ اثری روی موجودی یا حسابداری نگذاشت:</p>
@@ -56,6 +59,7 @@ export function TransactionDetail({ tenantId, tx, initialError }: { tenantId: st
           </div>
           <p className="text-[var(--text-secondary)]">
             شماره {fmt(String(tx.transaction_number))} — {date(tx.document_date)} — انبار {tx.warehouse_name}
+            {tx.destination_warehouse_name && <> ← انبار مقصد {tx.destination_warehouse_name}</>}
             {tx.counterparty_name && <> — طرف مقابل: {tx.counterparty_name}</>}
             {tx.project_name && <> — پروژه: {tx.project_name}</>}
           </p>
@@ -63,6 +67,12 @@ export function TransactionDetail({ tenantId, tx, initialError }: { tenantId: st
           {tx.status === 'cancelled' && <p className="text-[var(--danger)]">باطل‌شده در {date(tx.cancelled_at)}: {tx.cancel_reason}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="ghost" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+          {tx.paired_transaction_id && (
+            <Link href={`${base}/${tx.paired_transaction_id}`} className="flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--bg-secondary)]">
+              {tx.direction === 'issue' ? 'رسید انبار مقصد' : 'حواله‌ی انتقال'}
+            </Link>
+          )}
           {tx.voucher_id && (
             <Link href={`/tenants/${tenantId}/accounting/journal/${tx.voucher_id}`}
               className="flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--bg-secondary)]">
@@ -137,5 +147,6 @@ export function TransactionDetail({ tenantId, tx, initialError }: { tenantId: st
         </table>
       </section>
     </div>
+    </>
   );
 }

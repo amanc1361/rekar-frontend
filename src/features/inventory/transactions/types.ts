@@ -8,6 +8,7 @@ export type TransactionType = {
   id: string; code: string; title: string; direction: Direction;
   accounting_document_type_id: string | null; accounting_document_code: string;
   requires_accounting: boolean; requires_counterparty: boolean; requires_project: boolean;
+  requires_destination_warehouse: boolean; is_system: boolean;
   is_active: boolean; sort_order: number; in_use: boolean;
 };
 
@@ -26,6 +27,8 @@ export type Transaction = {
   id: string; direction: Direction; transaction_number: number;
   transaction_type_id: string; type_code: string; type_title: string;
   warehouse_id: string; warehouse_name: string; document_date: string; status: TxStatus; description: string;
+  /** انتقال: انبار مقصد (روی حواله) و سند جفت (حواله ↔ رسید) */
+  destination_warehouse_id: string | null; destination_warehouse_name: string; paired_transaction_id: string | null;
   counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; counterparty_name: string;
   project_detail_id: string | null; project_name: string;
   total_quantity: string; total_cost?: string; voucher_id: string | null;
@@ -41,6 +44,7 @@ export type TxLineInput = {
 
 export type SaveTransactionRequest = {
   transaction_type_id: string; warehouse_id: string; document_date: string; description: string;
+  destination_warehouse_id: string | null;
   counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; project_detail_id: string | null;
   lines: TxLineInput[];
 };

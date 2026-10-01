@@ -26,7 +26,8 @@ export async function listInventoryTypesAction(): Promise<R<TransactionType[]>> 
   return call('');
 }
 
-export type InventoryTypeInput = Omit<TransactionType, 'id' | 'accounting_document_code' | 'in_use'>;
+// انبار مقصد و «سیستمی» ساختاری‌اند (جفت انتقال) و از این فرم تغییر نمی‌کنند
+export type InventoryTypeInput = Omit<TransactionType, 'id' | 'accounting_document_code' | 'in_use' | 'requires_destination_warehouse' | 'is_system'>;
 
 export async function saveInventoryTypeAction(id: string | null, body: InventoryTypeInput): Promise<R<TransactionType>> {
   return call(id ? `/${id}` : '', { method: id ? 'PUT' : 'POST', body }, true);

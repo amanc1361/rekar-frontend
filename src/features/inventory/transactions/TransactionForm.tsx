@@ -62,6 +62,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const receipt = direction === 'receipt';
   const [typeId, setTypeId] = useState(existing?.transaction_type_id ?? types[0]?.id ?? '');
   const [warehouseId, setWarehouseId] = useState(existing?.warehouse_id ?? (warehouses.find((w) => w.is_default) ?? warehouses[0])?.id ?? '');
+  const [destId, setDestId] = useState(existing?.destination_warehouse_id ?? '');
   const [date, setDate] = useState(existing?.document_date ?? new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState(existing?.description ?? '');
   const [cpKind, setCpKind] = useState<CounterpartyKind>(existing?.counterparty_kind ?? 'customer');
@@ -126,6 +127,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
 
   const body = (): SaveTransactionRequest => ({
     transaction_type_id: typeId, warehouse_id: warehouseId, document_date: date, description: description.trim(),
+    destination_warehouse_id: type?.requires_destination_warehouse ? destId || null : null,
     counterparty_kind: type?.requires_counterparty ? cpKind : null,
     counterparty_id: type?.requires_counterparty ? ((cpKind === 'customer' ? customer?.id : supplier?.id) ?? null) : null,
     project_detail_id: type?.requires_project ? projectId || null : null,
@@ -166,11 +168,19 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
             {types.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
         </FormField>
-        <FormField label="انبار" required htmlFor="t_wh">
+        <FormField label={type?.requires_destination_warehouse ? 'انبار مبدأ' : 'انبار'} required htmlFor="t_wh">
           <select id="t_wh" className={selectCls} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
             {warehouses.filter((w) => w.is_active).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         </FormField>
+        {type?.requires_destination_warehouse && (
+          <FormField label="انبار مقصد" required htmlFor="t_dest">
+            <select id="t_dest" className={selectCls} value={destId} onChange={(e) => setDestId(e.target.value)}>
+              <option value="">— انتخاب —</option>
+              {warehouses.filter((w) => w.is_active && w.id !== warehouseId).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </FormField>
+        )}
         <FormField label="تاریخ" required htmlFor="t_date">
           <Input id="t_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </FormField>

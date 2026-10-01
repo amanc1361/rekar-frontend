@@ -53,7 +53,7 @@ export function TransactionsList({ tenantId, items, total, page, perPage }: { te
                 <td className="px-3 py-2 tabular-nums">{fmt(String(t.transaction_number))}</td>
                 <td className="px-3 py-2">{new Date(t.document_date).toLocaleDateString('fa-IR')}</td>
                 <td className="px-3 py-2">{t.type_title}</td>
-                <td className="px-3 py-2">{t.warehouse_name}</td>
+                <td className="px-3 py-2">{t.warehouse_name}{t.destination_warehouse_name && <span className="text-[var(--text-tertiary)]"> ← {t.destination_warehouse_name}</span>}</td>
                 <td className="max-w-[16rem] truncate px-3 py-2 text-[var(--text-secondary)]">{t.description}</td>
                 <td className="px-3 py-2">{STATUS_LABEL[t.status]}</td>
                 <td className="px-3 py-2 tabular-nums">{fmt(t.total_quantity)}</td>

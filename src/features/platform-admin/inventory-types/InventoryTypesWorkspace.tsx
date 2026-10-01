@@ -32,7 +32,7 @@ export function InventoryTypesWorkspace({ types, docTypes }: { types: Transactio
                   <td className="px-4 py-2 font-mono text-xs text-[var(--text-secondary)]" dir="ltr">{t.code}{t.in_use && <Lock size={11} className="ms-1 inline" />}</td>
                   <td className="px-4 py-2 font-mono text-xs" dir="ltr">{t.requires_accounting ? t.accounting_document_code : <span className="text-[var(--text-tertiary)]">بدون ثبت حسابداری</span>}</td>
                   <td className="px-4 py-2 text-xs text-[var(--text-secondary)]">
-                    {[t.requires_counterparty && 'طرف مقابل', t.requires_project && 'پروژه'].filter(Boolean).join('، ')}
+                    {[t.requires_counterparty && 'طرف مقابل', t.requires_project && 'پروژه', t.requires_destination_warehouse && 'انبار مقصد (انتقال)', t.is_system && 'سیستمی'].filter(Boolean).join('، ')}
                   </td>
                   <td className="px-4 py-2">
                     <div className="flex justify-end gap-1">
@@ -64,7 +64,7 @@ function Dialog({ title, children, onClose }: { title: string; children: React.R
 }
 
 function TypeDialog({ type, docTypes, onClose, onSaved }: { type: TransactionType | null; docTypes: PostingDocumentType[]; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState<InventoryTypeInput>(type ? { ...type } : {
+  const [f, setF] = useState<InventoryTypeInput>(type ? (({ requires_destination_warehouse: _d, is_system: _s, ...rest }) => rest)(type) : {
     code: '', title: '', direction: 'receipt', accounting_document_type_id: null, requires_accounting: true,
     requires_counterparty: false, requires_project: false, is_active: true, sort_order: 0,
   });
