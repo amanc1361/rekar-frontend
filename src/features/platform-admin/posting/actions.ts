@@ -112,3 +112,24 @@ export async function deactivateDocumentTypeAction(id: string): Promise<R<unknow
 export async function defaultChartAction(): Promise<R<DefaultChart>> {
   return call('/default-chart');
 }
+
+/** خروجی فقط‌خواندنی و کلیدمحور تعریف‌ها (فیلد، نوع سند، قرارداد، ردیف قالب، نگاشت انبار) — فایل JSON */
+export async function exportPostingConfigAction(): Promise<R<string>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
+    const res = await fetch(`${api}${BASE}/export`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+    const text = await res.text();
+    if (!res.ok) {
+      try {
+        return { status: 'error', message: (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? `خطای ${res.status}` };
+      } catch {
+        return { status: 'error', message: `خطای ${res.status}` };
+      }
+    }
+    return { status: 'success', data: text };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا در ارتباط با سرور' };
+  }
+}
