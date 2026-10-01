@@ -1,0 +1,22 @@
+import 'server-only';
+import { listWarehousesAction } from '@/features/inventory/actions';
+import { listTafsilisAction } from '@/features/accounting/actions/tafsili';
+import { listTransactionTypesAction } from '@/features/inventory/transactions/actions';
+import type { Direction } from '@/features/inventory/transactions/types';
+
+const PROJECT_TAFSILI_TYPE = 51;
+
+/** داده‌ی پایه‌ی فرم رسید و حواله — موازی */
+export async function loadFormData(tenantId: string, direction: Direction) {
+  const [types, warehouses, projects] = await Promise.all([
+    listTransactionTypesAction(tenantId, direction), listWarehousesAction(tenantId),
+    listTafsilisAction(tenantId, { tafsiliType: PROJECT_TAFSILI_TYPE, activeOnly: true, limit: 500 }),
+  ]);
+  const error = [types, warehouses].find((r) => r.status === 'error');
+  return {
+    error: error && error.status === 'error' ? error.message : null,
+    types: types.status === 'success' ? types.data : [],
+    warehouses: warehouses.status === 'success' ? warehouses.data : [],
+    projects: projects.status === 'success' ? projects.data : [],
+  };
+}

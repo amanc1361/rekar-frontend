@@ -35,6 +35,7 @@ const NAV_GROUPS = [
     title: 'سامانه',
     items: [
       { href: '/platform-admin/accounting-posting', label: 'قالب‌های سند حسابداری', icon: FileStack },
+      { href: '/platform-admin/inventory-types', label: 'انواع عملیات انبار', icon: FileStack },
       { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
     ],
   },
