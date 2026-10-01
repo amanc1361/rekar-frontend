@@ -28,6 +28,7 @@ import {
   deleteJournalAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { autoVoucherWarning, confirmAutoVoucher, isAutoVoucher, sourceDocumentHref } from "@/features/accounting/components/autoVoucher";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { CopyJournalDialog } from "@/features/accounting/components/CopyJournalDialog";
 import { ReverseJournalDialog } from "@/features/accounting/components/ReverseJournalDialog";
@@ -105,8 +106,9 @@ export function JournalDetailClient({
     fromReport === "account-browse"
       ? `/tenants/${tenantId}/accounting/reports/account-browse/${entry.id}`
       : undefined;
-  // سند خودکار موتور ثبت سند: اصلاح فقط از مدرک مبدأ (سرور هم قفل می‌کند)
-  const isAuto = !!entry.posting_source;
+  // سند خودکار موتور ثبت سند: ویرایش، حذف و ابطال فقط پس از هشدار و تأیید
+  const isAuto = isAutoVoucher(entry);
+  const sourceHref = sourceDocumentHref(tenantId, entry);
   const editHref = `/tenants/${tenantId}/accounting/journal/${entry.id}/edit${
     fromReport ? `?fromReport=${encodeURIComponent(fromReport)}` : ""
   }`;
@@ -127,11 +129,10 @@ export function JournalDetailClient({
     action: "promote" | "post" | "downgrade" | "delete" | "void",
   ) => {
     setError(null);
-    if (
-      action === "delete" &&
-      !await confirmAction("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟")
-    )
-      return;
+    if (action === "delete") {
+      const ok = isAuto ? await confirmAutoVoucher(entry, "حذف") : await confirmAction("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟");
+      if (!ok) return;
+    }
     if (action === "void" && !voidReason.trim()) {
       setError("لطفاً علت ابطال را وارد کنید");
       return;
@@ -145,9 +146,9 @@ export function JournalDetailClient({
       } else if (action === "downgrade") {
         result = await downgradeToDraftAction(tenantId, entry.id);
       } else if (action === "delete") {
-        result = await deleteJournalAction(tenantId, entry.id);
+        result = await deleteJournalAction(tenantId, entry.id, isAuto);
       } else {
-        result = await voidJournalAction(tenantId, entry.id, voidReason.trim());
+        result = await voidJournalAction(tenantId, entry.id, voidReason.trim(), isAuto);
       }
       if (result.status === "error") {
         setError(result.message ?? "خطا");
@@ -289,9 +290,14 @@ export function JournalDetailClient({
             چاپ
           </Button>
 
-          {(entry.status === "draft" || entry.status === "temp") && !isAuto && (
+          {(entry.status === "draft" || entry.status === "temp") && (
             <Link
               href={editHref}
+              onClick={async (ev) => {
+                if (!isAuto) return;
+                ev.preventDefault();
+                if (await confirmAutoVoucher(entry, "ویرایش")) router.push(editHref);
+              }}
             >
               <Button
                 variant="outline"
@@ -334,7 +340,7 @@ export function JournalDetailClient({
 
           {/* Soft Delete — for final/voided, exclude system entries */}
           {(entry.status === "final" || entry.status === "voided") &&
-            entry.source !== 'closing' && entry.source !== 'opening' && !isAuto && (
+            entry.source !== 'closing' && entry.source !== 'opening' && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -360,7 +366,7 @@ export function JournalDetailClient({
                 ارتقا به موقت
               </Button>
 
-              {!isAuto && (
+              {(
               <Button
                 variant="ghost"
                 size="sm"
@@ -398,12 +404,12 @@ export function JournalDetailClient({
             </>
           )}
 
-          {(entry.status === "draft" || entry.status === "temp") && !isAuto && (
+          {(entry.status === "draft" || entry.status === "temp") && (
             <Button
               variant="ghost"
               size="sm"
               iconStart={<X size={14} />}
-              onClick={() => setShowVoidDialog(true)}
+              onClick={async () => { if (await confirmAutoVoucher(entry, "ابطال")) setShowVoidDialog(true); }}
               disabled={pending}
             >
               ابطال
@@ -417,7 +423,8 @@ export function JournalDetailClient({
           سند خودکار — ساخته‌شده از «{entry.posting_source.document_type_title}»
           {entry.posting_source.document_number ? ` شماره ${entry.posting_source.document_number}` : ''}
           {entry.posting_source.module ? ` (ماژول ${entry.posting_source.module})` : ''}.
-          {' '}اصلاح این سند فقط از مدرک مبدأ ممکن است؛ ویرایش، حذف و ابطال در حسابداری غیرفعال است. دائم کردن و سند معکوس مجازند.
+          {' '}{autoVoucherWarning('ویرایش/حذف')} اصلاح مدرک مبدأ، این سند را دوباره ثبت می‌کند.
+          {sourceHref && <>{' '}<Link href={sourceHref} className="font-medium underline">مشاهده‌ی مدرک مبدأ</Link></>}
         </Alert>
       )}
 

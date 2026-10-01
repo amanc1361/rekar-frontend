@@ -1,5 +1,6 @@
 'use client';
 
+import { autoVoucherWarning } from '@/features/accounting/components/autoVoucher';
 import { useState, useTransition, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Copy, Plus, Printer, Trash2, X, Scale } from 'lucide-react';
@@ -585,7 +586,7 @@ export function JournalEntryForm({
 
     startTransition(async () => {
       const result = isEdit && initialEntry
-        ? await updateJournalAction(tenantId, initialEntry.id, input)
+        ? await updateJournalAction(tenantId, initialEntry.id, input, !!initialEntry.posting_source)
         : await createJournalAction(tenantId, input);
 
       if (result.ok && result.data) {
@@ -851,6 +852,12 @@ export function JournalEntryForm({
         }
       }
     `}</style>
+
+    {initialEntry?.posting_source && (
+
+      <Alert variant="warning" className="mb-4">{autoVoucherWarning('ویرایش')} ثبت مجدد مدرک مبدأ («{initialEntry.posting_source.document_type_title}») این تغییرات را بازنویسی می‌کند.</Alert>
+
+    )}
 
     <form
       // پیام‌های فارسی خود فرم به‌جای پیام انگلیسی مرورگر (Please fill out this field)

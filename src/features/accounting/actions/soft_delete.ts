@@ -14,11 +14,12 @@ export async function softDeleteJournalAction(
   entryId: string,
   reason: string,
   renumber = false,
+  confirmAuto = false,
 ): Promise<ActionResult<SoftDeleteResult>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    const data = await softDeleteJournalApi({ accessToken, tenantId }, entryId, reason, renumber);
+    const data = await softDeleteJournalApi({ accessToken, tenantId }, entryId, reason, renumber, confirmAuto);
     revalidatePath(`/tenants/${tenantId}/accounting/journal`);
     return { status: 'success', data };
   } catch (e) {
@@ -73,9 +74,10 @@ export async function bulkDeleteJournalsAction(
   tenantId: string,
   entryIds: string[],
   reason: string,
+  confirmAuto = false,
 ): Promise<ActionResult<BulkDeleteResult>> {
   try {
-    const data = await apiAuthed<BulkDeleteResult>('/accounting/journal/bulk-delete', {
+    const data = await apiAuthed<BulkDeleteResult>(`/accounting/journal/bulk-delete${confirmAuto ? '?confirm_auto=1' : ''}`, {
       tenantId,
       method: 'POST',
       body: { entry_ids: entryIds, reason },

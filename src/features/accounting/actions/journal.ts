@@ -95,13 +95,14 @@ export async function createJournalAction(
 export async function updateJournalAction(
   tenantId: string,
   id: string,
-  input: JournalCreateInput
+  input: JournalCreateInput,
+  confirmAuto = false,
 ): Promise<FormState> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { ok: false, message: 'لطفاً مجدداً وارد شوید' };
 
   try {
-    const updated = await updateJournalApi({ accessToken, tenantId }, id, input);
+    const updated = await updateJournalApi({ accessToken, tenantId }, id, input, confirmAuto);
     return {
       ok: true,
       message: 'سند به‌روزرسانی شد',
@@ -114,14 +115,15 @@ export async function updateJournalAction(
 
 export async function deleteJournalAction(
   tenantId: string,
-  id: string
+  id: string,
+  confirmAuto = false,
 ): Promise<ActionResult<void>> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
     return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   }
   try {
-    await deleteJournalApi({ accessToken, tenantId }, id);
+    await deleteJournalApi({ accessToken, tenantId }, id, confirmAuto);
     return { status: 'success', data: undefined };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
@@ -179,14 +181,15 @@ export async function downgradeToDraftAction(
 export async function voidJournalAction(
   tenantId: string,
   id: string,
-  reason: string
+  reason: string,
+  confirmAuto = false,
 ): Promise<ActionResult<void>> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
     return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   }
   try {
-    await voidJournalApi({ accessToken, tenantId }, id, reason);
+    await voidJournalApi({ accessToken, tenantId }, id, reason, confirmAuto);
     return { status: 'success', data: undefined };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };

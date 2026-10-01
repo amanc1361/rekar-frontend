@@ -301,9 +301,10 @@ export async function createJournalApi(
 export async function updateJournalApi(
   args: AuthArgs,
   id: string,
-  input: JournalCreateInput
+  input: JournalCreateInput,
+  confirmAuto = false,
 ): Promise<JournalEntry> {
-  return apiFetch<JournalEntry>(`/accounting/journal/${id}`, {
+  return apiFetch<JournalEntry>(`/accounting/journal/${id}${confirmAuto ? '?confirm_auto=1' : ''}`, {
     method: 'PUT',
     accessToken: args.accessToken,
     tenantId: args.tenantId,
@@ -311,8 +312,8 @@ export async function updateJournalApi(
   });
 }
 
-export async function deleteJournalApi(args: AuthArgs, id: string): Promise<void> {
-  return apiFetch<void>(`/accounting/journal/${id}`, {
+export async function deleteJournalApi(args: AuthArgs, id: string, confirmAuto = false): Promise<void> {
+  return apiFetch<void>(`/accounting/journal/${id}${confirmAuto ? '?confirm_auto=1' : ''}`, {
     method: 'DELETE',
     accessToken: args.accessToken,
     tenantId: args.tenantId,
@@ -371,8 +372,8 @@ export async function downgradeToDraftApi(args: AuthArgs, id: string): Promise<v
   });
 }
 
-export async function voidJournalApi(args: AuthArgs, id: string, reason: string): Promise<void> {
-  await apiFetch(`/accounting/journal/${id}/void`, {
+export async function voidJournalApi(args: AuthArgs, id: string, reason: string, confirmAuto = false): Promise<void> {
+  await apiFetch(`/accounting/journal/${id}/void${confirmAuto ? '?confirm_auto=1' : ''}`, {
     method: 'POST',
     accessToken: args.accessToken,
     tenantId: args.tenantId,
@@ -1092,8 +1093,9 @@ export async function softDeleteJournalApi(
   entryId: string,
   reason: string,
   renumber = false,
+  confirmAuto = false,
 ): Promise<SoftDeleteResult> {
-  return apiFetch<SoftDeleteResult>(`/accounting/journal/${entryId}/soft-delete`, {
+  return apiFetch<SoftDeleteResult>(`/accounting/journal/${entryId}/soft-delete${confirmAuto ? '?confirm_auto=1' : ''}`, {
     method: 'POST',
     body: { reason, renumber },
     accessToken: args.accessToken, tenantId: args.tenantId,

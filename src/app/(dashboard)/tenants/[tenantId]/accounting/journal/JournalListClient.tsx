@@ -25,6 +25,7 @@ import { CopyJournalDialog } from '@/features/accounting/components/CopyJournalD
 import { deleteJournalAction, getJournalAction, listAccountsAction } from '@/features/accounting/actions';
 import { bulkPromoteJournalsAction } from '@/features/accounting/actions/journal';
 import { bulkDeleteJournalsAction } from '@/features/accounting/actions/soft_delete';
+import { autoVoucherWarning, confirmAutoVoucher, isAutoVoucher } from '@/features/accounting/components/autoVoucher';
 import { loadPrintAttachments, type PrintAttachment } from '@/features/accounting/print/loadPrintAttachments';
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from '@/types/api';
 import { fullTafsiliCode } from '@/types/api';
@@ -220,9 +221,10 @@ export function JournalListClient({
   };
 
   const handleDelete = async (entry: JournalEntry) => {
-    if (!await confirmAction('این سند پیش نویس حذف خواهد شد. مطمئنید؟')) return;
+    const ok = isAutoVoucher(entry) ? await confirmAutoVoucher(entry, 'حذف') : await confirmAction('این سند پیش نویس حذف خواهد شد. مطمئنید؟');
+    if (!ok) return;
     startTransition(async () => {
-      const result = await deleteJournalAction(tenantId, entry.id);
+      const result = await deleteJournalAction(tenantId, entry.id, isAutoVoucher(entry));
       if (result.status === 'error') {
         alert(result.message ?? 'خطا در حذف سند');
         return;
@@ -561,7 +563,11 @@ export function JournalListClient({
               <Button type="button" variant="secondary" size="sm" iconStart={<Trash2 size={14} />} className="text-[var(--danger)]"
                 disabled={pending || selectedEntries.every((e) => e.status === 'final')}
                 title="اسناد دائم حذف نمی‌شوند"
-                onClick={() => setDeleteIds(selectedEntries.filter((e) => e.status !== 'final').map((e) => e.id))}>
+                onClick={async () => {
+                const targets = selectedEntries.filter((e) => e.status !== 'final');
+                if (targets.some(isAutoVoucher) && !await confirmAction(`${autoVoucherWarning('ویرایش/حذف')}\n\nدر میان اسناد انتخاب‌شده سند اتوماتیک هست. ادامه می‌دهید؟`, { danger: true })) return;
+                setDeleteIds(targets.map((e) => e.id));
+              }}>
                 حذف{selectedEntries.some((e) => e.status === 'final') ? ` (${toFa(selectedEntries.filter((e) => e.status !== 'final').length)})` : ''}
               </Button>
             </div>
@@ -571,6 +577,7 @@ export function JournalListClient({
           <BulkDeleteDialog
             tenantId={tenantId}
             ids={deleteIds}
+            hasAuto={initialEntries.some((e) => deleteIds.includes(e.id) && isAutoVoucher(e))}
             onClose={() => setDeleteIds(null)}
             onDone={() => {
               setDeleteIds(null);
@@ -622,7 +629,7 @@ export function JournalListClient({
               >
                 <Copy size={14} />
               </Button>
-              {entry.status === 'temp' && !entry.posting_source && (
+              {entry.status === 'temp' && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -630,13 +637,13 @@ export function JournalListClient({
                   className="h-8 w-8 px-0 text-[var(--danger)]"
                   title="حذف"
                   aria-label="حذف"
-                  onClick={() => setDeleteIds([entry.id])}
+                  onClick={async () => { if (await confirmAutoVoucher(entry, 'حذف')) setDeleteIds([entry.id]); }}
                   disabled={pending}
                 >
                   <Trash2 size={14} />
                 </Button>
               )}
-              {entry.status === 'draft' && !entry.posting_source && (
+              {entry.status === 'draft' && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -902,8 +909,8 @@ export function JournalListClient({
  * سند دائم در سرور رد و در نتیجه گزارش می‌شود.
  */
 function BulkDeleteDialog({
-  tenantId, ids, onClose, onDone,
-}: { tenantId: string; ids: string[]; onClose: () => void; onDone: () => void }) {
+  tenantId, ids, hasAuto = false, onClose, onDone,
+}: { tenantId: string; ids: string[]; hasAuto?: boolean; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -914,7 +921,7 @@ function BulkDeleteDialog({
     }
     setError(null);
     start(async () => {
-      const r = await bulkDeleteJournalsAction(tenantId, ids, reason.trim());
+      const r = await bulkDeleteJournalsAction(tenantId, ids, reason.trim(), hasAuto);
       if (r.status === 'error') {
         setError(r.message ?? 'خطا در حذف');
         return;
