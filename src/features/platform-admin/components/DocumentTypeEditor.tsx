@@ -168,7 +168,6 @@ function InfoSection({ detail }: { detail: DocumentTypeDetail }) {
 function ContractSection({ docId, contract, fields, locked }: { docId: string; contract: ContractField[]; fields: PostingField[]; locked: boolean }) {
   const router = useRouter();
   const [rows, setRows] = useState(contract);
-  const [adding, setAdding] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [pending, start] = useTransition();
   const dirty = JSON.stringify(rows.map((r) => [r.field_id, r.is_required])) !== JSON.stringify(contract.map((r) => [r.field_id, r.is_required]));
@@ -178,7 +177,6 @@ function ContractSection({ docId, contract, fields, locked }: { docId: string; c
     const f = fields.find((x) => x.id === id);
     if (!f) return;
     setRows([...rows, { field_id: f.id, key: f.key, field_type: f.field_type, title: f.title, is_required: true, sequence: rows.length + 1 }]);
-    setAdding('');
   };
 
   const save = () =>
@@ -218,13 +216,15 @@ function ContractSection({ docId, contract, fields, locked }: { docId: string; c
       )}
       {!locked && (
         <div className="flex flex-wrap items-center gap-2">
-          <select value={adding} onChange={(e) => add(e.target.value)}
-            className="h-10 min-w-[16rem] rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
-            <option value="">+ افزودن فیلد از رجیستری…</option>
-            {available.map((f) => (
-              <option key={f.id} value={f.id}>{f.field_type === 'amount' ? 'مبلغ' : 'تفصیلی'} — {f.key} ({f.title})</option>
-            ))}
-          </select>
+          <div className="min-w-[18rem] flex-1">
+            <CatalogSearch
+              items={available.map((f) => ({ value: f.id, code: f.key, label: f.title, group: f.field_type === 'amount' ? 'مبالغ' : 'تفصیلی‌ها' }))}
+              value=""
+              onChange={(id) => id && add(id)}
+              clearOnPick
+              placeholder="+ افزودن فیلد از رجیستری — کلید یا عنوان را تایپ کنید"
+            />
+          </div>
           <Button type="button" variant="primary" className="ms-auto" loading={pending} disabled={!dirty} onClick={save}>ذخیره‌ی قرارداد</Button>
         </div>
       )}
@@ -363,12 +363,12 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
   const moenItems = useMemo<SearchItem[]>(() => chart.accounts.filter((a) => a.Level === 2).map((m) => {
     const kolCode = m.ParentCode ?? '';
     const groupCode = tree.byCode.get(kolCode)?.ParentCode ?? '';
-    return { value: m.Code, code: m.Code, label: m.Name, hint: `${groupName(groupCode)} › ${fa(kolCode)} ${groupName(kolCode)}` };
+    return { value: m.Code, code: m.Code, label: m.Name, group: `${fa(kolCode)} ${groupName(kolCode)} — ${groupName(groupCode)}` };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [chart, tree]);
   const tafsiliItems = useMemo<SearchItem[]>(() => [
-    ...tafsiliOptions.dep.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, hint: 'وابسته به همین معین' })),
-    ...tafsiliOptions.typed.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, hint: 'نوع‌دار' })),
+    ...tafsiliOptions.dep.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, group: 'وابسته به همین معین' })),
+    ...tafsiliOptions.typed.map((t) => ({ value: t.ID, code: t.Code, label: t.Name, group: 'نوع‌دار' })),
   ], [tafsiliOptions]);
 
   const save = () =>
@@ -412,10 +412,8 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
           <Input id="l_title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!line} />
         </FormField>
       </div>
-      <FormField label="مبلغ از فیلد" required htmlFor="l_amount">
-        <select id="l_amount" className={selectCls} value={amountField} onChange={(e) => setAmountField(e.target.value)}>
-          {amountFields.map((f) => <option key={f.field_id} value={f.field_id}>{f.key} — {f.title}</option>)}
-        </select>
+      <FormField label="مبلغ از فیلد" required hint="کلید یا عنوان فیلد مبلغ قرارداد را تایپ کنید">
+        <CatalogSearch items={amountFields.map((f) => ({ value: f.field_id, code: f.key, label: f.title }))} value={amountField} onChange={setAmountField} placeholder="مثلاً NET_SALES" />
       </FormField>
       <FormField label="طرف" required>{segment(side, [['debit', 'بدهکار'], ['credit', 'بستانکار']], setSide)}</FormField>
 
@@ -433,9 +431,7 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
       )}
       {detailSource === 'from_request' && (
         <FormField label="کلید تفصیلی" required hint={detailFields.length === 0 ? 'قرارداد این نوع سند فیلد تفصیلی ندارد' : 'شناسه‌ی تفصیلی را ماژول مبدأ با این کلید می‌فرستد'}>
-          <select className={selectCls} value={detailField} onChange={(e) => setDetailField(e.target.value)}>
-            {detailFields.map((f) => <option key={f.field_id} value={f.field_id}>{f.key} — {f.title}</option>)}
-          </select>
+          <CatalogSearch items={detailFields.map((f) => ({ value: f.field_id, code: f.key, label: f.title }))} value={detailField} onChange={setDetailField} placeholder="مثلاً CUSTOMER" />
         </FormField>
       )}
       <FormField label="قالب شرح ردیف (اختیاری)" htmlFor="l_desc" hint="خالی = شرح سند. نشانگرها: {Title} {LineTitle} {DocumentNumber} {ExtraDescription} {Meta:کلید}">
@@ -454,7 +450,7 @@ function LineDialog({ docId, line, nextSequence, contract, chart, onClose, onSav
 
 // ── جست‌وجوی قابل تایپ در کاتالوگ: با کد (از ابتدا) یا شرح (هر جا) ────────
 
-type SearchItem = { value: string; code: string; label: string; hint?: string };
+type SearchItem = { value: string; code: string; label: string; hint?: string; /** عنوان گروه هنگام مرور (مثلاً «کل») */ group?: string };
 
 /** ارقام فارسی/عربی ← لاتین؛ «ي/ك» عربی ← «ی/ک»؛ نیم‌فاصله ← فاصله */
 const normalize = (s: string) => s
@@ -463,8 +459,10 @@ const normalize = (s: string) => s
   .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ')
   .toLowerCase().trim();
 
-function CatalogSearch({ items, value, onChange, placeholder, autoFocus }: {
+function CatalogSearch({ items, value, onChange, placeholder, autoFocus, clearOnPick }: {
   items: SearchItem[]; value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean;
+  /** پس از انتخاب، ورودی خالی شود (برای «افزودن» به فهرست) */
+  clearOnPick?: boolean;
 }) {
   const selected = items.find((i) => i.value === value);
   const [text, setText] = useState(selected ? `${fa(selected.code)} ${selected.label}` : '');
@@ -474,15 +472,17 @@ function CatalogSearch({ items, value, onChange, placeholder, autoFocus }: {
 
   const q = normalize(text);
   const matches = useMemo(() => {
-    if (!q || (selected && text === `${fa(selected.code)} ${selected.label}`)) return items.slice(0, 50);
-    const byCode = items.filter((i) => i.code.startsWith(q));
-    const byName = items.filter((i) => !i.code.startsWith(q) && normalize(i.label).includes(q));
-    return [...byCode, ...byName].slice(0, 50);
+    // بدون سقف: همه‌ی موارد قابل مرورند (کاتالوگ چند صد مورد است)
+    if (!q || (selected && text === `${fa(selected.code)} ${selected.label}`)) return items;
+    const code = (i: SearchItem) => normalize(i.code);
+    const byCode = items.filter((i) => code(i).startsWith(q));
+    const rest = items.filter((i) => !code(i).startsWith(q) && (normalize(i.label).includes(q) || code(i).includes(q)));
+    return [...byCode, ...rest];
   }, [items, q, selected, text]);
 
   const pick = (i: SearchItem) => {
     onChange(i.value);
-    setText(`${fa(i.code)} ${i.label}`);
+    setText(clearOnPick ? '' : `${fa(i.code)} ${i.label}`);
     setOpen(false);
   };
 
@@ -497,6 +497,7 @@ function CatalogSearch({ items, value, onChange, placeholder, autoFocus }: {
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') window.setTimeout(() => document.querySelector('[role=option][aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), 0);
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, matches.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
           else if (e.key === 'Enter' && open && matches[active]) { e.preventDefault(); pick(matches[active]); }
@@ -514,14 +515,19 @@ function CatalogSearch({ items, value, onChange, placeholder, autoFocus }: {
           {matches.length === 0 ? (
             <p className="px-3 py-2 text-sm text-[var(--text-tertiary)]">موردی پیدا نشد</p>
           ) : matches.map((i, idx) => (
-            <button key={i.value} type="button" role="option" aria-selected={idx === active}
+            <div key={i.value}>
+            {i.group && i.group !== matches[idx - 1]?.group && (
+              <div className="sticky top-0 bg-[var(--bg-secondary)] px-3 py-1 text-[11px] font-semibold text-[var(--text-tertiary)]">{i.group}</div>
+            )}
+            <button type="button" role="option" aria-selected={idx === active}
               onMouseDown={(e) => { e.preventDefault(); pick(i); }}
               onMouseEnter={() => setActive(idx)}
               className={`flex w-full items-baseline gap-3 px-3 py-2 text-start text-sm ${idx === active ? 'bg-[var(--bg-secondary)]' : ''}`}>
-              <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-[var(--text-secondary)]">{fa(i.code)}</span>
+              <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-secondary)]" dir="ltr" style={{ minWidth: '4rem' }}>{/^\d+$/.test(i.code) ? fa(i.code) : i.code}</span>
               <span className="min-w-0 flex-1 truncate font-medium">{i.label}</span>
               {i.hint && <span className="shrink-0 truncate text-xs text-[var(--text-tertiary)]">{i.hint}</span>}
             </button>
+            </div>
           ))}
         </div>
       )}
