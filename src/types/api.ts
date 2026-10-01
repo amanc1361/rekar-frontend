@@ -725,8 +725,10 @@ export type StockCountStatus = 'draft' | 'counting' | 'completed' | 'cancelled';
 
 export type StockCountLine = {
   id: string;
-  product_id: string;
+  variant_id: string;
   product_name: string;
+  /** برچسب گونه («مشکی / M»)؛ کالای ساده خالی */
+  variant_label?: string;
   product_code: string;
   system_quantity: string;
   counted_quantity: string | null;
@@ -747,9 +749,11 @@ export type StockCount = {
 };
 
 export type StockBalance = {
-  product_id: string;
+  variant_id: string;
   product_code: string;
   product_name: string;
+  /** برچسب گونه («مشکی / M»)؛ کالای ساده خالی */
+  variant_label?: string;
   base_unit: string;
   warehouse_id: string;
   warehouse_name: string;
@@ -775,7 +779,7 @@ export type InvDocStatus = 'draft' | 'confirmed' | 'voided';
 export type DocumentLine = {
   id: string;
   line_no: number;
-  product_id: string;
+  variant_id: string;
   quantity: string;
   unit_cost: string;
   total_cost: string;
@@ -808,7 +812,7 @@ export type StockMovement = {
   document_id: string;
   movement_type: string;
   movement_date: string;
-  product_id: string;
+  variant_id: string;
   warehouse_id: string;
   quantity: string;
   unit_cost?: string;

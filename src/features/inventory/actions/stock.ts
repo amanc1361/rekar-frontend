@@ -44,7 +44,7 @@ export async function lastPurchasePriceAction(
 }
 
 export type GoodsMovementRow = {
-  product_id: string; product_code: string; product_name: string; base_unit: string;
+  variant_id: string; product_code: string; product_name: string; variant_label?: string; base_unit: string;
   // مبالغ فقط برای کاربر با مجوز حسابداری؛ برای بقیه در پاسخ سرور نیست
   opening_qty: string; opening_value?: string;
   in_qty: string; in_value?: string;

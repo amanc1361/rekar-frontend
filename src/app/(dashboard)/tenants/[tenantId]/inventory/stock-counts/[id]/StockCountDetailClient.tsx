@@ -29,7 +29,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
   const [counted, setCounted] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     (initialCount.lines ?? []).forEach((l) => {
-      if (l.counted_quantity != null) init[l.product_id] = l.counted_quantity;
+      if (l.counted_quantity != null) init[l.variant_id] = l.counted_quantity;
     });
     return init;
   });
@@ -53,7 +53,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
   const summary = useMemo(() => {
     let surplus = 0, shortage = 0, countedItems = 0;
     lines.forEach((l) => {
-      const c = counted[l.product_id];
+      const c = counted[l.variant_id];
       if (c === undefined || c === '') return;
       countedItems += 1;
       const v = Number(c) - num(l.system_quantity);
@@ -172,7 +172,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
               </thead>
               <tbody>
                 {filtered.map((l) => {
-                  const cv = counted[l.product_id] ?? '';
+                  const cv = counted[l.variant_id] ?? '';
                   const variance = cv === '' ? null : Number(cv) - num(l.system_quantity);
                   return (
                     <tr key={l.id} className="border-t border-[var(--border-primary)]">
@@ -187,7 +187,7 @@ export function StockCountDetailClient({ tenantId, initialCount }: Props) {
                             type="number"
                             inputMode="decimal"
                             value={cv}
-                            onChange={(e) => setCounted((p) => ({ ...p, [l.product_id]: e.target.value }))}
+                            onChange={(e) => setCounted((p) => ({ ...p, [l.variant_id]: e.target.value }))}
                             dir="ltr"
                             className="w-24 px-2 py-1 text-center rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)]"
                           />

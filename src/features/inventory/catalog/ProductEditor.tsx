@@ -1,0 +1,549 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useMemo, useState, useTransition } from 'react';
+import { Check, Lock, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { Alert, Button, FormField, Input } from '@/components/ui';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { INVENTORY_PRODUCT_TYPES, PRODUCT_TYPE_LABELS } from '@/features/inventory/helpers';
+import { ProductGalleryPanel } from '@/features/inventory/components/ProductGalleryPanel';
+import type { ProductCategory, ProductType } from '@/types/api';
+import {
+  createProductAction, createUnitAction, deleteProductAction, generateVariantsAction, saveAttributeAction, updateProductAction,
+} from './actions';
+import type {
+  Attribute, BarcodeInput, CatalogUnit, PriceInput, PriceList, ProductDetail, SaveProductRequest, StructureType, TaxProfile,
+  TrackingType, UnitGroup, VariantInput,
+} from './types';
+
+// ═══════════════════════════════════════════════════════════════════════
+// فرم واحد کالا — تعریف و ویرایش با یک ساختار.
+//   کالای ساده: سیستم خودش گونه‌ی پیش‌فرض را می‌سازد؛ کاربر درگیر گونه نیست
+//   کالای متغیر: ویژگی‌ها ← مقادیر ← تولید گونه‌ها ← SKU / بارکد / قیمت / وضعیت
+// ═══════════════════════════════════════════════════════════════════════
+
+const toLatin = (s: string) => s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g, '').trim();
+const fa = (s: string | number) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+const GROUP_LABEL: Record<UnitGroup, string> = { count: 'شمارشی', weight: 'وزنی', volume: 'حجمی', length: 'طول', area: 'سطح', other: 'سایر' };
+const TRACKING: { v: TrackingType; label: string; hint: string }[] = [
+  { v: 'none', label: 'بدون ردیابی', hint: 'کالای عادی' },
+  { v: 'batch', label: 'بچ / سری ساخت', hint: 'مواد غذایی، دارو، مواد اولیه — با تاریخ تولید و انقضا' },
+  { v: 'serial', label: 'شماره سریال', hint: 'موبایل، لپ‌تاپ، تجهیزات — هر واحد یک سریال' },
+];
+
+const card = 'space-y-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))] p-5';
+const selectCls = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm disabled:opacity-60';
+const numCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm tabular-nums outline-none focus:border-[var(--color-brand-500)]';
+
+function Section({ title, hint, children, aside }: { title: string; hint?: string; children: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
+          {hint && <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{hint}</p>}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Segmented<T extends string>({ value, options, onChange, disabled }: {
+  value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean;
+}) {
+  return (
+    <div className="inline-grid gap-1 rounded-md bg-[var(--bg-secondary)] p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      {options.map((o) => (
+        <button key={o.v} type="button" disabled={disabled} onClick={() => onChange(o.v)} aria-pressed={value === o.v}
+          className={`h-9 rounded px-4 text-sm disabled:cursor-not-allowed ${value === o.v ? 'bg-[var(--bg-primary)] font-medium shadow-sm' : 'text-[var(--text-secondary)]'}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Props = {
+  tenantId: string;
+  product?: ProductDetail | null;
+  units: CatalogUnit[];
+  categories: ProductCategory[];
+  taxProfiles: TaxProfile[];
+  priceLists: PriceList[];
+  attributes: Attribute[];
+  nextCode?: string;
+};
+
+function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxes: TaxProfile[], lists: PriceList[], nextCode?: string): SaveProductRequest {
+  const defaultList = lists.find((l) => l.is_default) ?? lists[0];
+  if (!p) {
+    return {
+      code: nextCode ?? '', name: '', description: '', category_id: null, product_type: 'goods',
+      base_unit_id: units.find((u) => u.name === 'عدد')?.id ?? units[0]?.id ?? '', structure_type: 'simple', tracking_type: 'none',
+      reorder_point: '0', tax_profile_id: taxes.find((t) => t.is_default)?.id ?? null, is_active: true, units: [], parametric: null,
+      sku: null, barcodes: [], attribute_ids: [], variants: [],
+      prices: defaultList ? [{ price_list_id: defaultList.id, unit_id: null, price: '', start_date: null, end_date: null, is_active: true }] : [],
+    };
+  }
+  const simple = p.structure_type === 'simple';
+  const def = p.variants.find((v) => v.is_default) ?? p.variants[0];
+  const strip = (v: (typeof p.variants)[number]): VariantInput => ({
+    id: v.id, sku: v.sku, is_active: v.is_active, values: v.values,
+    barcodes: v.barcodes.map((b) => ({ barcode: b.barcode, unit_id: b.unit_id, is_primary: b.is_primary })),
+    prices: v.prices.map((x) => ({ price_list_id: x.price_list_id, unit_id: x.unit_id, price: x.price, start_date: x.start_date, end_date: x.end_date, is_active: x.is_active })),
+  });
+  return {
+    code: p.code, name: p.name, description: p.description, category_id: p.category_id, product_type: p.product_type,
+    base_unit_id: p.base_unit_id, structure_type: p.structure_type, tracking_type: p.tracking_type, reorder_point: p.reorder_point,
+    tax_profile_id: p.tax_profile_id, is_active: p.is_active, parametric: p.parametric,
+    units: p.units.filter((u) => !u.is_base).map((u) => ({ unit_id: u.unit_id, conversion_factor: u.conversion_factor, is_active: u.is_active })),
+    sku: simple && def ? def.sku : null,
+    barcodes: simple && def ? strip(def).barcodes : [],
+    prices: simple && def ? strip(def).prices : [],
+    attribute_ids: simple ? [] : p.attributes.map((a) => a.id),
+    variants: simple ? [] : p.variants.filter((v) => v.is_active || v.has_transactions).map(strip),
+  };
+}
+
+export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode }: Props) {
+  const router = useRouter();
+  const editing = !!product;
+  const locked = !!product?.has_transactions;
+  const [units, setUnits] = useState(unitsInit);
+  const [attributes, setAttributes] = useState(attrsInit);
+  const [f, setF] = useState<SaveProductRequest>(() => initial(product, unitsInit, taxProfiles, priceLists, nextCode));
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const set = <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => setF((s) => ({ ...s, [k]: v }));
+
+  const unitName = (id: string | null) => units.find((u) => u.id === (id ?? f.base_unit_id))?.name ?? '';
+  const productUnits = [f.base_unit_id, ...f.units.map((u) => u.unit_id)].filter(Boolean);
+
+  // ── ذخیره ─────────────────────────────────────────────────────────
+  const normalize = (r: SaveProductRequest): SaveProductRequest => {
+    const fixPrice = (p: PriceInput): PriceInput => ({ ...p, price: toLatin(p.price) || '0', unit_id: p.unit_id === r.base_unit_id ? null : p.unit_id });
+    const fixBarcode = (b: BarcodeInput): BarcodeInput => ({ ...b, barcode: toLatin(b.barcode), unit_id: b.unit_id === r.base_unit_id ? null : b.unit_id });
+    const simple = r.structure_type === 'simple';
+    return {
+      ...r, code: r.code.trim(), name: r.name.trim(), reorder_point: toLatin(r.reorder_point) || '0',
+      units: r.units.map((u) => ({ ...u, conversion_factor: toLatin(u.conversion_factor) })),
+      sku: null, // فرم کالای ساده SKU ندارد (بند ۴۱)
+      barcodes: simple ? r.barcodes.filter((b) => b.barcode.trim()).map(fixBarcode) : [],
+      prices: simple ? r.prices.filter((p) => p.price.trim() !== '').map(fixPrice) : [],
+      attribute_ids: simple ? [] : r.attribute_ids,
+      variants: simple ? [] : r.variants.map((v) => ({
+        ...v, sku: v.sku?.trim() ? v.sku.trim() : null,
+        barcodes: v.barcodes.filter((b) => b.barcode.trim()).map(fixBarcode),
+        prices: v.prices.filter((p) => p.price.trim() !== '').map(fixPrice),
+      })),
+    };
+  };
+  const save = () => start(async () => {
+    setMsg(null);
+    if (!f.code.trim() || !f.name.trim()) return setMsg({ kind: 'err', text: 'کد و نام کالا الزامی است' });
+    const body = normalize(f);
+    const r = editing ? await updateProductAction(tenantId, product!.id, body) : await createProductAction(tenantId, body);
+    if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
+    if (!editing) {
+      router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1`);
+      return;
+    }
+    setF(initial(r.data, units, taxProfiles, priceLists));
+    setMsg({ kind: 'ok', text: 'ذخیره شد' });
+    router.refresh();
+  });
+  const remove = () => start(async () => {
+    if (!(await confirmAction(`کالای «${product!.name}» حذف شود؟`, { danger: true, confirmLabel: 'حذف' }))) return;
+    const r = await deleteProductAction(tenantId, product!.id);
+    if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
+    router.push(`/tenants/${tenantId}/inventory/products`);
+  });
+
+  return (
+    <div className="space-y-5 pb-24">
+      {msg && <Alert variant={msg.kind === 'ok' ? 'success' : 'danger'}>{msg.text}</Alert>}
+      {locked && (
+        <p className="flex items-center gap-2 rounded-lg bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text-secondary)]">
+          <Lock size={15} /> این کالا گردش انبار دارد؛ واحد اصلی و ساختار (ساده/متغیر) قابل تغییر نیستند.
+        </p>
+      )}
+
+      <Section title="اطلاعات پایه">
+        <div className="grid gap-4 md:grid-cols-[10rem_1fr_14rem]">
+          <FormField label="کد کالا" required htmlFor="p_code">
+            <Input id="p_code" value={f.code} onChange={(e) => set('code', e.target.value)} dir="ltr" />
+          </FormField>
+          <FormField label="نام کالا" required htmlFor="p_name">
+            <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} autoFocus={!editing} />
+          </FormField>
+          <FormField label="نوع کالا" required htmlFor="p_type">
+            <select id="p_type" className={selectCls} value={f.product_type} onChange={(e) => set('product_type', e.target.value)}>
+              {INVENTORY_PRODUCT_TYPES.map((t) => <option key={t} value={t}>{PRODUCT_TYPE_LABELS[t as ProductType]}</option>)}
+            </select>
+          </FormField>
+        </div>
+        <div className="grid gap-4 md:grid-cols-[1fr_14rem]">
+          <FormField label="توضیحات" htmlFor="p_desc">
+            <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
+          </FormField>
+          <FormField label="دسته‌بندی" htmlFor="p_cat">
+            <select id="p_cat" className={selectCls} value={f.category_id ?? ''} onChange={(e) => set('category_id', e.target.value || null)}>
+              <option value="">— بدون دسته —</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.level ?? 0)}{c.name}</option>)}
+            </select>
+          </FormField>
+        </div>
+        <div className="flex flex-wrap items-center gap-6">
+          <FormField label="ساختار کالا">
+            <Segmented<StructureType> value={f.structure_type} disabled={locked}
+              options={[{ v: 'simple', label: 'ساده' }, { v: 'variable', label: 'متغیر (رنگ، سایز، …)' }]}
+              onChange={(v) => set('structure_type', v)} />
+          </FormField>
+          <label className="flex items-center gap-2 pt-6 text-sm">
+            <input type="checkbox" checked={f.is_active} onChange={(e) => set('is_active', e.target.checked)} /> فعال
+          </label>
+        </div>
+      </Section>
+
+      <UnitsSection tenantId={tenantId} f={f} set={set} units={units} setUnits={setUnits} locked={locked} />
+
+      <Section title="موجودی، ردیابی و مالیات">
+        <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
+          <FormField label="نقطه سفارش" htmlFor="p_reorder" hint={`بر حسب ${unitName(null) || 'واحد اصلی'}`}>
+            <input id="p_reorder" className={numCls} dir="ltr" inputMode="decimal" value={f.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />
+          </FormField>
+          <FormField label="مالیات" htmlFor="p_tax">
+            <select id="p_tax" className={selectCls} value={f.tax_profile_id ?? ''} onChange={(e) => set('tax_profile_id', e.target.value || null)}>
+              <option value="">بدون مالیات</option>
+              {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
+            </select>
+          </FormField>
+        </div>
+        <FormField label="ردیابی">
+          <Segmented<TrackingType> value={f.tracking_type} options={TRACKING.map((t) => ({ v: t.v, label: t.label }))} onChange={(v) => set('tracking_type', v)} />
+        </FormField>
+        {f.tracking_type !== 'none' && (
+          <p className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+            {TRACKING.find((t) => t.v === f.tracking_type)?.hint}. {f.tracking_type === 'batch'
+              ? 'شماره‌ی بچ و تاریخ تولید و انقضا در رسید انبار ثبت می‌شود.'
+              : 'شماره سریال هر واحد در رسید انبار ثبت می‌شود و در خروج، تعداد سریال‌ها باید با مقدار برابر باشد.'}
+          </p>
+        )}
+      </Section>
+
+      {f.structure_type === 'simple' ? (
+        <>
+          <BarcodesSection rows={f.barcodes} onChange={(rows) => set('barcodes', rows)} productUnits={productUnits} unitName={unitName} />
+          <PricesSection rows={f.prices} onChange={(rows) => set('prices', rows)} productUnits={productUnits} unitName={unitName} priceLists={priceLists} />
+        </>
+      ) : (
+        <VariantsSection tenantId={tenantId} f={f} set={set} attributes={attributes} setAttributes={setAttributes}
+          priceLists={priceLists} product={product} />
+      )}
+
+      {editing ? (
+        <ProductGalleryPanel tenantId={tenantId} productId={product!.id} />
+      ) : (
+        <p className="rounded-xl border border-dashed border-[var(--border-primary)] p-4 text-center text-sm text-[var(--text-tertiary)]">
+          تصاویر پس از ذخیره‌ی کالا اضافه می‌شوند.
+        </p>
+      )}
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-3">
+          {editing && !locked && (
+            <Button type="button" variant="ghost" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
+          )}
+          <Button type="button" variant="primary" className="ms-auto" iconStart={<Save size={15} />} loading={pending} onClick={save}>
+            {editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── واحدها: اصلی از فهرست شرکت، فرعی با ضریب تبدیل ────────────────────
+
+function UnitSelect({ units, value, onChange, disabled, exclude = [] }: {
+  units: CatalogUnit[]; value: string; onChange: (id: string) => void; disabled?: boolean; exclude?: string[];
+}) {
+  const groups = (Object.keys(GROUP_LABEL) as UnitGroup[]).map((g) => [g, units.filter((u) => u.group === g && u.is_active && (u.id === value || !exclude.includes(u.id)))] as const);
+  return (
+    <select className={selectCls} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {groups.filter(([, list]) => list.length).map(([g, list]) => (
+        <optgroup key={g} label={GROUP_LABEL[g]}>
+          {list.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+function UnitsSection({ tenantId, f, set, units, setUnits, locked }: {
+  tenantId: string; f: SaveProductRequest; set: <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => void;
+  units: CatalogUnit[]; setUnits: (u: CatalogUnit[]) => void; locked: boolean;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [group, setGroup] = useState<UnitGroup>('count');
+  const [err, setErr] = useState<string | null>(null);
+  const used = [f.base_unit_id, ...f.units.map((u) => u.unit_id)];
+  const base = units.find((u) => u.id === f.base_unit_id)?.name ?? '';
+  const addUnit = async () => {
+    const r = await createUnitAction(tenantId, name.trim(), group);
+    if (r.status === 'error') return setErr(r.message);
+    setUnits([...units, r.data]);
+    setAdding(false); setName(''); setErr(null);
+  };
+  return (
+    <Section title="واحدها" hint="موجودی همیشه بر حسب واحد اصلی نگه داشته می‌شود؛ واحد فرعی = چند واحد اصلی"
+      aside={<button type="button" onClick={() => setAdding(!adding)} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> واحد تازه در فهرست</button>}>
+      {adding && (
+        <div className="flex flex-wrap items-end gap-2 rounded-md bg-[var(--bg-secondary)] p-3">
+          <FormField label="نام واحد" htmlFor="u_name"><Input id="u_name" value={name} onChange={(e) => setName(e.target.value)} className="w-40" /></FormField>
+          <FormField label="گروه" htmlFor="u_group">
+            <select id="u_group" className={`${selectCls} w-32`} value={group} onChange={(e) => setGroup(e.target.value as UnitGroup)}>
+              {(Object.keys(GROUP_LABEL) as UnitGroup[]).map((g) => <option key={g} value={g}>{GROUP_LABEL[g]}</option>)}
+            </select>
+          </FormField>
+          <Button type="button" size="sm" variant="primary" disabled={!name.trim()} onClick={addUnit}>افزودن</Button>
+          {err && <span className="text-xs text-[var(--danger)]">{err}</span>}
+        </div>
+      )}
+      <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+        <FormField label="واحد اصلی" required>
+          <UnitSelect units={units} value={f.base_unit_id} disabled={locked} exclude={f.units.map((u) => u.unit_id)} onChange={(v) => set('base_unit_id', v)} />
+        </FormField>
+        <div className="space-y-2">
+          <span className="text-sm font-medium">واحدهای فرعی</span>
+          {f.units.map((u, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <div className="w-40"><UnitSelect units={units} value={u.unit_id} exclude={used} onChange={(v) => set('units', f.units.map((x, j) => (j === i ? { ...x, unit_id: v } : x)))} /></div>
+              <span className="text-sm text-[var(--text-tertiary)]">=</span>
+              <input className={`${numCls} w-28`} dir="ltr" inputMode="decimal" value={u.conversion_factor} placeholder="ضریب"
+                onChange={(e) => set('units', f.units.map((x, j) => (j === i ? { ...x, conversion_factor: e.target.value } : x)))} />
+              <span className="text-sm text-[var(--text-secondary)]">{base}</span>
+              <button type="button" aria-label="حذف واحد" onClick={() => set('units', f.units.filter((_, j) => j !== i))}
+                className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><X size={15} /></button>
+            </div>
+          ))}
+          <button type="button" className="flex items-center gap-1 text-sm text-[var(--color-brand-600)] hover:underline"
+            onClick={() => {
+              const free = units.find((u) => u.is_active && !used.includes(u.id));
+              if (free) set('units', [...f.units, { unit_id: free.id, conversion_factor: '', is_active: true }]);
+            }}>
+            <Plus size={14} /> واحد فرعی (مثلاً بسته، کارتن)
+          </button>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+// ── بارکد و قیمت کالای ساده ──────────────────────────────────────────
+
+function BarcodesSection({ rows, onChange, productUnits, unitName }: {
+  rows: BarcodeInput[]; onChange: (r: BarcodeInput[]) => void; productUnits: string[]; unitName: (id: string | null) => string;
+}) {
+  return (
+    <Section title="بارکد" hint="هر واحد می‌تواند بارکد خودش را داشته باشد (عدد، بسته، کارتن)">
+      {rows.map((b, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2">
+          <input className={`${numCls} w-56 font-mono`} dir="ltr" value={b.barcode} placeholder="بارکد"
+            onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, barcode: e.target.value } : x)))} />
+          <select className={`${selectCls} w-36`} value={b.unit_id ?? productUnits[0]} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, unit_id: e.target.value } : x)))}>
+            {productUnits.map((u) => <option key={u} value={u}>{unitName(u)}</option>)}
+          </select>
+          <label className="flex items-center gap-1.5 text-xs">
+            <input type="radio" name="primary_barcode" checked={b.is_primary} onChange={() => onChange(rows.map((x, j) => ({ ...x, is_primary: j === i })))} /> اصلی
+          </label>
+          <button type="button" aria-label="حذف بارکد" onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><X size={15} /></button>
+        </div>
+      ))}
+      <button type="button" className="flex items-center gap-1 text-sm text-[var(--color-brand-600)] hover:underline"
+        onClick={() => onChange([...rows, { barcode: '', unit_id: null, is_primary: rows.length === 0 }])}>
+        <Plus size={14} /> بارکد
+      </button>
+    </Section>
+  );
+}
+
+function PricesSection({ rows, onChange, productUnits, unitName, priceLists }: {
+  rows: PriceInput[]; onChange: (r: PriceInput[]) => void; productUnits: string[]; unitName: (id: string | null) => string; priceLists: PriceList[];
+}) {
+  const [dated, setDated] = useState(rows.some((r) => r.start_date || r.end_date));
+  const upd = (i: number, patch: Partial<PriceInput>) => onChange(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <Section title="قیمت‌گذاری" hint="قیمت فروش (جدا از بهای تمام‌شده‌ی انبار). بدون قیمت مستقل برای واحد فرعی، قیمت = واحد اصلی × ضریب"
+      aside={<label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={dated} onChange={(e) => setDated(e.target.checked)} /> قیمت دوره‌دار</label>}>
+      {rows.map((p, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2">
+          <select className={`${selectCls} w-40`} value={p.price_list_id} onChange={(e) => upd(i, { price_list_id: e.target.value })}>
+            {priceLists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
+          </select>
+          <select className={`${selectCls} w-32`} value={p.unit_id ?? productUnits[0]} onChange={(e) => upd(i, { unit_id: e.target.value })}>
+            {productUnits.map((u) => <option key={u} value={u}>{unitName(u)}</option>)}
+          </select>
+          <input className={`${numCls} w-40`} dir="ltr" inputMode="decimal" value={p.price} placeholder="قیمت" onChange={(e) => upd(i, { price: e.target.value })} />
+          {dated && (
+            <>
+              <input type="date" className={`${numCls} w-36`} value={p.start_date ?? ''} onChange={(e) => upd(i, { start_date: e.target.value || null })} aria-label="از تاریخ" />
+              <input type="date" className={`${numCls} w-36`} value={p.end_date ?? ''} onChange={(e) => upd(i, { end_date: e.target.value || null })} aria-label="تا تاریخ" />
+            </>
+          )}
+          <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={p.is_active} onChange={(e) => upd(i, { is_active: e.target.checked })} /> فعال</label>
+          <button type="button" aria-label="حذف قیمت" onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><X size={15} /></button>
+        </div>
+      ))}
+      <button type="button" className="flex items-center gap-1 text-sm text-[var(--color-brand-600)] hover:underline"
+        onClick={() => onChange([...rows, { price_list_id: (priceLists.find((l) => l.is_default) ?? priceLists[0])?.id ?? '', unit_id: null, price: '', start_date: null, end_date: null, is_active: true }])}>
+        <Plus size={14} /> قیمت
+      </button>
+    </Section>
+  );
+}
+
+// ── کالای متغیر: ویژگی‌ها ← مقادیر ← تولید گونه‌ها ← SKU / بارکد / قیمت ──
+
+function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLists, product }: {
+  tenantId: string; f: SaveProductRequest; set: <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => void;
+  attributes: Attribute[]; setAttributes: (a: Attribute[]) => void; priceLists: PriceList[]; product?: ProductDetail | null;
+}) {
+  const defaultList = priceLists.find((l) => l.is_default) ?? priceLists[0];
+  const valueName = useMemo(() => new Map(attributes.flatMap((a) => a.values.map((v) => [v.id, v.value] as const))), [attributes]);
+  const [selected, setSelected] = useState<Record<string, string[]>>(() => {
+    const m: Record<string, string[]> = {};
+    for (const v of f.variants) for (const vv of v.values) m[vv.attribute_id] = Array.from(new Set([...(m[vv.attribute_id] ?? []), vv.value_id]));
+    return m;
+  });
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [bulkPrice, setBulkPrice] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const [newAttr, setNewAttr] = useState<{ name: string; values: string } | null>(null);
+  const txVariant = new Set(product?.variants.filter((v) => v.has_transactions).map((v) => v.id));
+
+  const label = (v: VariantInput) => f.attribute_ids.map((a) => valueName.get(v.values.find((x) => x.attribute_id === a)?.value_id ?? '') ?? '').filter(Boolean).join(' / ');
+  const toggleValue = (attrId: string, valueId: string) => {
+    const cur = selected[attrId] ?? [];
+    const next = cur.includes(valueId) ? cur.filter((x) => x !== valueId) : [...cur, valueId];
+    setSelected({ ...selected, [attrId]: next });
+    if (next.length && !f.attribute_ids.includes(attrId)) set('attribute_ids', [...f.attribute_ids, attrId]);
+    if (!next.length) set('attribute_ids', f.attribute_ids.filter((a) => a !== attrId));
+  };
+  const generate = () => start(async () => {
+    setErr(null);
+    const attrs = f.attribute_ids.map((a) => {
+      const order = attributes.find((x) => x.id === a)?.values.map((v) => v.id) ?? [];
+      return { attribute_id: a, value_ids: (selected[a] ?? []).slice().sort((x, y) => order.indexOf(x) - order.indexOf(y)) };
+    }).filter((a) => a.value_ids.length);
+    if (!attrs.length) return setErr('دست‌کم یک مقدار از یک ویژگی انتخاب کنید');
+    const r = await generateVariantsAction(tenantId, attrs, f.variants);
+    if (r.status === 'error') return setErr(r.message);
+    set('variants', r.data.map((v) => ({ ...v, barcodes: v.barcodes ?? [], prices: v.prices ?? [] })));
+    setChecked(new Set());
+  });
+  const createAttr = () => start(async () => {
+    if (!newAttr) return;
+    const vals = newAttr.values.split(/[،,]/).map((s) => s.trim()).filter(Boolean);
+    const r = await saveAttributeAction(tenantId, null, { code: newAttr.name.trim(), name: newAttr.name.trim(), is_active: true,
+      values: vals.map((v) => ({ code: v, value: v, is_active: true })) });
+    if (r.status === 'error') return setErr(r.message);
+    setAttributes([...attributes, r.data]);
+    setNewAttr(null);
+  });
+
+  const updV = (i: number, patch: Partial<VariantInput>) => set('variants', f.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)));
+  const basePrice = (v: VariantInput) => v.prices.find((p) => p.price_list_id === defaultList?.id && !p.unit_id)?.price ?? '';
+  const setBasePrice = (v: VariantInput, price: string): PriceInput[] => {
+    const others = v.prices.filter((p) => !(p.price_list_id === defaultList?.id && !p.unit_id));
+    return price.trim() === '' || !defaultList ? others : [...others, { price_list_id: defaultList.id, unit_id: null, price, start_date: null, end_date: null, is_active: true }];
+  };
+  const baseBarcode = (v: VariantInput) => v.barcodes.find((b) => !b.unit_id)?.barcode ?? '';
+  const setBaseBarcode = (v: VariantInput, code: string): BarcodeInput[] => {
+    const others = v.barcodes.filter((b) => b.unit_id);
+    return code.trim() === '' ? others : [{ barcode: code, unit_id: null, is_primary: true }, ...others];
+  };
+  const bulk = (fn: (v: VariantInput, i: number) => VariantInput) => set('variants', f.variants.map((v, i) => (checked.has(i) ? fn(v, i) : v)));
+  const allChecked = f.variants.length > 0 && checked.size === f.variants.length;
+
+  return (
+    <Section title="ویژگی‌ها و گونه‌ها" hint="مقادیر هر ویژگی را انتخاب و «تولید گونه‌ها» را بزنید؛ گونه‌های موجود حفظ می‌شوند"
+      aside={<button type="button" onClick={() => setNewAttr(newAttr ? null : { name: '', values: '' })} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> ویژگی تازه</button>}>
+      {err && <Alert variant="danger">{err}</Alert>}
+      {newAttr && (
+        <div className="flex flex-wrap items-end gap-2 rounded-md bg-[var(--bg-secondary)] p-3">
+          <FormField label="نام ویژگی" htmlFor="a_name"><Input id="a_name" value={newAttr.name} onChange={(e) => setNewAttr({ ...newAttr, name: e.target.value })} className="w-40" placeholder="مثلاً رنگ" /></FormField>
+          <FormField label="مقادیر (با ویرگول)" htmlFor="a_vals"><Input id="a_vals" value={newAttr.values} onChange={(e) => setNewAttr({ ...newAttr, values: e.target.value })} className="w-72" placeholder="مشکی، سفید، قرمز" /></FormField>
+          <Button type="button" size="sm" variant="primary" disabled={!newAttr.name.trim() || pending} onClick={createAttr}>افزودن</Button>
+        </div>
+      )}
+      <div className="space-y-3">
+        {attributes.filter((a) => a.is_active).map((a) => (
+          <div key={a.id} className="flex flex-wrap items-center gap-2">
+            <span className="w-24 shrink-0 text-sm font-medium">{a.name}</span>
+            {a.values.filter((v) => v.is_active).map((v) => {
+              const on = (selected[a.id] ?? []).includes(v.id);
+              return (
+                <button key={v.id} type="button" onClick={() => toggleValue(a.id, v.id)} aria-pressed={on}
+                  className={`flex h-8 items-center gap-1 rounded-full border px-3 text-xs ${on ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white' : 'border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]'}`}>
+                  {on && <Check size={12} />} {v.value}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        {attributes.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">هنوز ویژگی‌ای تعریف نشده؛ «ویژگی تازه» را بزنید.</p>}
+      </div>
+      <Button type="button" variant="secondary" iconStart={<Sparkles size={15} />} loading={pending} onClick={generate}>تولید گونه‌ها</Button>
+
+      {f.variants.length > 0 && (
+        <>
+          {checked.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md bg-[var(--color-brand-500)]/10 px-3 py-2 text-sm">
+              <span>{fa(checked.size)} گونه انتخاب شده</span>
+              <input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" placeholder="قیمت یکسان" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
+              <Button type="button" size="sm" variant="secondary" disabled={!bulkPrice.trim()} onClick={() => bulk((v) => ({ ...v, prices: setBasePrice(v, bulkPrice) }))}>اعمال قیمت</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => bulk((v) => ({ ...v, is_active: true }))}>فعال</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => bulk((v) => ({ ...v, is_active: false }))}>غیرفعال</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => bulk((v, i) => ({ ...v, sku: `${f.code || 'SKU'}-${i + 1}` }))}>SKU خودکار</Button>
+            </div>
+          )}
+          <div className="overflow-x-auto rounded-lg border border-[var(--border-primary)]">
+            <table className="w-full text-sm">
+              <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
+                <tr>
+                  <th className="w-10 px-3 py-2"><input type="checkbox" checked={allChecked} onChange={() => setChecked(allChecked ? new Set() : new Set(f.variants.map((_, i) => i)))} aria-label="انتخاب همه" /></th>
+                  {['گونه', 'SKU', 'بارکد', `قیمت (${defaultList?.title ?? 'فروش'})`, 'فعال'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {f.variants.map((v, i) => (
+                  <tr key={v.id ?? i} className={`border-t border-[var(--border-primary)] ${v.is_active ? '' : 'opacity-50'}`}>
+                    <td className="px-3 py-1.5"><input type="checkbox" checked={checked.has(i)} onChange={() => { const n = new Set(checked); if (n.has(i)) n.delete(i); else n.add(i); setChecked(n); }} aria-label="انتخاب" /></td>
+                    <td className="px-3 py-1.5 font-medium">
+                      {label(v)}
+                      {v.id && txVariant.has(v.id) && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(دارای گردش)</span>}
+                      {!v.id && <span className="ms-2 text-[10px] text-[var(--color-brand-600)]">تازه</span>}
+                    </td>
+                    <td className="px-3 py-1.5"><input className={`${numCls} w-36 font-mono`} dir="ltr" value={v.sku ?? ''} onChange={(e) => updV(i, { sku: e.target.value })} /></td>
+                    <td className="px-3 py-1.5"><input className={`${numCls} w-44 font-mono`} dir="ltr" value={baseBarcode(v)} onChange={(e) => updV(i, { barcodes: setBaseBarcode(v, e.target.value) })} /></td>
+                    <td className="px-3 py-1.5"><input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" value={basePrice(v)} onChange={(e) => updV(i, { prices: setBasePrice(v, e.target.value) })} /></td>
+                    <td className="px-3 py-1.5"><input type="checkbox" checked={v.is_active} onChange={(e) => updV(i, { is_active: e.target.checked })} aria-label="فعال" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-[var(--text-tertiary)]">گونه‌ای که از ترکیب‌ها بیرون برود: اگر گردش انبار دارد غیرفعال می‌شود، وگرنه حذف.</p>
+        </>
+      )}
+    </Section>
+  );
+}

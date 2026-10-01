@@ -137,10 +137,10 @@ export function StockReport({ tenantId, warehouses }: { tenantId: string; wareho
     },
     {
       key: 'kardex', header: '', sortable: false, filterable: false, value: () => '',
-      render: (s) => <Link className="text-xs text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/inventory/reports/kardex?product=${s.product_id}`}>کاردکس</Link>,
+      render: (s) => <Link className="text-xs text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/inventory/reports/kardex?product=${s.variant_id}`}>کاردکس</Link>,
     },
   ];
-  return <Report title="موجودی کالا" {...r} columns={columns} defaultSort="product_code" rowKey={(s) => `${s.product_id}:${s.warehouse_id}`}
+  return <Report title="موجودی کالا" {...r} columns={columns} defaultSort="product_code" rowKey={(s) => `${s.variant_id}:${s.warehouse_id}`}
     toolbar={<WarehouseSelect warehouses={warehouses} value={wh} onChange={setWh} />} />;
 }
 
@@ -162,11 +162,11 @@ export function LowStockReport({ tenantId }: { tenantId: string }) {
     },
     {
       key: 'kardex', header: '', sortable: false, filterable: false, value: () => '',
-      render: (s) => <Link className="text-xs text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/inventory/reports/kardex?product=${s.product_id}`}>کاردکس</Link>,
+      render: (s) => <Link className="text-xs text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/inventory/reports/kardex?product=${s.variant_id}`}>کاردکس</Link>,
     },
   ];
   return <Report title="کالاهای رسیده به نقطه سفارش" {...r} columns={columns} defaultSort="product_code"
-    rowKey={(s) => `${s.product_id}:${s.warehouse_id}`} emptyText="هیچ کالایی به نقطه سفارش نرسیده است" />;
+    rowKey={(s) => `${s.variant_id}:${s.warehouse_id}`} emptyText="هیچ کالایی به نقطه سفارش نرسیده است" />;
 }
 
 // ── کاردکس (مقداری) ────────────────────────────────────────────────
@@ -237,7 +237,7 @@ export function GoodsMovementReport({ tenantId, warehouses, categories, accounti
     q('closing_qty', 'مقدار پایان دوره'), ...(accounting ? [q('closing_value', 'ارزش پایان دوره')] : []),
   ];
   return <Report title={accounting ? 'گردش مقدار و کاردکس کالاها' : 'گردش کالا'} {...r} columns={columns} defaultSort="product_code"
-    rowKey={(x) => x.product_id}
+    rowKey={(x) => x.variant_id}
     toolbar={
       <>
         <WarehouseMultiFilter warehouses={warehouses} selected={whs} onChange={setWhs} />
@@ -325,7 +325,7 @@ export function ReorderReport({ tenantId, warehouses }: { tenantId: string; ware
     { key: 'urgency', header: 'فوریت', kind: 'enum', options: Object.entries(URG).map(([value, label]) => ({ value, label })), render: (x) => URG[x.urgency] ?? x.urgency },
   ];
   const inputCls = 'h-9 w-20 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
-  return <Report title="پیشنهاد سفارش خرید" {...r} columns={columns} defaultSort="days_left" rowKey={(x) => x.product_id}
+  return <Report title="پیشنهاد سفارش خرید" {...r} columns={columns} defaultSort="days_left" rowKey={(x) => x.variant_id}
     emptyText="پیشنهادی نیست"
     toolbar={
       <>

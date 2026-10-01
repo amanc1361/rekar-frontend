@@ -281,7 +281,7 @@ function AlertSection({
             <tbody>
               {items.map(item => (
                 <tr
-                  key={`${item.product_id}-${item.warehouse_id}`}
+                  key={`${item.variant_id}-${item.warehouse_id}`}
                   className="border-t border-[var(--border-soft)] hover:bg-[var(--bg-secondary)]"
                 >
                   <td className="px-4 py-2.5">
@@ -313,7 +313,7 @@ function AlertSection({
                   </td>
                   <td className="px-4 py-2.5">
                     <Link
-                      href={`/tenants/${tenantId}/inventory/documents/new?type=receipt&product=${item.product_id}`}
+                      href={`/tenants/${tenantId}/inventory/documents/new?type=receipt&product=${item.variant_id}`}
                       className="inline-flex items-center gap-1 text-xs text-[var(--brand-600)] hover:underline"
                     >
                       <Plus size={11} />
