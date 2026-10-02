@@ -33,6 +33,7 @@ export const rootLabels: Record<string, string> = {
   store: "فروشگاه",
   storefront: "فروشگاه و صندوق",
   "activity-log": "گزارش فعالیت",
+  tax: "سامانه مالیاتی",
 };
 
 export const labelsBySection: Record<string, Record<string, string>> = {
@@ -157,6 +158,7 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     services: "خدمات",
     invoices: "مدیریت فاکتورها",
     purchase: "فاکتور خرید",
+    sale: "فاکتور فروش",
   },
   storefront: {
     orders: "سفارش‌ها",
@@ -164,6 +166,11 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     registers: "صندوق‌های فروشگاه",
     shipping: "روش‌های ارسال",
     stages: "مراحل کار",
+  },
+  tax: {
+    moadian: "سامانه مودیان مالیاتی",
+    settings: "تنظیمات سامانه مودیان",
+    "seasonal-report": "گزارش فصلی و اظهارنامه",
   },
 };
 

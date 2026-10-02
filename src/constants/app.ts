@@ -57,6 +57,7 @@ import {
   type LucideIcon,
   Workflow,
   FolderCog,
+  Send,
 } from 'lucide-react';
 
 export type AppNavItem = {
@@ -82,6 +83,7 @@ export type ModuleAccentKey =
   | 'inventory'
   | 'sales'
   | 'treasury'
+  | 'tax'
   | 'manufacturing'
   | 'payroll'
   | 'fixed-assets'
@@ -102,6 +104,7 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
   inventory: { label: 'انبارداری', icon: Package, color: 'var(--module-inventory)' },
   sales: { label: 'فروشگاه', icon: Receipt, color: 'var(--module-sales)' },
   treasury: { label: 'خزانه‌داری', icon: Wallet, color: 'var(--module-treasury)' },
+  tax: { label: 'سامانه مالیاتی', icon: Landmark, color: 'var(--module-tax)' },
   manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
   payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'var(--module-payroll)' },
   'fixed-assets': { label: 'دارایی ثابت', icon: Building, color: 'var(--module-fixed-assets)' },
@@ -114,6 +117,7 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
 export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
   if (pathname.includes('/accounting')) return 'accounting';
   if (pathname.includes('/inventory')) return 'inventory';
+  if (pathname.includes('/tax/')) return 'tax';
   if (pathname.includes('/sales')) return 'sales';
   if (pathname.includes('/purchases')) return 'sales'; // خرید بخشی از فروشگاه است
   if (pathname.includes('/treasury')) return 'treasury';
@@ -235,6 +239,14 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
             label: title,
             featureCode,
           })),
+        },
+        {
+          href: `/tenants/${tenantId}/tax/moadian`,
+          label: 'سامانه مالیاتی',
+          moduleCode: 'MOADIAN',
+          icon: Landmark,
+          accentKey: 'tax',
+          children: getTaxHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({ href, icon, label: title, featureCode })),
         },
         {
           href: `/tenants/${tenantId}/treasury`,
@@ -745,7 +757,6 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف', featureCode: 'sal.pricing', perm: 'sales:pricelist:read' },
     { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم', featureCode: 'sal.agents', perm: 'sales:agent:read' },
     { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌های فروش', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports', perm: 'sales:report:read' },
-    { href: `/tenants/${tenantId}/sales/moadian`, icon: Building2, title: 'سامانه مؤدیان', description: 'ارسال صورتحساب‌ها به سازمان امور مالیاتی', featureCode: 'sal.moadian', perm: 'moadian:submit:read' },
     { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری فروش', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings', perm: 'sales:settings:read' },
     // خرید (بخشی از فروشگاه)
     { href: `/tenants/${tenantId}/purchases/documents`, icon: FileText, title: 'اسناد خرید', description: 'سفارش، فاکتور و برگشت از خرید', featureCode: 'pur.invoices', perm: 'purchases:invoice:read' },
@@ -1263,5 +1274,17 @@ export function getTicketingHubSections(tenantId: string): HubSection[] {
       description: 'واحدها، دسته‌بندی‌ها و سیاست‌های SLA',
       featureCode: 'tkt.settings',
     },
+  ];
+}
+
+/**
+ * ماژول «سامانه مالیاتی» — محل همه‌ی امکانات مالیاتی؛ امروز سامانه مودیان، تنظیمات آن و گزارش فصلی.
+ * بخش‌های آینده (قالب دفاتر، دفاتر قانونی، …) فقط با افزودن ردیف به همین فهرست اضافه می‌شوند.
+ */
+export function getTaxHubSections(tenantId: string): HubSection[] {
+  return [
+    { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', perm: 'moadian:config:read' },
+    { href: `/tenants/${tenantId}/tax/seasonal-report`, icon: BarChart3, title: 'گزارش فصلی و اظهارنامه', description: 'گزارش فصلی و اظهارنامه‌ی ارزش افزوده', perm: 'moadian:submit:read' },
   ];
 }

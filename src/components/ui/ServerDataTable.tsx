@@ -45,6 +45,8 @@ type Props<T> = {
   footer?: ReactNode;
   emptyText?: string;
   pageSize?: number;
+  /** ردیف‌های صفحه‌ی جاری پس از هر بارگذاری (مثلاً برای «انتخاب همه‌ی این صفحه») */
+  onItems?: (items: T[]) => void;
 };
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
@@ -60,7 +62,7 @@ type XlsxLike = {
 
 export function ServerDataTable<T>({
   columns, fetchPage, rowKey, defaultSort, defaultDir = 'asc', title, extra, toolbar, footer,
-  emptyText = 'موردی یافت نشد', pageSize = 50,
+  emptyText = 'موردی یافت نشد', pageSize = 50, onItems,
 }: Props<T>) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(defaultSort);
@@ -72,6 +74,8 @@ export function ServerDataTable<T>({
   const [busy, setBusy] = useState<'print' | 'excel' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
+  const onItemsRef = useRef(onItems);
+  onItemsRef.current = onItems;
   const extraKey = JSON.stringify(extra ?? {});
 
   // فیلتر با تأخیر کوتاه؛ نه یک درخواست برای هر حرف
@@ -103,6 +107,7 @@ export function ServerDataTable<T>({
       } else {
         setError(null);
         setData(r);
+      onItemsRef.current?.(r.items);
       }
       setLoading(false);
     });
