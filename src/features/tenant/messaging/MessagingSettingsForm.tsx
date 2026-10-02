@@ -35,10 +35,11 @@ export function MessagingSettingsForm({ tenantId, initial }: { tenantId: string;
   const [pending, start] = useTransition();
   const set = <K extends keyof MessagingSettings>(k: K, v: MessagingSettings[K]) => setS((p) => ({ ...p, [k]: v }));
   const provider = PROVIDERS.find((p) => p.id === s.sms_provider);
+  const platform = s.sms_source === 'platform';
 
   const save = (extra: Partial<MessagingInput> = {}) => start(async () => {
     setMsg(null);
-    const { sms_secret_set: _a, smtp_password_set: _b, ...rest } = s;
+    const { sms_secret_set: _a, smtp_password_set: _b, sms_source: _c, ...rest } = s;
     const r = await saveMessagingAction(tenantId, { ...rest, sms_secret: smsSecret || undefined, smtp_password: smtpPass || undefined, ...extra });
     if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
     setS(r.data); setSmsSecret(''); setSmtpPass('');
@@ -60,8 +61,10 @@ export function MessagingSettingsForm({ tenantId, initial }: { tenantId: string;
           <h2 className="flex items-center gap-2 font-semibold"><MessageSquare size={16} /> پیامک</h2>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.sms_enabled} onChange={(e) => set('sms_enabled', e.target.checked)} /> فعال</label>
         </div>
-        <p className="text-xs text-[var(--text-tertiary)]">پیامک‌های شرکت با حساب و اعتبار پنل پیامک خود شما ارسال می‌شود.</p>
-        <div className="grid gap-4 md:grid-cols-2">
+        {platform
+          ? <Alert variant="info">پیامک‌های شرکت شما از طرف ریکار (خط و حساب پیامک ریکار) ارسال می‌شود؛ تنظیم سرویس پیامک لازم نیست. برای ارسال با سرویس پیامک خودتان با پشتیبانی ریکار تماس بگیرید.</Alert>
+          : <p className="text-xs text-[var(--text-tertiary)]">پیامک‌های شرکت با حساب و اعتبار پنل پیامک خود شما ارسال می‌شود.</p>}
+        {!platform && <div className="grid gap-4 md:grid-cols-2">
           <FormField label="سرویس پیامک" htmlFor="m_prov">
             <select id="m_prov" className={selectCls} value={s.sms_provider} onChange={(e) => set('sms_provider', e.target.value)}>
               <option value="">— انتخاب کنید —</option>
@@ -82,11 +85,11 @@ export function MessagingSettingsForm({ tenantId, initial }: { tenantId: string;
                 onChange={(e) => setSmsSecret(e.target.value)} placeholder={s.sms_secret_set ? '••••••••' : ''} />
             </FormField>
           )}
-        </div>
+        </div>}
         <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border-primary)] pt-4">
           <div className="w-56"><FormField label="موبایل آزمایشی" htmlFor="m_tm"><Input id="m_tm" dir="ltr" value={testMobile} onChange={(e) => setTestMobile(e.target.value)} placeholder="09121234567" /></FormField></div>
-          <Button type="button" variant="secondary" iconStart={<Send size={14} />} disabled={pending || !s.sms_secret_set || !testMobile} onClick={() => test('sms')}>ارسال پیامک آزمایشی</Button>
-          {!s.sms_secret_set && <span className="text-xs text-[var(--text-tertiary)]">ابتدا تنظیمات را ذخیره کنید</span>}
+          <Button type="button" variant="secondary" iconStart={<Send size={14} />} disabled={pending || (!platform && !s.sms_secret_set) || !testMobile} onClick={() => test('sms')}>ارسال پیامک آزمایشی</Button>
+          {!platform && !s.sms_secret_set && <span className="text-xs text-[var(--text-tertiary)]">ابتدا تنظیمات را ذخیره کنید</span>}
         </div>
       </section>
 

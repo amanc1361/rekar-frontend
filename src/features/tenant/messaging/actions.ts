@@ -5,6 +5,8 @@ import { apiAuthed } from '@/lib/auth/session';
 import type { ActionResult } from '@/features/auth/types';
 
 export type MessagingSettings = {
+  /** فقط ادمین ریکار تعیین می‌کند: platform = از طرف ریکار، own = provider خود شرکت */
+  sms_source: 'platform' | 'own';
   sms_enabled: boolean; sms_provider: string; sms_sender: string; sms_username: string; sms_secret_set: boolean;
   email_enabled: boolean; smtp_host: string; smtp_port: number; smtp_security: string; smtp_username: string; smtp_password_set: boolean;
   email_from: string; email_from_name: string;
@@ -13,7 +15,7 @@ export type MessagingSettings = {
   activity_hour: number;
   activity_weekday: number;
 };
-export type MessagingInput = Omit<MessagingSettings, 'sms_secret_set' | 'smtp_password_set'> & {
+export type MessagingInput = Omit<MessagingSettings, 'sms_secret_set' | 'smtp_password_set' | 'sms_source'> & {
   sms_secret?: string; smtp_password?: string; clear_sms_secret?: boolean; clear_smtp_password?: boolean;
 };
 
