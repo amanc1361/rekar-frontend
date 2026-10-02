@@ -149,6 +149,7 @@ export type HubSection = {
   variant?: 'default' | 'muted';
   moduleCode?: string; // کد ماژول برای فیلتر دسترسی (entitlements)
   featureCode?: string; // کد زیرمجموعه برای فیلتر دسترسی (entitlements)
+  perm?: string; // دسترسی لازم برای نمایش در صفحه‌ی ماژول (RBAC)
 };
 
 export const APP_BRAND = {
@@ -733,22 +734,23 @@ export const SALES_HUB_COPY = {
 
 export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
-    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'پیشخوان فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه', featureCode: 'sal.dashboard' },
-    { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers' },
-    { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'خدمات', description: 'تعریف خدمات قابل خرید و فروش (بدون موجودی انبار)' },
-    { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری', featureCode: 'sal.quotes' },
-    { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل', featureCode: 'sal.orders' },
-    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی', featureCode: 'sal.invoices' },
-    { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان', featureCode: 'sal.payments' },
-    { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف', featureCode: 'sal.pricing' },
-    { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم', featureCode: 'sal.agents' },
-    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌های فروش', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports' },
-    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری فروش', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings' },
+    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'پیشخوان فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه', featureCode: 'sal.dashboard', perm: 'sales:report:read' },
+    { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
+    { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'خدمات', description: 'تعریف خدمات قابل خرید و فروش (بدون موجودی انبار)', perm: 'store:service:read' },
+    { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری', featureCode: 'sal.quotes', perm: 'sales:invoice:read' },
+    { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل', featureCode: 'sal.orders', perm: 'sales:invoice:read' },
+    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی', featureCode: 'sal.invoices', perm: 'sales:invoice:read' },
+    { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان', featureCode: 'sal.payments', perm: 'sales:payment:read' },
+    { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف', featureCode: 'sal.pricing', perm: 'sales:pricelist:read' },
+    { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم', featureCode: 'sal.agents', perm: 'sales:agent:read' },
+    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌های فروش', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports', perm: 'sales:report:read' },
+    { href: `/tenants/${tenantId}/sales/moadian`, icon: Building2, title: 'سامانه مؤدیان', description: 'ارسال صورتحساب‌ها به سازمان امور مالیاتی', featureCode: 'sal.moadian', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری فروش', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings', perm: 'sales:settings:read' },
     // خرید (بخشی از فروشگاه)
-    { href: `/tenants/${tenantId}/purchases/documents`, icon: FileText, title: 'اسناد خرید', description: 'سفارش، فاکتور و برگشت از خرید', featureCode: 'pur.invoices' },
-    { href: `/tenants/${tenantId}/purchases/payments`, icon: Wallet, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان', featureCode: 'pur.payments' },
-    { href: `/tenants/${tenantId}/purchases/reports`, icon: BarChart3, title: 'گزارش‌های خرید', description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها', featureCode: 'pur.reports' },
-    { href: `/tenants/${tenantId}/purchases/settings`, icon: Settings, title: 'تنظیمات حسابداری خرید', description: 'تنظیمات حسابداری و مالیات خرید', featureCode: 'pur.settings' },
+    { href: `/tenants/${tenantId}/purchases/documents`, icon: FileText, title: 'اسناد خرید', description: 'سفارش، فاکتور و برگشت از خرید', featureCode: 'pur.invoices', perm: 'purchases:invoice:read' },
+    { href: `/tenants/${tenantId}/purchases/payments`, icon: Wallet, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان', featureCode: 'pur.payments', perm: 'purchases:payment:read' },
+    { href: `/tenants/${tenantId}/purchases/reports`, icon: BarChart3, title: 'گزارش‌های خرید', description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها', featureCode: 'pur.reports', perm: 'purchases:report:read' },
+    { href: `/tenants/${tenantId}/purchases/settings`, icon: Settings, title: 'تنظیمات حسابداری خرید', description: 'تنظیمات حسابداری و مالیات خرید', featureCode: 'pur.settings', perm: 'purchases:settings:read' },
   ];
 }
 
