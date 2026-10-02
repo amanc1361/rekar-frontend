@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Mail, MessageSquare, Save, Send } from 'lucide-react';
+import { CalendarClock, Mail, MessageSquare, Save, Send } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { saveMessagingAction, testEmailAction, testSmsAction, type MessagingInput, type MessagingSettings } from './actions';
 
@@ -10,6 +10,15 @@ const PROVIDERS: { id: string; title: string; secret: string; needsUser?: boolea
   { id: 'kavenegar', title: 'کاوه‌نگار', secret: 'کلید API' },
   { id: 'melipayamak', title: 'ملی‌پیامک', secret: 'رمز پنل', needsUser: true },
 ];
+const MODES: { id: MessagingSettings['activity_mode']; title: string; hint: string }[] = [
+  { id: 'off', title: 'ارسال نشود', hint: '' },
+  { id: 'per_transaction', title: 'با هر گردش', hint: 'چند دقیقه پس از ثبت هر سند روی حساب طرف حساب' },
+  { id: 'daily', title: 'خلاصه‌ی روزانه', hint: 'گردش همان روز، در ساعت تعیین‌شده' },
+  { id: 'weekly', title: 'خلاصه‌ی هفتگی', hint: 'گردش هفت روز اخیر، در روز و ساعت تعیین‌شده' },
+  { id: 'monthly', title: 'خلاصه‌ی ماهانه', hint: 'یکم هر ماه، گردش ماه قبل (تقویم شمسی)' },
+];
+const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+const fa = (n: number) => n.toLocaleString('fa-IR', { minimumIntegerDigits: 2 });
 const selectCls = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm';
 
 /**
@@ -112,6 +121,38 @@ export function MessagingSettingsForm({ tenantId, initial }: { tenantId: string;
           <div className="w-64"><FormField label="ایمیل آزمایشی" htmlFor="e_tm"><Input id="e_tm" dir="ltr" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="you@example.com" /></FormField></div>
           <Button type="button" variant="secondary" iconStart={<Send size={14} />} disabled={pending || !initial.smtp_host && !s.smtp_host || !testEmail} onClick={() => test('email')}>ارسال ایمیل آزمایشی</Button>
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-[var(--border-primary)] p-5">
+        <h2 className="flex items-center gap-2 font-semibold"><CalendarClock size={16} /> ارسال گردش حساب به طرف حساب‌ها</h2>
+        <p className="text-xs text-[var(--text-tertiary)]">
+          فقط برای طرف حساب‌های «خریدار / فروشنده» که در فرم طرف حساب، ارسال با پیامک یا ایمیل را فعال کرده‌اند؛ با همان کانالی که در بالا فعال است.
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          <FormField label="زمان ارسال" htmlFor="a_mode">
+            <select id="a_mode" className={selectCls} value={s.activity_mode} onChange={(e) => set('activity_mode', e.target.value as MessagingSettings['activity_mode'])}>
+              {MODES.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+            </select>
+          </FormField>
+          {(s.activity_mode === 'daily' || s.activity_mode === 'weekly' || s.activity_mode === 'monthly') && (
+            <FormField label="ساعت ارسال" htmlFor="a_hour">
+              <select id="a_hour" className={selectCls} value={s.activity_hour} onChange={(e) => set('activity_hour', Number(e.target.value))}>
+                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{fa(h)}:۰۰</option>)}
+              </select>
+            </FormField>
+          )}
+          {s.activity_mode === 'weekly' && (
+            <FormField label="روز هفته" htmlFor="a_day">
+              <select id="a_day" className={selectCls} value={s.activity_weekday} onChange={(e) => set('activity_weekday', Number(e.target.value))}>
+                {WEEKDAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
+              </select>
+            </FormField>
+          )}
+        </div>
+        {MODES.find((m) => m.id === s.activity_mode)?.hint && <p className="text-xs text-[var(--text-secondary)]">{MODES.find((m) => m.id === s.activity_mode)?.hint}.</p>}
+        {s.activity_mode !== 'off' && !s.sms_enabled && !s.email_enabled && (
+          <Alert variant="warning">پیامک یا ایمیل را فعال کنید؛ بدون کانال فعال چیزی ارسال نمی‌شود.</Alert>
+        )}
       </section>
 
       <div className="flex justify-end">
