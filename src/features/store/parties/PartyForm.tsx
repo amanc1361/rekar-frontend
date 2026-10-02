@@ -6,13 +6,17 @@ import { Save, Trash2 } from 'lucide-react';
 import { Alert, Button, FormField, Input, SearchableSelect } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { citiesAction, countriesAction, createPartyAction, deletePartyAction, provincesAction, updatePartyAction } from './actions';
-import type { GeoItem, Party, PartyInput, PartyType } from './types';
-import { PARTY_TYPE_LABEL, PARTY_TYPES } from './types';
+import type { GeoItem, OpeningStatus, Party, PartyInput, PartyType } from './types';
+import { OPENING_LABEL, PARTY_TYPE_LABEL, PARTY_TYPES } from './types';
+import Link from 'next/link';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
+import type { FiscalYearAccounting } from '@/types/api';
 
 const empty: PartyInput = {
-  code: '', name: '', party_type: 'buyer_seller', legal_kind: 'individual', national_id: '', economic_code: '',
+  name: '', party_type: 'buyer_seller', legal_kind: 'individual', national_id: '', economic_code: '',
   mobile: '', phone: '', email: '', country_id: null, province_id: null, city_id: null, address: '', postal_code: '',
   send_activity_by_sms: false, send_activity_by_email: false, is_active: true, description: '',
+  opening_status: 'none', opening_amount: '',
 };
 const mobileRe = /^(\+98|0098|98|0)?9\d{9}$/;
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,9 +36,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * فرم طرف حساب. backend منبع حقیقت قواعد است؛ اینجا همان قواعد برای تجربه‌ی
  * کاربری زودتر نشان داده می‌شوند. Enter فرم را ارسال نمی‌کند.
  */
-export function PartyForm({ tenantId, existing }: { tenantId: string; existing?: Party }) {
+export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string; existing?: Party; fiscalYear: FiscalYearAccounting | null }) {
   const router = useRouter();
-  const [f, setF] = useState<PartyInput>(existing ? { ...empty, ...existing } : empty);
+  const [f, setF] = useState<PartyInput>(existing
+    ? { ...empty, ...existing, opening_amount: existing.opening_status === 'none' ? '' : existing.opening_amount }
+    : empty);
   const [countries, setCountries] = useState<GeoItem[]>([]);
   const [provinces, setProvinces] = useState<GeoItem[]>([]);
   const [cities, setCities] = useState<GeoItem[]>([]);
@@ -61,6 +67,10 @@ export function PartyForm({ tenantId, existing }: { tenantId: string; existing?:
     if (!f.name.trim()) return 'نام طرف حساب الزامی است';
     if (f.mobile && !mobileRe.test(latin(f.mobile))) return 'شماره موبایل نامعتبر است';
     if (f.email && !emailRe.test(f.email.trim())) return 'آدرس ایمیل نامعتبر است';
+    if (f.opening_status !== 'none') {
+      if (!(Number(f.opening_amount) > 0)) return `مبلغ ${f.opening_status === 'debtor' ? 'بدهی' : 'بستانکاری'} را وارد کنید`;
+      if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه یک دوره مالی باز انتخاب کنید.';
+    }
     if (f.send_activity_by_sms && !f.mobile.trim()) return 'برای فعال‌سازی ارسال گردش حساب از طریق پیامک، شماره موبایل طرف حساب را وارد کنید.';
     if (f.send_activity_by_email && !f.email.trim()) return 'برای فعال‌سازی ارسال گردش حساب از طریق ایمیل، آدرس ایمیل معتبر طرف حساب را وارد کنید.';
     return null;
@@ -70,7 +80,8 @@ export function PartyForm({ tenantId, existing }: { tenantId: string; existing?:
     const ce = clientError();
     if (ce) return setError(ce);
     setError(null);
-    const r = existing ? await updatePartyAction(tenantId, existing.id, f) : await createPartyAction(tenantId, f);
+    const body: PartyInput = { ...f, opening_amount: f.opening_status === 'none' ? '0' : f.opening_amount, fiscal_year_id: fiscalYear?.id };
+    const r = existing ? await updatePartyAction(tenantId, existing.id, body) : await createPartyAction(tenantId, body);
     if (r.status === 'error') return setError(r.message);
     router.push(base);
     router.refresh();
@@ -83,10 +94,10 @@ export function PartyForm({ tenantId, existing }: { tenantId: string; existing?:
 
       <Section title="اطلاعات اصلی">
         <FormField label="نام / عنوان" required htmlFor="p_name">
-          <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="مثلاً شرکت آرمان تجارت" />
+          <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} />
         </FormField>
-        <FormField label="کد" htmlFor="p_code" hint={existing ? undefined : 'خالی = شماره‌ی بعدی خودکار'}>
-          <Input id="p_code" value={f.code} onChange={(e) => set('code', e.target.value)} dir="ltr" />
+        <FormField label="کد" htmlFor="p_code" hint={existing ? undefined : 'پس از ذخیره خودکار تعیین می‌شود'}>
+          <Input id="p_code" value={existing?.code ?? 'خودکار'} disabled dir={existing ? 'ltr' : undefined} />
         </FormField>
         <FormField label="شخصیت" htmlFor="p_legal">
           <select id="p_legal" className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
@@ -175,6 +186,35 @@ export function PartyForm({ tenantId, existing }: { tenantId: string; existing?:
           {f.send_activity_by_email && !f.email.trim() && <p className="text-xs text-[var(--danger)]">برای فعال‌سازی ارسال گردش حساب از طریق ایمیل، آدرس ایمیل معتبر طرف حساب را وارد کنید.</p>}
         </section>
       )}
+
+      <section className="space-y-3 rounded-xl border border-[var(--border-primary)] p-5">
+        <h2 className="font-semibold">وضعیت قبلی</h2>
+        <div role="radiogroup" aria-label="وضعیت قبلی" className="flex flex-wrap gap-2">
+          {(Object.keys(OPENING_LABEL) as OpeningStatus[]).map((o) => (
+            <label key={o} className={`flex h-10 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm ${f.opening_status === o ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-500)]/10 font-medium' : 'border-[var(--border-primary)]'}`}>
+              <input type="radio" name="opening_status" value={o} checked={f.opening_status === o} onChange={() => set('opening_status', o)} />
+              {OPENING_LABEL[o]}
+            </label>
+          ))}
+        </div>
+        {f.opening_status !== 'none' && (
+          <div className="max-w-xs">
+            <FormField label={f.opening_status === 'debtor' ? 'مبلغ بدهی (ریال)' : 'مبلغ بستانکاری (ریال)'} required htmlFor="p_opening">
+              <MoneyInput value={f.opening_amount} onChange={(v) => set('opening_amount', v)} />
+            </FormField>
+          </div>
+        )}
+        {f.opening_status !== 'none' && (
+          <p className="text-xs text-[var(--text-tertiary)]">
+            سند حسابداری این مبلغ در گروه اسناد «فروشگاه»، به تاریخ آغاز دوره مالی فعال{fiscalYear ? ` (${fiscalYear.name})` : ''} ثبت می‌شود.
+          </p>
+        )}
+        {existing?.opening_voucher_id && (
+          <Link href={`/tenants/${tenantId}/accounting/journal/${existing.opening_voucher_id}`} className="inline-block text-xs text-[var(--color-brand-600)] hover:underline">
+            مشاهده‌ی سند حسابداری مانده‌ی قبلی
+          </Link>
+        )}
+      </section>
 
       <Section title="توضیحات">
         <div className="md:col-span-3">

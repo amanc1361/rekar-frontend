@@ -24,6 +24,9 @@ export type PostingDocumentType = {
   status: PostingStatus;
   in_use: boolean;
   updated_at: string;
+  /** گروه اسناد (انبار، فروشگاه، …)؛ خالی = بی‌گروه */
+  group_code: string;
+  group_title: string;
 };
 
 export type ContractField = {

@@ -99,6 +99,15 @@ function DocumentTypes({ items }: { items: PostingDocumentType[] }) {
       router.push(`/platform-admin/accounting-posting/${r.data.id}`);
     });
 
+  // گروه‌بندی به ترتیب سرور (گروه، سپس کد)؛ بی‌گروه ← «سایر»
+  const groups = items.reduce<{ title: string; items: PostingDocumentType[] }[]>((acc, d) => {
+    const title = d.group_title || 'سایر';
+    const last = acc[acc.length - 1];
+    if (last && last.title === title) last.items.push(d);
+    else acc.push({ title, items: [d] });
+    return acc;
+  }, []);
+
   const remove = (d: PostingDocumentType) =>
     start(async () => {
       if (!(await confirmAction(`نوع سند «${d.title}» حذف شود؟`, { danger: true, confirmLabel: 'حذف' }))) return;
@@ -124,8 +133,14 @@ function DocumentTypes({ items }: { items: PostingDocumentType[] }) {
           هنوز نوع سندی تعریف نشده است. سیستم بدون قالب هم کار می‌کند؛ اسناد دستی مستقل از قالب‌اند.
         </div>
       ) : (
+        <div className="space-y-5">
+          {groups.map((g) => (
+            <section key={g.title}>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)]">
+                {g.title}<span className="text-xs font-normal text-[var(--text-tertiary)]">{g.items.length.toLocaleString('fa-IR')} نوع سند</span>
+              </h3>
         <div className="overflow-hidden rounded-xl border border-[var(--border-primary)]">
-          {items.map((d) => (
+          {g.items.map((d) => (
             <div key={d.id} className="group flex items-center gap-4 border-b border-[var(--border-primary)] px-4 py-3 last:border-0 hover:bg-[var(--bg-secondary)]/50">
               <Link href={`/platform-admin/accounting-posting/${d.id}`} className="flex min-w-0 flex-1 items-center gap-4">
                 <span className="w-56 shrink-0 font-mono text-sm text-[var(--text-secondary)]" dir="ltr">{d.code}</span>
@@ -145,6 +160,9 @@ function DocumentTypes({ items }: { items: PostingDocumentType[] }) {
                 </button>
               )}
             </div>
+          ))}
+        </div>
+            </section>
           ))}
         </div>
       )}
