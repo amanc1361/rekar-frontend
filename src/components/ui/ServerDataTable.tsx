@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileSpreadsheet, Loader2, Printer, X } from 'lucide-react';
 import type { ListPage, ListParams } from '@/lib/list/params';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 /**
  * ServerDataTable — لیست مشترک همه‌ی بخش‌های پروژه.
@@ -261,12 +262,20 @@ export function ServerDataTable<T>({
                 {columns.map((c) => (
                   <th key={c.key} className="px-2 py-1.5 font-normal">
                     {c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
-                      <div className="flex gap-1">
-                        <input className={inputCls} dir="ltr" type={c.kind === 'date' ? 'date' : 'text'} inputMode="decimal" placeholder="از"
-                          value={filterInputs[`${c.key}.min`] ?? ''} onChange={(e) => setFilter(`${c.key}.min`, e.target.value)} aria-label={`${c.header} از`} />
-                        <input className={inputCls} dir="ltr" type={c.kind === 'date' ? 'date' : 'text'} inputMode="decimal" placeholder="تا"
-                          value={filterInputs[`${c.key}.max`] ?? ''} onChange={(e) => setFilter(`${c.key}.max`, e.target.value)} aria-label={`${c.header} تا`} />
-                      </div>
+                      c.kind === 'date' ? (
+                        // تاریخ شمسی (مقدار ISO برای سرور، مثل همه‌ی فرم‌های پروژه)
+                        <div className="flex min-w-[15rem] gap-1">
+                          <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از" className="h-8 text-xs" />
+                          <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا" className="h-8 text-xs" />
+                        </div>
+                      ) : (
+                        <div className="flex gap-1">
+                          <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="از"
+                            value={filterInputs[`${c.key}.min`] ?? ''} onChange={(e) => setFilter(`${c.key}.min`, e.target.value)} aria-label={`${c.header} از`} />
+                          <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="تا"
+                            value={filterInputs[`${c.key}.max`] ?? ''} onChange={(e) => setFilter(`${c.key}.max`, e.target.value)} aria-label={`${c.header} تا`} />
+                        </div>
+                      )
                     ) : c.kind === 'enum' ? (
                       <select className={inputCls} value={filterInputs[`${c.key}.in`] ?? ''} onChange={(e) => setFilter(`${c.key}.in`, e.target.value)} aria-label={c.header}>
                         <option value="">همه</option>

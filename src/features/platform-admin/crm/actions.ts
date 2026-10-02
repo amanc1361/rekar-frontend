@@ -2,10 +2,10 @@
 
 import { adminFetch } from '@/features/platform-admin/api';
 import { getAdminToken } from '@/features/platform-admin/actions';
-import type { CrmFilter, CrmUser, TenantSMS } from './types';
+import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
+import type { CrmUser, SegmentCount, TenantSMS } from './types';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
 async function run<T>(fn: (token: string) => Promise<T>): Promise<R<T>> {
   const token = await getAdminToken();
@@ -17,22 +17,14 @@ async function run<T>(fn: (token: string) => Promise<T>): Promise<R<T>> {
   }
 }
 
-const query = (f: CrmFilter): Record<string, string | undefined> =>
-  Object.fromEntries(Object.entries({ ...f, page: f.page ? String(f.page) : undefined, per_page: '50' }).map(([k, v]) => [k, v === undefined ? undefined : String(v)]));
-
-export async function crmUsersAction(f: CrmFilter) {
-  return run((t) => adminFetch<{ data: CrmUser[]; total: number }>('/platform-admin/crm/users', t, { query: query(f) }));
+/** فهرست کاربران با پروتکل مشترک ServerDataTable + بخش بازاریابی */
+export async function crmUsersAction(p: ListParams, segment: string): Promise<ListPage<CrmUser> | { error: string }> {
+  const r = await run((t) => adminFetch<ListPage<CrmUser>>(`/platform-admin/crm/users?${listQueryString({ ...p, extra: { ...(p.extra ?? {}), segment } })}`, t));
+  return r.status === 'success' ? r.data : { error: r.message };
 }
 
-/** خروجی CSV با همان فیلترها (متن برای ساخت فایل در مرورگر) */
-export async function crmExportAction(f: CrmFilter): Promise<R<string>> {
-  const token = await getAdminToken();
-  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== '' && k !== 'page') qs.set(k, String(v));
-  const res = await fetch(`${API}/platform-admin/crm/users/export?${qs}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-  if (!res.ok) return { status: 'error', message: `خروجی ناموفق بود (کد ${res.status})` };
-  return { status: 'success', data: await res.text() };
+export async function crmSummaryAction() {
+  return run((t) => adminFetch<SegmentCount[]>('/platform-admin/crm/users/summary', t));
 }
 
 export async function crmDeleteUserAction(id: string, withCompanies: boolean) {
