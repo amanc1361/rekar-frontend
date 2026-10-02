@@ -46,6 +46,8 @@ export type SaveTransactionRequest = {
   transaction_type_id: string; warehouse_id: string; document_date: string; description: string;
   destination_warehouse_id: string | null;
   counterparty_detail_id: string | null; project_detail_id: string | null;
+  /** دوره مالی فعال؛ تاریخ برگه باید در آن باشد */
+  fiscal_year_id: string;
   cost_center_id: string | null;
   lines: TxLineInput[];
 };

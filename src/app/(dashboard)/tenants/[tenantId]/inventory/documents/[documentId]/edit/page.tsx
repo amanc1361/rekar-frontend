@@ -24,7 +24,7 @@ export default async function EditDocumentPage({ params }: Props) {
       {tx.status === 'cancelled' ? <Alert variant="warning">سند باطل‌شده قابل ویرایش نیست.</Alert>
         : tx.direction === 'receipt' && tx.paired_transaction_id ? <Alert variant="warning">این رسیدِ انتقال است؛ حواله‌ی انتقال را ویرایش کنید.</Alert>
         : data.error ? <Alert variant="danger">{data.error}</Alert>
-        : <TransactionForm tenantId={tenantId} direction={tx.direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} existing={tx} />}
+        : <TransactionForm tenantId={tenantId} direction={tx.direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} fiscalYear={data.fiscalYear} existing={tx} />}
     </TenantModulePageContainer>
   );
 }

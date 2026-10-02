@@ -19,7 +19,7 @@ export default async function NewDocumentPage({ params, searchParams }: Props) {
         <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">{DIRECTION_LABEL[direction]} جدید</h1>
       </div>
       {data.error ? <Alert variant="danger">{data.error}</Alert> : (
-        <TransactionForm tenantId={tenantId} direction={direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} />
+        <TransactionForm tenantId={tenantId} direction={direction} types={data.types} warehouses={data.warehouses} projects={data.projects} costCenters={data.costCenters} fiscalYear={data.fiscalYear} />
       )}
     </TenantModulePageContainer>
   );

@@ -571,7 +571,7 @@ export function JournalEntryForm({
 
     // ساخت input
     const input = {
-      fiscal_year_id: fiscalYearId,
+      fiscal_year_id: isEdit ? fiscalYearId : (effectiveFiscalYear?.id ?? fiscalYearId),
       entry_date: entryDate,
       description: description.trim(),
       reference_number: referenceNumber.trim() || undefined,

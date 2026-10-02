@@ -9,6 +9,7 @@ import { getProductDetailAction, getVariantAction } from '@/features/inventory/c
 import type { VariantInfo } from '@/features/inventory/catalog/types';
 import type { Tafsili, Warehouse } from '@/types/api';
 import type { CostCenter } from '@/features/accounting/api';
+import type { FiscalYearAccounting } from '@/types/api';
 import { availableBatchesAction, createTransactionAction, finalizeTransactionAction, updateTransactionAction } from './actions';
 import { CounterpartyPicker } from './CounterpartyPicker';
 import type { AvailableBatch, Direction, SaveTransactionRequest, Transaction, TransactionType } from './types';
@@ -57,15 +58,25 @@ type Props = {
   projects: Tafsili[];
   costCenters: CostCenter[];
   existing?: Transaction | null;
+  /** دوره مالی فعال (سوییچر بالای صفحه)؛ تاریخ برگه باید در محدوده‌اش باشد */
+  fiscalYear: FiscalYearAccounting | null;
 };
 
-export function TransactionForm({ tenantId, direction, types, warehouses, projects, costCenters, existing }: Props) {
+export function TransactionForm({ tenantId, direction, types, warehouses, projects, costCenters, existing, fiscalYear }: Props) {
   const router = useRouter();
   const receipt = direction === 'receipt';
   const [typeId, setTypeId] = useState(existing?.transaction_type_id ?? types[0]?.id ?? '');
   const [warehouseId, setWarehouseId] = useState(existing?.warehouse_id ?? (warehouses.find((w) => w.is_default) ?? warehouses[0])?.id ?? '');
   const [destId, setDestId] = useState(existing?.destination_warehouse_id ?? '');
-  const [date, setDate] = useState(existing?.document_date ?? new Date().toISOString().slice(0, 10));
+  // تاریخ پیش‌فرض: امروز اگر در دوره مالی فعال است، وگرنه آغاز دوره
+  const [date, setDate] = useState(() => {
+    if (existing?.document_date) return existing.document_date;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!fiscalYear || (today >= fiscalYear.start_date && today <= fiscalYear.end_date)) return today;
+    return fiscalYear.start_date;
+  });
+  const fyOpen = !!fiscalYear && fiscalYear.status === 'open';
+  const dateInFY = !!fiscalYear && date >= fiscalYear.start_date && date <= fiscalYear.end_date;
   const [description, setDescription] = useState(existing?.description ?? '');
   const [counterpartyId, setCounterpartyId] = useState<string | null>(existing?.counterparty_detail_id ?? null);
   const [projectId, setProjectId] = useState(existing?.project_detail_id ?? '');
@@ -126,6 +137,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   }, { qty: 0, cost: 0 }), [lines, receipt]);
 
   const body = (): SaveTransactionRequest => ({
+    fiscal_year_id: fiscalYear?.id ?? '',
     transaction_type_id: typeId, warehouse_id: warehouseId, document_date: date, description: description.trim(),
     destination_warehouse_id: type?.requires_destination_warehouse ? destId || null : null,
     counterparty_detail_id: type?.requires_counterparty ? counterpartyId : null,
@@ -143,6 +155,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
 
   const save = (finalize: boolean) => start(async () => {
     setError(null);
+    if (!fyOpen) return setError('دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه یک دوره مالی باز انتخاب کنید.');
+    if (!dateInFY) return setError(`تاریخ برگه در محدوده‌ی دوره مالی فعال (${fiscalYear!.name}) نیست.`);
     const r = existing ? await updateTransactionAction(tenantId, existing.id, body()) : await createTransactionAction(tenantId, body());
     if (r.status === 'error') return setError(r.message);
     if (finalize) {
@@ -188,7 +202,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
           </FormField>
         )}
         <FormField label="تاریخ" required htmlFor="t_date">
-          <JalaliDateInput id="t_date" value={date} onChange={(isoDate) => setDate(isoDate)} />
+          <JalaliDateInput id="t_date" value={date} onChange={(isoDate) => setDate(isoDate)} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!!date && !dateInFY} />
         </FormField>
         <FormField label="شماره" hint="پس از ذخیره خودکار">
           <Input value={existing ? String(existing.transaction_number) : '—'} disabled dir="ltr" />
