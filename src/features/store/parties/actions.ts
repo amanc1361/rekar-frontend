@@ -24,6 +24,10 @@ export async function listPartiesAction(tenantId: string, f: { type?: PartyType 
     return { items: r.data, total: r.meta?.total ?? r.data.length };
   });
 }
+/** پیشنهاد کد طرف حساب (بیشترین کد عددی + ۱) */
+export async function nextPartyCodeAction(tenantId: string) {
+  return run(() => apiAuthed<{ code: string }>(`${B}/next-code`, { tenantId }));
+}
 export async function getPartyAction(tenantId: string, id: string) {
   return run(() => apiAuthed<Party>(`${B}/${id}`, { tenantId }));
 }

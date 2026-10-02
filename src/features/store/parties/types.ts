@@ -25,8 +25,8 @@ export type Party = {
   opening_status: OpeningStatus; opening_amount: string; opening_voucher_id: string | null;
 };
 
-/** کد همیشه خودکار است و از فرم ارسال نمی‌شود */
-export type PartyInput = Omit<Party, 'id' | 'code' | 'country_name' | 'province_name' | 'city_name' | 'accounting_detail_id' | 'accounting_detail_code' | 'created_at' | 'opening_voucher_id'> & {
+/** code: پیشنهاد خودکار (بیشترین کد + ۱)، قابل ویرایش؛ خالی = خودکار در سرور */
+export type PartyInput = Omit<Party, 'id' | 'country_name' | 'province_name' | 'city_name' | 'accounting_detail_id' | 'accounting_detail_code' | 'created_at' | 'opening_voucher_id'> & {
   /** دوره مالی فعال؛ سند مانده‌ی قبلی به تاریخ آغاز آن ثبت می‌شود */
   fiscal_year_id?: string;
 };

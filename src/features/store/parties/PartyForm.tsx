@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { Save, Trash2 } from 'lucide-react';
 import { Alert, Button, FormField, Input, SearchableSelect } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
-import { citiesAction, countriesAction, createPartyAction, deletePartyAction, provincesAction, updatePartyAction } from './actions';
+import { citiesAction, countriesAction, createPartyAction, deletePartyAction, nextPartyCodeAction, provincesAction, updatePartyAction } from './actions';
 import type { GeoItem, OpeningStatus, Party, PartyInput, PartyType } from './types';
 import { OPENING_LABEL, PARTY_TYPE_LABEL, PARTY_TYPES } from './types';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import type { FiscalYearAccounting } from '@/types/api';
 
 const empty: PartyInput = {
-  name: '', party_type: 'buyer_seller', legal_kind: 'individual', national_id: '', economic_code: '',
+  code: '', name: '', party_type: 'buyer_seller', legal_kind: 'individual', national_id: '', economic_code: '',
   mobile: '', phone: '', email: '', country_id: null, province_id: null, city_id: null, address: '', postal_code: '',
   send_activity_by_sms: false, send_activity_by_email: false, is_active: true, description: '',
   opening_status: 'none', opening_amount: '',
@@ -50,6 +50,9 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
   const base = `/tenants/${tenantId}/store/parties`;
   const buyerSeller = f.party_type === 'buyer_seller';
 
+  useEffect(() => {
+    if (!existing) nextPartyCodeAction(tenantId).then((r) => r.status === 'success' && setF((p) => (p.code ? p : { ...p, code: r.data.code })));
+  }, [tenantId, existing]);
   useEffect(() => { countriesAction().then((r) => r.status === 'success' && setCountries(r.data)); }, []);
   useEffect(() => {
     setProvinces([]);
@@ -93,11 +96,11 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Section title="اطلاعات اصلی">
+        <FormField label="کد" htmlFor="p_code" hint="پیشنهاد خودکار (بیشترین کد + ۱)؛ قابل ویرایش">
+          <Input id="p_code" dir="ltr" value={f.code} onChange={(e) => set('code', e.target.value)} maxLength={30} />
+        </FormField>
         <FormField label="نام / عنوان" required htmlFor="p_name">
           <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} />
-        </FormField>
-        <FormField label="کد" htmlFor="p_code" hint={existing ? undefined : 'پس از ذخیره خودکار تعیین می‌شود'}>
-          <Input id="p_code" value={existing?.code ?? 'خودکار'} disabled dir={existing ? 'ltr' : undefined} />
         </FormField>
         <FormField label="شخصیت" htmlFor="p_legal">
           <select id="p_legal" className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"

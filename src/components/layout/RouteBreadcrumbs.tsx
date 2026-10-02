@@ -30,6 +30,9 @@ export const rootLabels: Record<string, string> = {
   settings: "تنظیمات",
   "permission-matrix": "ماتریس دسترسی",
   notifications: "اعلان‌ها",
+  store: "فروشگاه",
+  storefront: "فروشگاه و صندوق",
+  "activity-log": "گزارش فعالیت",
 };
 
 export const labelsBySection: Record<string, Record<string, string>> = {
@@ -58,6 +61,8 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     revaluations: "تجدید ارزیابی",
     reports: "گزارش‌های مالی",
     templates: "قالب‌های سند",
+    import: "بارگذاری از اکسل",
+    "posting-settings": "حساب‌های سند خودکار",
   },
   inventory: {
     categories: "دسته‌بندی کالاها",
@@ -67,6 +72,10 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     settings: "تنظیمات انبار",
     stock: "موجودی فعلی",
     warehouses: "انبارها",
+    alerts: "هشدارهای موجودی",
+    import: "ورود از اکسل",
+    setup: "تعاریف اولیه",
+    "stock-counts": "انبارگردانی",
   },
   sales: {
     agents: "ویزیتورها",
@@ -81,6 +90,8 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌های فروش",
     settings: "تنظیمات فروش",
     visits: "ویزیت‌ها",
+    dashboard: "پیشخوان فروش",
+    "seasonal-report": "گزارش فصلی مؤدیان",
   },
   purchases: {
     suppliers: "تأمین‌کنندگان",
@@ -123,12 +134,14 @@ export const labelsBySection: Record<string, Record<string, string>> = {
   subscription: {
     payments: "پرداخت‌ها",
     callback: "نتیجه پرداخت",
+    modules: "خرید ماژول",
   },
   notifications: {
     rules: "قوانین اعلان",
   },
   settings: {
     backup: "پشتیبان‌گیری",
+    messaging: "پیامک و ایمیل",
   },
   "fixed-assets": {
     assets: "دارایی‌ها",
@@ -138,6 +151,17 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     disposals: "واگذاری دارایی",
     maintenance: "تعمیرات دارایی",
     reports: "گزارش‌های دارایی ثابت",
+  },
+  store: {
+    parties: "طرف حساب‌ها",
+    services: "خدمات",
+  },
+  storefront: {
+    orders: "سفارش‌ها",
+    "payment-gateways": "درگاه‌های پرداخت",
+    registers: "صندوق‌های فروشگاه",
+    shipping: "روش‌های ارسال",
+    stages: "مراحل کار",
   },
 };
 
@@ -188,6 +212,16 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
     register: "دفتر دارایی‌ها",
     aging: "تحلیل سنی",
     disposals: "خلاصه واگذاری‌ها",
+  },
+  accounting: {
+    aging: "سن مطالبات و بدهی‌ها",
+    "floating-trial-balance": "تراز تفصیلی",
+  },
+  inventory: {
+    "accounting-kardex": "کارت حسابداری موجودی کالا",
+    "accounting-movement": "گردش مقدار و کاردکس کالاها",
+    "goods-movement": "گردش کالا",
+    "reorder-suggestions": "پیشنهاد سفارش خرید",
   },
 };
 
