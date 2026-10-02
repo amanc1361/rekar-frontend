@@ -2,7 +2,6 @@
 
 export type Direction = 'receipt' | 'issue';
 export type TxStatus = 'draft' | 'finalized' | 'cancelled';
-export type CounterpartyKind = 'customer' | 'supplier';
 
 export type TransactionType = {
   id: string; code: string; title: string; direction: Direction;
@@ -29,7 +28,7 @@ export type Transaction = {
   warehouse_id: string; warehouse_name: string; document_date: string; status: TxStatus; description: string;
   /** انتقال: انبار مقصد (روی حواله) و سند جفت (حواله ↔ رسید) */
   destination_warehouse_id: string | null; destination_warehouse_name: string; paired_transaction_id: string | null;
-  counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; counterparty_name: string;
+  counterparty_detail_id: string | null; counterparty_name: string;
   project_detail_id: string | null; project_name: string;
   cost_center_id: string | null; cost_center_name: string;
   total_quantity: string; total_cost?: string; voucher_id: string | null;
@@ -46,7 +45,7 @@ export type TxLineInput = {
 export type SaveTransactionRequest = {
   transaction_type_id: string; warehouse_id: string; document_date: string; description: string;
   destination_warehouse_id: string | null;
-  counterparty_kind: CounterpartyKind | null; counterparty_id: string | null; project_detail_id: string | null;
+  counterparty_detail_id: string | null; project_detail_id: string | null;
   cost_center_id: string | null;
   lines: TxLineInput[];
 };

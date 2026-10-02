@@ -40,9 +40,8 @@ function navCommands(tenantId: string): Nav[] {
     { id: 'nav-transfers', label: 'انتقال داخلی', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transfers`, group: 'رفتن به', keywords: 'انتقال صندوق بانک' },
     { id: 'nav-treas-recon', label: 'تطبیق بانکی', icon: <ClipboardCheck size={16} />, href: `${b}/treasury/reconciliation`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب' },
     { id: 'nav-sales', label: 'فاکتورهای فروش', icon: <Receipt size={16} />, href: `${b}/sales/documents`, group: 'رفتن به', keywords: 'فروش فاکتور صورتحساب' },
-    { id: 'nav-customers', label: 'مشتریان', icon: <Users size={16} />, href: `${b}/sales/customers`, group: 'رفتن به', keywords: 'مشتری خریدار' },
+    { id: 'nav-parties', label: 'طرف حساب‌ها', icon: <Users size={16} />, href: `${b}/store/parties`, group: 'رفتن به', keywords: 'طرف حساب مشتری خریدار فروشنده تأمین‌کننده بازاریاب کارکن' },
     { id: 'nav-purchases', label: 'فاکتورهای خرید', icon: <Receipt size={16} />, href: `${b}/purchases/documents`, group: 'رفتن به', keywords: 'خرید فاکتور' },
-    { id: 'nav-suppliers', label: 'تأمین‌کنندگان', icon: <Truck size={16} />, href: `${b}/purchases/suppliers`, group: 'رفتن به', keywords: 'تأمین‌کننده فروشنده' },
     { id: 'nav-products', label: 'کالاها', icon: <Package size={16} />, href: `${b}/inventory/products`, group: 'رفتن به', keywords: 'کالا محصول جنس' },
     { id: 'nav-stock', label: 'موجودی انبار', icon: <Boxes size={16} />, href: `${b}/inventory/stock`, group: 'رفتن به', keywords: 'موجودی انبار' },
     { id: 'nav-inv-import', label: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)', icon: <FileSpreadsheet size={16} />, href: `${b}/inventory/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل کالا موجودی اولیه رسید حواله انبار' },
@@ -54,8 +53,7 @@ function navCommands(tenantId: string): Nav[] {
 // آیکن هر نوع نتیجه‌ی جستجو
 function hitIcon(type: string): React.ReactNode {
   switch (type) {
-    case 'customer': return <Users size={16} />;
-    case 'supplier': return <Truck size={16} />;
+    case 'party': return <Users size={16} />;
     case 'product': return <Package size={16} />;
     case 'account': return <BookOpen size={16} />;
     case 'sales_invoice': return <Receipt size={16} />;
@@ -71,8 +69,7 @@ function hitIcon(type: string): React.ReactNode {
 function hitMeta(tenantId: string, h: SearchHit): { group: string; href: string } {
   const b = `/tenants/${tenantId}`;
   switch (h.type) {
-    case 'customer': return { group: 'مشتریان', href: `${b}/sales/customers/${h.id}` };
-    case 'supplier': return { group: 'تأمین‌کنندگان', href: `${b}/purchases/suppliers/${h.id}` };
+    case 'party': return { group: 'طرف حساب‌ها', href: `${b}/store/parties/${h.id}` };
     case 'product': return { group: 'کالاها', href: `${b}/inventory/products/${h.id}` };
     case 'account': return { group: 'حساب‌ها (کدینگ)', href: `${b}/accounting/coa` };
     case 'sales_invoice': return { group: 'فاکتورهای فروش', href: `${b}/sales/documents/${h.id}` };
@@ -225,7 +222,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="جستجوی مشتری، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
+              placeholder="جستجوی طرف حساب، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
               dir="rtl"
               style={{ outline: 'none', boxShadow: 'none' }}
               className="min-w-0 flex-1 bg-transparent text-start text-sm"

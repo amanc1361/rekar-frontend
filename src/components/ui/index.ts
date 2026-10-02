@@ -28,3 +28,4 @@ export { StatCard } from './StatCard';
 export type { StatCardProps, StatCardVariant, StatCardTrend } from './StatCard';
 export { Textarea } from './Textarea';
 export { Toggle } from './Toggle';
+export { SearchableSelect, type SearchableOption } from './SearchableSelect';

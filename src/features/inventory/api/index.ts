@@ -163,23 +163,6 @@ export async function setDefaultWarehouseApi(args: AuthArgs, id: string): Promis
 
 // ── Documents ───────────────────────────────────────────────────
 
-export type CreateDocumentInput = {
-  fiscal_year_id: string;
-  document_type: InvDocType;
-  document_date: string;
-  source_warehouse_id?: string | null;
-  destination_warehouse_id?: string | null;
-  reference?: string;
-  counterparty_id?: string | null;
-  counterparty_account_id?: string | null;
-  description?: string;
-  lines: Array<{
-    variant_id: string;
-    quantity: string;
-    unit_cost?: string;
-    description?: string;
-  }>;
-};
 
 export async function listDocumentsApi(
   args: AuthArgs,
@@ -204,17 +187,7 @@ export async function getDocumentApi(args: AuthArgs, id: string): Promise<Invent
   });
 }
 
-export async function createDocumentApi(args: AuthArgs, input: CreateDocumentInput): Promise<InventoryDocument> {
-  return apiFetch<InventoryDocument>('/inventory/documents', {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
-  });
-}
 
-export async function updateDocumentApi(args: AuthArgs, id: string, input: CreateDocumentInput): Promise<InventoryDocument> {
-  return apiFetch<InventoryDocument>(`/inventory/documents/${id}`, {
-    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
-  });
-}
 
 export async function deleteDocumentApi(args: AuthArgs, id: string): Promise<void> {
   return apiFetch<void>(`/inventory/documents/${id}`, {

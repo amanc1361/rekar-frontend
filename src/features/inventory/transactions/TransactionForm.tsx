@@ -7,12 +7,11 @@ import { Alert, Button, FormField, Input } from '@/components/ui';
 import { VariantPicker } from '@/features/inventory/components/VariantPicker';
 import { getProductDetailAction, getVariantAction } from '@/features/inventory/catalog/actions';
 import type { VariantInfo } from '@/features/inventory/catalog/types';
-import { CustomerPicker } from '@/features/sales/components/CustomerPicker';
-import { SupplierPicker } from '@/features/purchases/components/SupplierPicker';
-import type { Customer, Supplier, Tafsili, Warehouse } from '@/types/api';
+import type { Tafsili, Warehouse } from '@/types/api';
 import type { CostCenter } from '@/features/accounting/api';
 import { availableBatchesAction, createTransactionAction, finalizeTransactionAction, updateTransactionAction } from './actions';
-import type { AvailableBatch, CounterpartyKind, Direction, SaveTransactionRequest, Transaction, TransactionType } from './types';
+import { CounterpartyPicker } from './CounterpartyPicker';
+import type { AvailableBatch, Direction, SaveTransactionRequest, Transaction, TransactionType } from './types';
 import { DIRECTION_LABEL } from './types';
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -67,11 +66,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const [destId, setDestId] = useState(existing?.destination_warehouse_id ?? '');
   const [date, setDate] = useState(existing?.document_date ?? new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState(existing?.description ?? '');
-  const [cpKind, setCpKind] = useState<CounterpartyKind>(existing?.counterparty_kind ?? 'customer');
-  const [customer, setCustomer] = useState<Customer | null>(existing?.counterparty_kind === 'customer' && existing.counterparty_id
-    ? ({ id: existing.counterparty_id, name: existing.counterparty_name } as Customer) : null);
-  const [supplier, setSupplier] = useState<Supplier | null>(existing?.counterparty_kind === 'supplier' && existing.counterparty_id
-    ? ({ id: existing.counterparty_id, name: existing.counterparty_name } as Supplier) : null);
+  const [counterpartyId, setCounterpartyId] = useState<string | null>(existing?.counterparty_detail_id ?? null);
   const [projectId, setProjectId] = useState(existing?.project_detail_id ?? '');
   const [costCenterId, setCostCenterId] = useState(existing?.cost_center_id ?? '');
   const [lines, setLines] = useState<Line[]>(() => [blank()]);
@@ -132,8 +127,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const body = (): SaveTransactionRequest => ({
     transaction_type_id: typeId, warehouse_id: warehouseId, document_date: date, description: description.trim(),
     destination_warehouse_id: type?.requires_destination_warehouse ? destId || null : null,
-    counterparty_kind: type?.requires_counterparty ? cpKind : null,
-    counterparty_id: type?.requires_counterparty ? ((cpKind === 'customer' ? customer?.id : supplier?.id) ?? null) : null,
+    counterparty_detail_id: type?.requires_counterparty ? counterpartyId : null,
     project_detail_id: type?.requires_project ? projectId || null : null,
     cost_center_id: type?.requires_cost_center ? costCenterId || null : null,
     lines: lines.filter((l) => l.variant).map((l) => ({
@@ -199,18 +193,10 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
           <Input value={existing ? String(existing.transaction_number) : '—'} disabled dir="ltr" />
         </FormField>
         {type?.requires_counterparty && (
-          <div className="flex flex-wrap items-end gap-3 md:col-span-2">
+          <div className="md:col-span-2">
             <FormField label="طرف مقابل" required>
-              <select className={`${selectCls} w-32`} value={cpKind} onChange={(e) => setCpKind(e.target.value as CounterpartyKind)}>
-                <option value="customer">مشتری</option>
-                <option value="supplier">تأمین‌کننده</option>
-              </select>
+              <CounterpartyPicker tenantId={tenantId} value={counterpartyId} label={existing?.counterparty_name} onChange={setCounterpartyId} />
             </FormField>
-            <div className="min-w-[16rem] flex-1">
-              {cpKind === 'customer'
-                ? <CustomerPicker tenantId={tenantId} value={customer} onChange={setCustomer} />
-                : <SupplierPicker tenantId={tenantId} value={supplier} onChange={setSupplier} />}
-            </div>
           </div>
         )}
         {type?.requires_project && (
