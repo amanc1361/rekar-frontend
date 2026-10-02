@@ -52,8 +52,7 @@ export function MessagingSettingsForm({ tenantId, initial }: { tenantId: string;
   });
 
   return (
-    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {msg && <Alert variant={msg.kind === 'ok' ? 'success' : 'danger'}>{msg.text}</Alert>}
 
       <section className="space-y-4 rounded-xl border border-[var(--border-primary)] p-5">

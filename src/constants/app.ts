@@ -736,6 +736,7 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
     { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'پیشخوان فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه', featureCode: 'sal.dashboard', perm: 'sales:report:read' },
     { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
+    { href: `/tenants/${tenantId}/store/invoices`, icon: Receipt, title: 'مدیریت فاکتورها', description: 'فاکتورهای خرید، فروش، پیش‌فاکتور و برگشتی‌ها', perm: 'store:purchase:read' },
     { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'خدمات', description: 'تعریف خدمات قابل خرید و فروش (بدون موجودی انبار)', perm: 'store:service:read' },
     { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری', featureCode: 'sal.quotes', perm: 'sales:invoice:read' },
     { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل', featureCode: 'sal.orders', perm: 'sales:invoice:read' },

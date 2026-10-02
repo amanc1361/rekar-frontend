@@ -155,6 +155,8 @@ export const labelsBySection: Record<string, Record<string, string>> = {
   store: {
     parties: "طرف حساب‌ها",
     services: "خدمات",
+    invoices: "مدیریت فاکتورها",
+    purchase: "فاکتور خرید",
   },
   storefront: {
     orders: "سفارش‌ها",

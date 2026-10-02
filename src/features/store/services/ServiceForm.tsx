@@ -63,8 +63,7 @@ export function ServiceForm({ tenantId, existing }: { tenantId: string; existing
   };
 
   return (
-    <form className="max-w-2xl space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
+    <form className="max-w-2xl space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
       <section className="space-y-4 rounded-xl border border-[var(--border-primary)] p-5">
         <div className="grid gap-4 md:grid-cols-2">

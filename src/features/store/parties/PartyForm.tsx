@@ -91,8 +91,7 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
   });
 
   return (
-    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}
-      onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') e.preventDefault(); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Section title="اطلاعات اصلی">
@@ -110,10 +109,10 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
           </select>
         </FormField>
         <FormField label={f.legal_kind === 'legal' ? 'شناسه ملی' : 'کد ملی'} htmlFor="p_nid">
-          <Input id="p_nid" value={f.national_id} onChange={(e) => set('national_id', e.target.value)} dir="ltr" />
+          <Input id="p_nid" value={f.national_id} onChange={(e) => set('national_id', e.target.value)} dir="ltr" inputMode="numeric" maxLength={11} />
         </FormField>
         <FormField label="کد اقتصادی" htmlFor="p_eco">
-          <Input id="p_eco" value={f.economic_code} onChange={(e) => set('economic_code', e.target.value)} dir="ltr" />
+          <Input id="p_eco" value={f.economic_code} onChange={(e) => set('economic_code', e.target.value)} dir="ltr" inputMode="numeric" maxLength={14} />
         </FormField>
         <FormField label="وضعیت" htmlFor="p_active">
           <label className="flex h-10 items-center gap-2 text-sm">

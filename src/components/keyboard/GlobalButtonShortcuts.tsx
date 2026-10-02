@@ -33,6 +33,7 @@ const SHORTCUT_RULES: ShortcutRule[] = [
   { key: 'F4', shortcut: 'F4', labels: ['حذف'] },
   { key: 'F5', shortcut: 'F5', labels: ['کپی', 'رونوشت', 'تکثیر', 'duplicate', 'copy'] },
   { key: 'F6', shortcut: 'F6', labels: ['ویرایش', 'edit'] },
+  { key: 'Escape', shortcut: 'Esc', labels: ['انصراف', 'خروج', 'بازگشت'] },
 ];
 
 const CLICKABLE_SELECTOR = [
@@ -139,6 +140,8 @@ export function GlobalButtonShortcuts() {
 
       const rule = SHORTCUT_RULES.find((item) => item.key === event.key);
       if (!rule) return;
+      // Esc وقتی فهرست بازشونده‌ای باز است فقط همان را می‌بندد، نه صفحه را
+      if (rule.key === 'Escape' && event.target instanceof Element && event.target.closest('[aria-expanded="true"]')) return;
 
       const candidate = findPageCandidate(event.target, rule);
       if (!candidate) return;

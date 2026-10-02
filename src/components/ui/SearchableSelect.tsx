@@ -71,7 +71,7 @@ export function SearchableSelect({ id, options, value, onChange, placeholder = '
             if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, filtered.length - 1)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             else if (e.key === 'Enter') { e.preventDefault(); if (open && filtered[active]) pick(filtered[active]); }
-            else if (e.key === 'Escape') { setOpen(false); setQ(''); }
+            else if (e.key === 'Escape' && open) { e.preventDefault(); setOpen(false); setQ(''); }
           }}
         />
         {selected && !disabled && (
