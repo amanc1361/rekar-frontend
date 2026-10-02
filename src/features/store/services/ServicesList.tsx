@@ -33,7 +33,7 @@ export function ServicesList({ tenantId }: { tenantId: string }) {
       render: (s) => <Link href={`${base}/${s.id}`} className="font-medium text-[var(--text-primary)] hover:underline">{s.description}</Link>,
     },
     { key: 'unit_price', header: 'فی خدمت', kind: 'number', align: 'end', width: '8rem', render: (s) => <span className="tabular-nums">{money(s.unit_price)}</span> },
-    { key: 'unit_name', header: 'واحد', width: '6rem' },
+    { key: 'unit', header: 'واحد', width: '6rem' },
     {
       key: 'is_active', header: 'وضعیت', kind: 'enum', filterable: false, width: '6rem',
       render: (s) => (s.is_active ? <Badge variant="success" size="sm">فعال</Badge> : <Badge variant="default" size="sm">غیرفعال</Badge>),

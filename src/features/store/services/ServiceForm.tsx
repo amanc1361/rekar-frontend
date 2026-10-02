@@ -1,43 +1,43 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition } from 'react';
 import { Save, Trash2 } from 'lucide-react';
-import { Alert, Button, FormField, Input, SearchableSelect } from '@/components/ui';
+import { Alert, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
-import { createServiceAction, deleteServiceAction, listServiceUnitsAction, updateServiceAction } from './actions';
-import type { CodeMode, Service, ServiceInput, ServiceUnit } from './types';
+import { createServiceAction, deleteServiceAction, listServiceUnitsAction, nextServiceCodeAction, updateServiceAction } from './actions';
+import type { Service, ServiceInput } from './types';
 
 /**
- * فرم خدمت: کد (اتوماتیک/دستی)، شرح، فی پیش‌فرض، واحد شمارش، وضعیت.
- * backend منبع حقیقت قواعد است؛ همین قواعد اینجا زودتر نشان داده می‌شوند.
+ * فرم خدمت: کد (پیشنهاد خودکار، قابل ویرایش)، شرح، فی پیش‌فرض، واحد شمارش (متن آزاد
+ * با پیشنهاد از واحدهای قبلی)، وضعیت. backend منبع حقیقت قواعد است.
  */
 export function ServiceForm({ tenantId, existing }: { tenantId: string; existing?: Service }) {
   const router = useRouter();
+  const unitsListId = useId();
   const [f, setF] = useState<ServiceInput>({
-    code_mode: existing?.code_mode ?? 'auto',
-    code: existing?.code_mode === 'manual' ? existing.code : '',
+    code: existing?.code ?? '',
     description: existing?.description ?? '',
     unit_price: existing ? existing.unit_price : '',
-    unit_id: existing?.unit_id ?? '',
+    unit: existing?.unit ?? '',
     is_active: existing?.is_active ?? true,
   });
-  const [units, setUnits] = useState<ServiceUnit[]>([]);
+  const [units, setUnits] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof ServiceInput>(k: K, v: ServiceInput[K]) => setF((p) => ({ ...p, [k]: v }));
   const base = `/tenants/${tenantId}/store/services`;
 
   useEffect(() => {
-    listServiceUnitsAction(tenantId).then((r) => (r.status === 'success' ? setUnits(r.data) : setError(r.message)));
-  }, [tenantId]);
+    listServiceUnitsAction(tenantId).then((r) => r.status === 'success' && setUnits(r.data));
+    if (!existing) nextServiceCodeAction(tenantId).then((r) => r.status === 'success' && setF((p) => (p.code ? p : { ...p, code: r.data.code })));
+  }, [tenantId, existing]);
 
   const clientError = (): string | null => {
-    if (f.code_mode === 'manual' && !f.code.trim()) return 'در حالت دستی، کد خدمت الزامی است';
     if (!f.description.trim()) return 'شرح خدمت الزامی است';
     if (Number(f.unit_price || 0) < 0) return 'فی خدمت نمی‌تواند منفی باشد';
-    if (!f.unit_id) return 'واحد شمارش را انتخاب کنید';
+    if (!f.unit.trim()) return 'واحد شمارش را وارد کنید';
     return null;
   };
 
@@ -62,28 +62,16 @@ export function ServiceForm({ tenantId, existing }: { tenantId: string; existing
     });
   };
 
-  const autoCode = f.code_mode === 'auto';
   return (
     <form className="max-w-2xl space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
       <section className="space-y-4 rounded-xl border border-[var(--border-primary)] p-5">
         <div className="grid gap-4 md:grid-cols-2">
-          <FormField label="نوع تولید کد" htmlFor="s_mode">
-            <div id="s_mode" role="radiogroup" aria-label="نوع تولید کد" className="flex h-10 items-center gap-5 text-sm">
-              {([['auto', 'اتوماتیک'], ['manual', 'دستی']] as [CodeMode, string][]).map(([v, l]) => (
-                <label key={v} className="flex items-center gap-2">
-                  <input type="radio" name="code_mode" value={v} checked={f.code_mode === v} onChange={() => set('code_mode', v)} /> {l}
-                </label>
-              ))}
-            </div>
+          <FormField label="کد" htmlFor="s_code" hint="پیشنهاد خودکار (بیشترین کد + ۱)؛ قابل ویرایش">
+            <Input id="s_code" dir="ltr" value={f.code} onChange={(e) => set('code', e.target.value)} maxLength={30} />
           </FormField>
-          <FormField label="کد" htmlFor="s_code" required={!autoCode}
-            hint={autoCode ? (existing?.code_mode === 'auto' ? undefined : 'پس از ذخیره خودکار تعیین می‌شود') : undefined}>
-            <Input id="s_code" dir="ltr" disabled={autoCode}
-              value={autoCode ? (existing?.code_mode === 'auto' ? existing.code : 'خودکار') : f.code}
-              onChange={(e) => set('code', e.target.value)} maxLength={30} />
-          </FormField>
+          <div className="hidden md:block" />
           <div className="md:col-span-2">
             <FormField label="شرح خدمت" htmlFor="s_desc" required>
               <Input id="s_desc" value={f.description} onChange={(e) => set('description', e.target.value)} maxLength={300} />
@@ -92,10 +80,9 @@ export function ServiceForm({ tenantId, existing }: { tenantId: string; existing
           <FormField label="فی خدمت (ریال)" htmlFor="s_price" hint="قیمت پیش‌فرض؛ در خرید و فروش قابل تغییر است">
             <MoneyInput value={f.unit_price} onChange={(v) => set('unit_price', v)} />
           </FormField>
-          <FormField label="واحد شمارش" htmlFor="s_unit" required>
-            <SearchableSelect id="s_unit" aria-label="واحد شمارش" placeholder="انتخاب واحد"
-              options={units.map((u) => ({ id: u.id, name: u.name }))} value={f.unit_id || null}
-              selectedLabel={existing?.unit_name} onChange={(v) => set('unit_id', v ?? '')} />
+          <FormField label="واحد شمارش" htmlFor="s_unit" required hint="متن دلخواه؛ واحدهای قبلی پیشنهاد می‌شوند">
+            <Input id="s_unit" list={unitsListId} autoComplete="off" value={f.unit} onChange={(e) => set('unit', e.target.value)} maxLength={50} />
+            <datalist id={unitsListId}>{units.map((u) => <option key={u} value={u} />)}</datalist>
           </FormField>
           <FormField label="وضعیت" htmlFor="s_active">
             <label className="flex h-10 items-center gap-2 text-sm">

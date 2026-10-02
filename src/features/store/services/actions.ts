@@ -5,7 +5,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { Service, ServiceInput, ServiceUnit } from './types';
+import type { Service, ServiceInput } from './types';
 
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
@@ -29,9 +29,13 @@ export async function listServicesAction(tenantId: string, params: ListParams): 
 export async function getServiceAction(tenantId: string, id: string) {
   return run(() => apiAuthed<Service>(`${B}/${id}`, { tenantId }));
 }
-/** واحدهای فعال registry مشترک (همان واحدهای کالا) */
+/** پیشنهاد واحد: واحدهای ثبت‌شده‌ی قبلی خدمات */
 export async function listServiceUnitsAction(tenantId: string) {
-  return run(() => apiAuthed<ServiceUnit[]>(`${B}/units`, { tenantId }));
+  return run(() => apiAuthed<string[]>(`${B}/units`, { tenantId }));
+}
+/** پیشنهاد کد (بیشترین کد عددی + ۱) */
+export async function nextServiceCodeAction(tenantId: string) {
+  return run(() => apiAuthed<{ code: string }>(`${B}/next-code`, { tenantId }));
 }
 export async function createServiceAction(tenantId: string, body: ServiceInput) {
   const r = await run(() => apiAuthed<Service>(B, { tenantId, method: 'POST', body }));
