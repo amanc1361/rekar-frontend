@@ -1,20 +1,15 @@
-import { SepidarImportClient } from '@/features/accounting/components/SepidarImportClient';
-import { listFiscalYearsAction } from '@/features/accounting/actions';
 import { AccountingPageContainer } from '@/features/accounting/components/AccountingPageContainer';
+import { ImportWizard } from '@/features/imports/ImportWizard';
 
-export const metadata = { title: 'بارگذاری از Excel' };
+export const metadata = { title: 'ورود از اکسل' };
 
-export default async function ImportPage({
-  params,
-}: {
-  params: Promise<{ tenantId: string }>;
-}) {
+export default async function ImportPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-  const fyResult = await listFiscalYearsAction(tenantId);
-  const fiscalYears = fyResult.status === 'success' ? fyResult.data : [];
   return (
     <AccountingPageContainer>
-      <SepidarImportClient tenantId={tenantId} fiscalYears={fiscalYears} />
+      <h1 className="mb-1 text-2xl font-bold text-[var(--text-primary)]">ورود از اکسل</h1>
+      <p className="mb-6 text-sm text-[var(--text-muted)]">کدینگ حساب‌ها، تفصیلی‌ها و اسناد حسابداری — اول بررسی بدون ثبت، سپس ورود نهایی.</p>
+      <ImportWizard tenantId={tenantId} module="accounting" />
     </AccountingPageContainer>
   );
 }

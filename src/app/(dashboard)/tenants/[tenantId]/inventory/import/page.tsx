@@ -1,25 +1,16 @@
-import { ProductImportClient } from '@/features/inventory/components/ProductImportClient';
-import { listWarehousesAction } from '@/features/inventory/actions';
-import { listFiscalYearsAction } from '@/features/accounting/actions';
-import { TenantModulePageContainer } from '@/components/layout';
+import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
+import { ImportWizard } from '@/features/imports/ImportWizard';
 
-export const metadata = { title: 'بارگذاری کالاها از Excel' };
+export const metadata = { title: 'ورود از اکسل' };
 
-export default async function ProductImportPage({
-  params,
-}: {
-  params: Promise<{ tenantId: string }>;
-}) {
+export default async function InventoryImportPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-  const [whR, fyR] = await Promise.all([
-    listWarehousesAction(tenantId),
-    listFiscalYearsAction(tenantId),
-  ]);
-  const warehouses = whR.status === 'success' ? whR.data : [];
-  const fiscalYears = fyR.status === 'success' ? fyR.data : [];
   return (
     <TenantModulePageContainer>
-      <ProductImportClient tenantId={tenantId} warehouses={warehouses} fiscalYears={fiscalYears} />
+      <RouteBreadcrumbs tenantId={tenantId} />
+      <h1 className="mb-1 mt-1 text-2xl font-bold text-[var(--text-primary)]">ورود از اکسل</h1>
+      <p className="mb-6 text-sm text-[var(--text-muted)]">کالاها، موجودی اول دوره و اسناد رسید و حواله — اول بررسی بدون ثبت، سپس ورود نهایی.</p>
+      <ImportWizard tenantId={tenantId} module="inventory" />
     </TenantModulePageContainer>
   );
 }
