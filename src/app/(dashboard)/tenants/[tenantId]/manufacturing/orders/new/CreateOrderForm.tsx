@@ -10,6 +10,7 @@ import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { listBOMsAction, createOrderAction } from '@/features/manufacturing/actions';
 import type { Product } from '@/types/api';
 import type { BillOfMaterials } from '@/features/manufacturing/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 export function CreateOrderForm({ tenantId }: { tenantId: string }) {
   const router = useRouter();
@@ -158,20 +159,10 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ شروع برنامه‌ریزی‌شده">
-              <Input
-                type="date"
-                value={plannedStart}
-                onChange={(e) => setPlannedStart(e.target.value)}
-                dir="ltr"
-              />
+              <JalaliDateInput value={plannedStart} onChange={(isoDate) => setPlannedStart(isoDate)} />
             </FormField>
             <FormField label="تاریخ پایان برنامه‌ریزی‌شده">
-              <Input
-                type="date"
-                value={plannedEnd}
-                onChange={(e) => setPlannedEnd(e.target.value)}
-                dir="ltr"
-              />
+              <JalaliDateInput value={plannedEnd} onChange={(isoDate) => setPlannedEnd(isoDate)} />
             </FormField>
           </div>
 

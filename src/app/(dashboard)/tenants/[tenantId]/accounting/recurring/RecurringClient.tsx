@@ -27,6 +27,7 @@ import {
 } from '@/features/accounting/actions';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import type { EntryTemplate, RecurringEntry, RecurringFrequency } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -342,10 +343,10 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
 
               <div className="grid grid-cols-2 gap-3">
                 <FormField label="تاریخ شروع" required htmlFor="rec_start">
-                  <Input id="rec_start" type="date" dir="ltr" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                  <JalaliDateInput id="rec_start" value={startDate} onChange={(isoDate) => setStartDate(isoDate)} required />
                 </FormField>
                 <FormField label="تاریخ پایان" htmlFor="rec_end" hint="اختیاری">
-                  <Input id="rec_end" type="date" dir="ltr" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                  <JalaliDateInput id="rec_end" value={endDate} onChange={(isoDate) => setEndDate(isoDate)} />
                 </FormField>
               </div>
 

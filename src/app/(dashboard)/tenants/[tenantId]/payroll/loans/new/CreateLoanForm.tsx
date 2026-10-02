@@ -9,6 +9,7 @@ import {
 import { createLoanAction } from '@/features/payroll/actions';
 import { formatNumber } from '@/lib/utils';
 import type { Employee, LoanType } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -142,7 +143,7 @@ export function CreateLoanForm({ tenantId, employees, presetEmployeeId }: Props)
               </select>
             </FormField>
             <FormField label="تاریخ شروع" required>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={startDate} onChange={(isoDate) => setStartDate(isoDate)} required />
             </FormField>
           </div>
         </CardContent>

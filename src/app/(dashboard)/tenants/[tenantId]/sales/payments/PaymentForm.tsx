@@ -14,6 +14,7 @@ import { PAYMENT_METHOD_LABELS } from '@/features/sales/helpers';
 import type {
   Customer, SalesDocument, PaymentMethod, LedgerAccount, FiscalYearAccounting, SalesSettings,
 } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -164,7 +165,7 @@ export function PaymentForm({
               </select>
             </FormField>
             <FormField label="تاریخ دریافت" required>
-              <Input type="date" dir="ltr" value={payDate} onChange={(e) => setPayDate(e.target.value)} required />
+              <JalaliDateInput value={payDate} onChange={(isoDate) => setPayDate(isoDate)} required />
             </FormField>
           </div>
 

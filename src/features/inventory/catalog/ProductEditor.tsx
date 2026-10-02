@@ -15,6 +15,7 @@ import type {
   Attribute, BarcodeInput, CatalogUnit, PriceInput, PriceList, ProductDetail, SaveProductRequest, StructureType, TaxProfile,
   TrackingType, UnitGroup, VariantInput,
 } from './types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 // ═══════════════════════════════════════════════════════════════════════
 // فرم واحد کالا — تعریف و ویرایش با یک ساختار.
@@ -392,8 +393,8 @@ function PricesSection({ rows, onChange, productUnits, unitName, priceLists }: {
           <input className={`${numCls} w-40`} dir="ltr" inputMode="decimal" value={p.price} placeholder="قیمت" onChange={(e) => upd(i, { price: e.target.value })} />
           {dated && (
             <>
-              <input type="date" className={`${numCls} w-36`} value={p.start_date ?? ''} onChange={(e) => upd(i, { start_date: e.target.value || null })} aria-label="از تاریخ" />
-              <input type="date" className={`${numCls} w-36`} value={p.end_date ?? ''} onChange={(e) => upd(i, { end_date: e.target.value || null })} aria-label="تا تاریخ" />
+              <JalaliDateInput className={`${numCls} w-36`} value={p.start_date ?? ''} onChange={(isoDate) => upd(i, { start_date: isoDate || null })} />
+              <JalaliDateInput className={`${numCls} w-36`} value={p.end_date ?? ''} onChange={(isoDate) => upd(i, { end_date: isoDate || null })} />
             </>
           )}
           <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={p.is_active} onChange={(e) => upd(i, { is_active: e.target.checked })} /> فعال</label>

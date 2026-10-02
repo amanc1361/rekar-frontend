@@ -8,6 +8,7 @@ import { createVisitAction } from '@/features/agents/actions';
 import { VISIT_OUTCOME_LABELS } from '@/features/agents/helpers';
 import { cn } from '@/lib/utils';
 import type { SalesAgent, Customer, VisitOutcome } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -100,12 +101,7 @@ export function NewVisitClient({ tenantId, agents, customers }: Props) {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <FormField label="تاریخ" required>
-                <Input
-                  type="date"
-                  value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
-                  dir="ltr"
-                />
+                <JalaliDateInput value={visitDate} onChange={(isoDate) => setVisitDate(isoDate)} />
               </FormField>
               <FormField label="زمان">
                 <Input

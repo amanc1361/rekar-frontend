@@ -8,6 +8,7 @@ import {
 } from '@/components/ui';
 import { createPeriodAction } from '@/features/payroll/actions';
 import { toFa } from '@/lib/utils';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 const JALALI_MONTHS = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
@@ -93,10 +94,10 @@ export function PeriodCreator({ tenantId }: { tenantId: string }) {
           </FormField>
         </div>
         <FormField label="تاریخ شروع (میلادی)" required hint="مرز ابتدای ماه">
-          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" required />
+          <JalaliDateInput value={startDate} onChange={(isoDate) => setStartDate(isoDate)} required />
         </FormField>
         <FormField label="تاریخ پایان (میلادی)" required>
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" required />
+          <JalaliDateInput value={endDate} onChange={(isoDate) => setEndDate(isoDate)} required />
         </FormField>
         <FormField label="یادداشت">
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} />

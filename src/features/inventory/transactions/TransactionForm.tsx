@@ -13,6 +13,7 @@ import { availableBatchesAction, createTransactionAction, finalizeTransactionAct
 import { CounterpartyPicker } from './CounterpartyPicker';
 import type { AvailableBatch, Direction, SaveTransactionRequest, Transaction, TransactionType } from './types';
 import { DIRECTION_LABEL } from './types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 // ═══════════════════════════════════════════════════════════════════════
 // فرم رسید و حواله — یک فرم برای هر دو جهت، ساخت و ویرایش پیش‌نویس.
@@ -187,7 +188,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
           </FormField>
         )}
         <FormField label="تاریخ" required htmlFor="t_date">
-          <Input id="t_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <JalaliDateInput id="t_date" value={date} onChange={(isoDate) => setDate(isoDate)} />
         </FormField>
         <FormField label="شماره" hint="پس از ذخیره خودکار">
           <Input value={existing ? String(existing.transaction_number) : '—'} disabled dir="ltr" />
@@ -275,8 +276,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
                         <div className="space-y-1">
                           <input className={cellCls} dir="ltr" placeholder="شماره‌ی بچ" value={l.batch_number} onChange={(e) => update(l.key, { batch_number: e.target.value })} />
                           <div className="grid grid-cols-2 gap-1">
-                            <Input type="date" value={l.production_date} onChange={(e) => update(l.key, { production_date: e.target.value })} aria-label="تاریخ تولید" />
-                            <Input type="date" value={l.expiration_date} onChange={(e) => update(l.key, { expiration_date: e.target.value })} aria-label="تاریخ انقضا" />
+                            <JalaliDateInput value={l.production_date} onChange={(isoDate) => update(l.key, { production_date: isoDate })} />
+                            <JalaliDateInput value={l.expiration_date} onChange={(isoDate) => update(l.key, { expiration_date: isoDate })} />
                           </div>
                         </div>
                       ) : (

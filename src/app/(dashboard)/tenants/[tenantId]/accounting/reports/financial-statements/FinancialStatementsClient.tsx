@@ -16,6 +16,7 @@ import type {
 } from '@/types/api';
 import { FinancialStatementsPrintView } from './FinancialStatementsPrintView';
 import { renderFinancialStatementsPrint } from './financialStatementsPrint';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -113,22 +114,10 @@ export function FinancialStatementsClient({
           </select>
         </ReportFilterField>
         <ReportFilterField label="از تاریخ (سود و زیان)" htmlFor="fs_from" className="w-32">
-          <Input
-            id="fs_from"
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            dir="ltr"
-          />
+          <JalaliDateInput id="fs_from" value={fromDate} onChange={(isoDate) => setFromDate(isoDate)} />
         </ReportFilterField>
         <ReportFilterField label="تا تاریخ (هر دو)" htmlFor="fs_to" className="w-32">
-          <Input
-            id="fs_to"
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            dir="ltr"
-          />
+          <JalaliDateInput id="fs_to" value={toDate} onChange={(isoDate) => setToDate(isoDate)} />
         </ReportFilterField>
         <ReportFilterField label="وضعیت اسناد">
           <div className="h-8 flex items-center gap-2">

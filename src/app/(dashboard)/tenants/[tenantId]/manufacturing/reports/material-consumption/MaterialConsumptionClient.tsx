@@ -13,6 +13,7 @@ import { ExportButton } from '@/components/reports';
 import { formatNumber, toFa } from '@/lib/utils';
 import { reportMaterialConsumptionAction } from '@/features/manufacturing/actions';
 import type { MaterialConsumptionRow } from '@/features/manufacturing/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 function defaultDateRange() {
   const to = new Date();
@@ -78,10 +79,10 @@ export function MaterialConsumptionClient({ tenantId }: { tenantId: string }) {
         <CardContent className="p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <FormField label="از تاریخ">
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} dir="ltr" />
+              <JalaliDateInput value={from} onChange={(isoDate) => setFrom(isoDate)} />
             </FormField>
             <FormField label="تا تاریخ">
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} dir="ltr" />
+              <JalaliDateInput value={to} onChange={(isoDate) => setTo(isoDate)} />
             </FormField>
             <div className="flex gap-2">
               <Button onClick={load} loading={pending} iconStart={<FileText size={14} />}>

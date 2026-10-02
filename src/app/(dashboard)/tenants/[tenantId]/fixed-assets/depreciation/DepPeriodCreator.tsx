@@ -6,6 +6,7 @@ import { Plus, X, Save } from 'lucide-react';
 import { Alert, Button, Card, CardContent, FormField, Input } from '@/components/ui';
 import { createDepPeriodAction } from '@/features/fixedassets/actions';
 import { toFa } from '@/lib/utils';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 const JALALI_MONTHS = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
@@ -86,7 +87,7 @@ export function DepPeriodCreator({ tenantId }: { tenantId: string }) {
           </FormField>
         </div>
         <FormField label="تاریخ پایان دوره (میلادی)" required hint="معمولاً آخرین روز ماه">
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" required />
+          <JalaliDateInput value={endDate} onChange={(isoDate) => setEndDate(isoDate)} required />
         </FormField>
         <FormField label="یادداشت">
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} />

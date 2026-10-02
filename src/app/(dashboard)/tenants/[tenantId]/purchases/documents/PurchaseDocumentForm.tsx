@@ -19,6 +19,7 @@ import { getPurchaseDocTypeLabel } from '@/features/purchases/helpers';
 import type {
   PurchaseDocument, PurchaseDocType, Supplier, Warehouse, FiscalYearAccounting, Product, PurchasesSettings,
 } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 const PURCHASE_DOC_TYPES: PurchaseDocType[] = ['order', 'invoice', 'return'];
 
@@ -195,7 +196,7 @@ export function PurchaseDocumentForm({
               </select>
             </FormField>
             <FormField label="تاریخ سند" required htmlFor="d_date">
-              <Input id="d_date" type="date" dir="ltr" value={docDate} onChange={(e) => setDocDate(e.target.value)} required />
+              <JalaliDateInput id="d_date" value={docDate} onChange={(isoDate) => setDocDate(isoDate)} required />
             </FormField>
           </div>
 
@@ -215,7 +216,7 @@ export function PurchaseDocumentForm({
               <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره فاکتور تامین‌کننده..." />
             </FormField>
             <FormField label="مهلت پرداخت">
-              <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <JalaliDateInput value={dueDate} onChange={(isoDate) => setDueDate(isoDate)} />
             </FormField>
             <FormField label="شرح">
               <Input value={description} onChange={(e) => setDescription(e.target.value)} />

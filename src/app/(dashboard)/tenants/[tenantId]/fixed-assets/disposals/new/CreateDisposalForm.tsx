@@ -7,6 +7,7 @@ import { Alert, Button, Card, CardContent, FormField, Input } from '@/components
 import { createDisposalAction } from '@/features/fixedassets/actions';
 import { cn, formatNumber } from '@/lib/utils';
 import type { Asset, DisposalType } from '@/features/fixedassets/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -137,7 +138,7 @@ export function CreateDisposalForm({ tenantId, assets }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ واگذاری" required>
-              <Input type="date" value={disposalDate} onChange={(e) => setDisposalDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={disposalDate} onChange={(isoDate) => setDisposalDate(isoDate)} required />
             </FormField>
             {typeMeta.allowsAmount && (
               <FormField label="مبلغ دریافتی (ریال)">

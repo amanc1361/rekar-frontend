@@ -9,6 +9,7 @@ import {
 import { cn, toFa } from '@/lib/utils';
 import { copyJournalAction } from '../actions';
 import type { JournalEntry, FiscalYearAccounting } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -94,14 +95,7 @@ export function CopyJournalDialog({ tenantId, source, fiscalYears, onClose }: Pr
           </FormField>
 
           <FormField label="تاریخ سند جدید" required htmlFor="copy_date">
-            <Input
-              id="copy_date"
-              type="date"
-              dir="ltr"
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-              required
-            />
+            <JalaliDateInput id="copy_date" value={newDate} onChange={(isoDate) => setNewDate(isoDate)} required />
           </FormField>
 
           <FormField label="شرح جدید" htmlFor="copy_desc" hint="خالی بگذارید تا از سند اصلی کپی شود">

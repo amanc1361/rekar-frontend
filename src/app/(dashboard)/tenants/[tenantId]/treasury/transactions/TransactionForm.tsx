@@ -11,6 +11,7 @@ import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { CounterpartyBalance } from '@/features/treasury/components/CounterpartyBalance';
 import { cn } from '@/lib/utils';
 import type { CashBox, BankAccount, LedgerAccount, TreasuryAccountType, TreasuryDirection, TreasuryMethod } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -100,7 +101,7 @@ export function TransactionForm({ tenantId, fiscalYearId }: Props) {
 
           <div>
             <Label required>تاریخ</Label>
-            <Input type="date" value={transactionDate} onChange={(e) => setTransactionDate(e.target.value)} />
+            <JalaliDateInput value={transactionDate} onChange={(isoDate) => setTransactionDate(isoDate)} />
           </div>
 
           <div>

@@ -8,6 +8,7 @@ import { createAssetAction } from '@/features/fixedassets/actions';
 import { cn, formatNumber } from '@/lib/utils';
 import type { AssetCategory, DepreciationMethod } from '@/features/fixedassets/types';
 import type { Employee } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -201,10 +202,10 @@ export function CreateAssetForm({ tenantId, categories, employees }: Props) {
           <h2 className="font-semibold">تاریخ‌ها و مبالغ</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ خرید" required>
-              <Input type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={purchaseDate} onChange={(isoDate) => setPurchaseDate(isoDate)} required />
             </FormField>
             <FormField label="تاریخ بهره‌برداری" required hint="شروع استهلاک">
-              <Input type="date" value={inServiceDate} onChange={(e) => setInServiceDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={inServiceDate} onChange={(isoDate) => setInServiceDate(isoDate)} required />
             </FormField>
             <FormField label="بهای تمام‌شده (ریال)" required>
               <Input type="number" value={acquisitionCost} onChange={(e) => setAcquisitionCost(e.target.value)} dir="ltr" min={0} required />

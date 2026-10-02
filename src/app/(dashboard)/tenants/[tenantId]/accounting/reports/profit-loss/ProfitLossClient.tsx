@@ -15,6 +15,7 @@ import type {
   FiscalYearAccounting, PnLReport, PnLItem, Tenant, User,
 } from '@/types/api';
 import { ProfitLossPrintView } from './ProfitLossPrintView';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -118,10 +119,10 @@ export function ProfitLossClient({
           </select>
         </ReportFilterField>
         <ReportFilterField label="از تاریخ" required htmlFor="pl_from" className="w-32">
-          <Input id="pl_from" type="date" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <JalaliDateInput id="pl_from" value={fromDate} onChange={(isoDate) => setFromDate(isoDate)} />
         </ReportFilterField>
         <ReportFilterField label="تا تاریخ" required htmlFor="pl_to" className="w-32">
-          <Input id="pl_to" type="date" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          <JalaliDateInput id="pl_to" value={toDate} onChange={(isoDate) => setToDate(isoDate)} />
         </ReportFilterField>
         <ReportFilterField label="وضعیت اسناد">
           <div className="h-8 flex items-center gap-2">
@@ -138,10 +139,10 @@ export function ProfitLossClient({
         {compareEnabled && (
           <>
             <ReportFilterField label="مقایسه — از" htmlFor="pl_cmp_from" className="w-32">
-              <Input id="pl_cmp_from" type="date" dir="ltr" value={compareFrom} onChange={(e) => setCompareFrom(e.target.value)} />
+              <JalaliDateInput id="pl_cmp_from" value={compareFrom} onChange={(isoDate) => setCompareFrom(isoDate)} />
             </ReportFilterField>
             <ReportFilterField label="مقایسه — تا" htmlFor="pl_cmp_to" className="w-32">
-              <Input id="pl_cmp_to" type="date" dir="ltr" value={compareTo} onChange={(e) => setCompareTo(e.target.value)} />
+              <JalaliDateInput id="pl_cmp_to" value={compareTo} onChange={(isoDate) => setCompareTo(isoDate)} />
             </ReportFilterField>
           </>
         )}

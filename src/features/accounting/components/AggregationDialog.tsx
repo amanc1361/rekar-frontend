@@ -9,6 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 import { aggregateEntriesAction } from '../actions';
 import type { FiscalYearAccounting } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -166,10 +167,10 @@ export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, sel
           {mode === 'date' && (
           <div className="grid grid-cols-2 gap-3">
             <FormField label="از تاریخ" required htmlFor="agg_from">
-              <Input id="agg_from" type="date" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} required />
+              <JalaliDateInput id="agg_from" value={fromDate} onChange={(isoDate) => setFromDate(isoDate)} required />
             </FormField>
             <FormField label="تا تاریخ" required htmlFor="agg_to">
-              <Input id="agg_to" type="date" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} required />
+              <JalaliDateInput id="agg_to" value={toDate} onChange={(isoDate) => setToDate(isoDate)} required />
             </FormField>
           </div>
           )}

@@ -8,6 +8,7 @@ import { BankAccountPicker } from '@/features/treasury/components/BankAccountPic
 import { createStatementAction } from '@/features/treasury/actions';
 import { formatNumber } from '@/lib/utils';
 import type { BankAccount } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Line = {
   line_date: string;
@@ -104,19 +105,15 @@ export function StatementImportForm({ tenantId }: { tenantId: string }) {
             </div>
             <div>
               <label className="text-xs mb-1 block">تاریخ صورتحساب</label>
-              <Input
-                type="date"
-                value={statementDate}
-                onChange={(e) => setStatementDate(e.target.value)}
-              />
+              <JalaliDateInput value={statementDate} onChange={(isoDate) => setStatementDate(isoDate)} />
             </div>
             <div>
               <label className="text-xs mb-1 block">شروع دوره</label>
-              <Input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
+              <JalaliDateInput value={periodStart} onChange={(isoDate) => setPeriodStart(isoDate)} />
             </div>
             <div>
               <label className="text-xs mb-1 block">پایان دوره</label>
-              <Input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+              <JalaliDateInput value={periodEnd} onChange={(isoDate) => setPeriodEnd(isoDate)} />
             </div>
             <div>
               <label className="text-xs mb-1 block">مانده اول دوره</label>
@@ -159,12 +156,7 @@ export function StatementImportForm({ tenantId }: { tenantId: string }) {
                 {lines.map((line, idx) => (
                   <tr key={idx} className="border-b border-[var(--border-secondary)]">
                     <td className="py-1 px-1">
-                      <Input
-                        type="date"
-                        value={line.line_date}
-                        onChange={(e) => updateLine(idx, 'line_date', e.target.value)}
-                        className="!text-xs"
-                      />
+                      <JalaliDateInput value={line.line_date} onChange={(isoDate) => updateLine(idx, 'line_date', isoDate)} className="!text-xs" />
                     </td>
                     <td className="py-1 px-1">
                       <Input

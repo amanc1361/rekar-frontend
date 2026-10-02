@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/ui';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 /** بازه‌ی تاریخ گزارش — در URL نگه داشته می‌شود تا قابل اشتراک باشد */
 export function ReportRangeFilter({ from, to }: { from: string; to: string }) {
@@ -22,11 +23,11 @@ export function ReportRangeFilter({ from, to }: { from: string; to: string }) {
     <div className="flex flex-wrap items-end gap-2">
       <label className="text-xs text-[var(--text-tertiary)]">
         از
-        <Input type="date" value={f} onChange={(e) => setF(e.target.value)} wrapperClassName="w-40" />
+        <JalaliDateInput value={f} onChange={(isoDate) => setF(isoDate)} />
       </label>
       <label className="text-xs text-[var(--text-tertiary)]">
         تا
-        <Input type="date" value={t} onChange={(e) => setT(e.target.value)} wrapperClassName="w-40" />
+        <JalaliDateInput value={t} onChange={(isoDate) => setT(isoDate)} />
       </label>
       <Button type="button" size="sm" variant="secondary" onClick={apply}>اعمال</Button>
       {(from || to) && (

@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { lineTrackingAction, setLineBatchesAction, setLineSerialsAction } from './actions';
 import type { BatchCount, CountLine, SerialCount } from './types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 const toLatin = (s: string) => s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g, '').trim();
 const fmt = (s: string | null) => (s === null || s === '' ? '—' : Number(s).toLocaleString('fa-IR', { maximumFractionDigits: 4 }));
@@ -76,7 +77,7 @@ export function TrackingPanel({ tenantId, countId, line, readOnly, onClose, onSa
                         ? <input className={cell} dir="ltr" value={b.batch_number} placeholder="شماره‌ی بچ" onChange={(e) => update(b.key, { batch_number: e.target.value })} />
                         : <span className="font-mono">{b.batch_number}</span>}</td>
                       <td className="px-2 py-1">{b.isNew && !readOnly
-                        ? <input type="date" className={cell} value={b.expiration_date} onChange={(e) => update(b.key, { expiration_date: e.target.value })} />
+                        ? <JalaliDateInput className={cell} value={b.expiration_date} onChange={(isoDate) => update(b.key, { expiration_date: isoDate })} />
                         : (b.expiration_date ? new Date(b.expiration_date).toLocaleDateString('fa-IR') : '—')}</td>
                       <td className="px-2 py-1 tabular-nums">{fmt(b.system)}</td>
                       <td className="px-2 py-1">{readOnly ? fmt(b.counted) :

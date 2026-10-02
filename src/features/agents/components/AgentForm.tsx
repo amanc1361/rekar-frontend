@@ -12,6 +12,7 @@ import {
 } from '@/features/agents/helpers';
 import { cn } from '@/lib/utils';
 import type { SalesAgent, AgentType, CommissionType, CommissionBase, AgentStatus } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -207,7 +208,7 @@ export function AgentForm({ tenantId, mode, initial }: Props) {
               />
             </FormField>
             <FormField label="تاریخ استخدام">
-              <Input type="date" value={hireDate} onChange={(e) => setHireDate(e.target.value)} dir="ltr" />
+              <JalaliDateInput value={hireDate} onChange={(isoDate) => setHireDate(isoDate)} />
             </FormField>
           </div>
 

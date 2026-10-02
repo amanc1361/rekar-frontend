@@ -8,6 +8,7 @@ import { createMaintenanceAction } from '@/features/fixedassets/actions';
 import { cn } from '@/lib/utils';
 import type { Asset, MaintenanceType } from '@/features/fixedassets/types';
 import type { Employee } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 const TYPE_OPTIONS: { value: MaintenanceType; label: string }[] = [
   { value: 'routine',    label: 'نگه‌داری دوره‌ای' },
@@ -105,7 +106,7 @@ export function CreateMaintenanceForm({ tenantId, assets, employees }: Props) {
               </select>
             </FormField>
             <FormField label="تاریخ تعمیر" required>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={date} onChange={(isoDate) => setDate(isoDate)} required />
             </FormField>
             <FormField label="شرح تعمیر" required className="md:col-span-2">
               <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="مثلاً تعویض روغن و فیلتر هوا" />

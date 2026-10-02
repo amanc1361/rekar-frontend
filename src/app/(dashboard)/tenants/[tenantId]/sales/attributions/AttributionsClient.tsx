@@ -13,6 +13,7 @@ import { ATTRIBUTION_STATUS_LABELS, ATTRIBUTION_STATUS_BADGES } from '@/features
 import { toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { MarketerAttribution, SalesAgent, Customer } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -143,7 +144,7 @@ export function AttributionsClient({ tenantId, initialList, marketers, customers
                 </FormField>
               </div>
               <FormField label="تاریخ ارجاع">
-                <Input type="date" value={attributedAt} onChange={(e) => setAttributedAt(e.target.value)} dir="ltr" />
+                <JalaliDateInput value={attributedAt} onChange={(isoDate) => setAttributedAt(isoDate)} />
               </FormField>
               <FormField label="توضیحات">
                 <textarea

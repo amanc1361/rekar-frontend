@@ -26,6 +26,7 @@ import type {
   SalesDocument, SalesDocType, Customer, Warehouse, FiscalYearAccounting, Product, SalesSettings,
   SalesAgent,
 } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -420,7 +421,7 @@ export function DocumentForm({
           </MiniField>
 
           <MiniField label="تاریخ" required className="lg:col-span-2">
-            <Input id="d_date" type="date" dir="ltr" value={docDate} onChange={(e) => setDocDate(e.target.value)} required />
+            <JalaliDateInput id="d_date" value={docDate} onChange={(isoDate) => setDocDate(isoDate)} required />
           </MiniField>
 
           {needsWarehouse && warehouses.length > 1 && (
@@ -503,7 +504,7 @@ export function DocumentForm({
               <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="شماره سفارش..." />
             </MiniField>
             <MiniField label="مهلت پرداخت">
-              <Input type="date" dir="ltr" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <JalaliDateInput value={dueDate} onChange={(isoDate) => setDueDate(isoDate)} />
             </MiniField>
             <MiniField label="شرح">
               <Input value={description} onChange={(e) => setDescription(e.target.value)} />

@@ -9,6 +9,7 @@ import { CashBoxPicker } from '@/features/treasury/components/CashBoxPicker';
 import { BankAccountPicker } from '@/features/treasury/components/BankAccountPicker';
 import { cn } from '@/lib/utils';
 import type { CashBox, BankAccount, TreasuryAccountType, TreasuryMethod } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = { tenantId: string; fiscalYearId: string };
 
@@ -81,7 +82,7 @@ export function TransferForm({ tenantId, fiscalYearId }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label required>تاریخ</Label>
-            <Input type="date" value={transferDate} onChange={(e) => setTransferDate(e.target.value)} />
+            <JalaliDateInput value={transferDate} onChange={(isoDate) => setTransferDate(isoDate)} />
           </div>
           <div>
             <Label required>روش</Label>

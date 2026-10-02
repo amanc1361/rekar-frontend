@@ -11,6 +11,7 @@ import { formatNumber } from '@/lib/utils';
 import type {
   Employee, Position, ContractType, OtherAllowance,
 } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -226,10 +227,10 @@ export function CreateContractForm({
           <h2 className="font-semibold">دوره حکم و ساعات کار</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ شروع" required>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={startDate} onChange={(isoDate) => setStartDate(isoDate)} required />
             </FormField>
             <FormField label="تاریخ پایان" hint="برای حکم بدون پایان، خالی بگذارید">
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" />
+              <JalaliDateInput value={endDate} onChange={(isoDate) => setEndDate(isoDate)} />
             </FormField>
             <FormField label="روزهای کاری ماه" required hint="پیش‌فرض: ۳۰">
               <Input type="number" value={workingDays} onChange={(e) => setWorkingDays(e.target.value)} dir="ltr" min={1} max={31} required />

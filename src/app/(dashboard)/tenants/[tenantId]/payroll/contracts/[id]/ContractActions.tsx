@@ -18,6 +18,7 @@ import {
 import type {
   EmploymentContract, ContractType, OtherAllowance,
 } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -215,10 +216,10 @@ export function ContractActions({ tenantId, contract }: Props) {
           </select>
         </FormField>
         <FormField label="تاریخ شروع" required>
-          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" required />
+          <JalaliDateInput value={startDate} onChange={(isoDate) => setStartDate(isoDate)} required />
         </FormField>
         <FormField label="تاریخ پایان">
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" />
+          <JalaliDateInput value={endDate} onChange={(isoDate) => setEndDate(isoDate)} />
         </FormField>
         <FormField label="روزهای کاری ماه" required>
           <Input type="number" value={workingDays} onChange={(e) => setWorkingDays(e.target.value)} dir="ltr" min={1} max={31} required />
