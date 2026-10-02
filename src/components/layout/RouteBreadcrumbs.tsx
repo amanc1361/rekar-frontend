@@ -17,8 +17,8 @@ type Crumb = {
 export const rootLabels: Record<string, string> = {
   accounting: "حسابداری",
   inventory: "انبار",
-  sales: "فروش",
-  purchases: "خرید",
+  sales: "فروشگاه",
+  purchases: "فروشگاه", // خرید بخشی از فروشگاه است
   treasury: "خزانه‌داری",
   manufacturing: "تولید",
   payroll: "حقوق و دستمزد",

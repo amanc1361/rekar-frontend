@@ -134,7 +134,6 @@
   --module-accounting: var(--chart-blue);
   --module-inventory: var(--chart-green);
   --module-sales: var(--chart-purple);
-  --module-purchases: var(--chart-orange);
   --module-treasury: var(--color-accent-600);
   --module-manufacturing: var(--chart-orange);
   --module-payroll: var(--chart-purple);

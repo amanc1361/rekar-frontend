@@ -81,7 +81,6 @@ export type ModuleAccentKey =
   | 'accounting'
   | 'inventory'
   | 'sales'
-  | 'purchases'
   | 'treasury'
   | 'manufacturing'
   | 'payroll'
@@ -101,8 +100,7 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
   home: { label: 'پیشخوان', icon: LayoutDashboard, color: 'var(--module-home)' },
   accounting: { label: 'حسابداری', icon: BookOpen, color: 'var(--module-accounting)' },
   inventory: { label: 'انبارداری', icon: Package, color: 'var(--module-inventory)' },
-  sales: { label: 'فروش', icon: Receipt, color: 'var(--module-sales)' },
-  purchases: { label: 'خرید', icon: ShoppingBag, color: 'var(--module-purchases)' },
+  sales: { label: 'فروشگاه', icon: Receipt, color: 'var(--module-sales)' },
   treasury: { label: 'خزانه‌داری', icon: Wallet, color: 'var(--module-treasury)' },
   manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
   payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'var(--module-payroll)' },
@@ -117,7 +115,7 @@ export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
   if (pathname.includes('/accounting')) return 'accounting';
   if (pathname.includes('/inventory')) return 'inventory';
   if (pathname.includes('/sales')) return 'sales';
-  if (pathname.includes('/purchases')) return 'purchases';
+  if (pathname.includes('/purchases')) return 'sales'; // خرید بخشی از فروشگاه است
   if (pathname.includes('/treasury')) return 'treasury';
   if (pathname.includes('/manufacturing')) return 'manufacturing';
   if (pathname.includes('/payroll')) return 'payroll';
@@ -226,24 +224,11 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         },
         {
           href: `/tenants/${tenantId}/sales`,
-          label: 'فروش',
+          label: 'فروشگاه',
           moduleCode: 'SAL',
           icon: Receipt,
           accentKey: 'sales',
           children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
-            href,
-            icon,
-            label: title,
-            featureCode,
-          })),
-        },
-        {
-          href: `/tenants/${tenantId}/purchases`,
-          label: 'خرید',
-          moduleCode: 'SAL',
-          icon: ShoppingBag,
-          accentKey: 'purchases',
-          children: getPurchasesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
             href,
             icon,
             label: title,
@@ -513,15 +498,8 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/sales`,
       icon: Receipt,
-      title: 'فروش',
-      description: 'مشتریان، فاکتورها، دریافت‌ها',
-      moduleCode: 'SAL',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases`,
-      icon: ShoppingBag,
-      title: 'خرید',
-      description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
+      title: 'فروشگاه',
+      description: 'خرید، فروش، طرف حساب‌ها، دریافت و پرداخت',
       moduleCode: 'SAL',
     },
     {
@@ -733,8 +711,8 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
 }
 
 export const SALES_HUB_COPY = {
-  title: 'فروش',
-  description: 'مدیریت مشتریان، فاکتور فروش، دریافت‌ها — با اتصال خودکار به انبار و حسابداری',
+  title: 'فروشگاه',
+  description: 'خرید، فروش، طرف حساب‌ها، دریافت و پرداخت — با اتصال خودکار به انبار و حسابداری',
   activeFiscalYearWarning: 'برای آمار فروش، یک دوره مالی فعال داشته باشید.',
   totalSales: 'فروش کل',
   invoice: 'فاکتور',
@@ -763,48 +741,13 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان', featureCode: 'sal.payments' },
     { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف', featureCode: 'sal.pricing' },
     { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم', featureCode: 'sal.agents' },
-    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports' },
-    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings' },
-  ];
-}
-
-export function getPurchasesHubSections(tenantId: string): HubSection[] {
-  return [
-    {
-      href: `/tenants/${tenantId}/store/parties`,
-      icon: Truck,
-      title: 'طرف حساب‌ها',
-      description: 'خریدار / فروشنده، بازاریاب و کارکن',
-      featureCode: 'pur.suppliers',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/documents`,
-      icon: FileText,
-      title: 'اسناد خرید',
-      description: 'سفارش، فاکتور و برگشت از خرید',
-      featureCode: 'pur.invoices',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/payments`,
-      icon: Wallet,
-      title: 'پرداخت‌ها',
-      description: 'پرداخت به تأمین‌کنندگان',
-      featureCode: 'pur.payments',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/reports`,
-      icon: BarChart3,
-      title: 'گزارش‌ها',
-      description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها',
-      featureCode: 'pur.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/settings`,
-      icon: Settings,
-      title: 'تنظیمات',
-      description: 'تنظیمات حسابداری و مالیات خرید',
-      featureCode: 'pur.settings',
-    },
+    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌های فروش', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports' },
+    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری فروش', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings' },
+    // خرید (بخشی از فروشگاه)
+    { href: `/tenants/${tenantId}/purchases/documents`, icon: FileText, title: 'اسناد خرید', description: 'سفارش، فاکتور و برگشت از خرید', featureCode: 'pur.invoices' },
+    { href: `/tenants/${tenantId}/purchases/payments`, icon: Wallet, title: 'پرداخت‌ها', description: 'پرداخت به تأمین‌کنندگان', featureCode: 'pur.payments' },
+    { href: `/tenants/${tenantId}/purchases/reports`, icon: BarChart3, title: 'گزارش‌های خرید', description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها', featureCode: 'pur.reports' },
+    { href: `/tenants/${tenantId}/purchases/settings`, icon: Settings, title: 'تنظیمات حسابداری خرید', description: 'تنظیمات حسابداری و مالیات خرید', featureCode: 'pur.settings' },
   ];
 }
 
