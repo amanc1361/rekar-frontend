@@ -19,7 +19,7 @@ export default async function InvoicesPage({ params, searchParams }: {
       <RouteBreadcrumbs tenantId={tenantId} />
       <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)]">مدیریت فاکتورها</h1>
       <div className="mb-4"><InvoiceTabs tenantId={tenantId} active={active} /></div>
-      {active === 'purchase' || active === 'sale'
+      {active === 'purchase' || active === 'sale' || active === 'proforma'
         ? <InvoicesList key={active} kind={active} tenantId={tenantId} />
         : active === 'purchase-return' || active === 'sale-return'
         ? <ReturnsList key={active} kind={active === 'purchase-return' ? 'purchase' : 'sale'} tenantId={tenantId} />

@@ -12,7 +12,9 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ te
   const { tenantId, kind: k, invoiceId } = await params;
   const kind = invoiceKind(k);
   const [data, r] = await Promise.all([loadInvoiceFormData(kind, tenantId), getInvoiceAction(kind, tenantId, invoiceId)]);
-  const blocked = r.status === 'success' && (r.data.voucher?.status === 'final'
+  const blocked = r.status === 'success' && (r.data.converted_sale_id
+    ? 'این پیش‌فاکتور به فاکتور فروش تبدیل شده است و فقط قابل مشاهده و چاپ است.'
+    : r.data.voucher?.status === 'final'
     ? 'سند حسابداری این فاکتور قطعی است و فاکتور قابل ویرایش نیست.'
     : ['sending', 'submitted', 'accepted'].includes(r.data.tax_status ?? '') ? 'این فاکتور به سامانه مودیان ارسال شده است و ویرایش عادی آن ممکن نیست.' : null);
   return (

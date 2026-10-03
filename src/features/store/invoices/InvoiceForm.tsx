@@ -11,7 +11,7 @@ import { listPartiesAction } from '@/features/store/parties/actions';
 import { listServicesAction } from '@/features/store/services/actions';
 import type { FiscalYearAccounting } from '@/types/api';
 import {
-  createInvoiceAction, deleteInvoiceAttachmentAction, invoicePartyInfoAction, invoiceStockLevelsAction, saleBarcodeAction,
+  createInvoiceAction, deleteInvoiceAttachmentAction, invoiceBarcodeAction, invoicePartyInfoAction, invoiceStockLevelsAction,
   searchInvoiceGoodsAction, updateInvoiceAction, uploadInvoiceAttachmentAction,
 } from './actions';
 import { fmt, preview } from './calc';
@@ -62,18 +62,23 @@ function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
  * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های تازه، هشدار موجودی.
  * محاسبات فقط پیش‌نمایش است؛ سرور همه‌ی مبالغ را دوباره حساب می‌کند.
  */
-export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, existing, copyFrom }: {
+export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, existing, copyFrom, sourceProformaId }: {
   kind: InvoiceKind; tenantId: string; fiscalYear: FiscalYearAccounting | null; warehouses: Warehouse[]; defaultVatRate: string; nextNumber: number;
   sendToTaxpayerDefault?: boolean; existing?: Invoice; copyFrom?: Invoice;
+  /** تبدیل پیش‌فاکتور: فاکتور فروش تازه با پیوند به پیش‌فاکتور مبدأ (ثبت با روند عادی فروش) */
+  sourceProformaId?: string;
 }) {
   const router = useRouter();
-  const sale = kind === 'sale';
+  // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
+  const sale = kind !== 'purchase';
+  const proforma = kind === 'proforma';
   const source = existing ?? copyFrom;
   const fallbackWh = warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id ?? null;
   const today = new Date().toISOString().slice(0, 10);
   const inFY = (d: string) => !!fiscalYear && d >= fiscalYear.start_date && d <= fiscalYear.end_date;
   const [requestId] = useState(() => crypto.randomUUID()); // ارسال تکراری ← همان فاکتور
-  const [date, setDate] = useState(existing?.invoice_date.slice(0, 10) ?? (inFY(today) ? today : fiscalYear?.start_date ?? today));
+  const [date, setDate] = useState(existing?.invoice_date.slice(0, 10) ?? (proforma || inFY(today) ? today : fiscalYear?.start_date ?? today));
+  const [validUntil, setValidUntil] = useState(existing?.valid_until?.slice(0, 10) ?? '');
   const [supplierNo, setSupplierNo] = useState(existing?.supplier_invoice_number ?? '');
   const [defaultWh, setDefaultWh] = useState<string | null>(sale ? (source?.default_warehouse_id ?? fallbackWh) : fallbackWh);
   const [sendToTax, setSendToTax] = useState(existing ? !!existing.send_to_taxpayer_system : !!sendToTaxpayerDefault);
@@ -158,7 +163,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     setScan('');
     if (!code) return;
     if (!defaultWh) { setScanMsg('ابتدا انبار پیش‌فرض را انتخاب کنید.'); scanRef.current?.focus(); return; }
-    const r = await saleBarcodeAction(tenantId, code, defaultWh);
+    const r = await invoiceBarcodeAction(kind, tenantId, code, defaultWh);
     if (r.status === 'error' || !r.data) {
       setScanMsg(r.status === 'error' ? r.message : 'کالایی با این بارکد یافت نشد.');
     } else if (r.data.tracking_type !== 'none') {
@@ -208,8 +213,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const goodsQty = goodsLines.reduce((a, l) => a + num(l.quantity), 0);
 
   const clientError = (): string | null => {
-    if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
-    if (!inFY(date)) return `تاریخ فاکتور در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
+    if (proforma) {
+      if (!validUntil) return 'تاریخ اعتبار پیش‌فاکتور را وارد کنید';
+      if (validUntil < date) return 'تاریخ اعتبار نمی‌تواند پیش از تاریخ پیش‌فاکتور باشد';
+    } else {
+      if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
+      if (!inFY(date)) return `تاریخ فاکتور در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
+    }
     if (!partyId) return 'طرف حساب را انتخاب کنید';
     if (!lines.some((l) => l.variant_id || l.service_id)) return 'فاکتور دست‌کم یک ردیف لازم دارد';
     for (const [i, l] of lines.entries()) {
@@ -227,14 +237,16 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if (ce) return setError(ce);
     setError(null);
     const body: InvoiceInput = {
-      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear!.id, invoice_date: date,
+      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date,
       party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
       lines: lines.filter((l) => l.variant_id || l.service_id).map(({ key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, ...l }) => ({
         ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
         warehouse_id: l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
       })),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
-      ...(sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: sendToTax } : { supplier_invoice_number: supplierNo }),
+      ...(proforma ? { default_warehouse_id: defaultWh, valid_until: validUntil }
+        : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
+        : { supplier_invoice_number: supplierNo }),
     };
     const r = existing ? await updateInvoiceAction(kind, tenantId, existing.id, body) : await createInvoiceAction(kind, tenantId, body);
     if (r.status === 'error') return setError(r.message);
@@ -266,8 +278,15 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           <Input id="iv_no" disabled value={existing ? existing.invoice_number.toLocaleString('fa-IR') : `خودکار (${nextNumber.toLocaleString('fa-IR')})`} />
         </FormField>
         <FormField label="تاریخ" htmlFor="iv_date" required>
-          <JalaliDateInput id="iv_date" value={date} onChange={setDate} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!inFY(date)} />
+          {proforma
+            ? <JalaliDateInput id="iv_date" value={date} onChange={setDate} required />
+            : <JalaliDateInput id="iv_date" value={date} onChange={setDate} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!inFY(date)} />}
         </FormField>
+        {proforma && (
+          <FormField label="معتبر تا" htmlFor="iv_valid" required>
+            <JalaliDateInput id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
+          </FormField>
+        )}
         {sale
           ? <FormField label="انبار پیش‌فرض ردیف‌های تازه" htmlFor="iv_wh">
               <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
@@ -399,7 +418,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات بر ارزش افزوده
               </label>
-              {sale && (
+              {kind === 'sale' && (
                 <label className="flex items-center gap-2 text-sm" title="فقط ورود به صف سامانه‌ی مودیان برای ارسال گروهی؛ ارسال فوری انجام نمی‌شود">
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>
@@ -433,7 +452,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             <div key={t as string} className="flex justify-between"><span className="text-[var(--text-secondary)]">{t as string}</span><span className="tabular-nums">{fmt(v as bigint)}</span></div>
           ))}
           <div className="flex justify-between border-t border-[var(--border-primary)] pt-3 text-base font-bold">
-            <span>مبلغ نهایی فاکتور</span><span className="tabular-nums">{fmt(pv.final)}</span>
+            <span>مبلغ نهایی {proforma ? 'پیش‌فاکتور' : 'فاکتور'}</span><span className="tabular-nums">{fmt(pv.final)}</span>
           </div>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
             <Badge variant="default" size="sm">{lines.filter((l) => l.variant_id || l.service_id).length.toLocaleString('fa-IR')} ردیف</Badge>

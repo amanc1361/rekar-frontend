@@ -1,6 +1,6 @@
 /** فاکتورهای فروشگاه (خرید، فروش) — انواع مشترک مطابق API backend (هسته‌ی invoicing) */
 
-export type InvoiceKind = 'purchase' | 'sale';
+export type InvoiceKind = 'purchase' | 'sale' | 'proforma';
 export type LineType = 'goods' | 'service';
 export type Settlement = 'cash' | 'credit' | 'mixed';
 export type DiscountMode = 'percent' | 'amount';
@@ -12,6 +12,7 @@ export const SETTLEMENT_LABEL: Record<Settlement, string> = { cash: 'نقدی', 
 export const KIND: Record<InvoiceKind, { title: string; plural: string; stockDoc: string; party: string }> = {
   purchase: { title: 'فاکتور خرید', plural: 'فاکتورهای خرید', stockDoc: 'رسید انبار', party: 'فروشنده' },
   sale: { title: 'فاکتور فروش', plural: 'فاکتورهای فروش', stockDoc: 'حواله‌ی انبار', party: 'خریدار' },
+  proforma: { title: 'پیش‌فاکتور', plural: 'پیش‌فاکتورها', stockDoc: '', party: 'خریدار' },
 };
 
 /** وضعیت در صف سامانه‌ی مالیاتی */
@@ -44,6 +45,9 @@ export type Invoice = {
   supplier_invoice_number?: string; receipts?: StockDoc[];
   // فروش
   default_warehouse_id?: string | null; send_to_taxpayer_system?: boolean; tax_status?: string; cost_total?: string; issues?: StockDoc[];
+  source_proforma_id?: string | null; source_proforma_number?: number | null;
+  // پیش‌فاکتور (انقضا محاسباتی؛ فاکتور فروش تبدیل‌شده از رابطه)
+  valid_until?: string; expired?: boolean; converted_sale_id?: string | null; converted_sale_number?: number | null;
 };
 
 export type LineInput = {
@@ -58,6 +62,8 @@ export type InvoiceInput = {
   settlement_type: Settlement; vat_enabled: boolean; description: string; lines: LineInput[]; charges: ChargeInput[];
   supplier_invoice_number?: string;                                  // خرید
   default_warehouse_id?: string | null; send_to_taxpayer_system?: boolean; // فروش
+  source_proforma_id?: string;                                       // فروش تبدیل‌شده از پیش‌فاکتور
+  valid_until?: string;                                              // پیش‌فاکتور
 };
 
 export type GoodsItem = {

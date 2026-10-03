@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ArrowRight, Copy, Paperclip, Pencil, Printer, Trash2 } from 'lucide-react';
+import { ArrowRight, Copy, FileOutput, Paperclip, Pencil, Printer, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { deleteInvoiceAction, downloadInvoiceAttachmentAction } from './actions';
@@ -23,12 +23,18 @@ export function InvoiceView({ kind, tenantId, inv }: { kind: InvoiceKind; tenant
   const base = `/tenants/${tenantId}/store/invoices`;
   const final = inv.voucher?.status === 'final';
   const taxLocked = ['sending', 'submitted', 'accepted'].includes(inv.tax_status ?? '');
-  const locked = final || taxLocked;
-  const lockReason = final ? 'سند حسابداری این فاکتور قطعی است' : 'این فاکتور به سامانه مودیان ارسال شده است';
+  const converted = !!inv.converted_sale_id; // پیش‌فاکتور تبدیل‌شده: فقط مشاهده/چاپ
+  const locked = final || taxLocked || converted;
+  const lockReason = converted ? 'این پیش‌فاکتور به فاکتور فروش تبدیل شده است' : final ? 'سند حسابداری این فاکتور قطعی است' : 'این فاکتور به سامانه مودیان ارسال شده است';
   const docs = inv.receipts ?? inv.issues ?? [];
 
+  // تبدیل: فقط فرم فاکتور فروش با داده‌ی پیش‌فاکتور باز می‌شود؛ ثبت با روند عادی فروش (منقضی ← هشدار و تأیید)
+  const convert = async () => {
+    if (inv.expired && !await confirmAction('اعتبار این پیش‌فاکتور منقضی شده است.\nآیا همچنان می‌خواهید آن را به فاکتور فروش تبدیل کنید؟')) return;
+    router.push(`${base}/sale/new?proforma=${inv.id}`);
+  };
   const remove = async () => {
-    if (!await confirmAction(`${KIND[kind].title} شماره ${inv.invoice_number.toLocaleString('fa-IR')} همراه ${KIND[kind].stockDoc} و سند حسابداری‌اش حذف شود؟`, { danger: true })) return;
+    if (!await confirmAction(kind === 'proforma' ? `پیش‌فاکتور شماره ${inv.invoice_number.toLocaleString('fa-IR')} حذف شود؟` : `${KIND[kind].title} شماره ${inv.invoice_number.toLocaleString('fa-IR')} همراه ${KIND[kind].stockDoc} و سند حسابداری‌اش حذف شود؟`, { danger: true })) return;
     start(async () => {
       const r = await deleteInvoiceAction(kind, tenantId, inv.id);
       if (r.status === 'error') return setError(r.message);
@@ -54,6 +60,9 @@ export function InvoiceView({ kind, tenantId, inv }: { kind: InvoiceKind; tenant
           title={locked ? lockReason : undefined} onClick={() => router.push(`${base}/${kind}/${inv.id}/edit`)}>ویرایش</Button>
         <Button type="button" variant="secondary" size="sm" iconStart={<Copy size={14} />} onClick={() => router.push(`${base}/${kind}/new?copy=${inv.id}`)}>کپی</Button>
         <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => router.push(`${base}/${kind}/${inv.id}/print`)}>چاپ</Button>
+        {kind === 'proforma' && (converted
+          ? <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={() => router.push(`${base}/sale/${inv.converted_sale_id}`)}>مشاهده فاکتور فروش</Button>
+          : <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={convert}>تبدیل به فاکتور فروش</Button>)}
         <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || locked}
           title={locked ? lockReason : undefined} onClick={remove}>حذف</Button>
       </div>
@@ -61,8 +70,15 @@ export function InvoiceView({ kind, tenantId, inv }: { kind: InvoiceKind; tenant
       {locked && <Alert variant="info">{lockReason}؛ ویرایش و حذف عادی آن ممکن نیست.</Alert>}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[var(--border-primary)] px-4 py-3 text-sm">
-        <span className="text-[var(--text-tertiary)]">اسناد مرتبط:</span>
-        {inv.voucher
+        <span className="text-[var(--text-tertiary)]">{kind === 'proforma' ? 'وضعیت:' : 'اسناد مرتبط:'}</span>
+        {kind === 'proforma' && <Badge variant={inv.expired ? 'warning' : 'success'} size="sm">{inv.expired ? 'منقضی‌شده' : 'معتبر'}</Badge>}
+        {kind === 'proforma' && (converted
+          ? <Link href={`${base}/sale/${inv.converted_sale_id}`} className="hover:underline">فاکتور فروش {(inv.converted_sale_number ?? 0).toLocaleString('fa-IR')}</Link>
+          : <span className="text-[var(--text-tertiary)]">به فاکتور فروش تبدیل نشده — بدون اثر حسابداری، انباری و مالیاتی</span>)}
+        {inv.source_proforma_id && (
+          <Link href={`${base}/proforma/${inv.source_proforma_id}`} className="hover:underline">پیش‌فاکتور {(inv.source_proforma_number ?? 0).toLocaleString('fa-IR')}</Link>
+        )}
+        {kind === 'proforma' ? null : inv.voucher
           ? <Link href={`/tenants/${tenantId}/accounting/journal/${inv.voucher.id}`} className="flex items-center gap-2 hover:underline">
               سند حسابداری {inv.voucher.document_number.toLocaleString('fa-IR')}
               <Badge variant={VOUCHER_STATUS[inv.voucher.status]?.variant ?? 'default'} size="sm">{VOUCHER_STATUS[inv.voucher.status]?.label ?? inv.voucher.status}</Badge>

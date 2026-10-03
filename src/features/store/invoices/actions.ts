@@ -8,7 +8,7 @@ import { listQueryString, type ListPage, type ListParams } from '@/lib/list/para
 import type { ActionResult } from '@/features/auth/types';
 import type { GoodsItem, Invoice, InvoiceInput, InvoiceKind, InvoiceMeta, PartyInfo, StockLevel } from './types';
 
-const BASE: Record<InvoiceKind, string> = { purchase: '/store/purchase-invoices', sale: '/store/sale-invoices' };
+const BASE: Record<InvoiceKind, string> = { purchase: '/store/purchase-invoices', sale: '/store/sale-invoices', proforma: '/store/proforma-invoices' };
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
@@ -56,9 +56,9 @@ export async function deleteInvoiceAction(kind: InvoiceKind, tenantId: string, i
   if (r.status === 'success') refresh(tenantId);
   return r;
 }
-/** فروش: تطابق دقیق بارکد برای اسکنر (null = یافت نشد) */
-export async function saleBarcodeAction(tenantId: string, code: string, warehouseId?: string | null) {
-  return run(() => apiAuthed<GoodsItem | null>(`${BASE.sale}/barcode/${encodeURIComponent(code)}`, { tenantId, query: warehouseId ? { warehouse_id: warehouseId } : {} }));
+/** فروش و پیش‌فاکتور: تطابق دقیق بارکد برای اسکنر (null = یافت نشد) */
+export async function invoiceBarcodeAction(kind: InvoiceKind, tenantId: string, code: string, warehouseId?: string | null) {
+  return run(() => apiAuthed<GoodsItem | null>(`${BASE[kind]}/barcode/${encodeURIComponent(code)}`, { tenantId, query: warehouseId ? { warehouse_id: warehouseId } : {} }));
 }
 /** موجودی هر (کالا، انبار) در یک درخواست (خرید و فروش) */
 export async function invoiceStockLevelsAction(kind: InvoiceKind, tenantId: string, keys: { variant_id: string; warehouse_id: string }[]) {

@@ -41,12 +41,13 @@ export function InvoicePrint({ kind, inv, company, party, currentBalance, backHr
   const choose = (s: PrintSize) => { setSize(s); try { localStorage.setItem('rekar.invoice.print-size', s); } catch { /* */ } };
 
   const final = Number(inv.final_amount);
-  const effect = kind === 'sale' ? final : -final; // اثر فاکتور بر مانده‌ی طرف حساب (بدهکار − بستانکار)
+  const effect = kind === 'sale' ? final : kind === 'purchase' ? -final : 0; // اثر فاکتور بر مانده‌ی طرف حساب (بدهکار − بستانکار)
   const prev = currentBalance === null ? null : currentBalance - effect;
   const totals: [string, string][] = [
     ['جمع کالا و خدمات', fa(inv.gross_total)], ['تخفیف', fa(inv.line_discount_total)], ['مالیات بر ارزش افزوده', fa(inv.vat_total)],
     ['اضافات', fa(inv.additions_total)], ['سایر کسورات', fa(inv.deductions_total)], ['جمع فاکتور', fa(final)],
-    ...(prev === null ? [] : [['مانده حساب قبلی', balance(prev)], ['قابل پرداخت', balance(prev + effect)]] as [string, string][]),
+    // پیش‌فاکتور اثری بر مانده ندارد ← سطرهای مانده چاپ نمی‌شوند
+    ...(prev === null || kind === 'proforma' ? [] : [['مانده حساب قبلی', balance(prev)], ['قابل پرداخت', balance(prev + effect)]] as [string, string][]),
   ];
   const companyName = company?.legal_name || company?.name || '';
   const partyRole = KIND[kind].party;
@@ -78,6 +79,7 @@ export function InvoicePrint({ kind, inv, company, party, currentBalance, backHr
             <div className="flex justify-between border-y border-dashed border-black py-1">
               <span>شماره: {fa(inv.invoice_number)}</span><span>{formatDate(inv.invoice_date)}</span>
             </div>
+            {kind === 'proforma' && <div className="text-center">معتبر تا: {formatDate(inv.valid_until ?? '')}</div>}
             <div>{partyRole}: {inv.party_name} ({inv.party_code})</div>
             <div className="border-b border-dashed border-black pb-1">
               {(inv.lines ?? []).map((l) => (
@@ -114,6 +116,7 @@ export function InvoicePrint({ kind, inv, company, party, currentBalance, backHr
               <div className="min-w-[9rem] space-y-0.5 text-left">
                 <div>شماره: <b className="tabular-nums">{fa(inv.invoice_number)}</b></div>
                 <div>تاریخ: <b>{formatDate(inv.invoice_date)}</b></div>
+                {kind === 'proforma' && <div>معتبر تا: <b>{formatDate(inv.valid_until ?? '')}</b></div>}
                 <div>تسویه: {SETTLEMENT_LABEL[inv.settlement_type]}</div>
               </div>
             </div>
