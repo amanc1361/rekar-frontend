@@ -664,6 +664,7 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       href: `/tenants/${tenantId}/accounting/posting-settings`,
       icon: Workflow,
       title: 'حساب‌های سند خودکار',
+      featureCode: 'acc.posting',
       description: 'حسابی که عملیات هر ماژول با آن سند حسابداری می‌زند — پیش‌فرض سامانه یا تنظیم شرکت',
     },
     {
@@ -715,6 +716,7 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       href: `/tenants/${tenantId}/inventory/setup`,
       icon: FolderCog,
       title: 'تعاریف اولیه',
+      featureCode: 'inv.setup',
       description: 'انبارها، دسته‌بندی کالا، و بارگذاری از اکسل',
     },
     {
@@ -754,7 +756,7 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/store/invoices`, icon: Receipt, title: 'مدیریت فاکتورها', description: 'فاکتورهای خرید و فروش، پیش‌فاکتور و برگشتی‌ها', featureCode: 'sal.invoices', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/reports`, icon: BarChart3, title: 'گزارش‌های فروشگاه', description: 'فروش و خرید به تفکیک کالا/خدمت، طرف حساب و روز', featureCode: 'sal.reports', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
-    { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'فهرست خدمات', description: 'خدمات قابل خرید و فروش (بدون موجودی انبار)', perm: 'store:service:read' },
+    { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'فهرست خدمات', description: 'خدمات قابل خرید و فروش (بدون موجودی انبار)', featureCode: 'sal.services', perm: 'store:service:read' },
     { href: `/tenants/${tenantId}/store/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیفات دوره‌ای', description: 'به‌زودی', featureCode: 'sal.pricing', disabled: true },
     { href: `/tenants/${tenantId}/store/visitors`, icon: Award, title: 'ویزیتور', description: 'به‌زودی', featureCode: 'sal.agents', disabled: true },
     { href: `/tenants/${tenantId}/store/settings/accounting`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های سند خودکار اسناد فروشگاه', featureCode: 'sal.settings', perm: 'acc:posting:read' },
@@ -1278,8 +1280,8 @@ export function getTicketingHubSections(tenantId: string): HubSection[] {
  */
 export function getTaxHubSections(tenantId: string): HubSection[] {
   return [
-    { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', perm: 'moadian:submit:read' },
-    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', perm: 'moadian:config:read' },
-    { href: `/tenants/${tenantId}/tax/seasonal-report`, icon: BarChart3, title: 'گزارش فصلی و اظهارنامه', description: 'گزارش فصلی و اظهارنامه‌ی ارزش افزوده', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', featureCode: 'tax.moadian', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', featureCode: 'tax.settings', perm: 'moadian:config:read' },
+    { href: `/tenants/${tenantId}/tax/seasonal-report`, icon: BarChart3, title: 'گزارش فصلی و اظهارنامه', description: 'گزارش فصلی و اظهارنامه‌ی ارزش افزوده', featureCode: 'tax.seasonal_report', perm: 'moadian:submit:read' },
   ];
 }
