@@ -6,8 +6,8 @@ export const INVOICE_TABS: { key: InvoiceTab; label: string; ready: boolean }[] 
   { key: 'purchase', label: 'خرید', ready: true },
   { key: 'sale', label: 'فروش', ready: true },
   { key: 'proforma', label: 'پیش‌فاکتور', ready: false },
-  { key: 'purchase-return', label: 'برگشت از خرید', ready: false },
-  { key: 'sale-return', label: 'برگشت از فروش', ready: false },
+  { key: 'purchase-return', label: 'برگشت از خرید', ready: true },
+  { key: 'sale-return', label: 'برگشت از فروش', ready: true },
 ];
 
 /** تب‌های «مدیریت فاکتورها» (پیوندی، تا آدرس هر تب قابل بازگشت و اشتراک باشد) */
