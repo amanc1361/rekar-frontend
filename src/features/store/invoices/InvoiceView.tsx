@@ -3,11 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ArrowRight, Copy, FileOutput, Paperclip, Pencil, Printer, Trash2 } from 'lucide-react';
+import { ArrowRight, Copy, FileOutput, Paperclip, Pencil, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { deleteInvoiceAction, downloadInvoiceAttachmentAction } from './actions';
 import { InvoiceDocument } from './InvoiceDocument';
+import type { Party } from '@/features/store/parties/types';
+import { PrintControl } from '@/features/store/print/PrintControl';
+import { invoicePrintDoc } from '@/features/store/print/builders';
+import type { PrintCompany } from '@/features/store/print/DocumentPrintSheets';
 import type { Invoice, InvoiceKind } from './types';
 import { KIND } from './types';
 
@@ -16,7 +20,9 @@ const VOUCHER_STATUS: Record<string, { label: string; variant: 'success' | 'warn
 };
 
 /** مشاهده‌ی فقط‌خواندنی فاکتور + اسناد مرتبط و عملیات (F6 ویرایش، F5 کپی، F1 چاپ، F4 حذف، Esc بازگشت) */
-export function InvoiceView({ kind, tenantId, inv }: { kind: InvoiceKind; tenantId: string; inv: Invoice }) {
+export function InvoiceView({ kind, tenantId, inv, company, party, currentBalance }: {
+  kind: InvoiceKind; tenantId: string; inv: Invoice; company: PrintCompany | null; party: Party | null; currentBalance: number | null;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -59,7 +65,7 @@ export function InvoiceView({ kind, tenantId, inv }: { kind: InvoiceKind; tenant
         <Button type="button" variant="secondary" size="sm" iconStart={<Pencil size={14} />} disabled={locked}
           title={locked ? lockReason : undefined} onClick={() => router.push(`${base}/${kind}/${inv.id}/edit`)}>ویرایش</Button>
         <Button type="button" variant="secondary" size="sm" iconStart={<Copy size={14} />} onClick={() => router.push(`${base}/${kind}/new?copy=${inv.id}`)}>کپی</Button>
-        <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => router.push(`${base}/${kind}/${inv.id}/print`)}>چاپ</Button>
+        <PrintControl company={company} doc={invoicePrintDoc(kind, inv, party, currentBalance)} />
         {kind === 'proforma' && (converted
           ? <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={() => router.push(`${base}/sale/${inv.converted_sale_id}`)}>مشاهده فاکتور فروش</Button>
           : <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={convert}>تبدیل به فاکتور فروش</Button>)}

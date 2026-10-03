@@ -72,6 +72,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
   const sale = kind !== 'purchase';
   const proforma = kind === 'proforma';
+  // پیش‌فاکتور انبار و کنترل موجودی ندارد
+  const warehoused = !proforma;
+  const col = (n: number) => (warehoused || n < 2 ? n : n - 1); // شماره‌ی ستون پیمایش بدون ستون انبار
   const source = existing ?? copyFrom;
   const fallbackWh = warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id ?? null;
   const today = new Date().toISOString().slice(0, 10);
@@ -80,7 +83,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const [date, setDate] = useState(existing?.invoice_date.slice(0, 10) ?? (proforma || inFY(today) ? today : fiscalYear?.start_date ?? today));
   const [validUntil, setValidUntil] = useState(existing?.valid_until?.slice(0, 10) ?? '');
   const [supplierNo, setSupplierNo] = useState(existing?.supplier_invoice_number ?? '');
-  const [defaultWh, setDefaultWh] = useState<string | null>(sale ? (source?.default_warehouse_id ?? fallbackWh) : fallbackWh);
+  const [defaultWh, setDefaultWh] = useState<string | null>(!warehoused ? null : sale ? (source?.default_warehouse_id ?? fallbackWh) : fallbackWh);
   const [sendToTax, setSendToTax] = useState(existing ? !!existing.send_to_taxpayer_system : !!sendToTaxpayerDefault);
   const [partyId, setPartyId] = useState<string | null>(source?.party_id ?? null);
   const [partyLabel, setPartyLabel] = useState(source?.party_name ?? '');
@@ -89,7 +92,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const [settlement, setSettlement] = useState<Settlement>(source?.settlement_type ?? (sale ? 'cash' : 'credit'));
   const [vat, setVat] = useState(source?.vat_enabled ?? false);
   const [description, setDescription] = useState(source?.description ?? '');
-  const [lines, setLines] = useState<FormLine[]>(() => (source?.lines?.length ? fromInvoice(source) : [emptyLine('goods', defaultWh)]));
+  const [lines, setLines] = useState<FormLine[]>(() => (source?.lines?.length
+    ? fromInvoice(source).map((l) => (warehoused && l.line_type === 'goods' && !l.warehouse_id ? { ...l, warehouse_id: defaultWh } : !warehoused ? { ...l, warehouse_id: null } : l))
+    : [emptyLine('goods', defaultWh)]));
   const [charges, setCharges] = useState<ChargeInput[]>(() => (source?.charges ?? []).map((c) => ({ ...c })));
   const [file, setFile] = useState<File | null>(null);
   const [removeAttachment, setRemoveAttachment] = useState(false);
@@ -162,7 +167,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     const code = scan.trim();
     setScan('');
     if (!code) return;
-    if (!defaultWh) { setScanMsg('ابتدا انبار پیش‌فرض را انتخاب کنید.'); scanRef.current?.focus(); return; }
+    if (warehoused && !defaultWh) { setScanMsg('ابتدا انبار پیش‌فرض را انتخاب کنید.'); scanRef.current?.focus(); return; }
     const r = await invoiceBarcodeAction(kind, tenantId, code, defaultWh);
     if (r.status === 'error' || !r.data) {
       setScanMsg(r.status === 'error' ? r.message : 'کالایی با این بارکد یافت نشد.');
@@ -184,7 +189,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   };
 
   // ── موجودی هر (کالا، انبار) برای هشدار غیرمسدودکننده‌ی فروش ──
-  const stockKeys = lines.filter((l) => l.line_type === 'goods' && l.variant_id && l.warehouse_id).map((l) => `${l.variant_id}|${l.warehouse_id}`);
+  const stockKeys = warehoused ? lines.filter((l) => l.line_type === 'goods' && l.variant_id && l.warehouse_id).map((l) => `${l.variant_id}|${l.warehouse_id}`) : [];
   const stockKeySig = [...new Set(stockKeys)].sort().join(',');
   useEffect(() => {
     if (!stockKeySig) return;
@@ -196,7 +201,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     return () => clearTimeout(t);
   }, [kind, tenantId, stockKeySig]);
   const stockWarning = (l: FormLine): string | null => {
-    if (!sale || l.line_type !== 'goods' || !l.variant_id || !l.warehouse_id) return null;
+    if (!sale || !warehoused || l.line_type !== 'goods' || !l.variant_id || !l.warehouse_id) return null;
     const avail = stock[`${l.variant_id}|${l.warehouse_id}`];
     if (avail === undefined) return null;
     const factor = num(l.units.find((u) => u.id === l.unit_id)?.factor ?? '1') || 1;
@@ -224,7 +229,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if (!lines.some((l) => l.variant_id || l.service_id)) return 'فاکتور دست‌کم یک ردیف لازم دارد';
     for (const [i, l] of lines.entries()) {
       if (!l.variant_id && !l.service_id) continue;
-      if (l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
+      if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
     if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
@@ -241,10 +246,10 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
       lines: lines.filter((l) => l.variant_id || l.service_id).map(({ key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, ...l }) => ({
         ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
-        warehouse_id: l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
+        warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
       })),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
-      ...(proforma ? { default_warehouse_id: defaultWh, valid_until: validUntil }
+      ...(proforma ? { valid_until: validUntil }
         : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
         : { supplier_invoice_number: supplierNo }),
     };
@@ -264,7 +269,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     router.refresh();
   });
 
-  const onGridKeyDown = useGridKeyboardNav({ colCount: 9, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: save });
+  const onGridKeyDown = useGridKeyboardNav({ colCount: warehoused ? 9 : 8, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: save });
 
 
   const warnings = lines.map(stockWarning);
@@ -287,7 +292,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             <JalaliDateInput id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
           </FormField>
         )}
-        {sale
+        {proforma ? null : sale
           ? <FormField label="انبار پیش‌فرض ردیف‌های تازه" htmlFor="iv_wh">
               <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
                 <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -337,7 +342,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         <div className="overflow-x-auto" onKeyDown={onGridKeyDown}>
           <table className="w-full min-w-[1100px] text-sm">
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
-              <tr>{['#', 'نوع', 'کالا / خدمت', 'انبار', 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
+              <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
                 <th key={i} className="px-2 py-2 text-start font-medium">{h}</th>))}</tr>
             </thead>
             <tbody>
@@ -360,17 +365,17 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
                         && <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">موجودی این انبار: {stock[`${l.variant_id}|${l.warehouse_id}`].toLocaleString('fa-IR')} {l.units.find((u) => num(u.factor) === 1)?.name ?? l.unit_name}</p>}
                   </td>
-                  <td className="w-36 px-1 py-1" data-grid-row={i} data-grid-col={2}>
+                  {warehoused && <td className="w-36 px-1 py-1" data-grid-row={i} data-grid-col={2}>
                     {l.line_type === 'goods'
                       ? <select className={cellCls} value={l.warehouse_id ?? ''} onChange={(e) => setLine(l.key, { warehouse_id: e.target.value || null })} aria-label="انبار">
                           <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                         </select>
                       : <span className="flex h-9 items-center px-2 text-xs text-[var(--text-tertiary)]">—</span>}
-                  </td>
-                  <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={3}>
+                  </td>}
+                  <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={col(3)}>
                     <Input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-label="مقدار" className="h-9" />
                   </td>
-                  <td className="w-28 px-1 py-1" data-grid-row={i} data-grid-col={4}>
+                  <td className="w-28 px-1 py-1" data-grid-row={i} data-grid-col={col(4)}>
                     {l.line_type === 'goods' && l.units.length > 1
                       ? <select className={cellCls} value={l.unit_id ?? ''} aria-label="واحد"
                           onChange={(e) => setLine(l.key, { unit_id: e.target.value, unit_name: l.units.find((u) => u.id === e.target.value)?.name ?? '' })}>
@@ -378,19 +383,19 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                         </select>
                       : <span className="flex h-9 items-center px-2 text-sm text-[var(--text-secondary)]">{l.unit_name || '—'}</span>}
                   </td>
-                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={5}>
+                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
                     <MoneyInput value={l.unit_price} onChange={(v) => setLine(l.key, { unit_price: v })} className="h-9" />
                   </td>
-                  <td className="w-20 px-1 py-1" data-grid-row={i} data-grid-col={6}>
+                  <td className="w-20 px-1 py-1" data-grid-row={i} data-grid-col={col(6)}>
                     <Input inputMode="decimal" dir="ltr" aria-label="درصد تخفیف" className="h-9"
                       value={l.discount_mode === 'percent' ? l.discount_percent : pv.lines[i]?.discountPercent === '0' ? '' : pv.lines[i]?.discountPercent}
                       onChange={(e) => setLine(l.key, { discount_mode: 'percent', discount_percent: e.target.value })} />
                   </td>
-                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={7}>
+                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(7)}>
                     <MoneyInput className="h-9" value={l.discount_mode === 'amount' ? l.discount_amount : (pv.lines[i]?.discountAmount ?? 0n).toString()}
                       onChange={(v) => setLine(l.key, { discount_mode: 'amount', discount_amount: v })} />
                   </td>
-                  <td className="w-44 px-1 py-1" data-grid-row={i} data-grid-col={8}>
+                  <td className="w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(8)}>
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
                   <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>

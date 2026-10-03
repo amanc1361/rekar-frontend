@@ -3,17 +3,21 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ArrowRight, Pencil, Printer, Trash2 } from 'lucide-react';
+import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { TAX_STATUS_LABEL } from '@/features/store/invoices/types';
 import { deleteReturnAction } from './actions';
 import { ReturnDocument } from './ReturnDocument';
+import type { Party } from '@/features/store/parties/types';
+import { PrintControl } from '@/features/store/print/PrintControl';
+import { returnPrintDoc } from '@/features/store/print/builders';
+import type { PrintCompany } from '@/features/store/print/DocumentPrintSheets';
 import type { Return, ReturnKind } from './types';
 import { RETURN_KIND } from './types';
 
 /** مشاهده‌ی فقط‌خواندنی برگشت + اسناد مرتبط (F6 ویرایش، F1 چاپ، F4 حذف، Esc بازگشت) */
-export function ReturnView({ kind, tenantId, r }: { kind: ReturnKind; tenantId: string; r: Return }) {
+export function ReturnView({ kind, tenantId, r, company, party }: { kind: ReturnKind; tenantId: string; r: Return; company: PrintCompany | null; party: Party | null }) {
   const router = useRouter();
   const K = RETURN_KIND[kind];
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +43,7 @@ export function ReturnView({ kind, tenantId, r }: { kind: ReturnKind; tenantId: 
         <Button type="button" variant="ghost" size="sm" iconStart={<ArrowRight size={14} />} onClick={() => router.push(`/tenants/${tenantId}/store/invoices?tab=${K.segment}`)}>بازگشت</Button>
         <div className="flex-1" />
         <Button type="button" variant="secondary" size="sm" iconStart={<Pencil size={14} />} disabled={!!lockReason} title={lockReason || undefined} onClick={() => router.push(`${base}/${r.id}/edit`)}>ویرایش</Button>
-        <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => router.push(`${base}/${r.id}/print`)}>چاپ</Button>
+        <PrintControl company={company} doc={returnPrintDoc(kind, r, party)} />
         <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || !!lockReason} title={lockReason || undefined} onClick={remove}>حذف</Button>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}

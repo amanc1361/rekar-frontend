@@ -29,7 +29,7 @@ export function InvoiceDocument({ kind, inv }: { kind: InvoiceKind; inv: Invoice
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead className="bg-[var(--bg-secondary)]">
-            <tr>{['#', 'نوع', 'کد', 'شرح کالا / خدمت', 'انبار', 'مقدار', 'واحد', 'فی', 'ناخالص', 'تخفیف', 'خالص', 'شرح ردیف'].map((h) => <th key={h} className={`${cell} text-start font-medium`}>{h}</th>)}</tr>
+            <tr>{['#', 'نوع', 'کد', 'شرح کالا / خدمت', ...(kind === 'proforma' ? [] : ['انبار']), 'مقدار', 'واحد', 'فی', 'ناخالص', 'تخفیف', 'خالص', 'شرح ردیف'].map((h) => <th key={h} className={`${cell} text-start font-medium`}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {(inv.lines ?? []).map((l) => (
@@ -38,7 +38,7 @@ export function InvoiceDocument({ kind, inv }: { kind: InvoiceKind; inv: Invoice
                 <td className={cell}>{l.line_type === 'goods' ? 'کالا' : 'خدمت'}</td>
                 <td className={cell} dir="ltr">{l.item_code}</td>
                 <td className={cell}>{l.item_name}</td>
-                <td className={cell}>{l.warehouse_name || '—'}</td>
+                {kind !== 'proforma' && <td className={cell}>{l.warehouse_name || '—'}</td>}
                 <td className={`${cell} tabular-nums`}>{qty(l.quantity)}</td>
                 <td className={cell}>{l.unit_name}</td>
                 <td className={`${cell} tabular-nums`}>{money(l.unit_price)}</td>
