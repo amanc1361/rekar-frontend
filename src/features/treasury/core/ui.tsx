@@ -142,3 +142,14 @@ export function ReasonDialog({ title, description, actionLabel, pending, error, 
     </Dialog>
   );
 }
+
+/** دانلود فایل base64 (خروجی Excel سرور) */
+export function downloadBase64(data: string, filename: string, type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
