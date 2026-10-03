@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react';
 import { Card, CardContent, Button, Badge } from '@/components/ui';
 import { Download, RefreshCw, FileSpreadsheet, TrendingUp, TrendingDown } from 'lucide-react';
 import { getSeasonalReportAction, getVATReturnAction } from '@/features/moadian/actions';
-import { toPersianDigits } from '@/lib/utils/jalali';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { formatIsoJalali, getJalaliMonthLength, jalaliToIso, toPersianDigits } from '@/lib/utils/jalali';
 import type { MoadianSeasonalReport, MoadianSeasonalRow, MoadianVATReturn } from '@/types/api';
 
 const QUARTERS = [
@@ -23,11 +24,24 @@ function fmt(n: string | number): string {
 type Props = {
   tenantId: string;
   currentYear: number;
+  currentQuarter: number;
 };
 
-export function SeasonalReportClient({ tenantId, currentYear }: Props) {
+/** مرزهای یک فصل شمسی (ISO میلادی، هر دو روز شامل) */
+function quarterRange(year: number, quarter: number) {
+  const last = quarter * 3;
+  return {
+    from: jalaliToIso({ year, month: last - 2, day: 1 }),
+    to: jalaliToIso({ year, month: last, day: getJalaliMonthLength(year, last) }),
+  };
+}
+
+export function SeasonalReportClient({ tenantId, currentYear, currentQuarter }: Props) {
   const [year, setYear] = useState(currentYear);
-  const [quarter, setQuarter] = useState(1);
+  const [quarter, setQuarter] = useState(currentQuarter);
+  // گزارش بر اساس بازه‌ی تاریخ؛ انتخاب سال و فصل فقط بازه را پر می‌کند
+  const [range, setRange] = useState(() => quarterRange(currentYear, currentQuarter));
+  const pickQuarter = (y: number, q: number) => { setYear(y); setQuarter(q); setRange(quarterRange(y, q)); };
   const [report, setReport] = useState<MoadianSeasonalReport | null>(null);
   const [vat, setVat] = useState<MoadianVATReturn | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +50,13 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
   const yearOptions = Array.from({ length: 6 }, (_, i) => currentYear - i);
 
   function generate() {
+    if (!range.from || !range.to) { setError('تاریخ شروع و پایان را وارد کنید'); return; }
+    if (range.to < range.from) { setError('تاریخ پایان نمی‌تواند پیش از تاریخ شروع باشد'); return; }
     setError(null);
     startTransition(async () => {
       const [r, v] = await Promise.all([
-        getSeasonalReportAction(tenantId, year, quarter),
-        getVATReturnAction(tenantId, year, quarter),
+        getSeasonalReportAction(tenantId, range),
+        getVATReturnAction(tenantId, range),
       ]);
       if (r.status === 'error') {
         setError(r.message);
@@ -55,7 +71,6 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
 
   function exportCSV() {
     if (!report) return;
-    const quarterLabel = QUARTERS.find((q) => q.value === report.quarter)?.label ?? '';
     const lines: string[] = [];
 
     const section = (title: string, rows: MoadianSeasonalRow[] | null) => {
@@ -77,8 +92,7 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
       lines.push('');
     };
 
-    lines.push(`گزارش فصلی خرید و فروش - سال ${report.year} - ${quarterLabel}`);
-    lines.push(`از ${report.from_date} تا ${report.to_date}`);
+    lines.push(`گزارش خرید و فروش - از ${formatIsoJalali(report.from_date)} تا ${formatIsoJalali(report.to_date)}`);
     lines.push('');
 
     if (vat) {
@@ -99,7 +113,7 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `seasonal-report-${report.year}-Q${report.quarter}.csv`;
+    a.download = `seasonal-report-${report.from_date}-${report.to_date}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -114,7 +128,7 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
               <label className="text-xs mb-1 block text-[var(--text-muted)]">دوره مالی</label>
               <select
                 value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
+                onChange={(e) => pickQuarter(Number(e.target.value), quarter)}
                 className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               >
                 {yearOptions.map((y) => (
@@ -123,16 +137,24 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
               </select>
             </div>
             <div className="min-w-[220px] flex-1">
-              <label className="text-xs mb-1 block text-[var(--text-muted)]">فصل</label>
+              <label className="text-xs mb-1 block text-[var(--text-muted)]">فصل (پر کردن بازه)</label>
               <select
                 value={quarter}
-                onChange={(e) => setQuarter(Number(e.target.value))}
+                onChange={(e) => pickQuarter(year, Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
               >
                 {QUARTERS.map((q) => (
                   <option key={q.value} value={q.value}>{q.label}</option>
                 ))}
               </select>
+            </div>
+            <div className="w-40">
+              <label htmlFor="sr_from" className="text-xs mb-1 block text-[var(--text-muted)]">از تاریخ</label>
+              <JalaliDateInput id="sr_from" value={range.from} onChange={(v) => setRange((r) => ({ ...r, from: v }))} />
+            </div>
+            <div className="w-40">
+              <label htmlFor="sr_to" className="text-xs mb-1 block text-[var(--text-muted)]">تا تاریخ</label>
+              <JalaliDateInput id="sr_to" value={range.to} onChange={(v) => setRange((r) => ({ ...r, to: v }))} min={range.from} error={!!range.to && range.to < range.from} />
             </div>
             <Button variant="primary" onClick={generate} loading={pending} iconStart={<RefreshCw size={14} />}>
               تهیه گزارش
@@ -155,7 +177,7 @@ export function SeasonalReportClient({ tenantId, currentYear }: Props) {
       {report && (
         <>
           <div className="text-xs text-[var(--text-muted)]">
-            بازه میلادی: {toPersianDigits(report.from_date)} تا {toPersianDigits(report.to_date)}
+            بازه‌ی گزارش: {formatIsoJalali(report.from_date)} تا {formatIsoJalali(report.to_date)}
           </div>
 
           {vat && <VATSummary vat={vat} />}

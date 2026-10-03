@@ -35,13 +35,13 @@ async function withAuth<T>(
 
 
 export async function getSeasonalReportAction(
-  tenantId: string, year: number, quarter: number
+  tenantId: string, range: { from: string; to: string }
 ): Promise<ActionResult<MoadianSeasonalReport>> {
-  return withAuth(tenantId, (a) => getSeasonalReportApi(a, year, quarter));
+  return withAuth(tenantId, (a) => getSeasonalReportApi(a, range));
 }
 
 export async function getVATReturnAction(
-  tenantId: string, year: number, quarter: number
+  tenantId: string, range: { from: string; to: string }
 ): Promise<ActionResult<MoadianVATReturn>> {
-  return withAuth(tenantId, (a) => getVATReturnApi(a, year, quarter));
+  return withAuth(tenantId, (a) => getVATReturnApi(a, range));
 }

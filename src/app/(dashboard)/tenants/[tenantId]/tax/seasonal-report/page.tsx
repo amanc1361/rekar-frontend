@@ -21,6 +21,7 @@ export default async function SeasonalReportPage({ params }: { params: Promise<P
   // سال شمسی جاری برای پیش‌فرض انتخابگر
   const jalaliToday = isoToJalali(todayIsoDate());
   const currentYear = jalaliToday?.year ?? 1404;
+  const currentQuarter = jalaliToday ? Math.floor((jalaliToday.month - 1) / 3) + 1 : 1;
 
   return (
     <TenantModulePageContainer>
@@ -57,7 +58,7 @@ export default async function SeasonalReportPage({ params }: { params: Promise<P
           </Card>
         )}
 
-        <SeasonalReportClient tenantId={tenantId} currentYear={currentYear} />
+        <SeasonalReportClient tenantId={tenantId} currentYear={currentYear} currentQuarter={currentQuarter} />
       </div>
     </TenantModulePageContainer>
   );
