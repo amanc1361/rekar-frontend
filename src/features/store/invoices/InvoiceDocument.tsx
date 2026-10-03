@@ -67,7 +67,7 @@ export function InvoiceDocument({ kind, inv }: { kind: InvoiceKind; inv: Invoice
         </div>
         <div className="space-y-1.5 rounded-xl border border-[var(--border-primary)] p-3">
           {[
-            ['جمع ناخالص', inv.gross_total], ['جمع تخفیف ردیف‌ها', inv.line_discount_total], ['جمع خالص ردیف‌ها', inv.lines_net_total],
+            ['جمع کالا و خدمات', inv.gross_total], ['جمع تخفیف', inv.line_discount_total], ['جمع خالص ردیف‌ها', inv.lines_net_total],
             ['جمع اضافات', inv.additions_total], ['جمع کسورات', inv.deductions_total], ['مالیات بر ارزش افزوده', inv.vat_total],
           ].map(([k, v]) => <div key={k} className="flex justify-between text-xs"><span className="text-[var(--text-secondary)]">{k}</span><span className="tabular-nums">{money(v)}</span></div>)}
           <div className="flex justify-between border-t border-[var(--border-primary)] pt-2 font-bold"><span>مبلغ نهایی</span><span className="tabular-nums">{money(inv.final_amount)}</span></div>

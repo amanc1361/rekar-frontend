@@ -34,8 +34,9 @@ export async function getInvoiceAction(kind: InvoiceKind, tenantId: string, id: 
 export async function invoiceMetaAction(kind: InvoiceKind, tenantId: string) {
   return run(() => apiAuthed<InvoiceMeta>(`${BASE[kind]}/meta`, { tenantId }));
 }
-export async function searchInvoiceGoodsAction(kind: InvoiceKind, tenantId: string, q: string) {
-  return run(() => apiAuthed<GoodsItem[]>(`${BASE[kind]}/goods`, { tenantId, query: { q, limit: 20 } }));
+/** جست‌وجوی کالا؛ موجودی انبار ردیف (warehouseId) در هر نتیجه */
+export async function searchInvoiceGoodsAction(kind: InvoiceKind, tenantId: string, q: string, warehouseId?: string | null) {
+  return run(() => apiAuthed<GoodsItem[]>(`${BASE[kind]}/goods`, { tenantId, query: { q, limit: 20, ...(warehouseId ? { warehouse_id: warehouseId } : {}) } }));
 }
 export async function invoicePartyInfoAction(kind: InvoiceKind, tenantId: string, partyId: string) {
   return run(() => apiAuthed<PartyInfo>(`${BASE[kind]}/party-info/${partyId}`, { tenantId }));
@@ -56,12 +57,12 @@ export async function deleteInvoiceAction(kind: InvoiceKind, tenantId: string, i
   return r;
 }
 /** فروش: تطابق دقیق بارکد برای اسکنر (null = یافت نشد) */
-export async function saleBarcodeAction(tenantId: string, code: string) {
-  return run(() => apiAuthed<GoodsItem | null>(`${BASE.sale}/barcode/${encodeURIComponent(code)}`, { tenantId }));
+export async function saleBarcodeAction(tenantId: string, code: string, warehouseId?: string | null) {
+  return run(() => apiAuthed<GoodsItem | null>(`${BASE.sale}/barcode/${encodeURIComponent(code)}`, { tenantId, query: warehouseId ? { warehouse_id: warehouseId } : {} }));
 }
-/** فروش: موجودی هر (کالا، انبار) در یک درخواست */
-export async function saleStockLevelsAction(tenantId: string, keys: { variant_id: string; warehouse_id: string }[]) {
-  return run(() => apiAuthed<StockLevel[]>(`${BASE.sale}/stock`, { tenantId, method: 'POST', body: keys }));
+/** موجودی هر (کالا، انبار) در یک درخواست (خرید و فروش) */
+export async function invoiceStockLevelsAction(kind: InvoiceKind, tenantId: string, keys: { variant_id: string; warehouse_id: string }[]) {
+  return run(() => apiAuthed<StockLevel[]>(`${BASE[kind]}/stock`, { tenantId, method: 'POST', body: keys }));
 }
 export async function uploadInvoiceAttachmentAction(kind: InvoiceKind, tenantId: string, id: string, form: FormData): Promise<ActionResult<{ attachment_name: string }>> {
   try {

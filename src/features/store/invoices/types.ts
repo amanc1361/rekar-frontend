@@ -63,6 +63,8 @@ export type InvoiceInput = {
 export type GoodsItem = {
   variant_id: string; code: string; name: string; tracking_type: string; base_unit_id: string;
   units: { id: string; name: string; factor: string }[]; vat_rate: string; default_price: string;
+  /** موجودی انبار ردیف و همه‌ی انبارها (واحد اصلی) */
+  stock: string; total_stock: string;
 };
 
 export type PartyInfo = { id: string; code: string; name: string; mobile: string; balance: string };

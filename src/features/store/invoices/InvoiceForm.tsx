@@ -11,7 +11,7 @@ import { listPartiesAction } from '@/features/store/parties/actions';
 import { listServicesAction } from '@/features/store/services/actions';
 import type { FiscalYearAccounting } from '@/types/api';
 import {
-  createInvoiceAction, deleteInvoiceAttachmentAction, invoicePartyInfoAction, saleBarcodeAction, saleStockLevelsAction,
+  createInvoiceAction, deleteInvoiceAttachmentAction, invoicePartyInfoAction, invoiceStockLevelsAction, saleBarcodeAction,
   searchInvoiceGoodsAction, updateInvoiceAction, uploadInvoiceAttachmentAction,
 } from './actions';
 import { fmt, preview } from './calc';
@@ -115,17 +115,27 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const addLine = useCallback(() => setLines((ls) => [...ls, emptyLine(ls[ls.length - 1]?.line_type ?? 'goods', defaultWh)]), [defaultWh]);
   const removeLine = useCallback((i: number) => setLines((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : ls)), []);
 
-  const searchGoods = (k: string, q: string) => searchInvoiceGoodsAction(kind, tenantId, q).then((r) => {
-    if (r.status !== 'success') return;
+  // جست‌وجوی سمت سرور: ۲۵۰ms تأخیر پس از آخرین حرف؛ پاسخ کهنه‌تر از آخرین درخواست همان خانه کنار گذاشته می‌شود
+  const searchSeq = useRef(new Map<string, number>());
+  const searchTimer = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const debounced = (k: string, fn: (isLatest: () => boolean) => void) => {
+    clearTimeout(searchTimer.current.get(k));
+    const n = (searchSeq.current.get(k) ?? 0) + 1;
+    searchSeq.current.set(k, n);
+    searchTimer.current.set(k, setTimeout(() => fn(() => searchSeq.current.get(k) === n), 250));
+  };
+  const stockHint = (g: GoodsItem) => `${g.code} · موجودی: ${Number(g.stock).toLocaleString('fa-IR')}`;
+  const searchGoods = (l: FormLine, q: string) => debounced(l.key, (isLatest) => searchInvoiceGoodsAction(kind, tenantId, q, l.warehouse_id ?? defaultWh).then((r) => {
+    if (r.status !== 'success' || !isLatest()) return;
     r.data.forEach((g) => goodsCache.current.set(g.variant_id, g));
-    setGoodsOptions((o) => ({ ...o, [k]: r.data.map((g) => ({ id: g.variant_id, name: g.name, hint: g.code })) }));
-  });
-  const searchServices = (k: string, q: string) => listServicesAction(tenantId, { page: 1, pageSize: 20, sort: 'code', dir: 'asc', filters: {}, extra: { q, status: 'active' } })
+    setGoodsOptions((o) => ({ ...o, [l.key]: r.data.map((g) => ({ id: g.variant_id, name: g.name, hint: stockHint(g) })) }));
+  }));
+  const searchServices = (k: string, q: string) => debounced(k, (isLatest) => listServicesAction(tenantId, { page: 1, pageSize: 20, sort: 'code', dir: 'asc', filters: {}, extra: { q, status: 'active' } })
     .then((r) => {
-      if ('error' in r) return;
+      if ('error' in r || !isLatest()) return;
       r.items.forEach((s) => serviceCache.current.set(s.id, s));
       setServiceOptions((o) => ({ ...o, [k]: r.items.map((s) => ({ id: s.id, name: s.description, hint: s.code })) }));
-    });
+    }));
 
   const pickGoods = (l: FormLine, id: string | null) => {
     const g = id ? goodsCache.current.get(id) : undefined;
@@ -147,7 +157,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     setScan('');
     if (!code) return;
     if (!defaultWh) { setScanMsg('ابتدا انبار پیش‌فرض را انتخاب کنید.'); scanRef.current?.focus(); return; }
-    const r = await saleBarcodeAction(tenantId, code);
+    const r = await saleBarcodeAction(tenantId, code, defaultWh);
     if (r.status === 'error' || !r.data) {
       setScanMsg(r.status === 'error' ? r.message : 'کالایی با این بارکد یافت نشد.');
     } else if (r.data.tracking_type !== 'none') {
@@ -168,17 +178,17 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   };
 
   // ── موجودی هر (کالا، انبار) برای هشدار غیرمسدودکننده‌ی فروش ──
-  const stockKeys = sale ? lines.filter((l) => l.line_type === 'goods' && l.variant_id && l.warehouse_id).map((l) => `${l.variant_id}|${l.warehouse_id}`) : [];
+  const stockKeys = lines.filter((l) => l.line_type === 'goods' && l.variant_id && l.warehouse_id).map((l) => `${l.variant_id}|${l.warehouse_id}`);
   const stockKeySig = [...new Set(stockKeys)].sort().join(',');
   useEffect(() => {
-    if (!sale || !stockKeySig) return;
+    if (!stockKeySig) return;
     const t = setTimeout(() => {
       const keys = stockKeySig.split(',').map((k) => { const [v, w] = k.split('|'); return { variant_id: v, warehouse_id: w }; });
-      saleStockLevelsAction(tenantId, keys).then((r) => r.status === 'success'
+      invoiceStockLevelsAction(kind, tenantId, keys).then((r) => r.status === 'success'
         && setStock(Object.fromEntries(r.data.map((s) => [`${s.variant_id}|${s.warehouse_id}`, Number(s.quantity)]))));
     }, 300);
     return () => clearTimeout(t);
-  }, [sale, tenantId, stockKeySig]);
+  }, [kind, tenantId, stockKeySig]);
   const stockWarning = (l: FormLine): string | null => {
     if (!sale || l.line_type !== 'goods' || !l.variant_id || !l.warehouse_id) return null;
     const avail = stock[`${l.variant_id}|${l.warehouse_id}`];
@@ -206,7 +216,6 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
-    for (const c of charges) if (!c.description.trim()) return 'شرح هر ردیف اضافات/کسورات الزامی است';
     if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
     if (pv.final < 0n) return 'جمع کسورات از مبلغ فاکتور بیشتر است';
     return null;
@@ -255,8 +264,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         </Button>
       </div>
       {charges.map((c, i) => c.kind !== k ? null : (
-        <div key={i} className="grid grid-cols-[1fr_8rem_6rem_9rem_2rem] items-center gap-2">
-          <Input value={c.description} onChange={(e) => setCharge(i, { description: e.target.value })} aria-label="شرح"
+        <div key={i} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(12rem,1fr)_9rem_7rem_11rem_2rem]">
+          <Input className="col-span-2 sm:col-span-1" value={c.description} onChange={(e) => setCharge(i, { description: e.target.value })} aria-label="شرح (اختیاری)"
             placeholder={k === 'addition' ? 'حمل، بسته‌بندی، بیمه، بارگیری…' : 'کسورات قراردادی، تخفیف توافقی…'} />
           <select className={cellCls} value={c.calc_type} onChange={(e) => setCharge(i, { calc_type: e.target.value as ChargeInput['calc_type'] })} aria-label="نوع محاسبه">
             <option value="fixed">مبلغ ثابت</option><option value="percentage">درصدی</option>
@@ -351,10 +360,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <td className="w-64 px-1 py-1" data-grid-row={i} data-grid-col={1}>
                     {l.line_type === 'goods'
                       ? <SearchableSelect aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
-                          selectedLabel={l.item_label} onSearch={(q) => searchGoods(l.key, q)} onChange={(id) => pickGoods(l, id)} />
+                          selectedLabel={l.item_label} onSearch={(q) => searchGoods(l, q)} onChange={(id) => pickGoods(l, id)} />
                       : <SearchableSelect aria-label="خدمت" placeholder="کد یا شرح خدمت" options={serviceOptions[l.key] ?? []} value={l.service_id}
                           selectedLabel={l.item_label} onSearch={(q) => searchServices(l.key, q)} onChange={(id) => pickService(l, id)} />}
-                    {warnings[i] && <p className="mt-1 flex items-start gap-1 text-[11px] leading-5 text-[var(--warning)]"><AlertTriangle size={12} className="mt-1 shrink-0" />{warnings[i]}</p>}
+                    {warnings[i]
+                      ? <p className="mt-1 flex items-start gap-1 text-[11px] leading-5 text-[var(--warning)]"><AlertTriangle size={12} className="mt-1 shrink-0" />{warnings[i]}</p>
+                      : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
+                        && <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">موجودی این انبار: {stock[`${l.variant_id}|${l.warehouse_id}`].toLocaleString('fa-IR')} {l.units.find((u) => num(u.factor) === 1)?.name ?? l.unit_name}</p>}
                   </td>
                   <td className="w-36 px-1 py-1" data-grid-row={i} data-grid-col={2}>
                     {l.line_type === 'goods'
@@ -401,16 +413,14 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         </div>
         <div className="flex items-center justify-between border-t border-[var(--border-primary)] px-3 py-2 text-xs text-[var(--text-tertiary)]">
           <Button type="button" variant="ghost" size="sm" iconStart={<Plus size={13} />} onClick={addLine}>افزودن ردیف</Button>
-          <span>Enter: خانه‌ی بعد · Ctrl+Delete: حذف ردیف · Ctrl+Enter یا F3: ذخیره · Esc: انصراف</span>
+          <span>Enter: خانه‌ی بعد · Ctrl+Delete: حذف ردیف · <b>Ctrl+S</b> یا F3: ذخیره · Esc: انصراف</span>
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            {chargeTable('addition', 'اضافات')}
-            {chargeTable('deduction', 'سایر کسورات')}
-          </div>
+          {chargeTable('addition', 'اضافات')}
+          {chargeTable('deduction', 'سایر کسورات')}
           <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm">
@@ -421,7 +431,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>
               )}
-              <FormField label="پیوست (حداکثر ۲۰۰ کیلوبایت)" htmlFor="iv_file">
+              <FormField label="پیوست" htmlFor="iv_file">
                 <div className="flex items-center gap-2 text-sm">
                   <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
                     <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
@@ -444,7 +454,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
 
         <aside className="space-y-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-4 text-sm">
           {[
-            ['جمع ناخالص ردیف‌ها', pv.gross], ['جمع تخفیف ردیف‌ها', pv.discount], ['جمع خالص ردیف‌ها', pv.linesNet],
+            ['جمع کالا و خدمات', pv.gross], ['جمع تخفیف', pv.discount], ['جمع خالص ردیف‌ها', pv.linesNet],
             ['جمع اضافات', pv.additions], ['جمع کسورات', pv.deductions], ['مالیات بر ارزش افزوده', pv.vat],
           ].map(([t, v]) => (
             <div key={t as string} className="flex justify-between"><span className="text-[var(--text-secondary)]">{t as string}</span><span className="tabular-nums">{fmt(v as bigint)}</span></div>
@@ -459,7 +469,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
               : <Badge variant="default" size="sm">{goodsLines.length.toLocaleString('fa-IR')} ردیف کالا (واحدهای متفاوت)</Badge>)}
           </div>
           <div className="flex gap-2 pt-2">
-            <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending}>ذخیره</Button>
+            <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
             <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${kind}/${existing.id}` : `${base}?tab=${kind}`)}>انصراف</Button>
           </div>
         </aside>
