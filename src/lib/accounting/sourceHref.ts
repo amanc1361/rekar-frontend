@@ -1,4 +1,4 @@
-/** پیوند سند مبدأ ردیف دفتر (Drill-down) — نوع ناشناخته ← سند حسابداری؛ سند معکوس ← مدرک اصلی */
+/** پیوند سند مبدأ ردیف دفتر (Drill-down) — مشترک گزارش‌های دفتر (خزانه، طرف حساب) — نوع ناشناخته ← سند حسابداری؛ سند معکوس ← مدرک اصلی */
 export function sourceHref(tenantId: string, module: string, docType: string, docId: string, entryId: string): string {
   const b = `/tenants/${tenantId}`;
   const t = docType.replace(/\.REVERSAL$/, '');

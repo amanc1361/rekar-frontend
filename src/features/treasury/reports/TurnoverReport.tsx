@@ -10,7 +10,7 @@ import { todayIsoDate } from '@/lib/utils/jalali';
 import { reportExcelAction, turnoverAction } from '../core/actions';
 import type { Turnover } from '../core/types';
 import { AccountSelect, AmountInput, BalanceText, downloadBase64, money, PartyPicker } from '../core/ui';
-import { sourceHref } from './sources';
+import { sourceHref } from '@/lib/accounting/sourceHref';
 
 const PAGE = 50;
 const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
