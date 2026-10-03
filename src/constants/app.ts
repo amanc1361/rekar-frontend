@@ -57,8 +57,7 @@ import {
   type LucideIcon,
   Workflow,
   FolderCog,
-  Send,
-} from 'lucide-react';
+  Send, ArrowDownToLine, ArrowUpFromLine, Files, FileBarChart } from 'lucide-react';
 
 export type AppNavItem = {
   href: string;
@@ -764,70 +763,20 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
 }
 
 export function getTreasuryHubSections(tenantId: string): HubSection[] {
+  const b = `/tenants/${tenantId}/treasury`;
   return [
-    {
-      href: `/tenants/${tenantId}/treasury/cash-boxes`,
-      icon: Wallet,
-      title: 'صندوق‌ها',
-      description: 'مدیریت صندوق‌های نقدی',
-      featureCode: 'tre.cashbox',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/bank-accounts`,
-      icon: Landmark,
-      title: 'حساب‌های بانکی',
-      description: 'مدیریت بانک‌ها و حساب‌های بانکی',
-      featureCode: 'tre.bank',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/cheques`,
-      icon: FileSignature,
-      title: 'مدیریت چک',
-      description: 'چک‌های دریافتی و پرداختی، عملیات وصول و برگشت، ظهرنویسی',
-      featureCode: 'tre.cheques',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/cheques/calendar`,
-      icon: CalendarClock,
-      title: 'تقویم سررسید چک',
-      description: 'نمای تقویمی چک‌ها بر اساس تاریخ سررسید',
-      featureCode: 'tre.cheques',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/pos`,
-      icon: CreditCard,
-      title: 'دستگاه‌های POS',
-      description: 'مدیریت کارت‌خوان‌ها، تراکنش‌های روزانه و تسویه با بانک',
-      featureCode: 'tre.pos',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/transactions`,
-      icon: ArrowDownUp,
-      title: 'تراکنش‌ها',
-      description: 'دریافت‌ها و پرداخت‌های خزانه',
-      featureCode: 'tre.transactions',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/transfers`,
-      icon: ArrowLeftRight,
-      title: 'انتقال داخلی',
-      description: 'انتقال بین صندوق و بانک',
-      featureCode: 'tre.transfers',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/reconciliation`,
-      icon: FileText,
-      title: 'تطبیق بانکی',
-      description: 'تطبیق صورت‌حساب بانکی',
-      featureCode: 'tre.reconcile',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/settings`,
-      icon: Settings,
-      title: 'تنظیمات',
-      description: 'حساب‌های پیش‌فرض خزانه‌داری',
-      featureCode: 'tre.settings',
-    },
+    { href: `${b}/dashboard`, icon: LayoutDashboard, title: 'داشبورد خزانه‌داری', description: 'مانده‌ی حساب‌های نقدی، چک‌های نزدیک سررسید و تطبیق‌های باز', featureCode: 'tre.dashboard' },
+    { href: `${b}/accounts`, icon: Landmark, title: 'حساب‌های نقدی', description: 'حساب‌های بانکی، صندوق‌ها و تنخواه‌ها با مانده از دفتر', featureCode: 'tre.accounts' },
+    { href: `${b}/receipts/new`, icon: ArrowDownToLine, title: 'قبض دریافت', description: 'دریافت نقدی، کارت‌خوان، حواله و چک — ترکیبی', featureCode: 'tre.receipts' },
+    { href: `${b}/payments/new`, icon: ArrowUpFromLine, title: 'قبض پرداخت', description: 'پرداخت بانکی، نقدی، تنخواه، صدور و خرج چک — ترکیبی', featureCode: 'tre.payments' },
+    { href: `${b}/vouchers`, icon: Files, title: 'مدیریت قبض‌ها', description: 'جست‌وجو، مشاهده، چاپ و ابطال قبض‌ها', featureCode: 'tre.vouchers' },
+    { href: `${b}/cheques?tab=received`, icon: FileSignature, title: 'چک‌های دریافتی', description: 'واگذاری، وصول، برگشت و پیامک سررسید', featureCode: 'tre.cheques' },
+    { href: `${b}/cheques?tab=issued`, icon: FileSignature, title: 'چک‌های صادره', description: 'وصول و برگشت چک‌های صادره', featureCode: 'tre.cheques' },
+    { href: `${b}/reports/cheques-status`, icon: ClipboardList, title: 'مدیریت چک‌ها', description: 'وضعیت جاری و سررسید همه‌ی چک‌ها', featureCode: 'tre.cheques' },
+    { href: `${b}/internal-transfers`, icon: ArrowLeftRight, title: 'انتقال وجه داخلی', description: 'جابه‌جایی وجه بین حساب‌های نقدی شرکت', featureCode: 'tre.transfers' },
+    { href: `${b}/reconciliation`, icon: ClipboardCheck, title: 'تطبیق بانکی', description: 'تطبیق صورتحساب بانک با دفتر و مغایرت‌ها', featureCode: 'tre.reconcile' },
+    { href: `${b}/reports`, icon: FileBarChart, title: 'گزارش‌ها', description: 'گزارش‌های چک، قبض، انتقال، گردش و نقدینگی', featureCode: 'tre.reports' },
+    { href: `${b}/pos`, icon: CreditCard, title: 'دستگاه‌های POS', description: 'دستگاه‌های کارت‌خوان و تسویه', featureCode: 'tre.pos' },
   ];
 }
 
