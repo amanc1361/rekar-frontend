@@ -6,7 +6,7 @@ import { Alert, Badge, Button, Input } from '@/components/ui';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
 import { formatDate } from '@/lib/utils/format';
-import { getSubmissionAction, inquireSubmissionsAction, itemCodesAction, listSubmissionsAction, sendSubmissionsAction, setItemCodeAction } from './actions';
+import { getSubmissionAction, inquireSubmissionsAction, itemCodesAction, listSubmissionsAction, sendSubmissionsAction, setItemCodeAction, setUnitCodeAction, unitCodesAction } from './actions';
 import type { BatchResult, Submission, SubmissionStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
 
@@ -28,6 +28,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [detail, setDetail] = useState<Submission | null>(null);
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const [unitCodes, setUnitCodes] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const fetchPage = useCallback((p: ListParams) => listSubmissionsAction(tenantId, p), [tenantId]);
 
@@ -51,10 +52,16 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const retryErrors = () => run((ids) => sendSubmissionsAction(tenantId, ids), pageItems.filter((i) => i.status === 'send_error' || i.status === 'rejected').map((i) => i.id));
 
   const openDetail = (id: string) => start(async () => {
-    const [d, c] = await Promise.all([getSubmissionAction(tenantId, id), itemCodesAction(tenantId)]);
+    const [d, c, u] = await Promise.all([getSubmissionAction(tenantId, id), itemCodesAction(tenantId), unitCodesAction(tenantId)]);
     if (d.status === 'error') return setError(d.message);
     setDetail(d.data);
     setCodes(c.status === 'success' ? c.data : {});
+    setUnitCodes(u.status === 'success' ? u.data : {});
+  });
+  const saveUnitCode = (unit: string, code: string) => start(async () => {
+    const r = await setUnitCodeAction(tenantId, unit, code);
+    if (r.status === 'error') return setError(r.message);
+    setUnitCodes((c) => ({ ...c, [unit]: code }));
   });
   const saveCode = (lineType: string, itemId: string, code: string) => start(async () => {
     const r = await setItemCodeAction(tenantId, lineType, itemId, code);
@@ -130,7 +137,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <div>شناسه‌ی پیگیری رسمی: <b dir="ltr">{detail.official_reference || '—'}</b></div>
           </div>
           <table className="w-full text-xs">
-            <thead className="bg-[var(--bg-secondary)]"><tr>{['#', 'قلم', 'مقدار', 'خالص', 'مالیات', 'شناسه‌ی مالیاتی کالا/خدمت (۱۳ رقم)'].map((h) => <th key={h} className="px-2 py-1.5 text-start font-medium">{h}</th>)}</tr></thead>
+            <thead className="bg-[var(--bg-secondary)]"><tr>{['#', 'قلم', 'مقدار', 'خالص', 'مالیات', 'شناسه‌ی مالیاتی کالا/خدمت (۱۳ رقم)', 'کد واحد سامانه'].map((h) => <th key={h} className="px-2 py-1.5 text-start font-medium">{h}</th>)}</tr></thead>
             <tbody>
               {detail.document?.lines.map((l, i) => {
                 const k = `${l.line_type}:${l.item_id}`;
@@ -144,6 +151,13 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                     <td className="px-2 py-1">
                       <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('code') as string; saveCode(l.line_type, l.item_id, v); }}>
                         <Input name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
+                        <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
+                      </form>
+                    </td>
+                    <td className="px-2 py-1">
+                      <form className="flex gap-1" title={`کد واحد «${l.unit}» در سامانه (جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی)`}
+                        onSubmit={(e) => { e.preventDefault(); saveUnitCode(l.unit, new FormData(e.currentTarget).get('ucode') as string); }}>
+                        <Input name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={5} className="h-8 w-20" aria-label={`کد واحد ${l.unit}`} />
                         <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
                       </form>
                     </td>

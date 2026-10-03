@@ -50,3 +50,10 @@ export async function saveMoadianSettingsAction(tenantId: string, body: { memory
 export async function testMoadianConnectionAction(tenantId: string) {
   return run(() => apiAuthed<TestResult>(`${B}/settings/test`, { tenantId, method: 'POST' }));
 }
+export async function unitCodesAction(tenantId: string) {
+  return run(() => apiAuthed<Record<string, string>>(`${B}/unit-codes`, { tenantId }));
+}
+/** کد واحد اندازه‌گیری سامانه (mu) برای نام واحد — جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی */
+export async function setUnitCodeAction(tenantId: string, unitName: string, code: string) {
+  return run(() => apiAuthed<unknown>(`${B}/unit-codes`, { tenantId, method: 'PUT', body: { unit_name: unitName, code } }));
+}
