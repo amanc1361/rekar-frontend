@@ -62,11 +62,13 @@ function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
  * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های تازه، هشدار موجودی.
  * محاسبات فقط پیش‌نمایش است؛ سرور همه‌ی مبالغ را دوباره حساب می‌کند.
  */
-export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, existing, copyFrom, sourceProformaId }: {
+export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, existing, copyFrom, sourceProformaId, canSettle = false }: {
   kind: InvoiceKind; tenantId: string; fiscalYear: FiscalYearAccounting | null; warehouses: Warehouse[]; defaultVatRate: string; nextNumber: number;
   sendToTaxpayerDefault?: boolean; existing?: Invoice; copyFrom?: Invoice;
   /** تبدیل پیش‌فاکتور: فاکتور فروش تازه با پیوند به پیش‌فاکتور مبدأ (ثبت با روند عادی فروش) */
   sourceProformaId?: string;
+  /** «ثبت و تسویه»: پس از ثبت، رفتن به قبض دریافت (فروش) یا پرداخت (خرید) خزانه با طرف حساب و مبلغ آماده؛ قبض به فاکتور وابسته نمی‌شود */
+  canSettle?: boolean;
 }) {
   const router = useRouter();
   // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
@@ -237,7 +239,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     return null;
   };
 
-  const save = () => start(async () => {
+  const save = (settle = false) => start(async () => {
     const ce = clientError();
     if (ce) return setError(ce);
     setError(null);
@@ -264,12 +266,18 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     } else if (removeAttachment && existing?.attachment_name) {
       await deleteInvoiceAttachmentAction(kind, tenantId, id);
     }
-    // نقطه‌ی اتصال آینده: تسویه‌ی نقدی/ترکیبی ← صفحه‌ی پرداخت/دریافت (عمداً پیاده‌سازی نشده)
+    // ثبت و تسویه: فاکتور فقط نقطه‌ی ورود است؛ طرف حساب، مبلغ پیشنهادی (قابل تغییر) و شرح به فرم قبض خزانه می‌رود
+    if (settle && (kind === 'sale' || kind === 'purchase')) {
+      const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
+        note: `تسویه‌ی فاکتور ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.data.invoice_number}` });
+      router.push(`/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
+      return;
+    }
     router.push(`${base}/${kind}/${id}`);
     router.refresh();
   });
 
-  const onGridKeyDown = useGridKeyboardNav({ colCount: warehoused ? 9 : 8, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: save });
+  const onGridKeyDown = useGridKeyboardNav({ colCount: warehoused ? 9 : 8, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: () => save() });
 
 
   const warnings = lines.map(stockWarning);
@@ -467,6 +475,10 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           </div>
           <div className="flex gap-2 pt-2">
             <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
+            {canSettle && (kind === 'sale' || kind === 'purchase') && (
+              <Button type="button" variant="outline" loading={pending} onClick={() => save(true)}
+                title={kind === 'sale' ? 'ثبت فاکتور و رفتن به قبض دریافت' : 'ثبت فاکتور و رفتن به قبض پرداخت'}>ثبت و تسویه</Button>
+            )}
             <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${kind}/${existing.id}` : `${base}?tab=${kind}`)}>انصراف</Button>
           </div>
         </aside>

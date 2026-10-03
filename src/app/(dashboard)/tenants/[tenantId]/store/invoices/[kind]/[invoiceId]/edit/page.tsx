@@ -1,3 +1,4 @@
+import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { getInvoiceAction } from '@/features/store/invoices/actions';
@@ -25,7 +26,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ te
       </h1>
       {r.status === 'error' ? <Alert variant="danger">{r.message}</Alert>
         : blocked ? <Alert variant="warning">{blocked}</Alert>
-        : <InvoiceForm kind={kind} tenantId={tenantId} {...data} existing={r.data} />}
+        : <InvoiceForm kind={kind} tenantId={tenantId} canSettle={hasPermission(await loadPermissions(tenantId), kind === 'sale' ? 'treasury:receipt:create' : 'treasury:payment:create')} {...data} existing={r.data} />}
     </TenantModulePageContainer>
   );
 }

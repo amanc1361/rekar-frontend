@@ -1,3 +1,4 @@
+import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 import Link from 'next/link';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
@@ -40,7 +41,7 @@ export default async function NewInvoicePage({ params, searchParams }: {
       ) : (
         <>
           {fromProforma && src?.expired && <div className="mb-3"><Alert variant="warning">اعتبار این پیش‌فاکتور منقضی شده است؛ قیمت‌ها و موجودی را پیش از ثبت بازبینی کنید.</Alert></div>}
-          <InvoiceForm kind={kind} tenantId={tenantId} {...data} copyFrom={copyFrom} sourceProformaId={fromProforma && src ? fromProforma : undefined} />
+          <InvoiceForm kind={kind} tenantId={tenantId} canSettle={hasPermission(await loadPermissions(tenantId), kind === 'sale' ? 'treasury:receipt:create' : 'treasury:payment:create')} {...data} copyFrom={copyFrom} sourceProformaId={fromProforma && src ? fromProforma : undefined} />
         </>
       )}
     </TenantModulePageContainer>
