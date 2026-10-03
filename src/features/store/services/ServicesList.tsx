@@ -43,7 +43,7 @@ export function ServicesList({ tenantId }: { tenantId: string }) {
 
   return (
     <ServerDataTable<Service>
-      title="خدمات"
+      title="فهرست خدمات"
       columns={columns}
       fetchPage={fetchPage}
       rowKey={(s) => s.id}

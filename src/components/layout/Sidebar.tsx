@@ -299,6 +299,16 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
                         const ChildIcon = child.icon;
                         const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
 
+                        if (child.disabled) {
+                          return (
+                            <span key={child.href} aria-disabled="true" title="به‌زودی"
+                              className="relative flex min-h-8 cursor-not-allowed items-center gap-2 rounded-md px-2.5 text-xs text-[var(--text-tertiary)] opacity-60">
+                              <ChildIcon size={13} className="shrink-0" />
+                              <span className="truncate">{child.label}</span>
+                              <span className="ms-auto shrink-0 text-[10px]">به‌زودی</span>
+                            </span>
+                          );
+                        }
                         return (
                           <Link
                             key={child.href}

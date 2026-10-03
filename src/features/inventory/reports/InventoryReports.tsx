@@ -334,7 +334,7 @@ export function ReorderReport({ tenantId, warehouses }: { tenantId: string; ware
         <label className="flex items-center gap-1.5 text-sm">فروش <input className={inputCls} dir="ltr" value={lookback} onChange={(e) => setLookback(e.target.value)} /> روز اخیر</label>
         <label className="flex items-center gap-1.5 text-sm">پوشش <input className={inputCls} dir="ltr" value={coverage} onChange={(e) => setCoverage(e.target.value)} /> روز</label>
         <Button type="button" variant="secondary" size="sm" iconStart={<RefreshCw size={14} />} onClick={() => setTick((t) => t + 1)}>محاسبه</Button>
-        <Link href={`/tenants/${tenantId}/purchases/documents/new`}><Button type="button" size="sm" iconStart={<ShoppingCart size={14} />}>ثبت سفارش خرید</Button></Link>
+        <Link href={`/tenants/${tenantId}/store/invoices/purchase/new`}><Button type="button" size="sm" iconStart={<ShoppingCart size={14} />}>ثبت فاکتور خرید</Button></Link>
       </>
     } />;
 }

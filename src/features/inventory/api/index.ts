@@ -469,12 +469,6 @@ export async function reorderGalleryImagesApi(args: AuthArgs, productId: string,
   await apiFetch(`/inventory/products/${productId}/images/order`, { accessToken: args.accessToken, tenantId: args.tenantId, method: 'PUT', body: { ids } });
 }
 
-export async function uploadLineAttachmentApi(args: AuthArgs, docId: string, lineId: string, file: File, note = ''): Promise<LineAttachment> {
-  const form = new FormData();
-  form.append('file', file);
-  if (note) form.append('note', note);
-  return uploadMultipart<LineAttachment>(args, `/sales/documents/${docId}/lines/${lineId}/attachments`, form);
-}
 
 async function uploadMultipart<T>(args: AuthArgs, path: string, form: FormData): Promise<T> {
   const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL ?? '/api/v1';

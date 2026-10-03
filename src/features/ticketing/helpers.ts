@@ -93,8 +93,8 @@ export function formatFileSize(bytes: number): string {
 
 /** انواع رکورد مالی قابل‌اتصال به تیکت، با مسیر صفحه‌ی آن */
 export const RELATED_TYPES: { value: string; label: string; href?: (tenantId: string, id: string) => string }[] = [
-  { value: 'sales_document',    label: 'سند فروش',   href: (t, id) => `/tenants/${t}/sales/documents/${id}` },
-  { value: 'purchase_document', label: 'سند خرید',   href: (t, id) => `/tenants/${t}/purchases/documents/${id}` },
+  { value: 'sale_invoice',      label: 'فاکتور فروش', href: (t, id) => `/tenants/${t}/store/invoices/sale/${id}` },
+  { value: 'purchase_invoice',  label: 'فاکتور خرید', href: (t, id) => `/tenants/${t}/store/invoices/purchase/${id}` },
   { value: 'journal_entry',     label: 'سند حسابداری', href: (t, id) => `/tenants/${t}/accounting/journal/${id}` },
   { value: 'payment',           label: 'دریافت/پرداخت' },
   { value: 'cheque',            label: 'چک' },
