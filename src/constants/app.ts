@@ -254,7 +254,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/treasury`,
           label: 'خزانه‌داری',
-          moduleCode: 'SAL',
+          moduleCode: 'TREASURY',
           icon: Wallet,
           accentKey: 'treasury',
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
