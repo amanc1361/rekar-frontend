@@ -176,7 +176,6 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     proforma: "پیش‌فاکتور",
     returns: "برگشت‌ها",
     dashboard: "پیشخوان",
-    reports: "گزارش‌های فروشگاه",
     settings: "تنظیمات",
     accounting: "حسابداری",
     "purchase-return": "برگشت از خرید",

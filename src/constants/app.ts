@@ -767,7 +767,6 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
     { href: `/tenants/${tenantId}/store/dashboard`, icon: LayoutDashboard, title: 'پیشخوان', description: 'فروش و خرید امروز و ماه، پرفروش‌ها و آخرین فاکتورها', featureCode: 'sal.dashboard', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/invoices`, icon: Receipt, title: 'مدیریت فاکتورها', description: 'فاکتورهای خرید و فروش، پیش‌فاکتور و برگشتی‌ها', featureCode: 'sal.invoices', perm: 'store:sale:read' },
-    { href: `/tenants/${tenantId}/store/reports`, icon: BarChart3, title: 'گزارش‌های فروشگاه', description: 'فروش و خرید به تفکیک کالا/خدمت، طرف حساب و روز', featureCode: 'sal.reports', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
     { href: `/tenants/${tenantId}/store/sales-reports`, icon: TrendingUp, title: 'گزارش‌های فروش', description: 'فروش، خرید، خدمات، خدمات کارکنان و سود/زیان کالای فروش‌رفته', featureCode: 'sal.reports', navPerm: 'store:sales_report:read|store:purchase_report:read|store:service_report:read|store:profit_report:read' },
     { href: `/tenants/${tenantId}/store/party-reports`, icon: FileBarChart, title: 'گزارش‌های طرف حساب', description: 'بدهکاران، بستانکاران، گردش و صورت‌حساب شخص، عملکرد و رده‌بندی مشتریان', featureCode: 'sal.customers', perm: 'store:party:read' },

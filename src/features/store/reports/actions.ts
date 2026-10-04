@@ -5,7 +5,6 @@ import { apiAuthed } from '@/lib/auth/session';
 import type { ActionResult } from '@/features/auth/types';
 
 export type ReportKind = 'sale' | 'purchase';
-export type ReportName = 'by-item' | 'by-party' | 'by-day';
 
 export type ReportRow = {
   key: string; code: string; name: string; unit?: string; line_type?: string;
@@ -25,10 +24,6 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
-}
-
-export async function storeReportAction(tenantId: string, report: ReportName, kind: ReportKind, from: string, to: string) {
-  return run(() => apiAuthed<ReportRow[]>(`/store/reports/${report}`, { tenantId, query: { kind, from, to } }));
 }
 
 export async function storeDashboardAction(tenantId: string, today: string, monthStart: string) {
