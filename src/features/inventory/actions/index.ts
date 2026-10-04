@@ -18,7 +18,7 @@ export {
 
 
 export {
-  listStockAction, productStockAction, lastPurchasePriceAction, goodsMovementAction, kardexAction, lowStockAction, valuationAction,
+  listStockAction, productStockAction, lastPurchasePriceAction, goodsMovementAction, kardexAction, lowStockAction,
   reorderSuggestionsAction,
 } from './stock';
 

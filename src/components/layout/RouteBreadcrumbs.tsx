@@ -253,8 +253,6 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
     "floating-trial-balance": "تراز تفصیلی",
   },
   inventory: {
-    "accounting-kardex": "کارت حسابداری موجودی کالا",
-    "accounting-movement": "گردش مقدار و کاردکس کالاها",
     "goods-movement": "گردش کالا",
     "reorder-suggestions": "پیشنهاد سفارش خرید",
   },

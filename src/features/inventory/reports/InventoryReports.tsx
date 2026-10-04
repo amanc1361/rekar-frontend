@@ -12,8 +12,8 @@ import { VariantPicker } from '@/features/inventory/components/VariantPicker';
 import type { VariantInfo } from '@/features/inventory/catalog/types';
 import { WarehouseMultiFilter } from '@/features/inventory/components/WarehouseMultiFilter';
 import {
-  accountingKardexAction, goodsMovementAction, kardexAction, listStockAction, lowStockAction, reorderSuggestionsAction,
-  type AccountingKardexGroup, type GoodsMovementRow,
+  goodsMovementAction, kardexAction, listStockAction, lowStockAction, reorderSuggestionsAction,
+  type GoodsMovementRow,
 } from '@/features/inventory/actions/stock';
 import type { ProductCategory, ReorderSuggestion, StockBalance, StockMovement, Warehouse } from '@/types/api';
 
@@ -216,8 +216,8 @@ export function KardexReport({ tenantId, warehouses, initialProduct }: { tenantI
 
 // ── گردش کالا (مقداری) و گردش مقدار و کاردکس کالاها (حسابداری) ─────────
 
-export function GoodsMovementReport({ tenantId, warehouses, categories, accounting }: {
-  tenantId: string; warehouses: Warehouse[]; categories: ProductCategory[]; accounting: boolean;
+export function GoodsMovementReport({ tenantId, warehouses, categories }: {
+  tenantId: string; warehouses: Warehouse[]; categories: ProductCategory[];
 }) {
   const [whs, setWhs] = useState<string[]>([]);
   const [cat, setCat] = useState('');
@@ -232,12 +232,12 @@ export function GoodsMovementReport({ tenantId, warehouses, categories, accounti
     { key: 'product_code', header: 'کد', width: '6rem' },
     { key: 'product_name', header: 'نام کالا', width: '14rem' },
     { key: 'base_unit', header: 'واحد', width: '5rem' },
-    q('opening_qty', 'مقدار اول دوره'), ...(accounting ? [q('opening_value', 'ارزش اول دوره')] : []),
-    q('in_qty', 'ورود'), ...(accounting ? [q('in_value', 'ارزش ورود')] : []),
-    q('out_qty', 'خروج'), ...(accounting ? [q('out_value', 'ارزش خروج')] : []),
-    q('closing_qty', 'مقدار پایان دوره'), ...(accounting ? [q('closing_value', 'ارزش پایان دوره')] : []),
+    q('opening_qty', 'مقدار اول دوره'),
+    q('in_qty', 'ورود'),
+    q('out_qty', 'خروج'),
+    q('closing_qty', 'مقدار پایان دوره'),
   ];
-  return <Report title={accounting ? 'گردش مقدار و کاردکس کالاها' : 'گردش کالا'} {...r} columns={columns} defaultSort="product_code"
+  return <Report title="گردش کالا" {...r} columns={columns} defaultSort="product_code"
     rowKey={(x) => x.variant_id}
     toolbar={
       <>
@@ -250,58 +250,6 @@ export function GoodsMovementReport({ tenantId, warehouses, categories, accounti
 
 // ── کارت حسابداری موجودی کالا (کاردکس ریالی) ───────────────────────
 
-type AccRow = {
-  seq: number; product_code: string; product_name: string; base_unit: string; date: string; type: string;
-  in_qty: number | null; out_qty: number | null; unit_cost: number | null; in_value: number | null; out_value: number | null;
-  balance_qty: number; balance_value: number;
-};
-
-export function AccountingKardexReport({ tenantId, warehouses, categories }: { tenantId: string; warehouses: Warehouse[]; categories: ProductCategory[] }) {
-  const [whs, setWhs] = useState<string[]>([]);
-  const [cat, setCat] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const r = useReport<AccRow>(async () => {
-    const res = await accountingKardexAction(tenantId, {
-      warehouse_ids: whs.join(',') || undefined, category_id: cat || undefined, from_date: from || undefined, to_date: to || undefined,
-    });
-    if (res.status === 'error') return res;
-    const rows: AccRow[] = [];
-    let seq = 0;
-    res.data.forEach((g: AccountingKardexGroup) => {
-      const base = { product_code: g.product_code, product_name: g.product_name, base_unit: g.base_unit };
-      rows.push({ ...base, seq: seq++, date: '', type: 'مانده ابتدای دوره', in_qty: null, out_qty: null, unit_cost: null,
-        in_value: null, out_value: null, balance_qty: Number(g.opening_qty), balance_value: Number(g.opening_value) });
-      g.lines.forEach((l) => rows.push({ ...base, seq: seq++, date: l.date, type: MOVE_LABEL[l.movement_type] ?? l.movement_type,
-        in_qty: num(l.in_qty) || null, out_qty: num(l.out_qty) || null, unit_cost: num(l.unit_cost),
-        in_value: num(l.in_value) || null, out_value: num(l.out_value) || null,
-        balance_qty: Number(l.balance_qty), balance_value: Number(l.balance_value) }));
-    });
-    return { status: 'success', data: rows };
-  }, [whs.join(','), cat, from, to]);
-  const n = (key: keyof AccRow, header: string, bold = false): ServerColumn<AccRow> =>
-    ({ key, header, kind: 'number', align: 'end', render: (x) => (bold ? <b>{faNum(x[key])}</b> : faNum(x[key])) });
-  const columns: ServerColumn<AccRow>[] = [
-    { key: 'product_code', header: 'کد', width: '6rem' },
-    { key: 'product_name', header: 'کالا', width: '12rem' },
-    { key: 'date', header: 'تاریخ', kind: 'date', width: '8rem', value: (x) => (x.date ? jd(x.date) : ''), render: (x) => (x.date ? jd(x.date) : '') },
-    { key: 'type', header: 'نوع حرکت', width: '9rem' },
-    n('in_qty', 'مقدار ورود'), n('out_qty', 'مقدار خروج'), n('unit_cost', 'بهای واحد'),
-    n('in_value', 'مبلغ ورود'), n('out_value', 'مبلغ خروج'), n('balance_qty', 'مانده مقدار', true), n('balance_value', 'مانده ریالی', true),
-  ];
-  return <Report title="کارت حسابداری موجودی کالا" {...r} columns={columns} defaultSort="seq" rowKey={(x) => String(x.seq)}
-    accessor={(x, key) => (x as unknown as Record<string, unknown>)[key]}
-    emptyText="حرکتی با این فیلترها نیست"
-    toolbar={
-      <>
-        <WarehouseMultiFilter warehouses={warehouses} selected={whs} onChange={setWhs} />
-        <CategorySelect categories={categories} value={cat} onChange={setCat} />
-        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
-      </>
-    } />;
-}
-
-// ── پیشنهاد سفارش خرید ────────────────────────────────────────────
 
 export function ReorderReport({ tenantId, warehouses }: { tenantId: string; warehouses: Warehouse[] }) {
   const [wh, setWh] = useState('');

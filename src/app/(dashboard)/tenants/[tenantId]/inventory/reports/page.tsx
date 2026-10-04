@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { BarChart3, ChevronLeft, FileText, ListChecks, Lock, ShoppingCart, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 
 export const metadata = { title: 'گزارش‌های انبار' };
 
@@ -41,8 +40,6 @@ function ReportCard({ title, description, items, accent }: { title: string; desc
  */
 export default async function InventoryReportsPage({ params }: Props) {
   const { tenantId } = await params;
-  const perm = await loadPermissions(tenantId);
-  const canSeeAccounting = hasPermission(perm, 'acc:report:read');
   const base = `/tenants/${tenantId}/inventory`;
   const inventory: Item[] = [
     { href: `${base}/stock`, title: 'موجودی کالا', description: 'موجودی هر کالا در هر انبار', icon: ListChecks },
@@ -50,11 +47,6 @@ export default async function InventoryReportsPage({ params }: Props) {
     { href: `${base}/reports/goods-movement`, title: 'گردش کالا', description: 'اول دوره، ورود، خروج و پایان دوره‌ی کالاها در یک بازه', icon: FileText },
     { href: `${base}/reports/low-stock`, title: 'کالاهای رسیده به نقطه سفارش', description: 'موجودی کمتر یا مساوی نقطه سفارش', icon: TrendingDown },
     { href: `${base}/reports/reorder-suggestions`, title: 'پیشنهاد سفارش خرید', description: 'بر اساس سرعت فروش و نقطه سفارش', icon: ShoppingCart },
-  ];
-  const accounting: Item[] = [
-    { href: `${base}/reports/valuation`, title: 'ارزش موجودی', description: 'ارزش ریالی موجودی هر انبار', icon: TrendingUp },
-    { href: `${base}/reports/accounting-kardex`, title: 'کارت حسابداری موجودی کالا', description: 'کاردکس ریالی: مقدار، بها و مانده‌ی ریالی پس از هر حرکت', icon: Wallet },
-    { href: `${base}/reports/accounting-movement`, title: 'گردش مقدار و کاردکس کالاها', description: 'اول دوره، ورود، خروج و پایان دوره — مقدار و ریال', icon: Wallet },
   ];
   return (
     <TenantModulePageContainer>
@@ -64,9 +56,6 @@ export default async function InventoryReportsPage({ params }: Props) {
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <ReportCard title="گزارش‌های انبار" description="گزارش‌های مقداری — بدون ارزش ریالی" items={inventory} />
-        {canSeeAccounting && (
-          <ReportCard title="گزارش‌های حسابداری موجودی" description="ارزش ریالی کالا — فقط کاربران با دسترسی حسابداری" items={accounting} accent />
-        )}
       </div>
     </TenantModulePageContainer>
   );

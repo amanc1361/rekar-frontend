@@ -323,12 +323,6 @@ export type InventoryValuationRow = {
   total_value: string;
 };
 
-export async function valuationApi(args: AuthArgs): Promise<InventoryValuationRow[]> {
-  return apiFetch<InventoryValuationRow[]>('/inventory/reports/valuation', {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
-
 // ════════════════════════════════════════════════════════════════
 // Phase 4.2: Product Image Upload
 // ════════════════════════════════════════════════════════════════

@@ -39,10 +39,6 @@ export function lowStockXlsxUrl(warehouseName?: string): string {
   return `${API}/inventory/reports/low-stock?${qs({ warehouse_name: warehouseName })}`;
 }
 
-export function valuationXlsxUrl(): string {
-  return `${API}/inventory/reports/valuation?${qs({})}`;
-}
-
 export function goodsMovementXlsxUrl(o: PeriodOpts = {}): string {
   return `${API}/inventory/reports/goods-movement?${qs({
     warehouse_id: o.warehouseId, from_date: o.fromDate, to_date: o.toDate,

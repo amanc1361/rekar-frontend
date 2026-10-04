@@ -105,15 +105,6 @@ export type InventoryValuationRow = {
   total_value: string;
 };
 
-export async function valuationAction(tenantId: string): Promise<ActionResult<InventoryValuationRow[]>> {
-  try {
-    const data = await apiAuthed<InventoryValuationRow[]>('/inventory/reports/valuation', { tenantId });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
-
 /**
  * reorderSuggestionsAction — «چه چیزی و چقدر سفارش بدهم؟»
  * بر اساس سرعت فروش واقعی، نه فقط نقطه‌ی سفارش.
@@ -139,27 +130,3 @@ export async function reorderSuggestionsAction(
 
 // ── کارت حسابداری موجودی کالا (فقط با مجوز حسابداری) ─────────────────
 
-export type AccountingKardexLine = {
-  date: string; movement_type: string; document_id: string; warehouse_id: string;
-  in_qty: string; out_qty: string; unit_cost: string; in_value: string; out_value: string;
-  balance_qty: string; balance_value: string;
-};
-
-export type AccountingKardexGroup = {
-  product_id: string; product_code: string; product_name: string; base_unit: string;
-  opening_qty: string; opening_value: string; in_qty: string; in_value: string;
-  out_qty: string; out_value: string; closing_qty: string; closing_value: string;
-  lines: AccountingKardexLine[];
-};
-
-export async function accountingKardexAction(
-  tenantId: string,
-  opts: { warehouse_ids?: string; category_id?: string; product_ids?: string; from_date?: string; to_date?: string } = {},
-): Promise<ActionResult<AccountingKardexGroup[]>> {
-  try {
-    const data = await apiAuthed<AccountingKardexGroup[]>('/inventory/reports/accounting-kardex', { tenantId, query: opts });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}

@@ -21,7 +21,7 @@ export default async function Page({ params, searchParams }: Props) {
         <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">گردش کالا</h1>
       </div>
-      <GoodsMovementReport tenantId={tenantId} warehouses={warehouses} categories={categories} accounting={false} />
+      <GoodsMovementReport tenantId={tenantId} warehouses={warehouses} categories={categories} />
     </TenantModulePageContainer>
   );
 }
