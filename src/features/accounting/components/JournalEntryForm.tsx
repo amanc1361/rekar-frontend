@@ -27,8 +27,6 @@ import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
 import { useActiveFiscalYear } from '../hooks/active_fiscal_year';
 
-import { buildJournalVoucherPagesFromRanges } from '@/lib/print/journalVoucherPagination';
-import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
 import { PrintSheet } from '@/components/print/sheet/PrintSheet';
 import { voucherSheetProps } from '@/app/(dashboard)/tenants/[tenantId]/accounting/journal/[entryId]/JournalVoucherPrintView';
 

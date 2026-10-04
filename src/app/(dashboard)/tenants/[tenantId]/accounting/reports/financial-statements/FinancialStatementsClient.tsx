@@ -15,7 +15,6 @@ import type {
   FiscalYearAccounting, BalanceSheetReport, PnLReport, Tenant, User,
 } from '@/types/api';
 import { FinancialStatementsPrintView } from './FinancialStatementsPrintView';
-import { renderFinancialStatementsPrint } from './financialStatementsPrint';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
@@ -73,20 +72,9 @@ export function FinancialStatementsClient({
   }
 
   function print() {
-    if (!bs || !pnl) return;
-    const dt = formatDateTime(new Date().toISOString());
-    setPrintDateTime(dt);
-    setTimeout(() => {
-      renderFinancialStatementsPrint({
-        balanceSheet: bs,
-        profitLoss: pnl,
-        tenant,
-        user,
-        fiscalYearName: selectedFY?.name ?? '',
-        printDateTime: dt,
-      });
-    }, 0);
+    window.dispatchEvent(new Event('rekar:print-request')); // قالب واحد چاپ (ترازنامه + سود و زیان)
   }
+
 
   return (
     <div className="space-y-6">
