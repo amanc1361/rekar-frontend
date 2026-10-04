@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, Fragment } from 'react';
 import { AlertTriangle, Paperclip, Plus, Save, ScanBarcode, Trash2, X } from 'lucide-react';
 import { Alert, Badge, Button, FormField, Input, SearchableSelect, type SearchableOption } from '@/components/ui';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { EmployeeShareRow } from './EmployeeShareRow';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { listPartiesAction } from '@/features/store/parties/actions';
 import { listServicesAction } from '@/features/store/services/actions';
@@ -21,7 +22,7 @@ import { KIND, SETTLEMENT_LABEL } from './types';
 
 type Warehouse = { id: string; name: string; is_default?: boolean };
 type FormLine = LineInput & {
-  key: string; item_label: string; item_code: string; unit_name: string;
+  key: string; item_label: string; item_code: string; unit_name: string; performer_label?: string;
   units: { id: string; name: string; factor: string }[]; vat_rate: string;
 };
 
@@ -36,6 +37,7 @@ function emptyLine(type: LineType, warehouseId: string | null): FormLine {
     key: key(), line_type: type, variant_id: null, warehouse_id: type === 'goods' ? warehouseId : null, unit_id: null, service_id: null,
     quantity: '1', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
     item_label: '', item_code: '', unit_name: '', units: [], vat_rate: '0',
+    performed_by_party_id: null, employee_share_type: '', employee_share_percent: '', employee_share_amount: '', performer_label: '',
   };
 }
 
@@ -45,6 +47,9 @@ function fromInvoice(inv: Invoice): FormLine[] {
     quantity: l.quantity, unit_price: l.unit_price, discount_mode: 'amount', discount_percent: l.discount_percent, discount_amount: l.discount_amount,
     description: l.description, item_label: l.item_name, item_code: l.item_code, unit_name: l.unit_name,
     units: l.unit_id ? [{ id: l.unit_id, name: l.unit_name, factor: '1' }] : [], vat_rate: l.vat_rate,
+    performed_by_party_id: l.employee_share?.performed_by_party_id ?? null, employee_share_type: l.employee_share?.employee_share_type ?? '',
+    employee_share_percent: l.employee_share?.employee_share_percent ?? '', employee_share_amount: l.employee_share?.employee_share_type === 'fixed_amount' ? l.employee_share.employee_share_amount : '',
+    performer_label: l.employee_share ? `${l.employee_share.performed_by_code} — ${l.employee_share.performed_by_name}` : '',
   }));
 }
 
@@ -246,8 +251,14 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     const body: InvoiceInput = {
       client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date,
       party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
-      lines: lines.filter((l) => l.variant_id || l.service_id).map(({ key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, ...l }) => ({
+      lines: lines.filter((l) => l.variant_id || l.service_id).map(({ key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }) => ({
         ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
+        // کارکن و سهم فقط ردیف خدمت فاکتور فروش؛ سهم را سرور حساب و ذخیره می‌کند
+        ...(sale && l.line_type === 'service' && l.performed_by_party_id
+          ? { performed_by_party_id: l.performed_by_party_id, employee_share_type: l.employee_share_type || '',
+              employee_share_percent: l.employee_share_type === 'percentage' ? l.employee_share_percent || '0' : '0',
+              employee_share_amount: l.employee_share_type === 'fixed_amount' ? l.employee_share_amount || '0' : '0' }
+          : { performed_by_party_id: null, employee_share_type: '', employee_share_percent: '0', employee_share_amount: '0' }),
         warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
       })),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
@@ -355,7 +366,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             </thead>
             <tbody>
               {lines.map((l, i) => (
-                <tr key={l.key} className="border-t border-[var(--border-primary)] align-top">
+                <Fragment key={l.key}>
+                <tr className="border-t border-[var(--border-primary)] align-top">
                   <td className="px-2 py-1.5 text-xs text-[var(--text-tertiary)] tabular-nums">{(i + 1).toLocaleString('fa-IR')}</td>
                   <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={0}>
                     <select className={cellCls} value={l.line_type} onChange={(e) => setType(l, e.target.value as LineType)} aria-label="نوع ردیف">
@@ -412,6 +424,15 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
                   </td>
                 </tr>
+                {sale && l.line_type === 'service' && (
+                  <tr className="bg-[var(--bg-secondary)]/40">
+                    <td />
+                    <td colSpan={warehoused ? 11 : 10} className="px-1 pb-2">
+                      <EmployeeShareRow tenantId={tenantId} line={l} net={pv.lines[i]?.net ?? 0n} onChange={(patch) => setLine(l.key, patch)} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

@@ -236,7 +236,7 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
     return () => { active = false; };
   }, [tenantId]);
   // گزینه‌ی نیازمند دسترسی فقط پس از تأیید دسترسی نمایش داده می‌شود (Backend هم همان را اعمال می‌کند)
-  const permitted = (perm?: string) => !perm || (!!access && (access.isOwner || access.permissions.has(perm)));
+  const permitted = (perm?: string) => !perm || (!!access && (access.isOwner || perm.split('|').some((p) => access.permissions.has(p))));
 
   // حذف ماژول‌ها و زیرمجموعه‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده.
   const sections = useMemo(() => {

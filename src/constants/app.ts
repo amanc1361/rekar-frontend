@@ -157,6 +157,8 @@ export type HubSection = {
   moduleCode?: string; // کد ماژول برای فیلتر دسترسی (entitlements)
   featureCode?: string; // کد زیرمجموعه برای فیلتر دسترسی (entitlements)
   perm?: string; // دسترسی لازم برای نمایش در صفحه‌ی ماژول (RBAC)
+  /** دسترسی لازم برای نمایش در منوی کناری؛ «a|b» = هرکدام */
+  navPerm?: string;
   disabled?: boolean; // هنوز پیاده نشده (غیرفعال، بدون پیوند)
 };
 
@@ -238,12 +240,13 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           moduleCode: 'SAL',
           icon: Receipt,
           accentKey: 'sales',
-          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode, disabled }) => ({
+          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode, disabled, navPerm }) => ({
             href,
             icon,
             label: title,
             featureCode,
             disabled,
+            perm: navPerm,
           })),
         },
         {
@@ -766,6 +769,7 @@ export function getSalesHubSections(tenantId: string): HubSection[] {
     { href: `/tenants/${tenantId}/store/invoices`, icon: Receipt, title: 'مدیریت فاکتورها', description: 'فاکتورهای خرید و فروش، پیش‌فاکتور و برگشتی‌ها', featureCode: 'sal.invoices', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/reports`, icon: BarChart3, title: 'گزارش‌های فروشگاه', description: 'فروش و خرید به تفکیک کالا/خدمت، طرف حساب و روز', featureCode: 'sal.reports', perm: 'store:sale:read' },
     { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
+    { href: `/tenants/${tenantId}/store/sales-reports`, icon: TrendingUp, title: 'گزارش‌های فروش', description: 'فروش، خرید، خدمات، خدمات کارکنان و سود/زیان کالای فروش‌رفته', featureCode: 'sal.reports', navPerm: 'store:sales_report:read|store:purchase_report:read|store:service_report:read|store:profit_report:read' },
     { href: `/tenants/${tenantId}/store/party-reports`, icon: FileBarChart, title: 'گزارش‌های طرف حساب', description: 'بدهکاران، بستانکاران، گردش و صورت‌حساب شخص، عملکرد و رده‌بندی مشتریان', featureCode: 'sal.customers', perm: 'store:party:read' },
     { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'فهرست خدمات', description: 'خدمات قابل خرید و فروش (بدون موجودی انبار)', featureCode: 'sal.services', perm: 'store:service:read' },
     { href: `/tenants/${tenantId}/store/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیفات دوره‌ای', description: 'به‌زودی', featureCode: 'sal.pricing', disabled: true },

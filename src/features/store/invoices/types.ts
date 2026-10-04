@@ -27,7 +27,12 @@ export type InvoiceLine = {
   item_code: string; item_name: string; unit_name: string;
   quantity: string; unit_price: string; discount_percent: string; discount_amount: string;
   gross_amount: string; net_amount: string; allocated_charges: string; vat_rate: string; vat_amount: string; description: string;
+  /** فقط ردیف خدمت فاکتور فروش: کارکن انجام‌دهنده و سهم ثبت‌شده */
+  employee_share?: { performed_by_party_id: string; performed_by_code: string; performed_by_name: string; employee_share_type: '' | EmployeeShareType;
+    employee_share_percent: string | null; employee_share_amount: string } | null;
 };
+
+export type EmployeeShareType = 'percentage' | 'fixed_amount';
 
 export type InvoiceCharge = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };
 
@@ -53,6 +58,8 @@ export type Invoice = {
 export type LineInput = {
   line_type: LineType; variant_id: string | null; warehouse_id: string | null; unit_id: string | null; service_id: string | null;
   quantity: string; unit_price: string; discount_mode: DiscountMode; discount_percent: string; discount_amount: string; description: string;
+  /** فقط ردیف خدمت فاکتور فروش */
+  performed_by_party_id?: string | null; employee_share_type?: '' | EmployeeShareType; employee_share_percent?: string; employee_share_amount?: string;
 };
 
 export type ChargeInput = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };
