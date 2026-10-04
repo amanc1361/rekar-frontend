@@ -30,6 +30,8 @@ export type InvoiceLine = {
   /** فقط ردیف خدمت فاکتور فروش: کارکن انجام‌دهنده و سهم ثبت‌شده */
   employee_share?: { performed_by_party_id: string; performed_by_code: string; performed_by_name: string; employee_share_type: '' | EmployeeShareType;
     employee_share_percent: string | null; employee_share_amount: string } | null;
+  /** فقط فاکتور فروش: گروه واحد ردیف کالا (area = سطحی) و ابعاد ردیف سطحی (مقدار = طول × عرض) */
+  unit_group?: string; length?: string | null; width?: string | null;
 };
 
 export type EmployeeShareType = 'percentage' | 'fixed_amount';
@@ -60,6 +62,8 @@ export type LineInput = {
   quantity: string; unit_price: string; discount_mode: DiscountMode; discount_percent: string; discount_amount: string; description: string;
   /** فقط ردیف خدمت فاکتور فروش */
   performed_by_party_id?: string | null; employee_share_type?: '' | EmployeeShareType; employee_share_percent?: string; employee_share_amount?: string;
+  /** فقط ردیف کالای فاکتور فروش با واحد سطحی */
+  length?: string | null; width?: string | null;
 };
 
 export type ChargeInput = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };
@@ -75,7 +79,7 @@ export type InvoiceInput = {
 
 export type GoodsItem = {
   variant_id: string; code: string; name: string; tracking_type: string; base_unit_id: string;
-  units: { id: string; name: string; factor: string }[]; vat_rate: string; default_price: string;
+  units: { id: string; name: string; factor: string; group?: string }[]; vat_rate: string; default_price: string;
   /** موجودی انبار ردیف و همه‌ی انبارها (واحد اصلی) */
   stock: string; total_stock: string;
 };

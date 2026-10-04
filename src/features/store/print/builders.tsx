@@ -23,6 +23,9 @@ function partyOf(role: string, name: string, code: string, p: Party | null): Pri
  */
 export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | null, currentBalance: number | null): PrintDoc<InvoiceLine> {
   const final = n(inv.final_amount);
+  // فاکتور فروش با ردیف سطحی: ستون‌های طول و عرض (فقط در همین حالت؛ بقیه‌ی اسناد بدون تغییر)
+  const dims = kind === 'sale' && (inv.lines ?? []).some((l) => l.length && l.width);
+  const dimText = (l: InvoiceLine) => (l.length && l.width ? `${fa(l.length, 4)} × ${fa(l.width, 4)} = ` : '');
   const effect = kind === 'sale' ? final : kind === 'purchase' ? -final : 0;
   const prev = currentBalance === null || kind === 'proforma' ? null : currentBalance - effect;
   const meta = [
@@ -36,18 +39,22 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
     columns: [
       { header: 'ردیف', width: 6, align: 'center', render: (l) => fa(l.line_no) },
       { header: 'کد', width: 10, align: 'center', render: (l) => <span dir="ltr">{l.item_code}</span> },
-      { header: 'شرح کالا/خدمت', width: 24, render: (l) => l.item_name },
-      { header: 'مقدار', width: 8, align: 'center', render: (l) => fa(l.quantity, 3) },
+      { header: 'شرح کالا/خدمت', width: dims ? 19 : 24, render: (l) => l.item_name },
+      ...(dims ? [
+        { header: 'طول', width: 6, align: 'center' as const, render: (l: InvoiceLine) => (l.length ? fa(l.length, 4) : '—') },
+        { header: 'عرض', width: 6, align: 'center' as const, render: (l: InvoiceLine) => (l.width ? fa(l.width, 4) : '—') },
+      ] : []),
+      { header: 'مقدار', width: 8, align: 'center', render: (l) => fa(l.quantity, 4) },
       { header: 'واحد', width: 8, align: 'center', render: (l) => l.unit_name },
       { header: 'فی', width: 11, align: 'left', render: (l) => fa(l.unit_price) },
       { header: 'تخفیف', width: 9, align: 'left', render: (l) => (n(l.discount_amount) ? fa(l.discount_amount) : '—') },
       { header: 'مبلغ', width: 12, align: 'left', render: (l) => fa(l.net_amount) },
-      { header: 'توضیحات', width: 12, render: (l) => l.description },
+      { header: 'توضیحات', width: dims ? 5 : 12, render: (l) => l.description },
     ],
     rows: inv.lines ?? [],
     rowText: (l) => `${l.item_name} ${l.description}`,
     rowAmount: (l) => n(l.net_amount),
-    receiptLines: (inv.lines ?? []).map((l) => ({ name: l.item_name, qtyText: `${fa(l.quantity, 3)} ${l.unit_name}`, price: n(l.unit_price), amount: n(l.net_amount), discount: n(l.discount_amount) })),
+    receiptLines: (inv.lines ?? []).map((l) => ({ name: l.item_name, qtyText: `${dimText(l)}${fa(l.quantity, 4)} ${l.unit_name}`, price: n(l.unit_price), amount: n(l.net_amount), discount: n(l.discount_amount) })),
     totals: [
       { k: 'جمع کالا و خدمات', v: fa(inv.gross_total) }, { k: 'تخفیف', v: fa(inv.line_discount_total) }, { k: 'مالیات بر ارزش افزوده', v: fa(inv.vat_total) },
       { k: 'اضافات', v: fa(inv.additions_total) }, { k: 'سایر کسورات', v: fa(inv.deductions_total) }, { k: 'جمع فاکتور', v: fa(final), strong: true },
