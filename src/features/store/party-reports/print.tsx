@@ -7,10 +7,11 @@ import { formatDate } from '@/lib/utils/format';
 import type { Ledger, LedgerRow } from './types';
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0) || 0;
+const fd = (v?: string | null) => (v ? formatDate(v) : '');
 const dir = (v: number) => (v > 0 ? 'بد' : v < 0 ? 'بس' : '—');
 
 const columns = (formal: boolean): SheetColumn<LedgerRow>[] => [
-  { key: 'date', header: 'تاریخ', width: 9.5, align: 'center', render: (r) => formatDate(r.entry_date) },
+  { key: 'date', header: 'تاریخ', width: 9.5, align: 'center', render: (r) => fd(r.entry_date) },
   { key: 'doc', header: 'ش. سند', width: 7, align: 'center', render: (r) => sheetNum(r.document_number).replace(/٬/g, '') },
   ...(formal ? [] : [
     { key: 'type', header: 'نوع / منبع', width: 12, wrap: true, render: (r: LedgerRow) => r.document_type_title || r.source },
@@ -31,13 +32,13 @@ export function PartyLedgerPrint({ data, rows, formal, companyName, onDone }: {
   return (
     <PrintSheet<LedgerRow> title={formal ? 'صورت‌حساب' : 'گردش حساب شخص'} onDone={onDone} columns={columns(formal)} rows={rows}
       company={companyName ? { name: companyName } : undefined}
-      meta={[<>{data.party_type_label}: <b>{p.code} — {p.name}</b></>, <>از {formatDate(data.from)} تا {formatDate(data.to)}</>,
+      meta={[<>{data.party_type_label}: <b>{p.code} — {p.name}</b></>, <>از {fd(data.from)} تا {fd(data.to)}</>,
         <>مانده‌ی پایان: <b>{sheetNum(Math.abs(n(data.closing_balance)))} {data.closing_nature}</b></>]}
       info={formal ? <SheetInfo cols={3} items={[{ k: 'کد', v: p.code }, { k: 'نام', v: <b>{p.name}</b> }, { k: 'تلفن همراه', v: <span dir="ltr">{p.mobile || '—'}</span> }]}
         note={p.address ? <><b>نشانی:</b> {p.address}</> : undefined} /> : undefined}
       opening={{ values: { debit: 0, credit: 0, dir: open, bal: open } }} totalLabel="جمع گردش دوره"
       after={formal ? <>
-        <div className="ps-box">مانده‌ی حساب شما در تاریخ {formatDate(data.to)} مبلغ <b>{sheetNum(Math.abs(n(data.closing_balance)))}</b> ریال {data.closing_nature} است. در صورت مغایرت، لطفاً اطلاع دهید.</div>
+        <div className="ps-box">مانده‌ی حساب شما در تاریخ {fd(data.to)} مبلغ <b>{sheetNum(Math.abs(n(data.closing_balance)))}</b> ریال {data.closing_nature} است. در صورت مغایرت، لطفاً اطلاع دهید.</div>
         <SheetSignatures labels={['مهر و امضای شرکت', 'تأیید طرف حساب']} />
       </> : undefined} />
   );

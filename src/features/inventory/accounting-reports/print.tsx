@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/utils/format';
 import type { CardRow, KardexRow } from './types';
 
 const n = (v: string | number | null | undefined) => Number(v ?? 0) || 0;
+const fd = (v?: string | null) => (v ? formatDate(v) : '');
 const qty = (v: string) => (n(v) ? sheetNum(n(v), 3) : '');
 const fi = (v: string, q: string) => (n(q) ? sheetNum(n(v), 2) : '');
 
@@ -29,7 +30,7 @@ export function StockCardPrint({ title, meta, rows, fifo, onDone }: { title: str
 
 export function KardexPrint({ title, meta, rows, fifo, onDone }: { title: string; meta: ReactNode[]; rows: KardexRow[]; fifo: boolean; onDone: () => void }) {
   const columns: SheetColumn<KardexRow>[] = [
-    { key: 'date', header: 'تاریخ', width: 7, align: 'center', render: (r) => formatDate(r.date) },
+    { key: 'date', header: 'تاریخ', width: 7, align: 'center', render: (r) => fd(r.date) },
     { key: 'doc', header: 'ش. سند', width: 5, align: 'center', render: (r) => sheetNum(r.transaction_number).replace(/٬/g, '') },
     { key: 'op', header: 'نوع عملیات', width: 10, wrap: true, render: (r) => r.operation },
     { key: 'wh', header: 'انبار', width: 7, wrap: true, render: (r) => r.warehouse_name },

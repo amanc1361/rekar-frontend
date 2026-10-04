@@ -146,7 +146,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
     const n = rowsH.length;
     const out: Page[] = [];
     let cursor = 0;
-    const gap = 2 * mm; // فاصله‌ی جدول و پانویس
+    const gap = 3 * mm; // فاصله‌ی جدول و پانویس + ۱ میلی‌متر ایمنی گرد کردن مرورگر
     for (let guard = 0; guard < 10000; guard++) {
       const first = out.length === 0;
       let avail = page - head - foot - thead - gap - (first ? info + openingRow : carryRow);
@@ -426,8 +426,8 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-sub { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; padding: 1mm 0 1.4mm; font-size: 7.8pt; color: #222; border-bottom: 0.4pt solid #888; margin-bottom: 1.6mm; }
 .ps-sub > :nth-child(2) { text-align: center; } .ps-sub > :last-child { text-align: left; }
 .ps-info { margin-bottom: 1.6mm; font-size: 8pt; }
-.ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 8pt; page-break-inside: auto; }
+.ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; word-break: normal; overflow-wrap: normal; color: #111; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-table td { height: 4.9mm; }
 .ps-table thead th { background: #e8ebef; font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; }
 .ps-table thead th.ps-grp { background: #dde2e8; }

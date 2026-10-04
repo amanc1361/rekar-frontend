@@ -11,6 +11,8 @@ import { CHEQUE_STATUS_LABEL, KIND_LABEL, METHOD_LABEL, VOUCHER_LABEL, type Acco
 const n = (v: string | number | null | undefined) => Number(v ?? 0) || 0;
 const company = (name: string) => (name ? { name } : undefined);
 const dir = (v: number) => (v > 0 ? 'بد' : v < 0 ? 'بس' : '—');
+/** تاریخ امن: مقدار خالی ← خالی (formatDate روی رشته‌ی خالی خطا می‌دهد) */
+const fd = (v?: string | null) => (v ? formatDate(v) : '');
 
 export function VoucherPrint({ v, companyName }: { v: Voucher; companyName: string }) {
   const [printing, done] = usePrintRequest();
@@ -24,13 +26,13 @@ export function VoucherPrint({ v, companyName }: { v: Voucher; companyName: stri
       key: 'ref', header: 'شماره چک / مرجع', width: 15, align: 'center', wrap: true,
       render: (l) => (l.cheque_number ? <>{l.cheque_number}{l.sayad_id && <div style={{ fontSize: '7pt' }}>صیاد {l.sayad_id}</div>}</> : l.reference),
     },
-    { key: 'due', header: 'سررسید / تاریخ', width: 10, align: 'center', render: (l) => formatDate(l.cheque_due_date || l.line_date || '') },
+    { key: 'due', header: 'سررسید / تاریخ', width: 10, align: 'center', render: (l) => fd(l.cheque_due_date || l.line_date) },
     { key: 'desc', header: 'شرح', width: 24, wrap: true, render: (l) => [l.description, l.cheque_status && CHEQUE_STATUS_LABEL[l.cheque_status]].filter(Boolean).join(' — ') },
     { key: 'amount', header: 'مبلغ (ریال)', width: 15, align: 'num', render: (l) => sheetMoney(l.amount), carry: 'sum', value: (l) => n(l.amount) },
   ];
   return (
     <PrintSheet<VoucherLine> title={VOUCHER_LABEL[v.kind]} onDone={done} company={company(companyName)} columns={columns} rows={v.lines ?? []}
-      meta={[<>شماره: <b>{sheetNum(v.voucher_number)}</b></>, <>تاریخ: <b>{formatDate(v.voucher_date)}</b></>, v.status === 'cancelled' ? <b>ابطال‌شده</b> : '']}
+      meta={[<>شماره: <b>{sheetNum(v.voucher_number)}</b></>, <>تاریخ: <b>{fd(v.voucher_date)}</b></>, v.status === 'cancelled' ? <b>ابطال‌شده</b> : '']}
       info={<SheetInfo cols={3} items={[
         { k: receipt ? 'دریافت از' : 'پرداخت به', v: <b>{v.party_code} — {v.party_name}</b> },
         { k: 'شماره سند حسابداری', v: v.journal_number ? sheetNum(v.journal_number) : '—' },
@@ -57,7 +59,7 @@ export function TransferPrint({ t, companyName }: { t: Transfer; companyName: st
   ];
   return (
     <PrintSheet<TransferRow> title="انتقال وجه داخلی" onDone={done} company={company(companyName)} columns={columns} rows={[t]} totalLabel={false}
-      meta={[<>شماره: <b>{sheetNum(t.transfer_number)}</b></>, <>تاریخ: <b>{formatDate(t.transfer_date)}</b></>, t.status === 'cancelled' ? <b>ابطال‌شده</b> : '']}
+      meta={[<>شماره: <b>{sheetNum(t.transfer_number)}</b></>, <>تاریخ: <b>{fd(t.transfer_date)}</b></>, t.status === 'cancelled' ? <b>ابطال‌شده</b> : '']}
       info={t.description ? <div className="ps-box"><b>شرح:</b> {t.description}</div> : undefined}
       after={<>
         <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(t.amount))} ریال</div>
@@ -84,7 +86,7 @@ export function LiquidityPrint({ data, companyName }: { data: Liquidity; company
   ];
   return (
     <PrintSheet<LRow> title="گزارش نقدینگی" onDone={done} company={company(companyName)} columns={columns} rows={rows} totalLabel={false}
-      meta={[<>تا تاریخ: <b>{formatDate(data.as_of)}</b></>, '', <>جمع کل نقدینگی: <b>{sheetNum(n(data.total))}</b></>]} />
+      meta={[<>تا تاریخ: <b>{fd(data.as_of)}</b></>, '', <>جمع کل نقدینگی: <b>{sheetNum(n(data.total))}</b></>]} />
   );
 }
 
@@ -92,7 +94,7 @@ export function TurnoverPrint({ data, title, subject, companyName, rows, debitLa
   data: Turnover; title: string; subject: ReactNode; companyName: string; rows: TurnoverRow[]; debitLabel: string; creditLabel: string; onDone: () => void;
 }) {
   const columns: SheetColumn<TurnoverRow>[] = [
-    { key: 'date', header: 'تاریخ', width: 9, align: 'center', render: (r) => formatDate(r.entry_date) },
+    { key: 'date', header: 'تاریخ', width: 9, align: 'center', render: (r) => fd(r.entry_date) },
     { key: 'doc', header: 'ش. سند', width: 7, align: 'center', render: (r) => <>{sheetNum(r.document_number).replace(/٬/g, '')}{r.status === 'temp' && ' م'}</> },
     { key: 'op', header: 'نوع عملیات', width: 12, wrap: true, render: (r) => r.operation },
     { key: 'ref', header: 'مرجع', width: 9, align: 'center', wrap: true, render: (r) => r.reference },
@@ -105,7 +107,7 @@ export function TurnoverPrint({ data, title, subject, companyName, rows, debitLa
   const open = n(data.opening_balance);
   return (
     <PrintSheet<TurnoverRow> title={title} onDone={onDone} company={company(companyName)} columns={columns} rows={rows}
-      meta={[subject, <>از {formatDate(data.from)} تا {formatDate(data.to)}</>, <>مانده‌ی پایان: <b>{sheetNum(Math.abs(n(data.closing_balance)))} {data.closing_nature}</b></>]}
+      meta={[subject, <>از {fd(data.from)} تا {fd(data.to)}</>, <>مانده‌ی پایان: <b>{sheetNum(Math.abs(n(data.closing_balance)))} {data.closing_nature}</b></>]}
       opening={{ values: { debit: 0, credit: 0, dir: open, bal: open } }} totalLabel="جمع گردش دوره" />
   );
 }
