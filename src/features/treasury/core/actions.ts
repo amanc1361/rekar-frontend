@@ -30,7 +30,7 @@ async function page<T>(path: string, tenantId: string, params: ListParams): Prom
   }
 }
 const refresh = (tenantId: string) => revalidatePath(`/tenants/${tenantId}/treasury`, 'layout');
-const post = <T,>(tenantId: string, path: string, body: unknown) => apiAuthed<T>(path, { tenantId, method: 'POST', body: JSON.stringify(body) });
+const post = <T,>(tenantId: string, path: string, body: unknown) => apiAuthed<T>(path, { tenantId, method: 'POST', body });
 
 // ── حساب‌های نقدی ──
 export async function listAccountsAction(tenantId: string, kind?: AccountKind, activeOnly = false) {
@@ -40,7 +40,7 @@ export async function listAccountsAction(tenantId: string, kind?: AccountKind, a
   return run(() => apiAuthed<CashAccount[]>(`/treasury/accounts?${q}`, { tenantId }));
 }
 export async function saveAccountAction(tenantId: string, id: string | null, input: AccountInput) {
-  const r = await run(() => apiAuthed<CashAccount>(id ? `/treasury/accounts/${id}` : '/treasury/accounts', { tenantId, method: id ? 'PUT' : 'POST', body: JSON.stringify(input) }));
+  const r = await run(() => apiAuthed<CashAccount>(id ? `/treasury/accounts/${id}` : '/treasury/accounts', { tenantId, method: id ? 'PUT' : 'POST', body: input }));
   if (r.status === 'success') refresh(tenantId);
   return r;
 }
@@ -157,7 +157,7 @@ export async function reconciliationAction(tenantId: string, id: string, action:
 export async function statementLineAction(tenantId: string, id: string, lineId: string, action: 'match' | 'unmatch' | 'delete',
   body: { journal_line_id?: string; note?: string } = {}) {
   return run(() => apiAuthed<Reconciliation>(`${REC}/${id}/lines/${lineId}${action === 'delete' ? '' : '/' + action}`,
-    { tenantId, method: action === 'delete' ? 'DELETE' : 'POST', body: action === 'delete' ? undefined : JSON.stringify(body) }));
+    { tenantId, method: action === 'delete' ? 'DELETE' : 'POST', body: action === 'delete' ? undefined : body }));
 }
 export async function reconciliationAdaptersAction(tenantId: string) {
   return run(() => apiAuthed<{ key: string; title: string }[]>('/treasury/reconciliation-adapters', { tenantId }));
