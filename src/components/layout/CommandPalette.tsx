@@ -60,8 +60,7 @@ function hitIcon(type: string): React.ReactNode {
     case 'sales_invoice': return <Receipt size={16} />;
     case 'purchase_invoice': return <Receipt size={16} />;
     case 'journal': return <FileText size={16} />;
-    case 'treasury_tx': return <ArrowDownUp size={16} />;
-    case 'cheque': return <FileCheck2 size={16} />;
+    case 'cheque_received': case 'cheque_issued': return <FileCheck2 size={16} />;
     default: return <FileText size={16} />;
   }
 }
@@ -76,8 +75,8 @@ function hitMeta(tenantId: string, h: SearchHit): { group: string; href: string 
     case 'sales_invoice': return { group: 'فاکتورهای فروش', href: `${b}/store/invoices/sale/${h.id}` };
     case 'purchase_invoice': return { group: 'فاکتورهای خرید', href: `${b}/store/invoices/purchase/${h.id}` };
     case 'journal': return { group: 'اسناد حسابداری', href: `${b}/accounting/journal/${h.id}` };
-    case 'treasury_tx': return { group: 'تراکنش‌های خزانه', href: `${b}/treasury/transactions/${h.id}/print` };
-    case 'cheque': return { group: 'چک‌ها', href: `${b}/treasury/cheques/${h.id}` };
+    case 'cheque_received': return { group: 'چک‌ها', href: `${b}/treasury/cheques/received/${h.id}` };
+    case 'cheque_issued': return { group: 'چک‌ها', href: `${b}/treasury/cheques/issued/${h.id}` };
     default: return { group: 'موارد دیگر', href: b };
   }
 }
