@@ -66,11 +66,19 @@ function candidateValue(input: HTMLInputElement, insertedText: string) {
   return `${input.value.slice(0, start)}${insertedText}${input.value.slice(end)}`;
 }
 
+// setter اصلی مرورگر: React روی input.value نگهبان مقدار می‌گذارد؛ اگر مقدار با `input.value = …` عوض شود، React آن را
+// تغییرِ خودش می‌داند و onChange را صدا نمی‌زند (state فیلد کنترل‌شده آن کلید را از دست می‌دهد — مثلاً فیلد تاریخ شمسی
+// یا مبلغ با جداکننده که هر کلید در میان گم می‌شد). با setter پروتوتایپ، رویداد input به onChange فیلد می‌رسد.
+const nativeValueSetter = typeof window === 'undefined'
+  ? undefined
+  : Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+
 function setInputValue(input: HTMLInputElement, value: string) {
   const previous = input.value;
   if (previous === value) return;
 
-  input.value = value;
+  if (nativeValueSetter) nativeValueSetter.call(input, value);
+  else input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 

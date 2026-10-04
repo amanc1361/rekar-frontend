@@ -24,17 +24,32 @@ export function BalanceText({ value, className = '' }: { value: string | number;
   );
 }
 
-/** فیلد مبلغ: رقم فارسی/لاتین، جداکننده‌ی هزارگان هنگام نمایش؛ مقدار ذخیره‌شده عدد ساده است */
+/** فیلد مبلغ: رقم فارسی/لاتین، جداکننده‌ی هزارگان هنگام نمایش؛ مقدار ذخیره‌شده عدد ساده است.
+ *  مکان‌نما پس از قالب‌بندی بر اساس «تعداد رقم پیش از مکان‌نما» حفظ می‌شود (جداکننده‌ها جابه‌جایش نکنند). */
 export function AmountInput({ value, onChange, id, placeholder, disabled, ...aria }: {
   value: string; onChange: (v: string) => void; id?: string; placeholder?: string; disabled?: boolean; 'aria-label'?: string;
 }) {
+  const ref = useRef<HTMLInputElement>(null);
   const shown = value === '' ? '' : Number(value).toLocaleString('en-US');
   return (
-    <input id={id} inputMode="numeric" dir="ltr" disabled={disabled} placeholder={placeholder} aria-label={aria['aria-label']}
+    <input ref={ref} id={id} inputMode="numeric" dir="ltr" disabled={disabled} placeholder={placeholder} aria-label={aria['aria-label']}
       value={shown}
       onChange={(e) => {
-        const raw = toEnglishDigits(e.target.value).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+        const el = e.target;
+        const before = toEnglishDigits(el.value.slice(0, el.selectionStart ?? el.value.length)).replace(/[^\d]/g, '').length;
+        const raw = toEnglishDigits(el.value).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
         onChange(raw);
+        window.requestAnimationFrame(() => {
+          const input = ref.current;
+          if (!input || document.activeElement !== input) return;
+          let digits = 0;
+          let pos = input.value.length;
+          for (let i = 0; i < input.value.length; i++) {
+            if (digits === before) { pos = i; break; }
+            if (/\d/.test(input.value[i])) digits++;
+          }
+          input.setSelectionRange(pos, pos);
+        });
       }}
       className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm outline-none focus:border-[var(--color-brand-500,#6366f1)] disabled:opacity-60" />
   );
