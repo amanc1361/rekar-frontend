@@ -118,6 +118,8 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌ها",
     devices: "دستگاه‌ها",
     pos: "پایانه‌های فروش",
+    "cash-boxes": "صندوق‌های فروشگاهی",
+    "bank-accounts": "حساب‌های بانکی فروشگاهی",
     settlements: "تسویه‌ها",
   },
   manufacturing: {
