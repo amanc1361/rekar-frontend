@@ -1,0 +1,437 @@
+'use client';
+
+/**
+ * PrintSheet — قالب واحد همه‌ی چاپ‌ها (اسناد، فاکتورها، گزارش‌ها).
+ *
+ * - صفحه‌بندی با اندازه‌گیری واقعی در هندسه‌ی چاپ (عرض A4 منهای حاشیه به میلی‌متر): سربرگ، بلوک صفحه‌ی اول، سرستون،
+ *   ردیف انتقال، تک‌تک ردیف‌ها، بلوک صفحه‌ی آخر و پانویس اندازه گرفته می‌شوند و صفحه‌ها حریصانه پر می‌شوند (بدون جای خالی).
+ * - انتقال بین صفحه‌ها: «نقل از صفحه‌ی قبل» بالای صفحه، «جمع این صفحه» و «نقل به صفحه‌ی بعد» پایین صفحه؛
+ *   ستون‌های carry='sum' جمع می‌شوند و ستون‌های carry='balance' مانده‌ی آخرین ردیف را منتقل می‌کنند (نه جمع).
+ * - سربرگ فشرده در هر صفحه (شرکت، عنوان، صفحه X از Y، سطر اطلاعات)؛ بلوک اطلاعات فقط صفحه‌ی اول؛ امضا/جمع‌بندی فقط صفحه‌ی آخر.
+ */
+
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+
+export type SheetAlign = 'start' | 'center' | 'num';
+
+export type SheetColumn<T> = {
+  key: string;
+  header: string;
+  /** عنوان گروه (سرستون دوسطحی؛ ستون‌های پشت‌سرهم با گروه یکسان زیر یک عنوان) */
+  group?: string;
+  /** عرض نسبی ستون */
+  width: number;
+  align?: SheetAlign;
+  render: (row: T, index: number) => ReactNode;
+  /** انتقال بین صفحه‌ها: sum = جمع، balance = مقدار آخرین ردیف (مانده) */
+  carry?: 'sum' | 'balance';
+  /** مقدار عددی برای انتقال/جمع */
+  value?: (row: T) => number;
+  /** نمایش مقدار منتقل‌شده (پیش‌فرض: عدد فارسی با جداکننده؛ صفر ← خالی) */
+  carryRender?: (v: number) => ReactNode;
+  /** شکست خط (ستون شرح: متن کامل، بدون بریدن؛ ارتفاع ردیف اندازه‌گیری می‌شود) */
+  wrap?: boolean;
+};
+
+/** ردیف ویژه: عنوان گروه (تمام عرض) یا جمع جزء (برچسب + مقادیر دلخواه) */
+export type SheetSpecial = { $group: ReactNode } | { $subtotal: ReactNode; values: Record<string, ReactNode> };
+export type SheetRow<T> = T | SheetSpecial;
+
+export type PrintCompanyInfo = { name: string; logo?: string | null };
+
+export type PrintSheetProps<T> = {
+  title: string;
+  company?: PrintCompanyInfo | null;
+  /** سطر اطلاعات زیر سربرگ در همه‌ی صفحه‌ها (تا سه بخش: راست، وسط، چپ) */
+  meta?: ReactNode[];
+  /** بلوک فقط صفحه‌ی اول (اطلاعات سند، طرف حساب، شرح) */
+  info?: ReactNode;
+  columns: SheetColumn<T>[];
+  rows: SheetRow<T>[];
+  /** مانده/مقادیر اول دوره (ردیف «مانده‌ی اول دوره» بالای صفحه‌ی اول؛ مبنای انتقال) */
+  opening?: { label?: string; values: Record<string, number> };
+  /** ردیف جمع کل در پایان (برچسب)؛ false = بدون ردیف جمع */
+  totalLabel?: string | false;
+  /** بلوک فقط صفحه‌ی آخر (جمع‌بندی فاکتور، امضاها) */
+  after?: ReactNode;
+  orientation?: 'portrait' | 'landscape';
+  paper?: 'a4' | 'a5';
+  preparedBy?: string;
+  emptyText?: string;
+  /** پس از بستن پنجره‌ی چاپ */
+  onDone: () => void;
+};
+
+const faDigits = (s: string) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+/** عدد فارسی با جداکننده‌ی هزارگان (منفی داخل پرانتز) */
+export const sheetNum = (v: number | string | null | undefined, digits = 0): string => {
+  const n = Number(v ?? 0);
+  if (!Number.isFinite(n) || n === 0) return n === 0 ? '۰' : '';
+  const s = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: digits }).replace(/,/g, '٬');
+  return faDigits(n < 0 ? `(${s})` : s);
+};
+/** مبلغ؛ صفر ← خالی (مانند دفاتر رسمی) */
+export const sheetMoney = (v: number | string | null | undefined): string => (Number(v ?? 0) === 0 ? '' : sheetNum(v));
+
+const isGroup = (r: unknown): r is { $group: ReactNode } => typeof r === 'object' && r !== null && '$group' in r;
+const isSubtotal = (r: unknown): r is { $subtotal: ReactNode; values: Record<string, ReactNode> } =>
+  typeof r === 'object' && r !== null && '$subtotal' in r;
+
+const GEO = {
+  a4: { portrait: { w: 210, h: 297 }, landscape: { w: 297, h: 210 } },
+  a5: { portrait: { w: 148, h: 210 }, landscape: { w: 210, h: 148 } },
+};
+const MARGIN = 8; // mm
+
+type Page = { start: number; end: number; first: boolean; last: boolean };
+
+function nowFa() {
+  const d = new Date();
+  const date = d.toLocaleDateString('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const time = d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${date} — ساعت ${time}`;
+}
+
+// ── زمینه‌ی چاپ: شرکت (از پوسته‌ی شرکت) و کاربر جاری (از نوار بالا)؛ برای برگه‌های portal و مستقل یکسان ──
+let printCtx: { company?: PrintCompanyInfo; user?: string } = {};
+export function setPrintContext(patch: { company?: PrintCompanyInfo | null; user?: string | null }) {
+  printCtx = { ...printCtx, ...(patch.company !== undefined ? { company: patch.company ?? undefined } : {}), ...(patch.user !== undefined ? { user: patch.user ?? undefined } : {}) };
+}
+
+/** چاپ بیرون از درخت React (مثلاً جدول عمومی): برگه را سوار می‌کند و پس از چاپ برمی‌دارد */
+export function openPrintSheet<T>(props: Omit<PrintSheetProps<T>, 'onDone'> & { onDone?: () => void }) {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  root.render(<PrintSheet<T> {...props} onDone={() => { window.setTimeout(() => { root.unmount(); host.remove(); }, 0); props.onDone?.(); }} />);
+}
+
+export function PrintSheet<T>(p: PrintSheetProps<T>) {
+  const company = p.company === undefined ? printCtx.company : p.company;
+  const preparedBy = p.preparedBy ?? printCtx.user;
+  const orientation = p.orientation ?? 'portrait';
+  const paper = p.paper ?? 'a4';
+  const geo = GEO[paper][orientation];
+  const contentW = geo.w - 2 * MARGIN;
+  const pageH = geo.h - 2 * MARGIN - 1.5; // ایمنی گرد کردن (صفحه‌ی خالی اضافه نسازد)
+  const carryCols = p.columns.filter((c) => c.carry);
+  const hasCarry = carryCols.length > 0;
+  const totalW = p.columns.reduce((s, c) => s + c.width, 0);
+  const groups = p.columns.some((c) => c.group);
+  const printedAt = useMemo(nowFa, []);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<Page[] | null>(null);
+  const done = useRef(false);
+
+  // ── اندازه‌گیری و صفحه‌بندی حریصانه ──
+  useLayoutEffect(() => {
+    const root = measureRef.current;
+    if (!root) return;
+    const h = (sel: string) => root.querySelector<HTMLElement>(sel)?.getBoundingClientRect().height ?? 0;
+    const mm = h('.ps-mm') / 100;
+    const page = pageH * mm;
+    const head = h('.ps-hd') + h('.ps-sub');
+    const foot = h('.ps-ft');
+    const thead = h('thead');
+    const carryRow = hasCarry ? h('.ps-carry-m') : 0;
+    const info = h('.ps-info');
+    const after = h('.ps-after');
+    const totalRow = p.totalLabel !== false && hasCarry ? h('.ps-total-m') : 0;
+    const openingRow = p.opening ? h('.ps-opening-m') : 0;
+    const rowsH = Array.from(root.querySelectorAll<HTMLElement>('tbody tr[data-r]')).map((el) => el.getBoundingClientRect().height);
+    const n = rowsH.length;
+    const out: Page[] = [];
+    let cursor = 0;
+    const gap = 2 * mm; // فاصله‌ی جدول و پانویس
+    for (let guard = 0; guard < 10000; guard++) {
+      const first = out.length === 0;
+      let avail = page - head - foot - thead - gap - (first ? info + openingRow : carryRow);
+      const lastReserve = (hasCarry && !first ? carryRow : 0) + totalRow + after; // جمع این صفحه (چندصفحه‌ای) + جمع کل + بلوک آخر
+      const midReserve = hasCarry ? 2 * carryRow : 0; // جمع این صفحه + نقل به صفحه‌ی بعد
+      // همه‌ی باقی‌مانده روی همین صفحه جا می‌شود؟ ← صفحه‌ی آخر
+      let rest = 0;
+      for (let i = cursor; i < n; i++) rest += rowsH[i];
+      if (rest <= avail - lastReserve) {
+        out.push({ start: cursor, end: n, first, last: true });
+        break;
+      }
+      avail -= midReserve;
+      let used = 0;
+      let end = cursor;
+      while (end < n && used + rowsH[end] <= avail) used += rowsH[end++];
+      if (end === cursor && cursor < n) end = cursor + 1; // ردیف بلندتر از صفحه
+      // عنوان گروه تنها در پایین صفحه نماند
+      if (end < n && end - 1 > cursor && root.querySelector(`tbody tr[data-r="${end - 1}"]`)?.hasAttribute('data-keep')) end--;
+      if (end >= n) { // همه جا شد ولی بلوک آخر نه ← صفحه‌ی آخر فقط با انتقال، جمع و بلوک پایانی
+        out.push({ start: cursor, end: n, first, last: false });
+        out.push({ start: n, end: n, first: false, last: true });
+        break;
+      }
+      out.push({ start: cursor, end, first, last: false });
+      cursor = end;
+    }
+    setPages(out);
+  }, [p.rows, p.columns, orientation]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── پس از صفحه‌بندی: یک بار پنجره‌ی چاپ ──
+  useEffect(() => {
+    if (!pages || done.current) return;
+    done.current = true;
+    document.documentElement.classList.add('ps-printing');
+    const after = () => {
+      window.removeEventListener('afterprint', after);
+      document.documentElement.classList.remove('ps-printing');
+      p.onDone();
+    };
+    window.addEventListener('afterprint', after);
+    const t = window.setTimeout(() => window.print(), 120);
+    return () => window.clearTimeout(t);
+  }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── انتقال‌ها ──
+  const carryAt = useMemo(() => {
+    // carry[i] = مقادیر انتقالی پس از i ردیف عادی اول
+    const base: Record<string, number> = {};
+    for (const c of carryCols) base[c.key] = p.opening?.values[c.key] ?? 0;
+    const acc: Record<string, number>[] = [{ ...base }];
+    const cur = { ...base };
+    p.rows.forEach((r) => {
+      if (!isGroup(r) && !isSubtotal(r)) {
+        for (const c of carryCols) {
+          const v = c.value ? c.value(r as T) : 0;
+          cur[c.key] = c.carry === 'sum' ? cur[c.key] + v : v;
+        }
+      }
+      acc.push({ ...cur });
+    });
+    return acc;
+  }, [p.rows, p.opening]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pageSum = (start: number, end: number) => {
+    const s: Record<string, number> = {};
+    for (const c of carryCols) {
+      if (c.carry !== 'sum') continue;
+      s[c.key] = carryAt[end][c.key] - carryAt[start][c.key];
+    }
+    return s;
+  };
+  const showCarry = (c: SheetColumn<T>, v: number | undefined) => (v === undefined ? '' : c.carryRender ? c.carryRender(v) : sheetMoney(v));
+  const cls = (c: SheetColumn<T>) => `ps-${c.align ?? 'start'}${c.wrap ? ' ps-wrap' : ''}`;
+
+  // ستون برچسب ردیف‌های انتقال: ستون‌های پیش از نخستین ستون انتقالی ادغام می‌شوند
+  const firstCarry = Math.max(0, p.columns.findIndex((c) => c.carry));
+  const labelSpan = hasCarry ? firstCarry : p.columns.length;
+  const carryRowEl = (label: ReactNode, values: Record<string, number | undefined>, cls: string, key?: string, balanceToo = true) => (
+    <tr className={cls} key={key}>
+      {labelSpan > 0 && <td colSpan={labelSpan} className="ps-label">{label}</td>}
+      {p.columns.slice(labelSpan).map((c) => (
+        <td key={c.key} className={`ps-${c.align ?? 'start'}`}>{c.carry && (c.carry === 'sum' || balanceToo) ? showCarry(c, values[c.key]) : ''}</td>
+      ))}
+    </tr>
+  );
+
+  const colgroup = (
+    <colgroup>{p.columns.map((c) => <col key={c.key} style={{ width: `${(c.width / totalW) * 100}%` }} />)}</colgroup>
+  );
+  const thead = (
+    <thead>
+      {groups ? (
+        <>
+          <tr>
+            {p.columns.reduce<{ label?: string; span: number; key: string }[]>((acc, c) => {
+              const last = acc[acc.length - 1];
+              if (c.group && last && last.label === c.group) last.span++;
+              else acc.push({ label: c.group, span: 1, key: c.key });
+              return acc;
+            }, []).map((g) => {
+              const col = p.columns.find((c) => c.key === g.key)!;
+              return g.label ? <th key={g.key} colSpan={g.span} className="ps-grp">{g.label}</th> : <th key={g.key} rowSpan={2}>{col.header}</th>;
+            })}
+          </tr>
+          <tr>{p.columns.filter((c) => c.group).map((c) => <th key={c.key}>{c.header}</th>)}</tr>
+        </>
+      ) : (
+        <tr>{p.columns.map((c) => <th key={c.key}>{c.header}</th>)}</tr>
+      )}
+    </thead>
+  );
+  const rowEl = (r: SheetRow<T>, i: number, measure = false) => {
+    const attrs = measure ? { 'data-r': i } : {};
+    if (isGroup(r)) {
+      return <tr key={i} className="ps-group" {...attrs} {...(measure ? { 'data-keep': '' } : {})}><td colSpan={p.columns.length}>{r.$group}</td></tr>;
+    }
+    if (isSubtotal(r)) {
+      return (
+        <tr key={i} className="ps-sub-total" {...attrs}>
+          {labelSpan > 0 && <td colSpan={labelSpan} className="ps-label">{r.$subtotal}</td>}
+          {p.columns.slice(labelSpan).map((c) => <td key={c.key} className={`ps-${c.align ?? 'start'}`}>{r.values[c.key] ?? ''}</td>)}
+        </tr>
+      );
+    }
+    return (
+      <tr key={i} {...attrs}>
+        {p.columns.map((c) => <td key={c.key} className={cls(c)}>{c.render(r as T, i)}</td>)}
+      </tr>
+    );
+  };
+  const header = (pageNo: number, pageCount: number) => (
+    <>
+      <div className="ps-hd">
+        <div className="ps-co">
+          {company?.logo && <img src={company.logo} alt="" className="ps-logo" />}
+          <span>{company?.name ?? ''}</span>
+        </div>
+        <div className="ps-ti">{p.title}</div>
+        <div className="ps-pg">صفحه {sheetNum(pageNo)} از {sheetNum(pageCount)}</div>
+      </div>
+      <div className="ps-sub">
+        <div>{p.meta?.[0]}</div><div>{p.meta?.[1]}</div><div>{p.meta?.[2]}</div>
+      </div>
+    </>
+  );
+  const footer = (
+    <div className="ps-ft">
+      <span>{preparedBy ? `تهیه‌کننده: ${preparedBy}` : ''}</span>
+      <span>تاریخ چاپ: {printedAt}</span>
+      <span>ریکار — نرم‌افزار حسابداری ابری</span>
+    </div>
+  );
+  const openingRow = p.opening
+    ? carryRowEl(p.opening.label ?? 'مانده‌ی اول دوره', p.opening.values, 'ps-carry')
+    : null;
+  const grand = carryAt[carryAt.length - 1];
+  const totalRow = p.totalLabel !== false && hasCarry ? carryRowEl(p.totalLabel ?? 'جمع کل', grand, 'ps-total') : null;
+
+  const sheet = (
+    <div className="ps-root" dir="rtl">
+      <style>{CSS(orientation, contentW, pageH, paper)}</style>
+      {!pages && (
+        // ── اندازه‌گیری (خارج از دید؛ همان عرض و سبک چاپ) ──
+        <div className="ps-measure" ref={measureRef}>
+          <div className="ps-mm" style={{ height: '100mm' }} />
+          {header(1, 1)}
+          {p.info && <div className="ps-info">{p.info}</div>}
+          <table className="ps-table">
+            {colgroup}{thead}
+            <tbody>
+              {hasCarry && carryRowEl('نقل از صفحه‌ی قبل', grand, 'ps-carry ps-carry-m')}
+              {p.opening && carryRowEl('مانده‌ی اول دوره', p.opening.values, 'ps-carry ps-opening-m')}
+              {hasCarry && carryRowEl('جمع کل', grand, 'ps-total ps-total-m')}
+              {p.rows.map((r, i) => rowEl(r, i, true))}
+            </tbody>
+          </table>
+          {p.after && <div className="ps-after">{p.after}</div>}
+          {footer}
+        </div>
+      )}
+      {pages && pages.map((pg, k) => {
+        const multi = pages.length > 1;
+        const sum = pageSum(pg.start, pg.end);
+        return (
+          <section className="ps-page" key={k}>
+            {header(k + 1, pages.length)}
+            {pg.first && p.info && <div className="ps-info">{p.info}</div>}
+            <table className="ps-table">
+              {colgroup}{thead}
+              <tbody>
+                {pg.first ? openingRow : hasCarry && carryRowEl('نقل از صفحه‌ی قبل', carryAt[pg.start], 'ps-carry')}
+                {p.rows.length === 0 && pg.first && (
+                  <tr><td colSpan={p.columns.length} className="ps-empty">{p.emptyText ?? 'موردی برای نمایش نیست'}</td></tr>
+                )}
+                {p.rows.slice(pg.start, pg.end).map((r, j) => <Fragment key={pg.start + j}>{rowEl(r, pg.start + j)}</Fragment>)}
+                {hasCarry && (!pg.last || (multi && pg.end > pg.start)) && carryRowEl('جمع این صفحه', sum, 'ps-carry', 'ps', false)}
+                {hasCarry && !pg.last && carryRowEl('نقل به صفحه‌ی بعد', carryAt[pg.end], 'ps-carry')}
+                {pg.last && totalRow}
+              </tbody>
+            </table>
+            {pg.last && p.after && <div className="ps-after">{p.after}</div>}
+            {footer}
+          </section>
+        );
+      })}
+    </div>
+  );
+  return typeof document === 'undefined' ? null : createPortal(sheet, document.body);
+}
+
+/** سبک چاپ: ظریف و رسمی؛ اندازه‌ها به میلی‌متر/پوینت تا اندازه‌گیری و چاپ یکی باشد */
+// همه‌ی اعلان‌ها !important و با پیشوند .ps-root: print.css سراسری (قلم/فاصله/شکست خط جدول‌ها با !important برای چاپ صفحه‌ی وب)
+// نباید روی برگه اثر بگذارد؛ وگرنه اندازه‌گیری (صفحه) و چاپ متفاوت می‌شود و صفحه‌بندی به هم می‌ریزد.
+const CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH: number, paper: 'a4' | 'a5') => isolate(RAW_CSS(orientation, contentW, pageH, paper));
+function isolate(css: string) {
+  return css
+    .replace(/(^|\n|\})\s*(\.ps-[^{@]*)\{/g, (_m, pre, sel) => `${pre}\n${sel.split(',').map((x: string) => (x.trim().startsWith('.ps-root') ? x.trim() : `.ps-root ${x.trim()}`)).join(', ')} {`)
+    .replace(/:\s*([^;{}]+?)\s*;/g, (m, v) => (v.includes('!important') ? m : `: ${v} !important;`));
+}
+const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH: number, paper: 'a4' | 'a5') => `
+@media print {
+  /* فقط هنگام چاپ برگه (style درون برگه، پس از print.css سراسری ← غالب): اندازه/جهت کاغذ و حاشیه؛ شماره‌صفحه‌ی مرورگر خاموش (شماره در سربرگ است) */
+  @page { size: ${paper.toUpperCase()} ${orientation}; margin: ${MARGIN}mm; @top-right { content: none; } @bottom-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+}
+.ps-root { position: fixed; top: 0; left: -10000px; width: ${contentW}mm; visibility: hidden; z-index: -1; }
+.ps-root, .ps-root * { box-sizing: border-box; }
+.ps-root { direction: rtl; color: #111; font-family: "Vazir", "Vazirmatn", Tahoma, sans-serif; font-size: 8pt; line-height: 1.35; }
+.ps-measure { width: ${contentW}mm; }
+.ps-page { width: ${contentW}mm; height: ${pageH}mm; display: flex; flex-direction: column; break-after: page; overflow: hidden; }
+.ps-page:last-child { break-after: auto; }
+.ps-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 1.2mm; border-bottom: 1.2pt solid #111; }
+.ps-co { display: flex; align-items: center; gap: 2mm; font-weight: 700; font-size: 10pt; }
+.ps-logo { width: 9mm; height: 9mm; object-fit: contain; }
+.ps-ti { font-weight: 800; font-size: 13pt; text-align: center; letter-spacing: -0.2px; }
+.ps-pg { text-align: left; font-size: 8pt; color: #333; }
+.ps-sub { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; padding: 1mm 0 1.4mm; font-size: 7.8pt; color: #222; border-bottom: 0.4pt solid #888; margin-bottom: 1.6mm; }
+.ps-sub > :nth-child(2) { text-align: center; } .ps-sub > :last-child { text-align: left; }
+.ps-info { margin-bottom: 1.6mm; font-size: 8pt; }
+.ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-table td { height: 4.9mm; }
+.ps-table thead th { background: #e8ebef; font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; }
+.ps-table thead th.ps-grp { background: #dde2e8; }
+.ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total) td { background: #f7f8fa; }
+.ps-num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
+.ps-center { text-align: center; }
+.ps-table td.ps-wrap { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+.ps-carry td { background: #eef0f3; font-weight: 700; }
+.ps-total td { background: #dfe3e8; font-weight: 800; border-top: 1pt solid #111; }
+.ps-group td { background: #f0f2f5; font-weight: 700; }
+.ps-sub-total td { font-weight: 700; border-top: 0.8pt solid #333; }
+.ps-label { text-align: right; }
+.ps-empty { text-align: center; color: #666; padding: 4mm; }
+.ps-after { margin-top: 2mm; }
+.ps-ft { margin-top: auto; padding-top: 1mm; border-top: 0.4pt solid #888; display: flex; justify-content: space-between; font-size: 7pt; color: #444; }
+.ps-sign { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6mm; margin-top: 7mm; text-align: center; font-size: 8pt; }
+.ps-sign > div { border-top: 0.6pt solid #111; padding-top: 1mm; min-height: 15mm; }
+.ps-kv { display: grid; grid-template-columns: repeat(var(--c, 4), 1fr); border: 0.4pt solid #555; }
+.ps-kv > div { padding: 0.8mm 1.4mm; border-left: 0.4pt solid #bbb; border-bottom: 0.4pt solid #ddd; }
+.ps-kv b { color: #444; font-weight: 600; margin-left: 1.5mm; }
+.ps-box { border: 0.4pt solid #555; padding: 1mm 1.5mm; margin-top: 1.2mm; }
+@media print {
+  html.ps-printing body > *:not(.ps-root) { display: none !important; }
+  /* CSS چاپ قدیمی صفحه‌ها (مثلاً body * { visibility: hidden }) برگه را پنهان نکند */
+  html.ps-printing .ps-root, html.ps-printing .ps-root * { visibility: visible !important; }
+  html.ps-printing .ps-root { position: static !important; left: auto !important; visibility: visible !important; z-index: auto !important; display: block !important; }
+  html.ps-printing body { margin: 0 !important; font-size: 8pt !important; }
+}
+`;
+
+/** امضاها (فقط صفحه‌ی آخر) */
+export function SheetSignatures({ labels }: { labels: string[] }) {
+  return <div className="ps-sign" style={{ ['--n' as string]: labels.length }}>{labels.map((l) => <div key={l}>{l}</div>)}</div>;
+}
+
+/** جدول کلید/مقدار فشرده برای اطلاعات سند (صفحه‌ی اول) */
+export function SheetInfo({ items, cols = 4, note }: { items: { k: string; v: ReactNode }[]; cols?: number; note?: ReactNode }) {
+  return (
+    <>
+      <div className="ps-kv" style={{ ['--c' as string]: cols }}>{items.map((x) => <div key={x.k}><b>{x.k}:</b>{x.v}</div>)}</div>
+      {note && <div className="ps-box">{note}</div>}
+    </>
+  );
+}
+
+/** usePrintSheet — شروع چاپ: job را تنظیم کن و <PrintSheet onDone={done} /> را فقط هنگام job رندر کن */
+export function usePrintSheet() {
+  const [job, setJob] = useState(0);
+  return { printing: job > 0, key: job, start: () => setJob((j) => j + 1), done: () => setJob(0) };
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileSpreadsheet, Loader2, Printer, X } from 'lucide-react';
 import type { ListPage, ListParams } from '@/lib/list/params';
+import { openPrintSheet, sheetNum, type SheetColumn } from '@/components/print/sheet/PrintSheet';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 /**
@@ -29,6 +30,10 @@ export type ServerColumn<T> = {
   render?: (row: T) => ReactNode;
   /** مقدار برای چاپ و اکسل (پیش‌فرض: row[key]) */
   value?: (row: T) => string | number | null | undefined;
+  /** چاپ: انتقال بین صفحه‌ها (sum = جمع، balance = مانده‌ی آخرین ردیف) */
+  printCarry?: 'sum' | 'balance';
+  /** چاپ: عرض نسبی ستون */
+  printWidth?: number;
 };
 
 type Props<T> = {
@@ -47,6 +52,8 @@ type Props<T> = {
   pageSize?: number;
   /** ردیف‌های صفحه‌ی جاری پس از هر بارگذاری (مثلاً برای «انتخاب همه‌ی این صفحه») */
   onItems?: (items: T[]) => void;
+  /** چاپ: سطر اطلاعات سربرگ (بازه، فیلترها) */
+  printMeta?: ReactNode[];
 };
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
@@ -62,7 +69,7 @@ type XlsxLike = {
 
 export function ServerDataTable<T>({
   columns, fetchPage, rowKey, defaultSort, defaultDir = 'asc', title, extra, toolbar, footer,
-  emptyText = 'موردی یافت نشد', pageSize = 50, onItems,
+  emptyText = 'موردی یافت نشد', pageSize = 50, onItems, printMeta,
 }: Props<T>) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(defaultSort);
@@ -167,7 +174,7 @@ export function ServerDataTable<T>({
     setBusy('print');
     try {
       const rows = await fetchAll();
-      if (rows) printTable(title, columns, rows, valueOf);
+      if (rows) printTable(title, columns, rows, valueOf, printMeta);
     } finally {
       setBusy(null);
     }
@@ -338,44 +345,26 @@ export function ServerDataTable<T>({
 // داده‌ی کامل پس از یک درخواست async می‌رسد؛ باز کردن پنجره‌ی تازه در این
 // لحظه را مرورگر مسدود می‌کند. iframe مخفی این مشکل را ندارد و از CSS
 // برنامه هم جداست.
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
-}
 
 function printTable<T>(title: string, columns: ServerColumn<T>[], rows: T[],
-  valueOf: (c: ServerColumn<T>, row: T) => string | number | null | undefined) {
-  const cell = (c: ServerColumn<T>, r: T) => {
-    const v = valueOf(c, r);
-    if (v === null || v === undefined) return '';
-    if (c.kind === 'number' && v !== '' && Number.isFinite(Number(v))) return Number(v).toLocaleString('fa-IR');
-    return escapeHtml(String(v));
-  };
-  const html = `<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-<style>
-  @page { size: A4 landscape; margin: 10mm; }
-  body { font-family: Vazirmatn, Tahoma, sans-serif; font-size: 11px; color: #111; }
-  h1 { font-size: 15px; margin: 0 0 4px; } .meta { color: #666; margin-bottom: 8px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: right; }
-  th { background: #eee; } td.num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
-  thead { display: table-header-group; } tr { break-inside: avoid; }
-</style></head><body>
-<h1>${escapeHtml(title)}</h1><div class="meta">${rows.length.toLocaleString('fa-IR')} ردیف — ${new Date().toLocaleDateString('fa-IR')}</div>
-<table><thead><tr>${columns.map((c) => `<th>${escapeHtml(c.header)}</th>`).join('')}</tr></thead><tbody>
-${rows.map((r) => `<tr>${columns.map((c) => `<td${c.kind === 'number' ? ' class="num"' : ''}>${cell(c, r)}</td>`).join('')}</tr>`).join('\n')}
-</tbody></table></body></html>`;
-  const iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
-  document.body.appendChild(iframe);
-  const doc = iframe.contentDocument!;
-  doc.open();
-  doc.write(html);
-  doc.close();
-  const done = () => window.setTimeout(() => iframe.remove(), 1000);
-  iframe.contentWindow!.onafterprint = done;
-  window.setTimeout(() => {
-    iframe.contentWindow!.focus();
-    iframe.contentWindow!.print();
-    window.setTimeout(done, 60000); // اگر onafterprint نیامد
-  }, 150);
+  valueOf: (c: ServerColumn<T>, row: T) => string | number | null | undefined, meta?: ReactNode[]) {
+  // قالب واحد چاپ: صفحه‌بندی اندازه‌گیری‌شده، سربرگ شرکت، انتقال ستون‌های printCarry بین صفحه‌ها
+  const cols = columns.filter((c) => c.key !== '_drill' && c.header);
+  const wide = cols.length > 7;
+  openPrintSheet<T>({
+    title, orientation: wide ? 'landscape' : 'portrait', rows,
+    meta: meta ?? [`${sheetNum(rows.length)} ردیف`, '', ''],
+    totalLabel: cols.some((c) => c.printCarry) ? 'جمع کل' : false,
+    columns: cols.map((c): SheetColumn<T> => ({
+      key: c.key, header: c.header, width: c.printWidth ?? (c.kind === 'number' ? 11 : c.kind === 'date' ? 10 : 18),
+      align: c.kind === 'number' ? 'num' : c.kind === 'date' || c.kind === 'enum' ? 'center' : 'start',
+      wrap: c.kind !== 'number' && c.kind !== 'date' && c.kind !== 'enum',
+      render: (r) => {
+        const v = valueOf(c, r);
+        if (v === null || v === undefined || v === '') return '';
+        return c.kind === 'number' && Number.isFinite(Number(v)) ? sheetNum(Number(v), 3) : String(v);
+      },
+      ...(c.printCarry ? { carry: c.printCarry, value: (r: T) => Number(valueOf(c, r) ?? 0) || 0 } : {}),
+    })),
+  });
 }

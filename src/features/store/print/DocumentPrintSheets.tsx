@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
+import { PrintSheet, SheetInfo, SheetSignatures, type SheetColumn } from '@/components/print/sheet/PrintSheet';
 import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { formatDate } from '@/lib/utils/format';
 
@@ -18,7 +19,7 @@ export const PRINT_SIZES: { key: PrintSize; label: string }[] = [{ key: 'a4', la
 
 export type PrintCompany = { name: string; legal_name?: string | null; national_id?: string | null; tax_id?: string | null; logo_url?: string | null };
 export type PrintParty = { role: string; name: string; code: string; idLabel: string; nationalId?: string; economicCode?: string; phone?: string; postalCode?: string; address?: string };
-export type PrintColumn<T> = { header: string; width: number; align?: 'center' | 'left' | 'right'; render: (row: T, index: number) => ReactNode };
+export type PrintColumn<T> = { header: string; width: number; align?: 'center' | 'left' | 'right'; render: (row: T, index: number) => ReactNode; carry?: boolean; wrap?: boolean };
 export type PrintReceiptLine = { name: string; qtyText: string; price: number; amount: number; discount: number };
 
 export type PrintDoc<T> = {
@@ -47,7 +48,59 @@ const CAPACITY = {
   a5: { width: 134, first: 420, middle: 575, last: 300 },
 };
 
-export function DocumentPrintSheets<T>({ size, company, doc, onDone }: { size: PrintSize; company: PrintCompany | null; doc: PrintDoc<T>; onDone: () => void }) {
+type DocProps<T> = { size: PrintSize; company: PrintCompany | null; doc: PrintDoc<T>; onDone: () => void };
+
+/** فیش ۸ سانتی: چاپ پیوسته‌ی قبلی؛ A4/A5: قالب واحد چاپ (PrintSheet) */
+export function DocumentPrintSheets<T>(props: DocProps<T>) {
+  return props.size === 'receipt' ? <ReceiptPrint {...props} /> : <DocumentSheet {...props} />;
+}
+
+/** A4/A5 روی قالب واحد: اطلاعات و طرف حساب صفحه‌ی اول، نقل جمع ستون مبلغ، جمع‌بندی/حروف/امضا صفحه‌ی آخر */
+function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
+  const ids = [company?.national_id && `شناسه ملی: ${company.national_id}`, company?.tax_id && `کد اقتصادی: ${company.tax_id}`].filter(Boolean).join(' · ');
+  const amountIdx = doc.columns.findIndex((c) => c.carry) >= 0 ? doc.columns.findIndex((c) => c.carry) : doc.columns.findIndex((c) => c.header === 'مبلغ');
+  const columns: SheetColumn<T>[] = doc.columns.map((c, i) => ({
+    key: `c${i}`, header: c.header, width: c.width,
+    align: c.align === 'center' ? 'center' : c.align === 'left' ? 'num' : 'start',
+    wrap: c.wrap ?? (c.align !== 'center' && c.align !== 'left'),
+    render: (r, idx) => c.render(r, idx),
+    ...(i === amountIdx ? { carry: 'sum' as const, value: (r: T) => doc.rowAmount(r) } : {}),
+  }));
+  const P = doc.party;
+  const info = (
+    <SheetInfo cols={3} items={[
+      { k: P.role, v: <b>{P.name}</b> }, { k: 'کد', v: P.code },
+      { k: P.idLabel, v: <span dir="ltr">{P.nationalId || '—'}</span> }, { k: 'کد اقتصادی', v: <span dir="ltr">{P.economicCode || '—'}</span> },
+      { k: 'تلفن', v: <span dir="ltr">{P.phone || '—'}</span> }, { k: 'کد پستی', v: <span dir="ltr">{P.postalCode || '—'}</span> },
+      ...doc.meta.map((m) => ({ k: m.k, v: m.v })),
+    ]} note={P.address ? <><b>نشانی:</b> {P.address}</> : undefined} />
+  );
+  const after = (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 70mm', gap: '4mm', alignItems: 'start' }}>
+        <div>
+          <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)} ریال</div>
+          {doc.description && <div className="ps-box"><b>توضیحات:</b> {doc.description}</div>}
+          {doc.thanks && <div style={{ marginTop: '2mm', textAlign: 'center' }}>{doc.thanks}</div>}
+        </div>
+        <table className="ps-table"><tbody>
+          {doc.totals.map((t) => (
+            <tr key={t.k} className={t.strong ? 'ps-total' : ''}><td className="ps-start">{t.k}</td><td className="ps-num">{t.v}</td></tr>
+          ))}
+        </tbody></table>
+      </div>
+      <SheetSignatures labels={['مهر و امضای فروشنده', 'مهر و امضای خریدار']} />
+    </>
+  );
+  return (
+    <PrintSheet<T> title={doc.title} paper={size === 'a5' ? 'a5' : 'a4'} columns={columns} rows={doc.rows} totalLabel={false} onDone={onDone}
+      company={company ? { name: company.legal_name || company.name, logo: company.logo_url } : undefined}
+      meta={[<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, ids]}
+      info={info} after={after} />
+  );
+}
+
+function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
   const [printedAt] = useState(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()));
   const paged = size !== 'receipt';
   const cap = CAPACITY[size === 'a5' ? 'a5' : 'a4'];
