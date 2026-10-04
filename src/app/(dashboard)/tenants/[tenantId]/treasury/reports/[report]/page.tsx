@@ -24,7 +24,7 @@ export default async function TreasuryReportPage({ params, searchParams }: {
     <TenantModulePageContainer>
       <div className="print:hidden"><RouteBreadcrumbs tenantId={tenantId} /></div>
       <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)] print:hidden">{meta.title}</h1>
-      {def ? <TabularReport tenantId={tenantId} def={def} canMessage={hasPermission(ctx, 'treasury:message:send')} />
+      {def ? <TabularReport tenantId={tenantId} reportKey={def.key} canMessage={hasPermission(ctx, 'treasury:message:send')} />
         : report === 'liquidity' ? <LiquidityReport tenantId={tenantId} company={company} />
         : <TurnoverReport tenantId={tenantId} kind={report === 'party-turnover' ? 'party' : 'cash-account'} initialId={report === 'party-turnover' ? q.party : q.account} company={company} />}
     </TenantModulePageContainer>

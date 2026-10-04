@@ -10,7 +10,7 @@ import { formatDate } from '@/lib/utils/format';
 import { chequeSummaryAction, sendRemindersAction, tabularReportAction } from '../core/actions';
 import { CHEQUE_STATUS_LABEL, METHOD_LABEL, METHODS, type Method, type TabularRow } from '../core/types';
 import { AccountSelect, Dialog, money, PartyPicker } from '../core/ui';
-import { methodsText, type RCol, type ReportDef } from './defs';
+import { methodsText, REPORTS, type RCol } from './defs';
 
 const DOC_STATUS: Record<string, string> = { posted: 'ثبت‌شده', cancelled: 'ابطال‌شده' };
 const DIR: Record<string, string> = { received: 'دریافتی', issued: 'صادره' };
@@ -30,7 +30,9 @@ function text(c: RCol, row: TabularRow): string {
   return String(v);
 }
 
-export function TabularReport({ tenantId, def, canMessage }: { tenantId: string; def: ReportDef; canMessage: boolean }) {
+/** reportKey (رشته) از صفحه‌ی سرور؛ تعریف (شامل تابع‌های پیوند) در خود کامپوننت کلاینت خوانده می‌شود */
+export function TabularReport({ tenantId, reportKey, canMessage }: { tenantId: string; reportKey: string; canMessage: boolean }) {
+  const def = REPORTS.find((r) => r.key === reportKey)!;
   const [f, setF] = useState({ party: '', account: '', source: '', dest: '', method: '', direction: '', preset: '', bank: '' });
   const [totals, setTotals] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<{ direction: string; status: string; count: number; amount: string }[]>([]);
