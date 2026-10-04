@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { INVENTORY_HUB_COPY, getInventoryHubSections } from '@/constants/app';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { ModuleLocked } from '@/components/layout/ModuleLocked';
+import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
 import { Card, CardContent, CardTitle, CardDescription } from '@/components/ui';
 
@@ -29,7 +30,8 @@ export default async function InventoryHubPage({ params }: Props) {
       />
     );
   }
-  const sections = getInventoryHubSections(tenantId).filter((s) => gate.isFeatureEnabled(s.featureCode));
+  const access = await loadPermissions(tenantId);
+  const sections = getInventoryHubSections(tenantId).filter((s) => gate.isFeatureEnabled(s.featureCode) && (!s.perm || hasPermission(access, s.perm)));
 
   return (
     <TenantModulePageContainer>

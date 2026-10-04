@@ -70,6 +70,8 @@ export type AppNavItem = {
   accentKey?: ModuleAccentKey;
   /** گزینه‌ی غیرفعال (هنوز پیاده نشده): نمایش بدون پیوند با برچسب «به‌زودی» */
   disabled?: boolean;
+  /** دسترسی لازم برای نمایش در منو (RBAC)؛ تا تأیید دسترسی پنهان می‌ماند */
+  perm?: string;
 };
 
 export type AppNavSection = {
@@ -222,11 +224,12 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           moduleCode: 'INV',
           icon: Package,
           accentKey: 'inventory',
-          children: getInventoryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
+          children: getInventoryHubSections(tenantId).map(({ href, icon, title, featureCode, perm }) => ({
             href,
             icon,
             label: title,
             featureCode,
+            perm,
           })),
         },
         {
@@ -701,8 +704,16 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       href: `/tenants/${tenantId}/inventory/reports`,
       icon: BarChart3,
       title: 'گزارش‌های انبار',
-      description: 'موجودی کالا، کاردکس، گردش کالا، نقطه سفارش و پیشنهاد سفارش؛ و گزارش‌های حسابداری موجودی',
+      description: 'موجودی کالا، کاردکس، گردش کالا، نقطه سفارش و پیشنهاد سفارش (مقداری)',
       featureCode: 'inv.reports',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/accounting-reports`,
+      icon: Wallet,
+      title: 'گزارش‌های حسابداری انبار',
+      description: 'کارت حسابداری و کاردکس کالا با فی و مبلغ — میانگین موزون و FIFO',
+      featureCode: 'inv.reports',
+      perm: 'inv:accounting_report:read',
     },
     {
       href: `/tenants/${tenantId}/inventory/stock-counts`,

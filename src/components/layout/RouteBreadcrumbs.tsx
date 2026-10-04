@@ -77,6 +77,11 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     import: "ورود از اکسل",
     setup: "تعاریف اولیه",
     "stock-counts": "انبارگردانی",
+    "accounting-reports": "گزارش‌های حسابداری انبار",
+    "wa-stock-card": "کارت حسابداری موجودی کالا (میانگین موزون)",
+    "wa-kardex": "گردش مقدار و کاردکس کالاها (میانگین موزون)",
+    "fifo-stock-card": "کارت حسابداری موجودی کالا (FIFO)",
+    "fifo-kardex": "گردش مقدار و کاردکس کالاها (FIFO)",
   },
   sales: {
     agents: "ویزیتورها",

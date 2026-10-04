@@ -12,6 +12,7 @@ import {
   getTenantNavSections,
   type AppNavItem,
 } from '@/constants/app';
+import { getMyAccessAction } from '@/features/rbac/actions/access';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { buildFeatureGate, type FeatureGate } from '@/features/subscription/lib/entitlements';
 import { cn } from '@/lib/utils';
@@ -221,6 +222,7 @@ function SidebarItem({
 function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string }) {
   const allSections = useMemo(() => getTenantNavSections(tenantId), [tenantId]);
   const [gate, setGate] = useState<FeatureGate | null>(null);
+  const [access, setAccess] = useState<{ permissions: Set<string>; isOwner: boolean } | null>(null);
 
   // واکشی وضعیت دسترسی ماژول‌ها و زیرمجموعه‌ها برای این شرکت (یک‌بار)
   useEffect(() => {
@@ -229,13 +231,21 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
       if (!active) return;
       setGate(buildFeatureGate(r.status === 'success' ? r.data : null));
     }).catch(() => active && setGate(buildFeatureGate(null)));
+    getMyAccessAction(tenantId).then((a) => active && setAccess({ permissions: new Set(a.permissions), isOwner: a.isOwner }))
+      .catch(() => active && setAccess({ permissions: new Set(), isOwner: false }));
     return () => { active = false; };
   }, [tenantId]);
+  // گزینه‌ی نیازمند دسترسی فقط پس از تأیید دسترسی نمایش داده می‌شود (Backend هم همان را اعمال می‌کند)
+  const permitted = (perm?: string) => !perm || (!!access && (access.isOwner || access.permissions.has(perm)));
 
   // حذف ماژول‌ها و زیرمجموعه‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده.
   const sections = useMemo(() => {
-    if (!gate || !gate.loaded) return allSections;
-    return allSections.map((sec) => ({
+    const byPerm = allSections.map((sec) => ({
+      ...sec,
+      items: sec.items.map((it) => it.children ? { ...it, children: it.children.filter((c) => permitted(c.perm)) } : it),
+    }));
+    if (!gate || !gate.loaded) return byPerm;
+    return byPerm.map((sec) => ({
       ...sec,
       items: sec.items
         .filter((it) => gate.isModuleEnabled(it.moduleCode))
@@ -243,7 +253,7 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
           ? { ...it, children: it.children.filter((c) => gate.isFeatureEnabled(c.featureCode)) }
           : it),
     })).filter((sec) => sec.items.length > 0);
-  }, [allSections, gate]);
+  }, [allSections, gate, access]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-5">
