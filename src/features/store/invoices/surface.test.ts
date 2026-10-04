@@ -24,21 +24,34 @@ const line = (over: Partial<InvoiceLine>): InvoiceLine => ({
 const invoice = (lines: InvoiceLine[]) => ({ invoice_number: 1, invoice_date: '2026-10-04', party_name: 'مشتری', party_code: '1', settlement_type: 'credit',
   final_amount: '2880000', gross_total: '2880000', line_discount_total: '0', vat_total: '0', additions_total: '0', deductions_total: '0', description: '', lines }) as unknown as Invoice;
 
-describe('چاپ فاکتور فروش — ستون‌های طول و عرض فقط برای ردیف سطحی', () => {
-  const headers = (kind: 'sale' | 'purchase', lines: InvoiceLine[]) => invoicePrintDoc(kind, invoice(lines), null, null).columns.map((c) => c.header);
-  const widths = (kind: 'sale' | 'purchase', lines: InvoiceLine[]) => invoicePrintDoc(kind, invoice(lines), null, null).columns.reduce((s, c) => s + c.width, 0);
-  it('فروش با ابعاد ← طول و عرض پیش از مقدار، جمع عرض‌ها ۱۰۰', () => {
-    const l = [line({ length: '2.4', width: '1.2' }), line({ line_no: 2, unit_name: 'عدد', quantity: '3' })];
-    const h = headers('sale', l);
-    expect(h.indexOf('طول')).toBe(h.indexOf('مقدار') - 2);
-    expect(h.indexOf('عرض')).toBe(h.indexOf('مقدار') - 1);
-    expect(widths('sale', l)).toBe(100);
-    expect(invoicePrintDoc('sale', invoice(l), null, null).receiptLines[0].qtyText).toContain('×');
+describe('چاپ فاکتور — ستون‌های رسمی؛ ابعاد ردیف سطحی زیر شرح کالا', () => {
+  const doc = (kind: 'sale' | 'purchase', lines: InvoiceLine[]) => invoicePrintDoc(kind, invoice(lines), null, null);
+  const headers = (kind: 'sale' | 'purchase', lines: InvoiceLine[]) => doc(kind, lines).columns.map((c) => c.header);
+  const official = ['ردیف', 'کد', 'شرح کالا / خدمات', 'مقدار', 'واحد', 'فی', 'مبلغ', 'تخفیف', 'مالیات و عوارض', 'جمع کل'];
+  const text = (n: unknown): string => {
+    if (n === null || n === undefined || typeof n === 'boolean') return '';
+    if (typeof n === 'string' || typeof n === 'number') return String(n);
+    if (Array.isArray(n)) return n.map(text).join(' ');
+    const p = (n as { props?: { children?: unknown } }).props;
+    return p ? text(p.children) : '';
+  };
+  it('فروش و خرید: ستون‌های رسمی یکسان، جمع عرض‌ها ۱۰۰', () => {
+    expect(headers('sale', [line({})])).toEqual(official);
+    expect(headers('purchase', [line({})])).toEqual(official);
+    expect(doc('sale', [line({})]).columns.reduce((s, c) => s + c.width, 0)).toBe(100);
   });
-  it('فروش بدون ابعاد و خرید ← همان ستون‌های قبلی', () => {
-    const before = ['ردیف', 'کد', 'شرح کالا/خدمت', 'مقدار', 'واحد', 'فی', 'تخفیف', 'مبلغ', 'توضیحات'];
-    expect(headers('sale', [line({})])).toEqual(before);
-    expect(headers('purchase', [line({ length: '2.4', width: '1.2' })])).toEqual(before);
-    expect(widths('sale', [line({})])).toBe(100);
+  it('ردیف سطحی: ابعاد زیر شرح کالا و در فیش «طول × عرض = مقدار»', () => {
+    const d = doc('sale', [line({ length: '2.4', width: '1.2' }), line({ line_no: 2, unit_name: 'عدد', quantity: '3' })]);
+    const desc = d.columns[2];
+    expect(text(desc.render(d.rows[0], 0))).toContain('ابعاد');
+    expect(text(desc.render(d.rows[1], 1))).not.toContain('ابعاد');
+    expect(d.receiptLines[0].qtyText).toContain('×');
+  });
+  it('جمع ستون‌های مبلغی زیر خودشان؛ مانده‌ی حساب فقط فاکتور فروش', () => {
+    const d = doc('sale', [line({ vat_amount: '100' })]);
+    const total = d.columns.find((c) => c.header === 'جمع کل')!;
+    expect(total.sum?.(d.rows[0])).toBe(2880100);
+    expect(invoicePrintDoc('sale', invoice([line({})]), null, 5_000_000).balance).toEqual({ prev: 5_000_000 - 2_880_000, after: 5_000_000 });
+    expect(invoicePrintDoc('purchase', invoice([line({})]), null, 5_000_000).balance).toBeNull();
   });
 });

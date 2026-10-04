@@ -58,6 +58,10 @@ export type PrintSheetProps<T> = {
   after?: ReactNode;
   /** صفحه‌های پیوست پس از سند (هر مورد یک صفحه‌ی کامل؛ مثلاً تصویر پیوست سند) */
   appendix?: ReactNode[];
+  /** فرم سند (فاکتور): کادر جدول در صفحه‌ی آخر تا پایین با ردیف‌های خالی پر شود */
+  fillRows?: boolean;
+  /** بلوک پایانی (جمع‌بندی، امضا) به پایین صفحه‌ی آخر بچسبد */
+  afterAtBottom?: boolean;
   orientation?: 'portrait' | 'landscape';
   paper?: 'a4' | 'a5';
   preparedBy?: string;
@@ -87,7 +91,7 @@ const GEO = {
 };
 const MARGIN = 8; // mm
 
-type Page = { start: number; end: number; first: boolean; last: boolean };
+type Page = { start: number; end: number; first: boolean; last: boolean; pad?: number };
 
 function nowFa() {
   const d = new Date();
@@ -131,7 +135,13 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   useLayoutEffect(() => {
     const root = measureRef.current;
     if (!root) return;
-    const h = (sel: string) => root.querySelector<HTMLElement>(sel)?.getBoundingClientRect().height ?? 0;
+    // ارتفاع کامل بلوک همراه حاشیه‌ی بالا/پایین (حاشیه‌ها در صفحه هم جا می‌گیرند)
+    const h = (sel: string) => {
+      const el = root.querySelector<HTMLElement>(sel);
+      if (!el) return 0;
+      const cs = window.getComputedStyle(el);
+      return el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    };
     const mm = h('.ps-mm') / 100;
     const page = pageH * mm;
     const head = h('.ps-hd') + h('.ps-sub');
@@ -156,7 +166,9 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
       let rest = 0;
       for (let i = cursor; i < n; i++) rest += rowsH[i];
       if (rest <= avail - lastReserve) {
-        out.push({ start: cursor, end: n, first, last: true });
+        const fillH = h('.ps-fill-m');
+        const pad = p.fillRows && fillH > 0 ? Math.max(0, Math.floor((avail - lastReserve - rest) / fillH)) : 0;
+        out.push({ start: cursor, end: n, first, last: true, pad });
         break;
       }
       avail -= midReserve;
@@ -309,6 +321,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
               {hasCarry && carryRowEl('نقل از صفحه‌ی قبل', grand, 'ps-carry ps-carry-m')}
               {p.opening && carryRowEl('مانده‌ی اول دوره', p.opening.values, 'ps-carry ps-opening-m')}
               {hasCarry && carryRowEl('جمع کل', grand, 'ps-total ps-total-m')}
+              {p.fillRows && <tr className="ps-fill ps-fill-m">{p.columns.map((c) => <td key={c.key} />)}</tr>}
               {p.rows.map((r, i) => rowEl(r, i, true))}
             </tbody>
           </table>
@@ -331,11 +344,13 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
                   <tr><td colSpan={p.columns.length} className="ps-empty">{p.emptyText ?? 'موردی برای نمایش نیست'}</td></tr>
                 )}
                 {p.rows.slice(pg.start, pg.end).map((r, j) => <Fragment key={pg.start + j}>{rowEl(r, pg.start + j)}</Fragment>)}
+                {Array.from({ length: pg.pad ?? 0 }, (_, j) => <tr className="ps-fill" key={`f${j}`}>{p.columns.map((c) => <td key={c.key} />)}</tr>)}
                 {hasCarry && (!pg.last || (multi && pg.end > pg.start)) && carryRowEl('جمع این صفحه', sum, 'ps-carry', 'ps', false)}
                 {hasCarry && !pg.last && carryRowEl('نقل به صفحه‌ی بعد', carryAt[pg.end], 'ps-carry')}
                 {pg.last && totalRow}
               </tbody>
             </table>
+            {pg.last && p.after && p.afterAtBottom && <div style={{ flex: 1 }} />}
             {pg.last && p.after && <div className="ps-after">{p.after}</div>}
             {footer}
           </section>
@@ -429,9 +444,9 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 8pt; page-break-inside: auto; }
 .ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; word-break: normal; overflow-wrap: normal; color: #111; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-table td { height: 4.9mm; }
-.ps-table thead th { background: #e8ebef; font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; }
+.ps-table thead th { background: #e8ebef; font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
 .ps-table thead th.ps-grp { background: #dde2e8; }
-.ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total) td { background: #f7f8fa; }
+.ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total):not(.ps-fill) td { background: #f7f8fa; }
 .ps-num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
 .ps-center { text-align: center; }
 .ps-table td.ps-wrap { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
@@ -442,6 +457,16 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-label { text-align: right; }
 .ps-empty { text-align: center; color: #666; padding: 4mm; }
 .ps-after { margin-top: 2mm; }
+.ps-table tr.ps-fill td { background: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+.ps-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+.ps-party { border: 0.6pt solid #333; }
+.ps-party-h { background: #e8ebef; font-weight: 700; padding: 0.8mm 1.6mm; border-bottom: 0.6pt solid #333; }
+.ps-party-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; padding: 1mm 1.6mm; }
+.ps-party-b .ps-wide { grid-column: 1 / -1; }
+.ps-party-b b { color: #444; font-weight: 600; margin-left: 1.2mm; }
+.ps-sum { display: grid; grid-template-columns: 1fr 68mm; gap: 3mm; align-items: start; }
+.ps-sum .ps-box:first-child { margin-top: 0; }
+.ps-sum table td { height: 5.2mm; }
 .ps-appendix { align-items: center; justify-content: center; }
 .ps-attach-head { align-self: stretch; font-size: 8pt; padding-bottom: 1mm; margin-bottom: 2mm; border-bottom: 0.4pt solid #888; }
 .ps-attach-img { max-width: 100%; max-height: 260mm; object-fit: contain; }

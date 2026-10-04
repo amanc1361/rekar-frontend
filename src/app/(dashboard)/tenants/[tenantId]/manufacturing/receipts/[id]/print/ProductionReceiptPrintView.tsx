@@ -32,7 +32,7 @@ export function ProductionReceiptPrintView({ receipt: r, tenant = null }: Props)
           info={<SheetInfo cols={2} items={[{ k: 'انبار مقصد', v: r.warehouse_name }, { k: 'سفارش تولید', v: r.order_no ? toFa(r.order_no) : '—' }]}
             note={r.notes ? <><b>توضیحات:</b> {r.notes}</> : undefined} />}
           after={<>
-            <div className="ps-box"><b>بهای کل به حروف:</b> {amountToPersianWords(n(r.total_cost))} ریال</div>
+            <div className="ps-box"><b>بهای کل به حروف:</b> {amountToPersianWords(n(r.total_cost))}</div>
             <SheetSignatures labels={['تحویل‌دهنده (مسئول تولید)', 'تحویل‌گیرنده (انباردار)', 'مدیر کنترل کیفیت']} />
           </>} />
       )}

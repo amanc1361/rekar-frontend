@@ -50,7 +50,7 @@ export function PayslipPrintView({ slip: s, tenant }: { slip: PayrollSlip; tenan
             { k: 'پرداخت', v: <>{PAYMENT[s.payment_method ?? ''] ?? '—'}{s.payment_date ? ` — ${formatDate(s.payment_date)}` : ''}{s.payment_ref ? ` — ${s.payment_ref}` : ''}</> },
           ]} note={s.notes ? <><b>توضیحات:</b> {s.notes}</> : undefined} />}
           after={<>
-            <div className="ps-box" style={{ fontSize: '10pt' }}><b>خالص پرداختی:</b> {sheetNum(n(s.net_payable))} ریال — {amountToPersianWords(n(s.net_payable))} ریال</div>
+            <div className="ps-box" style={{ fontSize: '10pt' }}><b>خالص پرداختی:</b> {sheetNum(n(s.net_payable))} ریال — {amountToPersianWords(n(s.net_payable))}</div>
             <SheetSignatures labels={['امضای کارمند', 'امور مالی']} />
           </>} />
       )}

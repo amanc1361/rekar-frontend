@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
-import { PrintSheet, SheetInfo, SheetSignatures, type SheetColumn } from '@/components/print/sheet/PrintSheet';
+import { PrintSheet, SheetSignatures, type SheetColumn } from '@/components/print/sheet/PrintSheet';
 import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { formatDate } from '@/lib/utils/format';
 
@@ -19,7 +19,9 @@ export const PRINT_SIZES: { key: PrintSize; label: string }[] = [{ key: 'a4', la
 
 export type PrintCompany = { name: string; legal_name?: string | null; national_id?: string | null; tax_id?: string | null; logo_url?: string | null };
 export type PrintParty = { role: string; name: string; code: string; idLabel: string; nationalId?: string; economicCode?: string; phone?: string; postalCode?: string; address?: string };
-export type PrintColumn<T> = { header: string; width: number; align?: 'center' | 'left' | 'right'; render: (row: T, index: number) => ReactNode; carry?: boolean; wrap?: boolean };
+export type PrintColumn<T> = { header: string; width: number; align?: 'center' | 'left' | 'right'; render: (row: T, index: number) => ReactNode; carry?: boolean; wrap?: boolean;
+  /** جمع ستون زیر خودش و انتقال بین صفحه‌ها */
+  sum?: (row: T) => number };
 export type PrintReceiptLine = { name: string; qtyText: string; price: number; amount: number; discount: number };
 
 export type PrintDoc<T> = {
@@ -37,6 +39,8 @@ export type PrintDoc<T> = {
   finalAmount: number;
   description?: string;
   thanks?: string;
+  /** فقط فاکتور فروش: مانده‌ی حساب طرف حساب پیش و پس از این فاکتور (مثبت = بدهکار) */
+  balance?: { prev: number; after: number } | null;
 };
 
 const fa = (n: number | string, frac = 0) => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: frac });
@@ -55,37 +59,59 @@ export function DocumentPrintSheets<T>(props: DocProps<T>) {
   return props.size === 'receipt' ? <ReceiptPrint {...props} /> : <DocumentSheet {...props} />;
 }
 
-/** A4/A5 روی قالب واحد: اطلاعات و طرف حساب صفحه‌ی اول، نقل جمع ستون مبلغ، جمع‌بندی/حروف/امضا صفحه‌ی آخر */
+/** A4/A5 روی قالب واحد — فرم رسمی صورتحساب: کادر فروشنده و خریدار، ستون‌ها با جمع زیر هر ستون مبلغی،
+ *  کادر جدول تا پایین صفحه، جمع‌بندی و مبلغ به حروف، مانده‌ی حساب (فقط فاکتور فروش) و امضاها در پایین صفحه */
 function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
-  const ids = [company?.national_id && `شناسه ملی: ${company.national_id}`, company?.tax_id && `کد اقتصادی: ${company.tax_id}`].filter(Boolean).join(' · ');
-  const amountIdx = doc.columns.findIndex((c) => c.carry) >= 0 ? doc.columns.findIndex((c) => c.carry) : doc.columns.findIndex((c) => c.header === 'مبلغ');
+  const companyName = company?.legal_name || company?.name || '';
   const columns: SheetColumn<T>[] = doc.columns.map((c, i) => ({
     key: `c${i}`, header: c.header, width: c.width,
     align: c.align === 'center' ? 'center' : c.align === 'left' ? 'num' : 'start',
-    wrap: c.wrap ?? (c.align !== 'center' && c.align !== 'left'),
+    wrap: c.wrap ?? false,
     render: (r, idx) => c.render(r, idx),
-    ...(i === amountIdx ? { carry: 'sum' as const, value: (r: T) => doc.rowAmount(r) } : {}),
+    ...(c.sum ? { carry: 'sum' as const, value: c.sum, carryRender: (v: number) => (v ? fa(v) : '') } : c.carry ? { carry: 'sum' as const, value: (r: T) => doc.rowAmount(r), carryRender: (v: number) => (v ? fa(v) : '') } : {}),
   }));
   const P = doc.party;
-  const info = (
-    <SheetInfo cols={3} items={[
-      { k: P.role, v: <b>{P.name}</b> }, { k: 'کد', v: P.code },
-      { k: P.idLabel, v: <span dir="ltr">{P.nationalId || '—'}</span> }, { k: 'کد اقتصادی', v: <span dir="ltr">{P.economicCode || '—'}</span> },
-      { k: 'تلفن', v: <span dir="ltr">{P.phone || '—'}</span> }, { k: 'کد پستی', v: <span dir="ltr">{P.postalCode || '—'}</span> },
-      ...doc.meta.map((m) => ({ k: m.k, v: m.v })),
-    ]} note={P.address ? <><b>نشانی:</b> {P.address}</> : undefined} />
+  const partyIsSeller = P.role === 'فروشنده';
+  const dash = (v?: string | null) => (v ? <span dir="ltr">{v}</span> : '—');
+  const companyBox = (role: string) => (
+    <div className="ps-party">
+      <div className="ps-party-h">مشخصات {role}</div>
+      <div className="ps-party-b">
+        <div className="ps-wide"><b>نام:</b>{companyName}</div>
+        <div><b>شناسه‌ی ملی:</b>{dash(company?.national_id)}</div>
+        <div><b>کد اقتصادی:</b>{dash(company?.tax_id)}</div>
+      </div>
+    </div>
   );
+  const partyBox = (
+    <div className="ps-party">
+      <div className="ps-party-h">مشخصات {P.role}</div>
+      <div className="ps-party-b">
+        <div className="ps-wide"><b>نام:</b>{P.name} <span style={{ color: '#555' }}>({P.code})</span></div>
+        <div><b>{P.idLabel}:</b>{dash(P.nationalId)}</div>
+        <div><b>کد اقتصادی:</b>{dash(P.economicCode)}</div>
+        <div><b>تلفن:</b>{dash(P.phone)}</div>
+        <div><b>کد پستی:</b>{dash(P.postalCode)}</div>
+        {P.address && <div className="ps-wide"><b>نشانی:</b>{P.address}</div>}
+      </div>
+    </div>
+  );
+  const bal = (v: number) => (v === 0 ? '۰' : `${fa(Math.abs(v))} ${v > 0 ? 'بدهکار' : 'بستانکار'}`);
   const after = (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 70mm', gap: '4mm', alignItems: 'start' }}>
+      <div className="ps-sum">
         <div>
-          <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)} ریال</div>
+          <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)}</div>
+          {doc.meta.length > 0 && <div className="ps-box">{doc.meta.map((m, i) => <span key={m.k}>{i > 0 && ' — '}<b>{m.k}:</b> {m.v}</span>)}</div>}
           {doc.description && <div className="ps-box"><b>توضیحات:</b> {doc.description}</div>}
-          {doc.thanks && <div style={{ marginTop: '2mm', textAlign: 'center' }}>{doc.thanks}</div>}
+          {doc.balance && (
+            <div className="ps-box"><b>مانده‌ی حساب شما:</b> پیش از این فاکتور {bal(doc.balance.prev)} — پس از این فاکتور <b>{bal(doc.balance.after)}</b></div>
+          )}
+          {doc.thanks && <div style={{ marginTop: '2mm', textAlign: 'center', color: '#333' }}>{doc.thanks}</div>}
         </div>
         <table className="ps-table"><tbody>
           {doc.totals.map((t) => (
-            <tr key={t.k} className={t.strong ? 'ps-total' : ''}><td className="ps-start">{t.k}</td><td className="ps-num">{t.v}</td></tr>
+            <tr key={t.k} className={t.strong ? 'ps-total' : ''}><td className="ps-start ps-wrap">{t.k}</td><td className="ps-num">{t.v}</td></tr>
           ))}
         </tbody></table>
       </div>
@@ -93,10 +119,12 @@ function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
     </>
   );
   return (
-    <PrintSheet<T> title={doc.title} paper={size === 'a5' ? 'a5' : 'a4'} columns={columns} rows={doc.rows} totalLabel={false} onDone={onDone}
-      company={company ? { name: company.legal_name || company.name, logo: company.logo_url } : undefined}
-      meta={[<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, ids]}
-      info={info} after={after} />
+    <PrintSheet<T> title={doc.title} paper={size === 'a5' ? 'a5' : 'a4'} columns={columns} rows={doc.rows} totalLabel="جمع" onDone={onDone}
+      fillRows afterAtBottom
+      company={company ? { name: companyName, logo: company.logo_url } : undefined}
+      meta={[<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, '']}
+      info={<div className="ps-parties">{partyIsSeller ? <>{partyBox}{companyBox('خریدار')}</> : <>{companyBox('فروشنده')}{partyBox}</>}</div>}
+      after={after} />
   );
 }
 

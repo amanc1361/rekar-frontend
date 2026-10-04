@@ -40,7 +40,7 @@ export function VoucherPrint({ v, companyName }: { v: Voucher; companyName: stri
       ]} note={v.description ? <><b>شرح:</b> {v.description}</> : undefined} />}
       totalLabel="جمع قبض"
       after={<>
-        <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(v.total_amount))} ریال</div>
+        <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(v.total_amount))}</div>
         <SheetSignatures labels={receipt ? ['پرداخت‌کننده', 'دریافت‌کننده (صندوق)', 'تأییدکننده'] : ['دریافت‌کننده', 'پرداخت‌کننده (صندوق)', 'تأییدکننده']} />
       </>} />
   );
@@ -62,7 +62,7 @@ export function TransferPrint({ t, companyName }: { t: Transfer; companyName: st
       meta={[<>شماره: <b>{sheetNum(t.transfer_number)}</b></>, <>تاریخ: <b>{fd(t.transfer_date)}</b></>, t.status === 'cancelled' ? <b>ابطال‌شده</b> : '']}
       info={t.description ? <div className="ps-box"><b>شرح:</b> {t.description}</div> : undefined}
       after={<>
-        <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(t.amount))} ریال</div>
+        <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(t.amount))}</div>
         <SheetSignatures labels={['درخواست‌کننده', 'خزانه‌دار', 'تأییدکننده']} />
       </>} />
   );

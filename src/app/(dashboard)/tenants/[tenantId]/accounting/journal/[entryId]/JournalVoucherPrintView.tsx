@@ -71,7 +71,7 @@ export function voucherSheetProps(entry: JournalEntry, tenant: Tenant | null, ac
     rows: entry.lines as Line[],
     totalLabel: "جمع سند",
     after: <>
-      <div className="ps-box"><b>جمع سند به حروف:</b> {amountToPersianWords(total)} ریال</div>
+      <div className="ps-box"><b>جمع سند به حروف:</b> {amountToPersianWords(total)}</div>
       <SheetSignatures labels={["تنظیم‌کننده", "مدیر مالی", "مدیرعامل"]} />
     </>,
   };
