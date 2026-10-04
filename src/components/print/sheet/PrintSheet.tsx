@@ -56,6 +56,8 @@ export type PrintSheetProps<T> = {
   totalLabel?: string | false;
   /** بلوک فقط صفحه‌ی آخر (جمع‌بندی فاکتور، امضاها) */
   after?: ReactNode;
+  /** صفحه‌های پیوست پس از سند (هر مورد یک صفحه‌ی کامل؛ مثلاً تصویر پیوست سند) */
+  appendix?: ReactNode[];
   orientation?: 'portrait' | 'landscape';
   paper?: 'a4' | 'a5';
   preparedBy?: string;
@@ -108,7 +110,8 @@ export function openPrintSheet<T>(props: Omit<PrintSheetProps<T>, 'onDone'> & { 
   root.render(<PrintSheet<T> {...props} onDone={() => { window.setTimeout(() => { root.unmount(); host.remove(); }, 0); props.onDone?.(); }} />);
 }
 
-export function PrintSheet<T>(p: PrintSheetProps<T>) {
+/** یک سند: اندازه‌گیری، صفحه‌بندی و صفحه‌ها (چاپ و portal با PrintJob) */
+function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   const company = p.company === undefined ? printCtx.company : p.company;
   const preparedBy = p.preparedBy ?? printCtx.user;
   const orientation = p.orientation ?? 'portrait';
@@ -123,7 +126,6 @@ export function PrintSheet<T>(p: PrintSheetProps<T>) {
   const printedAt = useMemo(nowFa, []);
   const measureRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[] | null>(null);
-  const done = useRef(false);
 
   // ── اندازه‌گیری و صفحه‌بندی حریصانه ──
   useLayoutEffect(() => {
@@ -175,19 +177,9 @@ export function PrintSheet<T>(p: PrintSheetProps<T>) {
     setPages(out);
   }, [p.rows, p.columns, orientation]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── پس از صفحه‌بندی: یک بار پنجره‌ی چاپ ──
+  // ── پس از صفحه‌بندی: اعلام آمادگی به کار چاپ ──
   useEffect(() => {
-    if (!pages || done.current) return;
-    done.current = true;
-    document.documentElement.classList.add('ps-printing');
-    const after = () => {
-      window.removeEventListener('afterprint', after);
-      document.documentElement.classList.remove('ps-printing');
-      p.onDone();
-    };
-    window.addEventListener('afterprint', after);
-    const t = window.setTimeout(() => window.print(), 120);
-    return () => window.clearTimeout(t);
+    if (pages) p.onReady();
   }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── انتقال‌ها ──
@@ -303,9 +295,8 @@ export function PrintSheet<T>(p: PrintSheetProps<T>) {
   const grand = carryAt[carryAt.length - 1];
   const totalRow = p.totalLabel !== false && hasCarry ? carryRowEl(p.totalLabel ?? 'جمع کل', grand, 'ps-total') : null;
 
-  const sheet = (
-    <div className="ps-root" dir="rtl">
-      <style>{CSS(orientation, contentW, pageH, paper)}</style>
+  return (
+    <div className="ps-doc">
       {!pages && (
         // ── اندازه‌گیری (خارج از دید؛ همان عرض و سبک چاپ) ──
         <div className="ps-measure" ref={measureRef}>
@@ -350,9 +341,61 @@ export function PrintSheet<T>(p: PrintSheetProps<T>) {
           </section>
         );
       })}
+      {pages && p.appendix?.map((node, i) => <section className="ps-page ps-appendix" key={`ax${i}`}>{node}</section>)}
+    </div>
+  );
+}
+
+/** کار چاپ: portal، سبک کاغذ و یک بار پنجره‌ی چاپ پس از آماده‌شدن همه‌ی اسناد */
+function PrintJob({ orientation = 'portrait', paper = 'a4', count, onDone, children }: {
+  orientation?: 'portrait' | 'landscape'; paper?: 'a4' | 'a5'; count: number; onDone: () => void;
+  children: (onReady: () => void) => ReactNode;
+}) {
+  const geo = GEO[paper][orientation];
+  const [ready, setReady] = useState(0);
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || ready < count) return;
+    done.current = true;
+    document.documentElement.classList.add('ps-printing');
+    const after = () => {
+      window.removeEventListener('afterprint', after);
+      document.documentElement.classList.remove('ps-printing');
+      onDone();
+    };
+    window.addEventListener('afterprint', after);
+    const t = window.setTimeout(() => window.print(), 120);
+    return () => window.clearTimeout(t);
+  }, [ready, count]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sheet = (
+    <div className="ps-root" dir="rtl">
+      <style>{CSS(orientation, geo.w - 2 * MARGIN, geo.h - 2 * MARGIN - 1.5, paper)}</style>
+      {children(() => setReady((r) => r + 1))}
     </div>
   );
   return typeof document === 'undefined' ? null : createPortal(sheet, document.body);
+}
+
+/** چاپ یک سند */
+export function PrintSheet<T>(p: PrintSheetProps<T>) {
+  return (
+    <PrintJob orientation={p.orientation} paper={p.paper} count={1} onDone={p.onDone}>
+      {(onReady) => <SheetDoc<T> {...p} onReady={onReady} />}
+    </PrintJob>
+  );
+}
+
+/** چاپ چند سند در یک کار چاپ (هر سند از صفحه‌ی تازه با شماره‌گذاری خودش؛ مثلاً چاپ گروهی اسناد حسابداری) */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type BatchDoc = Omit<PrintSheetProps<any>, 'onDone' | 'orientation' | 'paper'>;
+export function PrintBatch({ docs, orientation, paper, onDone }: {
+  docs: BatchDoc[]; orientation?: 'portrait' | 'landscape'; paper?: 'a4' | 'a5'; onDone: () => void;
+}) {
+  return (
+    <PrintJob orientation={orientation} paper={paper} count={docs.length} onDone={onDone}>
+      {(onReady) => docs.map((d, i) => <SheetDoc key={i} {...d} orientation={orientation} paper={paper} onDone={onDone} onReady={onReady} />)}
+    </PrintJob>
+  );
 }
 
 /** سبک چاپ: ظریف و رسمی؛ اندازه‌ها به میلی‌متر/پوینت تا اندازه‌گیری و چاپ یکی باشد */
@@ -374,7 +417,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-root { direction: rtl; color: #111; font-family: "Vazir", "Vazirmatn", Tahoma, sans-serif; font-size: 8pt; line-height: 1.35; }
 .ps-measure { width: ${contentW}mm; }
 .ps-page { width: ${contentW}mm; height: ${pageH}mm; display: flex; flex-direction: column; break-after: page; overflow: hidden; }
-.ps-page:last-child { break-after: auto; }
+.ps-doc:last-child > .ps-page:last-child { break-after: auto; }
 .ps-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 1.2mm; border-bottom: 1.2pt solid #111; }
 .ps-co { display: flex; align-items: center; gap: 2mm; font-weight: 700; font-size: 10pt; }
 .ps-logo { width: 9mm; height: 9mm; object-fit: contain; }
@@ -399,6 +442,9 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-label { text-align: right; }
 .ps-empty { text-align: center; color: #666; padding: 4mm; }
 .ps-after { margin-top: 2mm; }
+.ps-appendix { align-items: center; justify-content: center; }
+.ps-attach-head { align-self: stretch; font-size: 8pt; padding-bottom: 1mm; margin-bottom: 2mm; border-bottom: 0.4pt solid #888; }
+.ps-attach-img { max-width: 100%; max-height: 260mm; object-fit: contain; }
 .ps-ft { margin-top: auto; padding-top: 1mm; border-top: 0.4pt solid #888; display: flex; justify-content: space-between; font-size: 7pt; color: #444; }
 .ps-sign { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6mm; margin-top: 7mm; text-align: center; font-size: 8pt; }
 .ps-sign > div { border-top: 0.6pt solid #111; padding-top: 1mm; min-height: 15mm; }

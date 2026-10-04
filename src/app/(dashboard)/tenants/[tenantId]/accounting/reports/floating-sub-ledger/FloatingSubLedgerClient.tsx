@@ -83,7 +83,7 @@ export function FloatingSubLedgerClient({ tenantId, fiscalYears, tafsiliTypes, t
     flushSync(() => {
       setPrintDateTime(formatDateTime(new Date()));
     });
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request')); // قالب واحد چاپ
   };
 
   const csv = useMemo(() => {

@@ -11,6 +11,7 @@ import { todayIsoDate } from '@/lib/utils/jalali';
 import { fileAction, ledgerAction } from './actions';
 import { operationLabel, type Ledger } from './types';
 import { downloadFile, money, nature, PartySelect } from './ui';
+import { PartyLedgerPrint } from './print';
 
 const PAGE = 50;
 const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10); };
@@ -33,6 +34,14 @@ export function LedgerReport({ tenantId, initialParty, company }: { tenantId: st
     setPage(p);
   });
   useEffect(() => { if (initialParty) load(1); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // چاپ: همه‌ی ردیف‌های فیلترشده روی قالب واحد
+  const [printRows, setPrintRows] = useState<Ledger['rows'] | null>(null);
+  const printAll = () => start(async () => {
+    if (!party) return;
+    const r = await ledgerAction(tenantId, party, { ...query(1), export: '1' });
+    if (r.status === 'error') return setError(r.message);
+    setPrintRows(r.data.rows);
+  });
   const excel = () => start(async () => {
     if (!party) return;
     const r = await fileAction(tenantId, `/ledger/${party}?${new URLSearchParams(query(1))}&format=xlsx`);
@@ -63,7 +72,7 @@ export function LedgerReport({ tenantId, initialParty, company }: { tenantId: st
         <div className="flex items-end gap-2 md:col-span-4">
           <Button variant="primary" iconStart={<RefreshCw size={14} />} loading={pending} onClick={() => load(1)}>تهیه‌ی گزارش</Button>
           {data && <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={excel} disabled={pending}>Excel</Button>}
-          {data && <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>}
+          {data && <Button variant="outline" iconStart={<Printer size={14} />} onClick={printAll}>چاپ</Button>}
         </div>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
@@ -116,6 +125,7 @@ export function LedgerReport({ tenantId, initialParty, company }: { tenantId: st
           <p className="text-xs text-[var(--text-tertiary)] print:hidden">منبع: دفتر حسابداری؛ مانده‌ی جاری روی کل دفتر و به ترتیب ثبت حساب می‌شود و فیلترها فقط ردیف‌های نمایش را محدود می‌کنند. جمع‌ها مربوط به ردیف‌های منطبق با فیلتر و مانده‌ی پایان دوره مربوط به کل گردش دوره است.</p>
         </div>
       )}
+      {data && printRows && <PartyLedgerPrint data={data} rows={printRows} formal={false} companyName={company} onDone={() => setPrintRows(null)} />}
     </div>
   );
 }

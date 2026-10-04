@@ -9,6 +9,7 @@ import { todayIsoDate } from '@/lib/utils/jalali';
 import { excelAction, fifoIssueAction, fifoLayersAction, kardexAction, stockCardAction } from './actions';
 import type { CardRow, CardTotals, Filters, KardexOpening, KardexRow, KardexTotals, Layer, Method, Option, Piece } from './types';
 import { amount, blank, downloadXlsx, fi, FilterBar, filterSummary, Modal, PrintHeader, qty } from './ui';
+import { KardexPrint, StockCardPrint } from './print';
 
 const PAGE = 50;
 const th = 'border border-[var(--border-primary)] px-2 py-1.5 font-medium';
@@ -36,11 +37,11 @@ function Pager({ page, total, onPage, pending }: { page: number; total: number; 
 }
 
 /** نوار ابزار: Excel سرور (همه‌ی ردیف‌ها) و چاپ */
-function Toolbar({ onExcel, pending }: { onExcel: () => void; pending: boolean }) {
+function Toolbar({ onExcel, onPrint, pending }: { onExcel: () => void; onPrint: () => void; pending: boolean }) {
   return (
     <div className="flex justify-end gap-2 print:hidden">
       <Button size="sm" variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={onExcel} disabled={pending}>Excel</Button>
-      <Button size="sm" variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+      <Button size="sm" variant="outline" iconStart={<Printer size={14} />} onClick={onPrint} disabled={pending}>چاپ</Button>
     </div>
   );
 }
@@ -126,6 +127,18 @@ export function StockCardReport(p: Common) {
     setLayers({ row, data: r.data });
   });
   const summary = filterSummary(filters, { ...p, variantLabel });
+  // چاپ: همه‌ی ردیف‌های فیلترشده (صفحه‌های ۲۰۰تایی) روی قالب واحد
+  const [printRows, setPrintRows] = useState<CardRow[] | null>(null);
+  const printAll = () => start(async () => {
+    if (!data) return;
+    const all: CardRow[] = [];
+    for (let pg = 1; pg <= Math.max(1, Math.ceil(data.total / 200)); pg++) {
+      const r = await stockCardAction(p.tenantId, p.method, filters, pg, 200);
+      if (r.status === 'error') return setError(r.message);
+      all.push(...r.data.rows);
+    }
+    setPrintRows(all);
+  });
   const group = (t: string) => <th colSpan={3} className={`${th} text-center`}>{t}</th>;
   return (
     <div className="space-y-3">
@@ -134,7 +147,7 @@ export function StockCardReport(p: Common) {
       {error && <Alert variant="danger">{error}</Alert>}
       {data && (
         <>
-          <Toolbar onExcel={excel} pending={pending} />
+          <Toolbar onExcel={excel} onPrint={printAll} pending={pending} />
           <PrintHeader company={p.company} title={p.title} method={data.method_title} lines={summary} />
           <div className="text-xs text-[var(--text-secondary)] print:hidden">{summary.join(' — ')}{filters.type_id && ' — ورود و خروج فقط همان نوع عملیات؛ مانده‌ها کامل‌اند'}</div>
           {fifo && <p className="text-xs text-[var(--text-tertiary)] print:hidden">«فی متوسط» = مبلغ ÷ مقدار؛ مانده‌ی FIFO از چند لایه با فی متفاوت است — برای لایه‌های واقعی روی مبلغ پایان دوره کلیک کنید؛ لایه‌های مصرف‌شده‌ی هر خروج در کاردکس FIFO.</p>}
@@ -189,6 +202,8 @@ export function StockCardReport(p: Common) {
           <LayersTable data={layers.data} />
         </Modal>
       )}
+      {printRows && data && <StockCardPrint title={p.title} fifo={p.method === 'fifo'} rows={printRows} onDone={() => setPrintRows(null)}
+        meta={[`روش ارزش‌گذاری: ${data.method_title}`, summary[0], summary.slice(1).join(' — ')]} />}
     </div>
   );
 }
@@ -225,6 +240,18 @@ export function KardexReport(p: Common & { initial?: Partial<Filters> }) {
   // از پیوند «مبلغ خروج» کارت FIFO: کاردکس همان کالا خودکار نمایش داده می‌شود
   useEffect(() => { if (p.initial?.variant_id) load(filters, 1); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = filterSummary(filters, { ...p, variantLabel });
+  // چاپ: همه‌ی ردیف‌های فیلترشده (صفحه‌های ۲۰۰تایی) روی قالب واحد
+  const [printRows, setPrintRows] = useState<KardexRow[] | null>(null);
+  const printAll = () => start(async () => {
+    if (!data) return;
+    const all: KardexRow[] = [];
+    for (let pg = 1; pg <= Math.max(1, Math.ceil(data.total / 200)); pg++) {
+      const r = await kardexAction(p.tenantId, p.method, filters, pg, 200);
+      if (r.status === 'error') return setError(r.message);
+      all.push(...r.data.rows);
+    }
+    setPrintRows(all);
+  });
   const openings = new Map((data?.openings ?? []).map((o) => [o.variant_id, o]));
   const group = (t: string) => <th colSpan={3} className={`${th} text-center`}>{t}</th>;
   return (
@@ -234,7 +261,7 @@ export function KardexReport(p: Common & { initial?: Partial<Filters> }) {
       {error && <Alert variant="danger">{error}</Alert>}
       {data && (
         <>
-          <Toolbar onExcel={excel} pending={pending} />
+          <Toolbar onExcel={excel} onPrint={printAll} pending={pending} />
           <PrintHeader company={p.company} title={p.title} method={data.method_title} lines={summary} />
           <div className="text-xs text-[var(--text-secondary)] print:hidden">{summary.join(' — ')}</div>
           <div className="max-h-[70vh] overflow-auto rounded-lg border border-[var(--border-primary)] print:max-h-none print:overflow-visible">
@@ -303,6 +330,8 @@ export function KardexReport(p: Common & { initial?: Partial<Filters> }) {
           <p className="mt-2 text-xs text-[var(--text-tertiary)]">فی خروج در جدول اصلی = مبلغ کل ÷ مقدار (فی مؤثر)؛ لایه‌های بالا بهای واقعی هستند.</p>
         </Modal>
       )}
+      {printRows && data && <KardexPrint title={p.title} fifo={p.method === 'fifo'} rows={printRows} onDone={() => setPrintRows(null)}
+        meta={[`روش ارزش‌گذاری: ${data.method_title}`, summary[0], summary.slice(1).join(' — ')]} />}
     </div>
   );
 }

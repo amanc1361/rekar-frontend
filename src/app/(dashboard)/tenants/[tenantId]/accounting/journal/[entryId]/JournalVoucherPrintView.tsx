@@ -13,7 +13,8 @@ import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
 import type { JournalEntry, LedgerAccount, Tenant } from "@/types/api";
 import { fullTafsiliCode } from "@/types/api";
 
-type Line = JournalEntry["lines"][number] & { account_code?: string; account_name?: string };
+export type VoucherPrintLine = JournalEntry["lines"][number] & { account_code?: string; account_name?: string };
+type Line = VoucherPrintLine;
 
 type Props = {
   entry: JournalEntry;
@@ -33,15 +34,8 @@ const jdate = (iso: string) => {
   return j ? formatJalali(j) : iso;
 };
 
-export function JournalVoucherPrintView({ entry, tenant = null, accountsById, statusLabel }: Props) {
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const onReq = () => setPrinting(true);
-    window.addEventListener("rekar:print-request", onReq);
-    return () => window.removeEventListener("rekar:print-request", onReq);
-  }, []);
-  if (!printing) return null;
-
+/** props چاپ یک سند حسابداری (صفحه‌ی سند و چاپ گروهی فهرست اسناد) */
+export function voucherSheetProps(entry: JournalEntry, tenant: Tenant | null, accountsById: Record<string, LedgerAccount>, statusLabel: string) {
   const title = entry.source === "closing" ? "سند بستن (سیستمی)" : entry.source === "opening" ? "سند افتتاحیه"
     : entry.source === "reversal" ? "سند معکوس" : "سند حسابداری";
   const account = (l: Line) => {
@@ -64,24 +58,32 @@ export function JournalVoucherPrintView({ entry, tenant = null, accountsById, st
     { key: "credit", header: "بستانکار", width: 13, align: "num", render: (l) => sheetMoney(l.credit), carry: "sum", value: (l) => num(l.credit) },
   ];
   const total = num(entry.total_debit);
-  return (
-    <PrintSheet<Line>
-      title={title}
-      company={tenant ? { name: tenant.legal_name?.trim() || tenant.name, logo: tenant.logo_url } : undefined}
-      meta={[<>شماره سند: <b>{toFa(entry.document_number)}</b></>, <>تاریخ سند: <b>{jdate(entry.entry_date)}</b></>, <>وضعیت: <b>{statusLabel}</b></>]}
-      info={<SheetInfo cols={3} items={[
-        { k: "تاریخ ثبت", v: jdate(entry.entry_date) },
-        { k: "شماره عطف", v: entry.reference_number ? toFa(entry.reference_number) : "—" },
-        { k: "وضعیت سند", v: statusLabel },
-      ]} note={<><b>شرح کلی:</b> {entry.description || "—"}</>} />}
-      columns={columns}
-      rows={entry.lines as Line[]}
-      totalLabel="جمع سند"
-      after={<>
-        <div className="ps-box"><b>جمع سند به حروف:</b> {amountToPersianWords(total)} ریال</div>
-        <SheetSignatures labels={["تنظیم‌کننده", "مدیر مالی", "مدیرعامل"]} />
-      </>}
-      onDone={() => setPrinting(false)}
-    />
-  );
+  return {
+    title,
+    company: tenant ? { name: tenant.legal_name?.trim() || tenant.name, logo: tenant.logo_url } : undefined,
+    meta: [<>شماره سند: <b>{toFa(entry.document_number)}</b></>, <>تاریخ سند: <b>{jdate(entry.entry_date)}</b></>, <>وضعیت: <b>{statusLabel}</b></>],
+    info: <SheetInfo cols={3} items={[
+      { k: "تاریخ ثبت", v: jdate(entry.entry_date) },
+      { k: "شماره عطف", v: entry.reference_number ? toFa(entry.reference_number) : "—" },
+      { k: "وضعیت سند", v: statusLabel },
+    ]} note={<><b>شرح کلی:</b> {entry.description || "—"}</>} />,
+    columns,
+    rows: entry.lines as Line[],
+    totalLabel: "جمع سند",
+    after: <>
+      <div className="ps-box"><b>جمع سند به حروف:</b> {amountToPersianWords(total)} ریال</div>
+      <SheetSignatures labels={["تنظیم‌کننده", "مدیر مالی", "مدیرعامل"]} />
+    </>,
+  };
+}
+
+export function JournalVoucherPrintView({ entry, tenant = null, accountsById, statusLabel }: Props) {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const onReq = () => setPrinting(true);
+    window.addEventListener("rekar:print-request", onReq);
+    return () => window.removeEventListener("rekar:print-request", onReq);
+  }, []);
+  if (!printing) return null;
+  return <PrintSheet<Line> {...voucherSheetProps(entry, tenant, accountsById, statusLabel)} onDone={() => setPrinting(false)} />;
 }

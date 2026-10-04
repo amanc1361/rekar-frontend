@@ -9,6 +9,7 @@ import { todayIsoDate } from '@/lib/utils/jalali';
 import { fileAction, ledgerAction } from './actions';
 import { operationLabel, type Ledger } from './types';
 import { downloadFile, money, nature, PartySelect } from './ui';
+import { PartyLedgerPrint } from './print';
 
 const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10); };
 
@@ -17,6 +18,7 @@ export function StatementReport({ tenantId, initialParty, company }: { tenantId:
   const [party, setParty] = useState<string | null>(initialParty ?? null);
   const [range, setRange] = useState({ from: monthAgo(), to: todayIsoDate() });
   const [data, setData] = useState<Ledger | null>(null);
+  const [printing, setPrinting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const q = () => new URLSearchParams({ from: range.from, to: range.to });
@@ -43,7 +45,7 @@ export function StatementReport({ tenantId, initialParty, company }: { tenantId:
         <FormField label="تا تاریخ" htmlFor="st_to"><JalaliDateInput id="st_to" value={range.to} onChange={(v) => setRange({ ...range, to: v })} /></FormField>
         <Button variant="primary" iconStart={<RefreshCw size={14} />} loading={pending} onClick={load}>تهیه‌ی صورت‌حساب</Button>
         {data && <>
-          <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => setPrinting(true)}>چاپ</Button>
           <Button variant="outline" iconStart={<FileDown size={14} />} disabled={pending} onClick={() => file(`/statement/${party}/pdf?${q()}`)}>PDF</Button>
           <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} disabled={pending} onClick={() => file(`/ledger/${party}?${q()}&format=xlsx&statement=1`)}>Excel</Button>
         </>}
@@ -85,6 +87,7 @@ export function StatementReport({ tenantId, initialParty, company }: { tenantId:
           <div className="mt-12 flex justify-around"><div>مهر و امضای شرکت</div><div>تأیید طرف حساب</div></div>
         </div>
       )}
+      {data && printing && <PartyLedgerPrint data={data} rows={data.rows} formal companyName={company} onDone={() => setPrinting(false)} />}
     </div>
   );
 }

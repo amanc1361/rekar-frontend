@@ -135,7 +135,7 @@ export function TabularReport({ tenantId, reportKey, canMessage }: { tenantId: s
         </div>
       )}
       {error && <Alert variant="danger">{error}</Alert>}
-      <ServerDataTable columns={columns} fetchPage={fetchPage} rowKey={(r) => String(r.id ?? r.voucher_id ?? JSON.stringify(r))} defaultSort={def.defaultSort} defaultDir={def.dir ?? 'desc'}
+      <ServerDataTable columns={columns.map((c) => (def.totals.some((t) => t.key === c.key) ? { ...c, printCarry: 'sum' as const } : c))} fetchPage={fetchPage} rowKey={(r) => String(r.id ?? r.voucher_id ?? JSON.stringify(r))} defaultSort={def.defaultSort} defaultDir={def.dir ?? 'desc'}
         extra={extra} title={def.title} emptyText="موردی مطابق فیلتر نیست."
         footer={<div className="flex flex-wrap gap-6 text-sm">{def.totals.map((t) => <span key={t.key}>{t.label}: <b>{t.key.endsWith('count') ? Number(totals[t.key] ?? 0).toLocaleString('fa-IR') : money(totals[t.key] ?? 0)}</b></span>)}</div>} />
       {results && (

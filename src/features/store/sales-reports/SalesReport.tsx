@@ -82,7 +82,7 @@ export function SalesReport({ tenantId, meta, company, initial, warehouses, cate
   const purchase = meta.group === 'purchases';
   const drill = DRILL[meta.key];
   const columns: ServerColumn<Row>[] = meta.columns.map((c) => ({
-    key: c.key, header: c.header, kind: c.kind, options: c.options, sortable: !c.no_sort, filterable: !c.no_filter, align: c.kind === 'number' ? 'end' : undefined,
+    key: c.key, header: c.header, kind: c.kind, options: c.options, sortable: !c.no_sort, filterable: !c.no_filter, printCarry: c.total ? ('sum' as const) : undefined, align: c.kind === 'number' ? 'end' : undefined,
     value: (r: Row) => (c.kind === 'number' ? (r[c.key] === null ? null : Number(r[c.key])) : c.kind === 'date' ? formatDate(String(r[c.key] ?? ''))
       : c.kind === 'enum' ? c.options?.find((o) => o.value === r[c.key])?.label ?? String(r[c.key] ?? '') : String(r[c.key] ?? '')),
     render: (r: Row) => {
@@ -164,7 +164,7 @@ export function SalesReport({ tenantId, meta, company, initial, warehouses, cate
           </div>
           <div className="text-xs text-[var(--text-secondary)] print:hidden">{summary.join(' — ')}</div>
           <ServerDataTable key={JSON.stringify(extra)} columns={columns} fetchPage={fetchPage} rowKey={(r) => String(r.line_id ?? r.id ?? r.variant_id ?? r.party_id ?? r.service_id ?? r.employee_id ?? JSON.stringify(r))}
-            defaultSort={meta.default_sort} defaultDir={meta.desc ? 'desc' : 'asc'} extra={extra} title={meta.title} emptyText="در بازه‌ی انتخاب‌شده موردی یافت نشد."
+            defaultSort={meta.default_sort} defaultDir={meta.desc ? 'desc' : 'asc'} extra={extra} title={meta.title} printMeta={[summary[0], summary.slice(1).join(' — '), '']} emptyText="در بازه‌ی انتخاب‌شده موردی یافت نشد."
             footer={<div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
               {totalCols.map((c) => <span key={c.key}>{c.header}: <b className="tabular-nums">{fmtNum(c.key, totals[c.key])}</b></span>)}
               {profit && totals.margin !== undefined && <span>حاشیه‌ی سود کل: <b>{totals.margin === null ? '—' : `${num(totals.margin, 2)}٪`}</b></span>}
