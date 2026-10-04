@@ -7,6 +7,7 @@ import { Ban, CheckCircle2, FileText, Pencil, Printer, Trash2 } from 'lucide-rea
 import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { TransactionPrint } from './TransactionPrint';
+import { requestPrint } from '@/components/print/sheet/PrintSheet';
 import { cancelTransactionAction, deleteTransactionAction, finalizeTransactionAction } from './actions';
 import type { Transaction } from './types';
 import { DIRECTION_LABEL, STATUS_LABEL } from './types';
@@ -68,7 +69,7 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
           {tx.status === 'cancelled' && <p className="text-[var(--danger)]">باطل‌شده در {date(tx.cancelled_at)}: {tx.cancel_reason}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="ghost" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+          <Button type="button" variant="ghost" iconStart={<Printer size={14} />} onClick={requestPrint}>چاپ</Button>
           {tx.paired_transaction_id && (
             <Link href={`${base}/${tx.paired_transaction_id}`} className="flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--bg-secondary)]">
               {tx.direction === 'issue' ? 'رسید انبار مقصد' : 'حواله‌ی انتقال'}

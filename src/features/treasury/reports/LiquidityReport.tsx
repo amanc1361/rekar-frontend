@@ -9,6 +9,8 @@ import { todayIsoDate } from '@/lib/utils/jalali';
 import { liquidityAction, reportExcelAction } from '../core/actions';
 import { KIND_LABEL, type AccountKind, type Liquidity } from '../core/types';
 import { BalanceText, downloadBase64 } from '../core/ui';
+import { LiquidityPrint } from '../core/print';
+import { requestPrint } from '@/components/print/sheet/PrintSheet';
 
 export function LiquidityReport({ tenantId, company }: { tenantId: string; company: string }) {
   const [asOf, setAsOf] = useState(todayIsoDate());
@@ -33,7 +35,7 @@ export function LiquidityReport({ tenantId, company }: { tenantId: string; compa
       <div className="flex flex-wrap items-end gap-3 print:hidden">
         <FormField label="مانده تا پایان روز" htmlFor="lq_date"><JalaliDateInput id="lq_date" value={asOf} onChange={setAsOf} /></FormField>
         <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={excel} disabled={pending}>Excel</Button>
-        <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+        <Button variant="outline" iconStart={<Printer size={14} />} onClick={requestPrint}>چاپ</Button>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
       {data && (
@@ -68,6 +70,7 @@ export function LiquidityReport({ tenantId, company }: { tenantId: string; compa
           <p className="text-xs text-[var(--text-tertiary)]">منبع مانده‌ها: دفتر حسابداری (اسناد موقت و قطعی تا پایان روز انتخاب‌شده).</p>
         </>
       )}
+      {data && <LiquidityPrint data={data} companyName={company} />}
     </div>
   );
 }

@@ -1,72 +1,50 @@
+'use client';
+
+// چاپ رسید/حواله/انتقال انبار روی قالب واحد (PrintSheet): مشخصات سند صفحه‌ی اول، نقل جمع مبلغ، جمع مقدار و امضاها صفحه‌ی آخر
+import { PrintSheet, SheetInfo, SheetSignatures, sheetMoney, sheetNum, usePrintRequest, type SheetColumn } from '@/components/print/sheet/PrintSheet';
 import type { Transaction } from './types';
 import { DIRECTION_LABEL, STATUS_LABEL } from './types';
 
-const fmt = (s?: string) => (s === undefined || s === '' ? '' : Number(s).toLocaleString('fa-IR', { maximumFractionDigits: 4 }));
+type Line = NonNullable<Transaction['lines']>[number];
+const q = (s?: string) => (s === undefined || s === '' ? '' : sheetNum(Number(s), 4));
+const n = (s?: string) => Number(s ?? 0) || 0;
 
-/** فرم چاپی رسید/حواله — فقط هنگام چاپ دیده می‌شود (پوسته‌ی برنامه را print.css پنهان می‌کند) */
 export function TransactionPrint({ tx, companyName }: { tx: Transaction; companyName: string }) {
+  const [printing, done] = usePrintRequest();
+  if (!printing) return null;
   const money = tx.total_cost !== undefined && !(tx.direction === 'issue' && tx.status === 'draft');
-  const lines = tx.lines ?? [];
   const transfer = !!tx.destination_warehouse_name;
-  const cell = 'border border-black px-2 py-1';
+  const columns: SheetColumn<Line>[] = [
+    { key: 'no', header: 'ردیف', width: 5, align: 'center', render: (l) => sheetNum(l.line_no) },
+    { key: 'code', header: 'کد کالا', width: 11, align: 'center', render: (l) => <span dir="ltr">{l.product_code}</span> },
+    { key: 'name', header: 'شرح کالا', width: money ? 25 : 34, wrap: true, render: (l) => l.product_name },
+    { key: 'unit', header: 'واحد', width: 7, align: 'center', render: (l) => l.unit_name },
+    { key: 'qty', header: 'مقدار', width: 9, align: 'num', render: (l) => q(l.quantity) },
+    ...(money ? [
+      { key: 'fi', header: 'فی', width: 11, align: 'num' as const, render: (l: Line) => sheetMoney(n(l.unit_cost)) },
+      { key: 'amount', header: 'مبلغ', width: 13, align: 'num' as const, render: (l: Line) => sheetMoney(n(l.total_cost)), carry: 'sum' as const, value: (l: Line) => n(l.total_cost) },
+    ] : []),
+    {
+      key: 'note', header: 'ملاحظات', width: money ? 19 : 34, wrap: true,
+      render: (l) => [l.batch_number && `بچ ${l.batch_number}`, l.serials.length > 0 && `سریال: ${l.serials.join('، ')}`, l.description].filter(Boolean).join(' — '),
+    },
+  ];
+  const title = transfer ? 'حواله‌ی انتقال بین انبارها' : `${DIRECTION_LABEL[tx.direction]} انبار — ${tx.type_title}`;
   return (
-    <div className="hidden text-[11pt] text-black print:block" dir="rtl">
-      <div className="mb-3 flex items-start justify-between border-b-2 border-black pb-2">
-        <div>
-          <div className="text-[14pt] font-bold">{companyName}</div>
-          <div className="text-[13pt] font-bold">{transfer ? 'حواله‌ی انتقال بین انبارها' : `${DIRECTION_LABEL[tx.direction]} انبار — ${tx.type_title}`}</div>
-        </div>
-        <div className="text-left text-[10pt] leading-6">
-          <div>شماره: {fmt(String(tx.transaction_number))}</div>
-          <div>تاریخ: {new Date(tx.document_date).toLocaleDateString('fa-IR')}</div>
-          <div>وضعیت: {STATUS_LABEL[tx.status]}</div>
-        </div>
-      </div>
-      <div className="mb-3 grid grid-cols-2 gap-x-6 gap-y-1 text-[10pt]">
-        <div>{transfer ? 'انبار مبدأ' : 'انبار'}: {tx.warehouse_name}</div>
-        {transfer && <div>انبار مقصد: {tx.destination_warehouse_name}</div>}
-        {tx.counterparty_name && <div>طرف مقابل: {tx.counterparty_name}</div>}
-        {tx.project_name && <div>پروژه: {tx.project_name}</div>}
-        {tx.cost_center_name && <div>مرکز هزینه: {tx.cost_center_name}</div>}
-        {tx.description && <div className="col-span-2">شرح: {tx.description}</div>}
-      </div>
-      <table className="w-full border-collapse text-[10pt]">
-        <thead>
-          <tr className="bg-gray-100">
-            {['ردیف', 'کد', 'شرح کالا', 'واحد', 'مقدار', ...(money ? ['بهای واحد', 'مبلغ'] : []), 'ملاحظات'].map((h) => <th key={h} className={cell}>{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.id}>
-              <td className={`${cell} text-center`}>{fmt(String(l.line_no))}</td>
-              <td className={cell} dir="ltr">{l.product_code}</td>
-              <td className={cell}>{l.product_name}</td>
-              <td className={cell}>{l.unit_name}</td>
-              <td className={`${cell} tabular-nums`}>{fmt(l.quantity)}</td>
-              {money && <td className={`${cell} tabular-nums`}>{fmt(l.unit_cost)}</td>}
-              {money && <td className={`${cell} tabular-nums`}>{fmt(l.total_cost)}</td>}
-              <td className={`${cell} text-[9pt]`}>
-                {[l.batch_number && `بچ ${l.batch_number}`, l.serials.length > 0 && `سریال: ${l.serials.join('، ')}`, l.description].filter(Boolean).join(' — ')}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="font-bold">
-            <td className={cell} colSpan={4}>جمع (به واحد اصلی)</td>
-            <td className={`${cell} tabular-nums`}>{fmt(tx.total_quantity)}</td>
-            {money && <td className={cell} />}
-            {money && <td className={`${cell} tabular-nums`}>{fmt(tx.total_cost)}</td>}
-            <td className={cell} />
-          </tr>
-        </tfoot>
-      </table>
-      <div className="mt-12 grid grid-cols-3 gap-6 text-center text-[10pt]">
-        {[tx.direction === 'receipt' ? 'تحویل‌دهنده' : 'تحویل‌گیرنده', 'انباردار', 'تأییدکننده'].map((s) => (
-          <div key={s} className="border-t border-black pt-1">{s}</div>
-        ))}
-      </div>
-    </div>
+    <PrintSheet<Line> title={title} onDone={done} columns={columns} rows={tx.lines ?? []}
+      company={companyName ? { name: companyName } : undefined}
+      meta={[<>شماره: <b>{sheetNum(tx.transaction_number)}</b></>, <>تاریخ: <b>{new Date(tx.document_date).toLocaleDateString('fa-IR')}</b></>, <>وضعیت: <b>{STATUS_LABEL[tx.status]}</b></>]}
+      info={<SheetInfo cols={3} items={[
+        { k: transfer ? 'انبار مبدأ' : 'انبار', v: tx.warehouse_name },
+        ...(transfer ? [{ k: 'انبار مقصد', v: tx.destination_warehouse_name }] : []),
+        ...(tx.counterparty_name ? [{ k: 'طرف مقابل', v: tx.counterparty_name }] : []),
+        ...(tx.project_name ? [{ k: 'پروژه', v: tx.project_name }] : []),
+        ...(tx.cost_center_name ? [{ k: 'مرکز هزینه', v: tx.cost_center_name }] : []),
+      ]} note={tx.description ? <><b>شرح:</b> {tx.description}</> : undefined} />}
+      totalLabel={money ? 'جمع مبلغ' : false}
+      after={<>
+        <div className="ps-box"><b>جمع مقدار (به واحد اصلی):</b> {q(tx.total_quantity)}</div>
+        <SheetSignatures labels={[tx.direction === 'receipt' ? 'تحویل‌دهنده' : 'تحویل‌گیرنده', 'انباردار', 'تأییدکننده']} />
+      </>} />
   );
 }

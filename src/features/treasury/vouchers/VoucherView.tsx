@@ -9,6 +9,8 @@ import { formatDate } from '@/lib/utils/format';
 import { cancelVoucherAction } from '../core/actions';
 import { CHEQUE_STATUS_LABEL, METHOD_LABEL, VOUCHER_LABEL, type Voucher } from '../core/types';
 import { money, ReasonDialog } from '../core/ui';
+import { VoucherPrint } from '../core/print';
+import { requestPrint } from '@/components/print/sheet/PrintSheet';
 
 export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tenantId: string; voucher: Voucher; canCancel: boolean; company: string }) {
   const router = useRouter();
@@ -36,7 +38,7 @@ export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tena
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={requestPrint}>چاپ</Button>
           {canCancel && v.status === 'posted' && <Button variant="danger" iconStart={<Ban size={14} />} onClick={() => setCancelling(true)}>ابطال</Button>}
         </div>
       </div>
@@ -89,6 +91,7 @@ export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tena
         <ReasonDialog title={`ابطال ${title}`} actionLabel="ابطال قبض" pending={pending} error={error} onClose={() => setCancelling(false)} onConfirm={cancel}
           description="اثر حسابداری قبض باطل (سند موقت) یا معکوس (سند قطعی) می‌شود؛ چک‌های دریافتی/صادره‌ی قبض ابطال و چک خرج‌شده نزد صندوق برمی‌گردد. اگر چکی عملیات بعدی داشته باشد، ابطال ممکن نیست." />
       )}
+      <VoucherPrint v={v} companyName={company} />
     </div>
   );
 }

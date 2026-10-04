@@ -8,9 +8,10 @@ import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender
 import { formatDate } from '@/lib/utils/format';
 import { todayIsoDate } from '@/lib/utils/jalali';
 import { reportExcelAction, turnoverAction } from '../core/actions';
-import type { Turnover } from '../core/types';
+import type { Turnover, TurnoverRow } from '../core/types';
 import { AccountSelect, AmountInput, BalanceText, downloadBase64, money, PartyPicker } from '../core/ui';
 import { sourceHref } from '@/lib/accounting/sourceHref';
+import { TurnoverPrint } from '../core/print';
 
 const PAGE = 50;
 const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -40,6 +41,18 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
     if (r.status === 'error') return setError(r.message);
     downloadBase64(r.data.data, r.data.filename);
   });
+  // چاپ: همه‌ی ردیف‌های فیلترشده (صفحه به صفحه) روی قالب واحد
+  const [printRows, setPrintRows] = useState<TurnoverRow[] | null>(null);
+  const printAll = () => start(async () => {
+    if (!subject || !data) return;
+    const all: TurnoverRow[] = [];
+    for (let p = 1; p <= Math.max(1, Math.ceil(data.total / PAGE)); p++) {
+      const r = await turnoverAction(tenantId, kind, subject, query(p));
+      if (r.status === 'error') return setError(r.message);
+      all.push(...r.data.rows);
+    }
+    setPrintRows(all);
+  });
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
   const sel = (id: string, value: string, opts: [string, string][], onChange: (v: string) => void) => (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm">
@@ -65,7 +78,7 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
         <div className="flex items-end gap-2 md:col-span-2">
           <Button variant="primary" iconStart={<RefreshCw size={14} />} loading={pending} onClick={() => load(1)}>تهیه‌ی گزارش</Button>
           {data && <Button variant="outline" iconStart={<FileSpreadsheet size={14} />} onClick={excel} disabled={pending}>Excel</Button>}
-          {data && <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>}
+          {data && <Button variant="outline" iconStart={<Printer size={14} />} onClick={printAll}>چاپ</Button>}
         </div>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
@@ -121,6 +134,8 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
           <p className="text-xs text-[var(--text-tertiary)] print:hidden">منبع: دفتر حسابداری (اسناد موقت و قطعی). مانده‌ی جاری روی کل دفتر و به ترتیب ثبت حساب می‌شود؛ فیلترها فقط ردیف‌های نمایش را محدود می‌کنند.</p>
         </div>
       )}
+      {data && printRows && <TurnoverPrint data={data} rows={printRows} title={title} companyName={company} onDone={() => setPrintRows(null)}
+        subject={Object.values(data.subject).filter(Boolean).slice(0, 2).join(' — ')} debitLabel={isParty ? 'بدهکار' : 'دریافت'} creditLabel={isParty ? 'بستانکار' : 'پرداخت'} />}
     </div>
   );
 }

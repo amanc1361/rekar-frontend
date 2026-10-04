@@ -5,23 +5,14 @@
  * رویداد چاپ صفحه، سطر اطلاعات (بازه، دوره، وضعیت اسناد) و ستون‌های مشترک دفاتر (کل، معین، تفصیلی).
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { sheetMoney, sheetNum, type SheetColumn } from '@/components/print/sheet/PrintSheet';
 import type { ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting } from '@/types/api';
 
-/** چاپ با رویداد «rekar:print-request» صفحه‌ی گزارش (دکمه‌ی چاپ نوار ابزار) */
-export function usePrintRequest(): [boolean, () => void] {
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const onReq = () => setPrinting(true);
-    window.addEventListener('rekar:print-request', onReq);
-    return () => window.removeEventListener('rekar:print-request', onReq);
-  }, []);
-  return [printing, () => setPrinting(false)];
-}
+export { usePrintRequest } from '@/components/print/sheet/PrintSheet';
 
 export const jdate = (iso: string | null | undefined) => (iso ? formatIsoJalali(iso.slice(0, 10)) : '');
 

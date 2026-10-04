@@ -9,6 +9,8 @@ import { formatDate } from '@/lib/utils/format';
 import { cancelTransferAction } from '../core/actions';
 import { KIND_LABEL, type Transfer } from '../core/types';
 import { money, ReasonDialog } from '../core/ui';
+import { TransferPrint } from '../core/print';
+import { requestPrint } from '@/components/print/sheet/PrintSheet';
 
 export function TransferView({ tenantId, transfer: t, canCancel, company }: { tenantId: string; transfer: Transfer; canCancel: boolean; company: string }) {
   const router = useRouter();
@@ -30,7 +32,7 @@ export function TransferView({ tenantId, transfer: t, canCancel, company }: { te
           {t.journal_voucher_id && <Link className="text-sm text-[var(--color-brand-600,#4f46e5)] hover:underline" href={`/tenants/${tenantId}/accounting/journal/${t.journal_voucher_id}`}>سند حسابداری</Link>}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" iconStart={<Printer size={14} />} onClick={() => window.print()}>چاپ</Button>
+          <Button variant="outline" iconStart={<Printer size={14} />} onClick={requestPrint}>چاپ</Button>
           {canCancel && t.status === 'posted' && <Button variant="danger" iconStart={<Ban size={14} />} onClick={() => setCancelling(true)}>ابطال</Button>}
         </div>
       </div>
@@ -53,6 +55,7 @@ export function TransferView({ tenantId, transfer: t, canCancel, company }: { te
       {error && !cancelling && <Alert variant="danger">{error}</Alert>}
       {cancelling && <ReasonDialog title="ابطال انتقال وجه داخلی" actionLabel="ابطال" pending={pending} error={error} onClose={() => setCancelling(false)} onConfirm={cancel}
         description="سند حسابداری انتقال باطل (موقت) یا معکوس (قطعی) می‌شود؛ انتقال حذف نمی‌شود." />}
+      <TransferPrint t={t} companyName={company} />
     </div>
   );
 }

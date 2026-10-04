@@ -435,3 +435,16 @@ export function usePrintSheet() {
   const [job, setJob] = useState(0);
   return { printing: job > 0, key: job, start: () => setJob((j) => j + 1), done: () => setJob(0) };
 }
+
+/** چاپ با رویداد «rekar:print-request» (دکمه‌ی چاپ صفحه): [در حال چاپ، پایان] */
+export function usePrintRequest(): [boolean, () => void] {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const onReq = () => setPrinting(true);
+    window.addEventListener('rekar:print-request', onReq);
+    return () => window.removeEventListener('rekar:print-request', onReq);
+  }, []);
+  return [printing, () => setPrinting(false)];
+}
+/** درخواست چاپ برای نمای چاپ سوارشده‌ی صفحه */
+export const requestPrint = () => window.dispatchEvent(new Event('rekar:print-request'));
