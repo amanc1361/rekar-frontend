@@ -20,7 +20,8 @@ export const METHOD_LABEL: Record<Method, string> = {
 };
 /** روش‌های هر نوع قبض و نوع حساب نقدی هر روش (null = بی‌حساب) — همان قاعده‌ی backend */
 export const METHODS: Record<VoucherKind, Partial<Record<Method, AccountKind | null>>> = {
-  receipt: { cash: 'cash', pos: 'bank', transfer: 'bank', cheque_in: null },
+  // ترتیب نمایش روش‌های قبض دریافت: کارت‌خوان، حواله‌ی بانکی، نقدی، چک
+  receipt: { pos: 'bank', transfer: 'bank', cash: 'cash', cheque_in: null },
   payment: { bank: 'bank', cash: 'cash', petty: 'petty', cheque_out: 'bank', cheque_spend: null },
 };
 

@@ -96,7 +96,7 @@ export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, not
                 </FormField>
                 {accKind && (
                   <FormField label={l.method === 'cheque_out' ? 'حساب بانکی صدور چک' : 'حساب'} htmlFor={`a_${l.key}`} className="md:col-span-3">
-                    <AccountSelect id={`a_${l.key}`} tenantId={tenantId} kinds={[accKind]} value={l.cash_account_id} onChange={(id) => set(l.key, { cash_account_id: id })} />
+                    <AccountSelect id={`a_${l.key}`} tenantId={tenantId} kinds={[accKind]} showBalance={false} value={l.cash_account_id} onChange={(id) => set(l.key, { cash_account_id: id })} />
                   </FormField>
                 )}
                 {l.method === 'cheque_spend' && (

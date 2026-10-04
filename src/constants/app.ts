@@ -250,14 +250,6 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           })),
         },
         {
-          href: `/tenants/${tenantId}/tax/moadian`,
-          label: 'سامانه مالیاتی',
-          moduleCode: 'MOADIAN',
-          icon: Landmark,
-          accentKey: 'tax',
-          children: getTaxHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({ href, icon, label: title, featureCode })),
-        },
-        {
           href: `/tenants/${tenantId}/treasury`,
           label: 'خزانه‌داری',
           moduleCode: 'TREASURY',
@@ -269,6 +261,14 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
             label: title,
             featureCode,
           })),
+        },
+        {
+          href: `/tenants/${tenantId}/tax/moadian`,
+          label: 'سامانه مالیاتی',
+          moduleCode: 'MOADIAN',
+          icon: Landmark,
+          accentKey: 'tax',
+          children: getTaxHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({ href, icon, label: title, featureCode })),
         },
         {
           href: `/tenants/${tenantId}/manufacturing`,

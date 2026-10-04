@@ -92,9 +92,11 @@ export function PartyPicker({ tenantId, value, onChange, id }: {
 }
 
 /** انتخاب حساب نقدی فعال از نوع‌های مجاز، با مانده */
-export function AccountSelect({ tenantId, kinds, value, onChange, id, exclude, label = 'حساب' }: {
+export function AccountSelect({ tenantId, kinds, value, onChange, id, exclude, label = 'حساب', showBalance = true }: {
   tenantId: string; kinds: AccountKind[]; value: string | null; onChange: (id: string | null, a: CashAccount | null) => void;
   id?: string; exclude?: string | null; label?: string;
+  /** مانده‌ی حساب در گزینه‌ها (در فرم قبض نمایش داده نمی‌شود) */
+  showBalance?: boolean;
 }) {
   const [accounts, setAccounts] = useState<CashAccount[]>([]);
   useEffect(() => {
@@ -107,7 +109,7 @@ export function AccountSelect({ tenantId, kinds, value, onChange, id, exclude, l
       className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm">
       <option value="">{list.length ? `انتخاب ${kinds.map((k) => KIND_LABEL[k]).join(' / ')}` : 'حسابی تعریف نشده'}</option>
       {list.map((a) => (
-        <option key={a.id} value={a.id}>{a.title}{a.bank_name ? ` (${a.bank_name})` : ''} — مانده {money(a.balance)}</option>
+        <option key={a.id} value={a.id}>{a.title}{a.bank_name ? ` (${a.bank_name})` : ''}{showBalance ? ` — مانده ${money(a.balance)}` : ''}</option>
       ))}
     </select>
   );
