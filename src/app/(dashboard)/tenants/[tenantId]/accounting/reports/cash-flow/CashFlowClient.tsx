@@ -59,7 +59,7 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
       return;
     }
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request')); // قالب واحد چاپ
   };
 
   const selectedFy = fiscalYears.find((f) => f.id === fyId);
