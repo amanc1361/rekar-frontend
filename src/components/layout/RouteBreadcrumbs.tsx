@@ -122,8 +122,6 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌ها",
     devices: "دستگاه‌ها",
     pos: "پایانه‌های فروش",
-    "cash-boxes": "صندوق‌های فروشگاهی",
-    "bank-accounts": "حساب‌های بانکی فروشگاهی",
     settlements: "تسویه‌ها",
   },
   manufacturing: {
@@ -330,10 +328,6 @@ function getNewLabel(previous: string, section: string) {
       return "مشتری جدید";
     case "suppliers":
       return "تأمین‌کننده جدید";
-    case "cash-boxes":
-      return "صندوق جدید";
-    case "bank-accounts":
-      return "حساب بانکی جدید";
     case "cheques":
       return "چک جدید";
     case "transactions":
@@ -388,10 +382,6 @@ function getDetailLabel(previous: string, section: string) {
       return "جزئیات مشتری";
     case "suppliers":
       return "جزئیات تأمین‌کننده";
-    case "cash-boxes":
-      return "جزئیات صندوق";
-    case "bank-accounts":
-      return "جزئیات حساب بانکی";
     case "cheques":
       return "جزئیات چک";
     case "reconciliation":

@@ -1,5 +1,5 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { listBanksAction } from '@/features/treasury/actions';
+import { listCashAccountOptionsAction } from '@/features/treasury/actions';
 import { listAccountsAction } from '@/features/accounting/actions';
 import { getDeviceAction } from '@/features/pos/actions';
 import { Alert } from '@/components/ui';
@@ -15,7 +15,7 @@ export default async function EditDevicePage({ params }: Props) {
   const { tenantId, id } = await params;
   const [deviceR, banksR, accountsR] = await Promise.all([
     getDeviceAction(tenantId, id),
-    listBanksAction(tenantId),
+    listCashAccountOptionsAction(tenantId, 'bank'),
     listAccountsAction(tenantId, { postable: true, active: true }),
   ]);
 

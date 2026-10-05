@@ -7,13 +7,13 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { updateRegisterAction } from '@/features/storefront/actions';
 import type { StorefrontRegister } from '@/features/storefront/actions';
-import type { CashBox, BankAccount } from '@/types/api';
+import type { CashAccountOption } from '@/features/treasury/actions';
 
 type Props = {
   tenantId: string;
   registers: StorefrontRegister[];
-  cashBoxes: CashBox[];
-  bankAccounts: BankAccount[];
+  cashBoxes: CashAccountOption[];
+  bankAccounts: CashAccountOption[];
 };
 
 export function RegistersManager({ tenantId, registers, cashBoxes, bankAccounts }: Props) {

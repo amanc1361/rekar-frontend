@@ -1306,48 +1306,7 @@ export type SupplierStatement = {
 
 // ── Treasury ──────────────────────────────────────────────────
 
-export type CashBox = {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  currency_code: string;
-  ledger_account_id?: string | null;
-  custodian_name: string;
-  location: string;
-  is_active: boolean;
-  is_default: boolean;
-  balance?: string;
-  created_at: string;
-  updated_at: string;
-};
-
 export type BankAccountType = 'current' | 'savings' | 'loan' | 'other';
-
-export type BankAccount = {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  bank_name: string;
-  branch_name: string;
-  branch_code: string;
-  account_number: string;
-  iban: string;
-  card_number: string;
-  swift_code: string;
-  account_type: BankAccountType;
-  currency_code: string;
-  ledger_account_id?: string | null;
-  holder_name: string;
-  opening_balance: string;
-  is_active: boolean;
-  is_default: boolean;
-  notes: string;
-  balance?: string;
-  created_at: string;
-  updated_at: string;
-};
 
 export type ChequeDirection = 'received' | 'issued';
 

@@ -7,13 +7,14 @@ import { ArrowRight, Save, X, Info } from 'lucide-react';
 import { Alert, Button, Card, CardContent } from '@/components/ui';
 import { createDeviceAction, updateDeviceAction } from '@/features/pos/actions';
 import type { POSDevice, CreateDeviceRequest } from '@/features/pos/api';
-import type { LedgerAccount, BankAccount } from '@/types/api';
+import type {LedgerAccount } from '@/types/api';
+import type { CashAccountOption } from '@/features/treasury/actions';
 
 type Props = {
   tenantId: string;
   mode: 'create' | 'edit';
   initialDevice?: POSDevice;
-  bankAccounts: BankAccount[];
+  bankAccounts: CashAccountOption[];
   ledgerAccounts: LedgerAccount[];
 };
 

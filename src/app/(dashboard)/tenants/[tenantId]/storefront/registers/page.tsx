@@ -1,7 +1,7 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
 import { listRegistersAction } from '@/features/storefront/actions';
-import { listCashBoxesAction, listBanksAction } from '@/features/treasury/actions';
+import { listCashAccountOptionsAction } from '@/features/treasury/actions';
 import { RegistersManager } from '@/features/storefront/components/RegistersManager';
 
 type Props = {
@@ -15,8 +15,8 @@ export default async function StorefrontRegistersPage({ params }: Props) {
 
   const [registersR, cashBoxesR, banksR] = await Promise.all([
     listRegistersAction(tenantId),
-    listCashBoxesAction(tenantId, true),
-    listBanksAction(tenantId, true),
+    listCashAccountOptionsAction(tenantId, 'cash'),
+    listCashAccountOptionsAction(tenantId, 'bank'),
   ]);
 
   return (

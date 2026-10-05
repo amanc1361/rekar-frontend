@@ -1,7 +1,7 @@
 'use client';
 
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
-import type { BankAccount } from '@/types/api';
+import type { CashAccountOption } from '@/features/treasury/actions';
 import { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -16,7 +16,7 @@ type Props = {
   tenantId: string;
   pendingTransactions: POSTransaction[];
   devices: POSDevice[];
-  bankAccounts: BankAccount[];
+  bankAccounts: CashAccountOption[];
 };
 
 export function NewSettlementClient({

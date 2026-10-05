@@ -60,12 +60,6 @@ export default async function POSHubPage({ params }: Props) {
           <Link href={`/tenants/${tenantId}/treasury/pos/settings`}>
             <Button variant="ghost" iconStart={<Cog size={14} />}>تنظیمات</Button>
           </Link>
-          <Link href={`/tenants/${tenantId}/treasury/pos/cash-boxes`}>
-            <Button variant="ghost" iconStart={<Wallet size={14} />}>صندوق‌ها</Button>
-          </Link>
-          <Link href={`/tenants/${tenantId}/treasury/pos/bank-accounts`}>
-            <Button variant="ghost" iconStart={<Landmark size={14} />}>حساب‌های بانکی</Button>
-          </Link>
           <Link href={`/tenants/${tenantId}/treasury/pos/devices`}>
             <Button variant="ghost" iconStart={<CreditCard size={14} />}>دستگاه‌ها</Button>
           </Link>

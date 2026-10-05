@@ -9,7 +9,6 @@ export const MODULE_LABELS: Record<string, string> = {
   SAL: 'فروش',
   PRD: 'تولید',
   PAY: 'حقوق و دستمزد',
-  CSH: 'صندوق',
   TICKET: 'پشتیبانی و تیکت',
 };
 
