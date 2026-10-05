@@ -6,6 +6,7 @@ import type {
   ProductionReceipt, CreateReceiptInput,
   ProductionOrderCost, ManufacturingSettings, ExplodedBOM, ProductionVariance,
   MaterialAvailability, ProductionDashboard,
+  MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace,
 } from '../types';
 
 // ── BOMs ─────────────────────────────────────────────────────────
@@ -294,4 +295,24 @@ export function manufacturingDashboardApi(accessToken: string, tenantId: string)
 
 export function orderVarianceApi(accessToken: string, tenantId: string, orderId: string) {
   return apiFetch<ProductionVariance>(`/manufacturing/orders/${orderId}/variance`, { accessToken, tenantId });
+}
+
+// ── برگشت مواد از تولید و ردیابی بها ────────────────────────────
+export function listReturnsApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<MaterialReturn[]>(`/manufacturing/orders/${orderId}/returns`, { accessToken, tenantId });
+}
+export function returnableApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<ReturnableItem[]>(`/manufacturing/orders/${orderId}/returnable`, { accessToken, tenantId });
+}
+export function costTraceApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<CostTrace>(`/manufacturing/orders/${orderId}/cost-trace`, { accessToken, tenantId });
+}
+export function createReturnApi(accessToken: string, tenantId: string, input: CreateReturnInput) {
+  return apiFetch<{ id: string }>('/manufacturing/returns', { accessToken, tenantId, method: 'POST', body: input });
+}
+export function returnOpApi(accessToken: string, tenantId: string, id: string, op: 'post' | 'cancel') {
+  return apiFetch<{ status: string }>(`/manufacturing/returns/${id}/${op}`, { accessToken, tenantId, method: 'POST' });
+}
+export function deleteReturnApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<{ status: string }>(`/manufacturing/returns/${id}`, { accessToken, tenantId, method: 'DELETE' });
 }

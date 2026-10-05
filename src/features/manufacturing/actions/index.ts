@@ -2,6 +2,10 @@
 
 import { getAccessToken } from '@/lib/auth/cookies';
 import { getErrorMessage } from '@/lib/api';
+import {
+  listReturnsApi, returnableApi, costTraceApi, createReturnApi, returnOpApi, deleteReturnApi,
+} from '../api';
+import type { MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace } from '../types';
 import type {
   BillOfMaterials, CreateBOMInput, UpdateBOMInput, ProductionOrder, ListResult,
   MaterialIssue, CreateIssueInput, ProductionReceipt, CreateReceiptInput,
@@ -252,4 +256,24 @@ export async function manufacturingDashboardAction(tenantId: string): Promise<R<
 
 export async function orderVarianceAction(tenantId: string, orderId: string): Promise<R<ProductionVariance>> {
   return withAuth((t) => orderVarianceApi(t, tenantId, orderId));
+}
+
+// ── برگشت مواد از تولید و ردیابی بها ────────────────────────────
+export async function listReturnsAction(tenantId: string, orderId: string): Promise<R<MaterialReturn[]>> {
+  return withAuth((t) => listReturnsApi(t, tenantId, orderId));
+}
+export async function returnableAction(tenantId: string, orderId: string): Promise<R<ReturnableItem[]>> {
+  return withAuth((t) => returnableApi(t, tenantId, orderId));
+}
+export async function costTraceAction(tenantId: string, orderId: string): Promise<R<CostTrace>> {
+  return withAuth((t) => costTraceApi(t, tenantId, orderId));
+}
+export async function createReturnAction(tenantId: string, input: CreateReturnInput): Promise<R<{ id: string }>> {
+  return withAuth((t) => createReturnApi(t, tenantId, input));
+}
+export async function returnOpAction(tenantId: string, id: string, op: 'post' | 'cancel'): Promise<R<{ status: string }>> {
+  return withAuth((t) => returnOpApi(t, tenantId, id, op));
+}
+export async function deleteReturnAction(tenantId: string, id: string): Promise<R<{ status: string }>> {
+  return withAuth((t) => deleteReturnApi(t, tenantId, id));
 }

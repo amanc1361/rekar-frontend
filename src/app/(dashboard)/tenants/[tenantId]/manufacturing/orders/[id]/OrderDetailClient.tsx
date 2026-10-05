@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -21,6 +22,8 @@ import type {
   ProductionOrder, MaterialIssue, ProductionReceipt,
   BillOfMaterials, ProductionOrderStatus, MaterialIssueStatus, ProductionReceiptStatus,
 } from '@/features/manufacturing/types';
+import { CostTracePanel } from '@/features/manufacturing/components/CostTracePanel';
+import { MaterialReturnsPanel } from '@/features/manufacturing/components/MaterialReturnsPanel';
 import { OrderCostingPanel } from '@/features/manufacturing/components/OrderCostingPanel';
 import { OrderVariancePanel } from '@/features/manufacturing/components/OrderVariancePanel';
 
@@ -177,6 +180,10 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
       {/* بهای تمام‌شده: مواد + سربار + دستمزد */}
       <OrderCostingPanel tenantId={tenantId} order={order} />
 
+      {/* ردیابی بها: مواد از انبار، دستمزد/سربار از تولید، تخصیص به رسیدها */}
+      <CostTracePanel tenantId={tenantId} orderId={order.id}
+        version={[...issues.map((m) => m.status), ...receipts.map((r) => r.status), order.status].join('|')} />
+
       {/* تحلیل انحراف: برنامه‌ریزی در برابر واقعی */}
       <OrderVariancePanel tenantId={tenantId} orderId={order.id} />
 
@@ -256,6 +263,9 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
           )}
         </CardContent>
       </Card>
+
+      {/* برگشت مواد مصرف‌نشده به انبار (با بهای خروج اصلی) */}
+      <MaterialReturnsPanel tenantId={tenantId} orderId={order.id} canEdit={canEdit} onChanged={() => router.refresh()} />
 
       {/* Production Receipts */}
       <Card>
@@ -387,6 +397,7 @@ function NewIssueForm({
     <div className="mt-3 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-4 space-y-3">
       <p className="text-xs text-[var(--text-tertiary)]">
         مقادیر بر اساس فرمول و تعداد سفارش به‌صورت پیش‌فرض پر شده‌اند. می‌توانید ویرایش کنید.
+        بهای مواد هنگام ثبت دائم حواله از انبار تعیین می‌شود (بهای واقعی گردش موجودی؛ ورود دستی ندارد).
       </p>
       <table className="w-full text-sm">
         <thead className="text-xs text-[var(--text-tertiary)]">
@@ -394,7 +405,6 @@ function NewIssueForm({
             <th className="text-right font-medium pb-2 w-10"></th>
             <th className="text-right font-medium pb-2">ماده</th>
             <th className="text-end font-medium pb-2 w-32">مقدار</th>
-            <th className="text-end font-medium pb-2 w-32">بهای واحد</th>
           </tr>
         </thead>
         <tbody>
@@ -420,17 +430,6 @@ function NewIssueForm({
                   dir="ltr"
                   min={0}
                   step="0.0001"
-                  disabled={!it.include}
-                />
-              </td>
-              <td className="py-2">
-                <Input
-                  type="number"
-                  value={it.unit_cost}
-                  onChange={(e) => update(idx, { unit_cost: e.target.value })}
-                  dir="ltr"
-                  min={0}
-                  step="0.01"
                   disabled={!it.include}
                 />
               </td>
@@ -508,10 +507,14 @@ function IssueRow({
             {ISSUE_STATUS_LABEL[issue.status].label}
           </Badge>
           <span className="text-xs text-[var(--text-tertiary)]">{formatDate(issue.issue_date)}</span>
+          {issue.is_legacy && <Badge variant="default" size="sm">قدیمی — بهای دستی</Badge>}
+          {issue.inventory_transaction_id && (
+            <Link className="text-xs hover:underline" href={`/tenants/${tenantId}/inventory/documents/${issue.inventory_transaction_id}`}>سند انبار</Link>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm tabular-nums">
-            {toFa(issue.items.length)} ماده • {formatNumber(issue.total_cost)} ریال
+            {toFa(issue.items.length)} ماده • {issue.status === 'draft' ? 'بها پس از ثبت (از انبار)' : `${formatNumber(issue.total_cost)} ریال`}
           </span>
           {issue.status === 'draft' && (
             <div className="flex gap-1">
@@ -523,7 +526,7 @@ function IssueRow({
               </Button>
             </div>
           )}
-          {issue.status === 'posted' && (
+          {issue.status === 'posted' && !issue.is_legacy && (
             <Button variant="ghost" size="sm" onClick={doCancel} loading={pending}>
               لغو
             </Button>
@@ -659,6 +662,10 @@ function ReceiptRow({
             {RECEIPT_STATUS_LABEL[receipt.status].label}
           </Badge>
           <span className="text-xs text-[var(--text-tertiary)]">{formatDate(receipt.receipt_date)}</span>
+          {receipt.is_legacy && <Badge variant="default" size="sm">قدیمی — بهای دستی</Badge>}
+          {receipt.inventory_transaction_id && (
+            <Link className="text-xs hover:underline" href={`/tenants/${tenantId}/inventory/documents/${receipt.inventory_transaction_id}`}>سند انبار</Link>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm tabular-nums">
@@ -679,7 +686,7 @@ function ReceiptRow({
               ثبت دائم
             </Button>
           )}
-          {receipt.status === 'posted' && (
+          {receipt.status === 'posted' && !receipt.is_legacy && (
             <Button variant="ghost" size="sm" onClick={doCancel} loading={pending}>
               لغو
             </Button>
