@@ -33,7 +33,7 @@ export function VouchersList({ tenantId, kind, canCreate }: { tenantId: string; 
       title={`${VOUCHER_LABEL[kind]}‌ها`} emptyText={`${VOUCHER_LABEL[kind]}ی ثبت نشده است.`}
       toolbar={canCreate && (
         <Link href={`/tenants/${tenantId}/treasury/${kind === 'receipt' ? 'receipts' : 'payments'}/new`}>
-          <Button variant="primary" iconStart={<Plus size={14} />}>{VOUCHER_LABEL[kind]} تازه</Button>
+          <Button variant="primary" iconStart={<Plus size={14} />}>{VOUCHER_LABEL[kind]} جدید</Button>
         </Link>
       )} />
   );

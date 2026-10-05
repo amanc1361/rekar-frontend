@@ -2,7 +2,7 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { requirePermission } from '@/features/rbac/server/guard';
 import { VoucherForm } from '@/features/treasury/vouchers/VoucherForm';
 
-export const metadata = { title: 'قبض دریافت تازه' };
+export const metadata = { title: 'قبض دریافت جدید' };
 
 /** از «ثبت و تسویه»ی فاکتور: ?party=…&amount=…&note=… */
 export default async function NewVoucherPage({ params, searchParams }: {
@@ -14,7 +14,7 @@ export default async function NewVoucherPage({ params, searchParams }: {
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)]">قبض دریافت تازه</h1>
+      <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)]">قبض دریافت جدید</h1>
       <VoucherForm tenantId={tenantId} kind="receipt" initialPartyId={q.party} initialAmount={q.amount?.replace(/\D/g, '')} note={q.note} />
     </TenantModulePageContainer>
   );
