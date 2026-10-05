@@ -1239,13 +1239,13 @@ export function getTicketingHubSections(tenantId: string): HubSection[] {
 }
 
 /**
- * ماژول «سامانه مالیاتی» — محل همه‌ی امکانات مالیاتی؛ امروز سامانه مودیان، تنظیمات آن و گزارش فصلی.
+ * ماژول «سامانه مالیاتی» — محل همه‌ی امکانات مالیاتی؛ امروز سامانه مودیان، تنظیمات آن و گزارش دفاتر تجاری.
  * بخش‌های آینده (قالب دفاتر، دفاتر قانونی، …) فقط با افزودن ردیف به همین فهرست اضافه می‌شوند.
  */
 export function getTaxHubSections(tenantId: string): HubSection[] {
   return [
     { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', featureCode: 'tax.moadian', perm: 'moadian:submit:read' },
     { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', featureCode: 'tax.settings', perm: 'moadian:config:read' },
-    { href: `/tenants/${tenantId}/tax/seasonal-report`, icon: BarChart3, title: 'گزارش فصلی و اظهارنامه', description: 'گزارش فصلی و اظهارنامه‌ی ارزش افزوده', featureCode: 'tax.seasonal_report', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/tax/commercial-books`, icon: BookOpen, title: 'گزارش دفاتر تجاری', description: 'دفتر روزنامه در بازه‌ی تاریخ با خروجی Excel قالب اداره‌ی مالیات', featureCode: 'tax.commercial_books', perm: 'tax:books:read' },
   ];
 }

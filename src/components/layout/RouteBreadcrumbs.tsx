@@ -97,7 +97,6 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     settings: "تنظیمات فروش",
     visits: "ویزیت‌ها",
     dashboard: "پیشخوان فروش",
-    "seasonal-report": "گزارش فصلی مؤدیان",
   },
   purchases: {
     suppliers: "تأمین‌کنندگان",
@@ -219,7 +218,7 @@ export const labelsBySection: Record<string, Record<string, string>> = {
   tax: {
     moadian: "سامانه مودیان مالیاتی",
     settings: "تنظیمات سامانه مودیان",
-    "seasonal-report": "گزارش فصلی و اظهارنامه",
+    "commercial-books": "گزارش دفاتر تجاری",
   },
 };
 

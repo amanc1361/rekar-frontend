@@ -1504,61 +1504,6 @@ export type MoadianConfig = {
   cached_token_valid: boolean;
 };
 
-// گزارش فصلی (ماده ۱۶۹ مکرر)
-export type MoadianSeasonalRow = {
-  name: string;
-  national_id: string;
-  tax_id: string;
-  economic_code: string;
-  is_legal: boolean;
-  invoice_count: number;
-  total_amount: string;
-  tax_amount: string;
-  grand_total: string;
-};
-
-export type MoadianSeasonalTotals = {
-  invoice_count: number;
-  total_amount: string;
-  tax_amount: string;
-  grand_total: string;
-};
-
-export type MoadianSeasonalReport = {
-  tenant_id: string;
-  year: number;
-  quarter: number;
-  from_date: string;
-  to_date: string;
-  sales: MoadianSeasonalRow[] | null;
-  purchases: MoadianSeasonalRow[] | null;
-  sales_total: MoadianSeasonalTotals;
-  purchases_total: MoadianSeasonalTotals;
-};
-
-// اظهارنامه ارزش افزوده
-export type MoadianVATSide = {
-  invoice_count: number;
-  taxable_base: string;
-  exempt_base: string;
-  total_base: string;
-  vat_amount: string;
-};
-
-export type MoadianVATReturn = {
-  tenant_id: string;
-  year: number;
-  quarter: number;
-  from_date: string;
-  to_date: string;
-  sales: MoadianVATSide;
-  purchases: MoadianVATSide;
-  output_vat: string;
-  input_vat: string;
-  payable: string;
-  is_refund: boolean;
-};
-
 export type MoadianSubmissionStatus =
   | 'pending' | 'submitted' | 'accepted' | 'rejected' | 'error' | 'cancelled';
 
