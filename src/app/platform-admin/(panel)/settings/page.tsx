@@ -1,11 +1,12 @@
-import { getAdminMeAction } from '@/features/platform-admin/actions';
+import { getAdminMeAction, getZarinpalSettingsAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
 import { AdminSettingsClient } from './AdminSettingsClient';
+import { ZarinpalSettings } from './ZarinpalSettings';
 
 export const metadata = { title: 'تنظیمات پنل' };
 
 export default async function AdminSettingsPage() {
-  const me = await getAdminMeAction();
+  const [me, zp] = await Promise.all([getAdminMeAction(), getZarinpalSettingsAction()]);
   if (me.status === 'error') {
     return <Alert variant="danger">{me.message}</Alert>;
   }
@@ -18,6 +19,7 @@ export default async function AdminSettingsPage() {
           حساب: {me.data.username} ({me.data.full_name})
         </p>
       </div>
+      <ZarinpalSettings initial={zp.status === 'success' ? zp.data : null} />
       <AdminSettingsClient />
     </div>
   );

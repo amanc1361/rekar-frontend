@@ -277,3 +277,9 @@ export type ModuleStatsData = {
 
 export const adminModuleStatsApi = (token: string) =>
   adminFetch<ModuleStatsData>('/platform-admin/billing/stats', token);
+
+// ── درگاه پرداخت خرید اشتراک (زرین‌پال) ─────────────────────────
+export type ZarinpalSettings = { merchant_id: string; is_sandbox: boolean; callback_url: string; updated_at: string };
+export const adminZarinpalApi = (token: string) => adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token);
+export const adminSaveZarinpalApi = (token: string, input: { merchant_id: string; is_sandbox: boolean }) =>
+  adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token, { method: 'PUT', body: input });

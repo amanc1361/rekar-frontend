@@ -11,7 +11,9 @@ import {
   adminSetUserActiveApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
-  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi } from '../api';
+  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi,
+  adminZarinpalApi, adminSaveZarinpalApi, type ZarinpalSettings,
+} from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
@@ -472,5 +474,26 @@ export async function moduleStatsAction() {
     return { status: 'success' as const, data: await adminModuleStatsApi(token) };
   } catch (e) {
     return { status: 'error' as const, message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+// ── درگاه پرداخت خرید اشتراک (زرین‌پال) ─────────────────────────
+export async function getZarinpalSettingsAction(): Promise<R<ZarinpalSettings>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminZarinpalApi(token) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function saveZarinpalSettingsAction(input: { merchant_id: string; is_sandbox: boolean }): Promise<R<ZarinpalSettings>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminSaveZarinpalApi(token, input) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
 }

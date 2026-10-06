@@ -58,6 +58,13 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
   const router = useRouter();
   const [issues, setIssues] = useState(initialIssues);
   const [receipts, setReceipts] = useState(initialReceipts);
+  // پس از router.refresh (ثبت دائم/لغو/برگشت) داده‌ی تازه‌ی سرور جایگزین فهرست محلی شود
+  const [prevInitial, setPrevInitial] = useState({ issues: initialIssues, receipts: initialReceipts });
+  if (prevInitial.issues !== initialIssues || prevInitial.receipts !== initialReceipts) {
+    setPrevInitial({ issues: initialIssues, receipts: initialReceipts });
+    setIssues(initialIssues);
+    setReceipts(initialReceipts);
+  }
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
