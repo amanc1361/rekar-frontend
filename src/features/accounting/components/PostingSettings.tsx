@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { AlertTriangle, Pencil, RotateCcw, X } from 'lucide-react';
-import { Alert, Badge, Button, FormField } from '@/components/ui';
+import { AlertTriangle, Pencil, RotateCcw, Search, X } from 'lucide-react';
+import { Alert, Badge, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { KolPicker, MoenPicker, useChartIndex } from './ChartPickers';
 import { accessibleTafsilisAction } from '../actions/tafsili';
@@ -15,6 +15,8 @@ import {
 import type { AccountTreeNode, Tafsili } from '@/types/api';
 
 const fa = (s: string | number) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+// جستجوی عنوان: یکسان‌سازی ی/ي، ک/ك و حذف نیم‌فاصله و فاصله‌ی اضافه
+const norm = (s: string) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
  * حساب‌های سند خودکار — تنظیم شرکت.
@@ -28,12 +30,18 @@ export function PostingSettings({ tenantId, lines, canManage }: { tenantId: stri
   const [editing, setEditing] = useState<EffectivePostingLine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [query, setQuery] = useState('');
 
+  // جستجو بر اساس عنوان: عنوان نوع سند (کل گروه) یا عنوان ردیف (همان ردیف‌ها)
   const groups = useMemo(() => {
+    const q = norm(query);
     const m = new Map<string, EffectivePostingLine[]>();
-    for (const l of lines) m.set(l.document_type_id, [...(m.get(l.document_type_id) ?? []), l]);
+    for (const l of lines) {
+      if (q && !norm(l.document_type_title).includes(q) && !norm(l.line_title).includes(q)) continue;
+      m.set(l.document_type_id, [...(m.get(l.document_type_id) ?? []), l]);
+    }
     return Array.from(m.values());
-  }, [lines]);
+  }, [lines, query]);
   const missing = lines.filter((l) => l.missing).length;
 
   const reset = (l: EffectivePostingLine) =>
@@ -59,6 +67,15 @@ export function PostingSettings({ tenantId, lines, canManage }: { tenantId: stri
         <Alert variant="warning">
           {fa(missing)} ردیف حساب ندارد (حساب پیش‌فرضش در کدینگ این شرکت نیست). تا تنظیم نشود، ثبت خودکار سند آن عملیات انجام نمی‌شود.
         </Alert>
+      )}
+      <div className="relative max-w-md">
+        <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجو بر اساس عنوان سند یا ردیف…" className="ps-9" aria-label="جستجو بر اساس عنوان" />
+      </div>
+      {groups.length === 0 && (
+        <div className="rounded-xl border border-dashed border-[var(--border-primary)] p-8 text-center text-sm text-[var(--text-tertiary)]">
+          عنوانی با «{query}» پیدا نشد
+        </div>
       )}
       {groups.map((g) => (
         <section key={g[0].document_type_id} className="overflow-hidden rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))]">
