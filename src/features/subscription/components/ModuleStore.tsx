@@ -34,7 +34,10 @@ type Props = {
  */
 export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
-  const [periodCode, setPeriodCode] = useState('annual');
+  // دوره‌ها از کوتاه به بلند (در RTL «ماهانه» نخستین از راست)؛ پیش‌فرض ماهانه
+  const sortedPeriods = [...periods].sort((a, b) => a.months - b.months);
+  const [periodCode, setPeriodCode] = useState(() => sortedPeriods.find((p) => p.code === 'monthly')?.code ?? sortedPeriods[0]?.code ?? 'monthly');
+  const activePeriod = sortedPeriods.find((p) => p.code === periodCode);
   const [quote, setQuote] = useState<ModuleQuoteResult | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
 
       {canBuy && (
         <div className="flex flex-wrap items-center gap-2">
-          {periods.map((p) => (
+          {sortedPeriods.map((p) => (
             <button
               key={p.code}
               type="button"
@@ -167,7 +170,15 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
         {/* سبد — فقط مالک/مدیر */}
         {canBuy && (
           <aside className="lg:sticky lg:top-4 h-fit rounded-xl border border-[var(--border-primary)] p-4">
-            <h2 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">سبد خرید / تمدید</h2>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">سبد خرید / تمدید</h2>
+            {activePeriod && (
+              <p className="mb-3 mt-1 text-xs text-[var(--text-secondary)]">
+                طرح زمانی: <span className="font-semibold text-[var(--text-primary)]">{activePeriod.name}</span>
+                {Number(activePeriod.discount_percent) > 0 && (
+                  <span className="ms-1.5 text-[var(--success)]">({toFa(activePeriod.discount_percent)}٪ تخفیف)</span>
+                )}
+              </p>
+            )}
             {selected.length === 0 ? (
               <p className="py-6 text-center text-sm text-[var(--text-tertiary)]">ماژول‌های موردنیاز یا ماژول‌هایی که تمدید می‌کنید را انتخاب کنید</p>
             ) : quoting && !quote ? (
