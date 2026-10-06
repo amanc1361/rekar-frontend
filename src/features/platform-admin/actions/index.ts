@@ -11,7 +11,7 @@ import {
   adminSetUserActiveApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
-  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminUnpaidRenewalsApi, adminMarkRenewalPaidApi, adminModuleStatsApi } from '../api';
+  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi } from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
   AdminSubscriptionItem, ContactMessage, ContactStatus, ListResult,
@@ -302,38 +302,6 @@ export async function setFeatureActiveAction(id: string, isActive: boolean): Pro
   }
 }
 
-export async function setModulePriceAction(
-  code: string, priceIrr: number, discountPercent: number,
-): Promise<R<AdminModule>> {
-  const token = await getAdminToken();
-  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
-  try {
-    const { adminSetModulePriceApi } = await import('../api');
-    return {
-      status: 'success',
-      data: await adminSetModulePriceApi(token, code, { price_irr: priceIrr, discount_percent: discountPercent }),
-    };
-  } catch (e) {
-    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
-  }
-}
-
-export async function setFeaturePriceAction(
-  id: string, priceIrr: number, discountPercent: number,
-): Promise<R<import('../types').ModuleFeature>> {
-  const token = await getAdminToken();
-  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
-  try {
-    const { adminSetFeaturePriceApi } = await import('../api');
-    return {
-      status: 'success',
-      data: await adminSetFeaturePriceApi(token, id, { price_irr: priceIrr, discount_percent: discountPercent }),
-    };
-  } catch (e) {
-    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
-  }
-}
-
 // ── Tenant management ──
 export async function listAdminTenantsAction(search?: string, page = 1): Promise<R<ListResult<AdminTenantListItem>>> {
   const token = await getAdminToken();
@@ -432,7 +400,7 @@ export async function billingCatalogAction(): Promise<R<BillingCatalog>> {
 }
 
 export async function billingQuoteAction(
-  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+  body: { module_codes: string[]; period_code?: string },
 ): Promise<R<BillingQuote>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
@@ -447,8 +415,7 @@ export async function updateModulePriceAction(
   code: string,
   body: {
     monthly_price: string;
-    lifetime_price?: string | null;
-    annual_support_fee?: string | null;
+    discount_percent?: string;
     is_core: boolean;
     is_purchasable: boolean;
   },
@@ -477,7 +444,7 @@ export async function updateBillingPeriodAction(
 
 export async function grantModulesAction(
   tenantId: string,
-  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+  body: { module_codes: string[]; period_code?: string },
 ): Promise<R<BillingQuote>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
@@ -495,26 +462,6 @@ export async function revokeModuleAction(tenantId: string, code: string): Promis
     return { status: 'success', data: await adminRevokeModuleApi(token, tenantId, code) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
-  }
-}
-
-export async function unpaidRenewalsAction() {
-  const token = await getAdminToken();
-  if (!token) return { status: 'error' as const, message: 'وارد نشده‌اید' };
-  try {
-    return { status: 'success' as const, data: await adminUnpaidRenewalsApi(token) };
-  } catch (e) {
-    return { status: 'error' as const, message: e instanceof Error ? e.message : 'خطا' };
-  }
-}
-
-export async function markRenewalPaidAction(id: string) {
-  const token = await getAdminToken();
-  if (!token) return { status: 'error' as const, message: 'وارد نشده‌اید' };
-  try {
-    return { status: 'success' as const, data: await adminMarkRenewalPaidApi(token, id) };
-  } catch (e) {
-    return { status: 'error' as const, message: e instanceof Error ? e.message : 'خطا' };
   }
 }
 

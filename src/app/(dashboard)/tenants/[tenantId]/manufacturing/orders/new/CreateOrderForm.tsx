@@ -7,7 +7,8 @@ import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
-import { listBOMsAction, createOrderAction } from '@/features/manufacturing/actions';
+import { listBOMsAction, getBOMAction, createOrderAction } from '@/features/manufacturing/actions';
+import { listWarehousesAction } from '@/features/inventory/actions/warehouses';
 import type { Product } from '@/types/api';
 import type { BillOfMaterials } from '@/features/manufacturing/types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
@@ -25,6 +26,12 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
   const [notes, setNotes] = useState('');
   const [costAllocMethod, setCostAllocMethod] = useState('by_actual_materials');
   const [scrapMethod, setScrapMethod] = useState('absorb');
+  // انبار مبدأ مواد (حواله‌ها) و مقصد محصول (رسیدها) — حواله/رسید بدون انبار، این‌ها را به کار می‌برند
+  const [warehouses, setWarehouses] = useState<{ id: string; name: string; is_default?: boolean }[]>([]);
+  const [sourceWh, setSourceWh] = useState('');
+  const [destWh, setDestWh] = useState('');
+  // جزئیات کامل فرمول (با ردیف‌ها) برای برآورد مواد لازم — ردیف فهرست، ردیف‌های فرمول را ندارد
+  const [bomDetail, setBomDetail] = useState<BillOfMaterials | null>(null);
 
   const [bomsLoading, setBomsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +55,32 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
     })();
   }, [product, tenantId]);
 
-  const selectedBOM = boms.find((b) => b.id === bomId);
+  useEffect(() => {
+    listWarehousesAction(tenantId).then((r) => {
+      if (r.status !== 'success') return;
+      const list = r.data.filter((w) => (w as { is_active?: boolean }).is_active !== false);
+      setWarehouses(list);
+      const def = list.find((w) => w.is_default) ?? list[0];
+      if (def) {
+        setSourceWh((v) => v || def.id);
+        setDestWh((v) => v || def.id);
+      }
+    });
+  }, [tenantId]);
+
+  useEffect(() => {
+    setBomDetail(null);
+    if (!bomId) return;
+    let alive = true;
+    getBOMAction(tenantId, bomId).then((r) => {
+      if (alive && r.status === 'success') setBomDetail(r.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [bomId, tenantId]);
+
+  const selectedBOM = bomDetail && bomDetail.id === bomId ? bomDetail : null;
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,6 +109,8 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
         planned_end_date: plannedEnd || undefined,
         cost_alloc_method: costAllocMethod,
         scrap_method: scrapMethod,
+        source_warehouse_id: sourceWh || undefined,
+        destination_warehouse_id: destWh || undefined,
         notes: notes.trim() || undefined,
       });
       if (r.status === 'error') {
@@ -154,6 +188,21 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
             </FormField>
             <FormField label="شماره سفارش" hint="اگر خالی باشد، خودکار تولید می‌شود">
               <Input value={orderNo} onChange={(e) => setOrderNo(e.target.value)} dir="ltr" />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <FormField label="انبار مبدأ مواد" required hint="حواله‌ی مواد از این انبار">
+              <select value={sourceWh} onChange={(e) => setSourceWh(e.target.value)}
+                className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm">
+                {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
+            </FormField>
+            <FormField label="انبار مقصد محصول" required hint="رسید محصول به این انبار">
+              <select value={destWh} onChange={(e) => setDestWh(e.target.value)}
+                className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm">
+                {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
             </FormField>
           </div>
 

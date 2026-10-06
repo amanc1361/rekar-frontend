@@ -101,8 +101,6 @@ export type AdminModule = {
   description: string;
   sort_order: number;
   is_active: boolean;
-  price_irr: number;
-  discount_percent: number;
   final_price: number;
 };
 
@@ -139,8 +137,6 @@ export type ModuleFeature = {
   description: string;
   sort_order: number;
   is_active: boolean;
-  price_irr: number;
-  discount_percent: number;
   final_price: number;
 };
 
@@ -208,8 +204,8 @@ export type ModulePrice = {
   name: string;
   description: string;
   monthly_price: string;
-  lifetime_price: string | null;
-  annual_support_fee: string | null;
+  /** تخفیف ثابت ماژول (درصد) */
+  discount_percent: string;
   is_core: boolean;
   is_purchasable: boolean;
   requires: string[];
@@ -231,7 +227,7 @@ export type QuoteLine = {
   module_name: string;
   unit_price: string;
   line_total: string;
-  support_fee: string;
+  module_discount: string;
   is_core: boolean;
   /** به‌خاطر وابستگی خودکار اضافه شده */
   auto_added: boolean;
@@ -242,9 +238,7 @@ export type BillingQuote = {
   period_code: string;
   period_name: string;
   months: number;
-  lifetime: boolean;
   subtotal: string;
-  support_total: string;
   total: string;
   monthly_equivalent: string;
   discount_percent: string;

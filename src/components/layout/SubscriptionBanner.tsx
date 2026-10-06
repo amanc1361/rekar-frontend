@@ -16,7 +16,7 @@ export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
 
   const { days_left: daysLeft, is_trial: isTrial } = result.data;
 
-  // اشتراک دائمی (بدون انقضا) یا هنوز وقت زیاد است
+  // بدون تاریخ انقضا یا هنوز وقت زیاد است
   if (daysLeft === null || daysLeft === undefined) return null;
   if (daysLeft > 14) return null;
 

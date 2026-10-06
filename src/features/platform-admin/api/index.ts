@@ -176,20 +176,6 @@ export const adminSetFeatureActiveApi = (token: string, id: string, isActive: bo
       method: 'PUT', body: { is_active: isActive },
     });
 
-export const adminSetModulePriceApi = (
-  token: string, code: string, body: { price_irr: number; discount_percent: number },
-) =>
-  adminFetch<AdminModule>(`/platform-admin/modules/${code}/price`, token, {
-    method: 'PUT', body,
-  });
-
-export const adminSetFeaturePriceApi = (
-  token: string, id: string, body: { price_irr: number; discount_percent: number },
-) =>
-  adminFetch<import('../types').ModuleFeature>(`/platform-admin/features/${id}/price`, token, {
-    method: 'PUT', body,
-  });
-
 export const adminDeleteTenantOverrideApi = (
   token: string,
   tenantId: string,
@@ -252,7 +238,7 @@ export const adminBillingCatalogApi = (token: string) =>
 
 export const adminBillingQuoteApi = (
   token: string,
-  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+  body: { module_codes: string[]; period_code?: string },
 ) => adminFetch<BillingQuote>('/platform-admin/billing/quote', token, { method: 'POST', body });
 
 export const adminUpdateModulePriceApi = (
@@ -260,8 +246,7 @@ export const adminUpdateModulePriceApi = (
   code: string,
   body: {
     monthly_price: string;
-    lifetime_price?: string | null;
-    annual_support_fee?: string | null;
+    discount_percent?: string;
     is_core: boolean;
     is_purchasable: boolean;
   },
@@ -276,24 +261,11 @@ export const adminUpdatePeriodApi = (
 export const adminGrantModulesApi = (
   token: string,
   tenantId: string,
-  body: { module_codes: string[]; period_code?: string; lifetime?: boolean; with_support?: boolean },
+  body: { module_codes: string[]; period_code?: string },
 ) => adminFetch<BillingQuote>(`/platform-admin/tenants/${tenantId}/billing/grant`, token, { method: 'POST', body });
 
 export const adminRevokeModuleApi = (token: string, tenantId: string, code: string) =>
   adminFetch<{ revoked: boolean }>(`/platform-admin/tenants/${tenantId}/billing/${code}`, token, { method: 'DELETE' });
-
-export type UnpaidRenewalItem = {
-  subscription_id: string; tenant_id: string; tenant_name: string; tenant_phone: string;
-  module_code: string; module_name: string; billing_type: string;
-  expires_at: string; amount: string;
-};
-
-export const adminUnpaidRenewalsApi = (token: string) =>
-  adminFetch<{ items: UnpaidRenewalItem[]; total: string; count: number }>(
-    '/platform-admin/billing/unpaid-renewals', token);
-
-export const adminMarkRenewalPaidApi = (token: string, id: string) =>
-  adminFetch<{ marked: boolean }>(`/platform-admin/billing/unpaid-renewals/${id}/paid`, token, { method: 'POST' });
 
 export type ModuleStatsData = {
   mrr: number;

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { AutoRenewToggle } from '@/features/subscription/components/AutoRenewToggle';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent, Badge, Alert, Button } from '@/components/ui';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
@@ -124,11 +123,6 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
         </Card>
       )}
 
-      {/* پلن‌ها */}
-      <AutoRenewToggle
-        tenantId={tenantId}
-        initial={statusResult.status === 'success' ? statusResult.data.auto_renew : false}
-      />
 
       {/* فروش ماژولی است: هر ماژول جدا خریداری می‌شود، نه در قالب بسته */}
       <Card>

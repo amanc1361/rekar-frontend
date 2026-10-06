@@ -26,7 +26,7 @@ const SEGMENTS: { key: string; label: string }[] = [
 ];
 
 const SUB_BADGE: Record<CrmUser['subscription_status'], 'success' | 'info' | 'danger' | 'brand' | 'default'> = {
-  active: 'success', trial: 'info', expired: 'danger', lifetime: 'brand', none: 'default',
+  active: 'success', trial: 'info', expired: 'danger', none: 'default',
 };
 
 /** کاربران پلتفرم: بخش‌های بازاریابی + فهرست مشترک (مرتب‌سازی و فیلتر هر ستون، چاپ و اکسل) */
@@ -95,10 +95,10 @@ export function UsersBoard() {
       render: (u) => (
         <Badge variant={SUB_BADGE[u.subscription_status]} size="sm" title={u.next_expiry_at ? `نزدیک‌ترین انقضا: ${formatDate(u.next_expiry_at)}` : undefined}>
           {SUB_LABEL[u.subscription_status]}
-          {u.days_left != null && u.subscription_status !== 'lifetime' && u.subscription_status !== 'expired' && ` · ${fa(u.days_left)} روز`}
+          {u.days_left != null && u.subscription_status !== 'expired' && ` · ${fa(u.days_left)} روز`}
         </Badge>
       ),
-      value: (u) => SUB_LABEL[u.subscription_status] + (u.days_left != null && u.subscription_status !== 'lifetime' ? ` (${u.days_left} روز)` : ''),
+      value: (u) => SUB_LABEL[u.subscription_status] + (u.days_left != null ? ` (${u.days_left} روز)` : ''),
     },
     {
       key: 'created_at', header: 'ثبت‌نام', width: '6.5rem', filterable: false,

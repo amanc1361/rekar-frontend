@@ -59,7 +59,8 @@ export function PricingCalculator({ modules, periods }: Props) {
     () =>
       modules
         .filter((m) => resolved.has(m.code))
-        .reduce((s, m) => s + Number(m.monthly_price || 0), 0),
+        // همان قاعده‌ی سرور: قیمت ماهانه × (۱ − تخفیف ثابت ماژول)
+        .reduce((s, m) => s + Number(m.monthly_price || 0) * (1 - Math.min(100, Number(m.discount_percent || 0)) / 100), 0),
     [resolved, modules],
   );
 
