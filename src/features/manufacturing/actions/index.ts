@@ -4,8 +4,9 @@ import { getAccessToken } from '@/lib/auth/cookies';
 import { getErrorMessage } from '@/lib/api';
 import {
   listReturnsApi, returnableApi, costTraceApi, createReturnApi, returnOpApi, deleteReturnApi,
+  remainingMaterialsApi, convertLegacyApi,
 } from '../api';
-import type { MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace } from '../types';
+import type { MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace, RemainingMaterial, LegacyConvertResult } from '../types';
 import type {
   BillOfMaterials, CreateBOMInput, UpdateBOMInput, ProductionOrder, ListResult,
   MaterialIssue, CreateIssueInput, ProductionReceipt, CreateReceiptInput,
@@ -84,7 +85,7 @@ export async function createOrderAction(
     bom_id: string;
     planned_quantity: string;
     source_warehouse_id?: string;
-    destination_warehouse_id?: string;
+    destination_warehouse_id?: string; cost_center_id?: string;
     planned_start_date?: string;
     planned_end_date?: string;
     fiscal_year_id?: string;
@@ -276,4 +277,11 @@ export async function returnOpAction(tenantId: string, id: string, op: 'post' | 
 }
 export async function deleteReturnAction(tenantId: string, id: string): Promise<R<{ status: string }>> {
   return withAuth((t) => deleteReturnApi(t, tenantId, id));
+}
+
+export async function remainingMaterialsAction(tenantId: string, orderId: string): Promise<R<RemainingMaterial[]>> {
+  return withAuth((t) => remainingMaterialsApi(t, tenantId, orderId));
+}
+export async function convertLegacyAction(tenantId: string, orderId: string): Promise<R<LegacyConvertResult>> {
+  return withAuth((t) => convertLegacyApi(t, tenantId, orderId));
 }

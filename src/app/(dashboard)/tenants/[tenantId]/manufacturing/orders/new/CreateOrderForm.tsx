@@ -9,6 +9,7 @@ import {
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { listBOMsAction, getBOMAction, createOrderAction } from '@/features/manufacturing/actions';
 import { listWarehousesAction } from '@/features/inventory/actions/warehouses';
+import { listCostCentersAction } from '@/features/accounting/actions/cost_center_project';
 import type { Product } from '@/types/api';
 import type { BillOfMaterials } from '@/features/manufacturing/types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
@@ -30,6 +31,9 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
   const [warehouses, setWarehouses] = useState<{ id: string; name: string; is_default?: boolean }[]>([]);
   const [sourceWh, setSourceWh] = useState('');
   const [destWh, setDestWh] = useState('');
+  // مرکز هزینه‌ی تولیدی: تفصیلی جذب دستمزد/سربار این سفارش
+  const [costCenters, setCostCenters] = useState<{ id: string; name: string }[]>([]);
+  const [costCenterId, setCostCenterId] = useState('');
   // جزئیات کامل فرمول (با ردیف‌ها) برای برآورد مواد لازم — ردیف فهرست، ردیف‌های فرمول را ندارد
   const [bomDetail, setBomDetail] = useState<BillOfMaterials | null>(null);
 
@@ -66,6 +70,12 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
         setDestWh((v) => v || def.id);
       }
     });
+    listCostCentersAction(tenantId, 'production').then((r) => {
+      if (r.status !== 'success') return;
+      const list = r.data.filter((c) => c.is_active).map((c) => ({ id: c.id, name: c.name }));
+      setCostCenters(list);
+      setCostCenterId((v) => v || list[0]?.id || '');
+    });
   }, [tenantId]);
 
   useEffect(() => {
@@ -98,6 +108,10 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
       setError('تعداد برنامه‌ریزی‌شده باید بزرگ‌تر از صفر باشد');
       return;
     }
+    if (!sourceWh || !destWh) {
+      setError('انبار مبدأ مواد و انبار مقصد محصول را انتخاب کنید');
+      return;
+    }
 
     startTransition(async () => {
       const r = await createOrderAction(tenantId, {
@@ -111,6 +125,7 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
         scrap_method: scrapMethod,
         source_warehouse_id: sourceWh || undefined,
         destination_warehouse_id: destWh || undefined,
+        cost_center_id: costCenterId || undefined,
         notes: notes.trim() || undefined,
       });
       if (r.status === 'error') {
@@ -205,6 +220,14 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
               </select>
             </FormField>
           </div>
+
+          <FormField label="مرکز هزینه‌ی تولیدی" hint={costCenters.length === 0 ? 'مرکز هزینه‌ی تولیدی تعریف نشده؛ برای جذب دستمزد و سربار یکی تعریف کنید' : 'جذب دستمزد و سربار این سفارش به این مرکز'}>
+            <select value={costCenterId} onChange={(e) => setCostCenterId(e.target.value)} aria-label="مرکز هزینه‌ی تولیدی"
+              className="w-full h-10 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-sm">
+              {costCenters.length === 0 && <option value="">—</option>}
+              {costCenters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </FormField>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ شروع برنامه‌ریزی‌شده">

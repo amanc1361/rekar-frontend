@@ -6,6 +6,7 @@ import { Alert, Badge, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { DeleteBOMButton } from './DeleteBOMButton';
 import { BOMExplodeViewer } from '@/features/manufacturing/components/BOMExplodeViewer';
+import { listWarehousesAction } from '@/features/inventory/actions/warehouses';
 import { MaterialAvailabilityChecker } from '@/features/manufacturing/components/MaterialAvailabilityChecker';
 
 type Props = {
@@ -16,7 +17,7 @@ export const metadata = { title: 'فرمول ساخت' };
 
 export default async function BOMDetailPage({ params }: Props) {
   const { tenantId, id } = await params;
-  const result = await getBOMAction(tenantId, id);
+  const [result, whs] = await Promise.all([getBOMAction(tenantId, id), listWarehousesAction(tenantId)]);
 
   if (result.status === 'error') {
     return (
@@ -137,7 +138,7 @@ export default async function BOMDetailPage({ params }: Props) {
       </div>
 
       <div className="mt-6">
-        <MaterialAvailabilityChecker tenantId={tenantId} bomId={b.id} />
+        <MaterialAvailabilityChecker tenantId={tenantId} bomId={b.id} warehouses={whs.status === 'success' ? whs.data.filter((w) => w.is_active).map((w) => ({ id: w.id, name: w.name })) : []} />
       </div>
 
       <div className="mt-6 flex items-center gap-3">

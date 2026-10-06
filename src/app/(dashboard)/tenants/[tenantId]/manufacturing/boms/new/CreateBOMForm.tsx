@@ -8,6 +8,7 @@ import {
 } from '@/components/ui';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { createBOMAction } from '@/features/manufacturing/actions';
+import { getProductDetailAction } from '@/features/inventory/catalog/actions';
 import type { Product } from '@/types/api';
 
 type ItemRow = {
@@ -15,6 +16,9 @@ type ItemRow = {
   component: Product | null;
   quantity: string;
   unit: string;
+  /** واحد از واحدهای تعریف‌شده‌ی خود کالا (به انبار وصل؛ حواله به همین واحد ثبت و انبار به واحد اصلی تبدیل می‌کند) */
+  unit_id: string;
+  units: { unit_id: string; unit_name: string; conversion_factor: string; is_base: boolean }[];
   wastage_percent: string;
   notes: string;
 };
@@ -25,6 +29,8 @@ function newRow(): ItemRow {
     component: null,
     quantity: '',
     unit: '',
+    unit_id: '',
+    units: [],
     wastage_percent: '0',
     notes: '',
   };
@@ -86,7 +92,8 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
       .map((r) => ({
         component_product_id: r.component!.id,
         quantity: r.quantity.trim(),
-        unit: r.unit.trim() || (r.component?.base_unit ?? 'عدد'),
+        unit: r.units.find((u) => u.unit_id === r.unit_id)?.unit_name ?? (r.unit.trim() || (r.component?.base_unit ?? 'عدد')),
+        unit_id: r.unit_id || null,
         wastage_percent: r.wastage_percent.trim() || '0',
         notes: r.notes.trim(),
       }));
@@ -230,10 +237,19 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                   <ProductPicker
                     tenantId={tenantId}
                     value={r.component}
-                    onChange={(p) => updateRow(r.uid, {
-                      component: p,
-                      unit: r.unit || (p?.base_unit ?? ''),
-                    })}
+                    onChange={(p) => {
+                      updateRow(r.uid, { component: p, unit: p?.base_unit ?? '', unit_id: '', units: [] });
+                      if (p) {
+                        // واحدهای خود کالا؛ پیش‌فرض واحد اصلی
+                        getProductDetailAction(tenantId, p.id).then((res) => {
+                          if (res.status !== 'success') return;
+                          const units = res.data.units.filter((u) => u.is_active !== false)
+                            .map((u) => ({ unit_id: u.unit_id, unit_name: u.unit_name, conversion_factor: u.conversion_factor, is_base: u.is_base }));
+                          const base = units.find((u) => u.is_base) ?? units[0];
+                          updateRow(r.uid, { units, unit_id: base?.unit_id ?? '', unit: base?.unit_name ?? (p.base_unit ?? '') });
+                        });
+                      }
+                    }}
                     placeholder="جستجوی ماده..."
                   />
                 </div>
@@ -250,11 +266,22 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                 </div>
                 <div className="col-span-4 md:col-span-2">
                   <label className="block text-xs text-[var(--text-tertiary)] mb-1">واحد</label>
-                  <Input
-                    value={r.unit}
-                    onChange={(e) => updateRow(r.uid, { unit: e.target.value })}
-                    placeholder="کیلو/عدد"
-                  />
+                  {r.units.length > 0 ? (
+                    <select
+                      value={r.unit_id}
+                      onChange={(e) => updateRow(r.uid, { unit_id: e.target.value, unit: r.units.find((u) => u.unit_id === e.target.value)?.unit_name ?? '' })}
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm"
+                      aria-label="واحد"
+                    >
+                      {r.units.map((u) => (
+                        <option key={u.unit_id} value={u.unit_id}>
+                          {u.unit_name}{u.is_base ? ' (اصلی)' : ` (= ${u.conversion_factor} ${r.units.find((x) => x.is_base)?.unit_name ?? ''})`}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input value={r.unit} disabled placeholder="ابتدا ماده را انتخاب کنید" />
+                  )}
                 </div>
                 <div className="col-span-4 md:col-span-2">
                   <label className="block text-xs text-[var(--text-tertiary)] mb-1">ضایعات (٪)</label>

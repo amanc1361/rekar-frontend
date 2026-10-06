@@ -7,6 +7,11 @@ export type BOMItem = {
   component_name: string;
   quantity: string;
   unit: string;
+  /** واحد از واحدهای خود کالا (خالی = واحد اصلی) */
+  unit_id?: string | null;
+  /** ضریب تبدیل به واحد اصلی */
+  factor?: string;
+  base_unit?: string;
   wastage_percent: string;
   sort_order: number;
   notes: string;
@@ -34,6 +39,7 @@ export type CreateBOMItemInput = {
   component_product_id: string;
   quantity: string;
   unit: string;
+  unit_id?: string | null;
   wastage_percent?: string;
   sort_order?: number;
   notes?: string;
@@ -153,6 +159,7 @@ export type ProductionOrder = {
   wasted_quantity: string;
   source_warehouse_id: string | null;
   destination_warehouse_id: string | null;
+  cost_center_id?: string | null;
   source_warehouse_name: string;
   dest_warehouse_name: string;
   status: ProductionOrderStatus;
@@ -215,6 +222,7 @@ export type CreateIssueItemInput = {
   product_id: string;
   quantity: string;
   unit: string;
+  unit_id?: string | null;
   unit_cost?: string;
   sort_order?: number;
   notes?: string;
@@ -391,3 +399,10 @@ export type CostTrace = {
   cost_status: 'open' | 'final'; material_cost: string; labor_cost: string; overhead_cost: string; total_cost: string;
   allocated_cost: string; in_process_cost: string; lines: CostTraceLine[];
 };
+
+// باقی‌مانده‌ی نیاز مواد یک سفارش (پرکردن فرم حواله)
+export type RemainingMaterial = {
+  product_id: string; product_code: string; product_name: string; unit_id: string | null; unit: string;
+  required: string; issued: string; remaining: string;
+};
+export type LegacyConvertResult = { issues: number; receipts: number; skipped: string[] };

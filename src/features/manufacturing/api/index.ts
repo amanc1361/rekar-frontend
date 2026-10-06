@@ -6,7 +6,7 @@ import type {
   ProductionReceipt, CreateReceiptInput,
   ProductionOrderCost, ManufacturingSettings, ExplodedBOM, ProductionVariance,
   MaterialAvailability, ProductionDashboard,
-  MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace,
+  MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace, RemainingMaterial, LegacyConvertResult,
 } from '../types';
 
 // ── BOMs ─────────────────────────────────────────────────────────
@@ -75,6 +75,7 @@ export function createOrderApi(
     planned_quantity: string;
     source_warehouse_id?: string;
     destination_warehouse_id?: string;
+    cost_center_id?: string;
     planned_start_date?: string;
     planned_end_date?: string;
     fiscal_year_id?: string;
@@ -315,4 +316,11 @@ export function returnOpApi(accessToken: string, tenantId: string, id: string, o
 }
 export function deleteReturnApi(accessToken: string, tenantId: string, id: string) {
   return apiFetch<{ status: string }>(`/manufacturing/returns/${id}`, { accessToken, tenantId, method: 'DELETE' });
+}
+
+export function remainingMaterialsApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<RemainingMaterial[]>(`/manufacturing/orders/${orderId}/remaining-materials`, { accessToken, tenantId });
+}
+export function convertLegacyApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<LegacyConvertResult>(`/manufacturing/orders/${orderId}/legacy-convert`, { accessToken, tenantId, method: 'POST' });
 }

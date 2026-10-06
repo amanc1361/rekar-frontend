@@ -127,7 +127,9 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   const hasCarry = carryCols.length > 0;
   const totalW = p.columns.reduce((s, c) => s + c.width, 0);
   const groups = p.columns.some((c) => c.group);
-  const printedAt = useMemo(nowFa, []);
+  // تاریخ و ساعت چاپ در مرورگر (نه هنگام رندر سرور: ساعت سرور UTC است و ناهمخوانی hydration — خطای React #418)
+  const [printedAt, setPrintedAt] = useState('');
+  useEffect(() => setPrintedAt(nowFa()), []);
   const measureRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[] | null>(null);
 
@@ -366,6 +368,8 @@ function PrintJob({ orientation = 'portrait', paper = 'a4', count, onDone, child
   orientation?: 'portrait' | 'landscape'; paper?: 'a4' | 'a5'; count: number; onDone: () => void;
   children: (onReady: () => void) => ReactNode;
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const geo = GEO[paper][orientation];
   const [ready, setReady] = useState(0);
   const done = useRef(false);
@@ -388,7 +392,8 @@ function PrintJob({ orientation = 'portrait', paper = 'a4', count, onDone, child
       {children(() => setReady((r) => r + 1))}
     </div>
   );
-  return typeof document === 'undefined' ? null : createPortal(sheet, document.body);
+  // portal فقط پس از mount: رندر سرور و نخستین رندر مرورگر هر دو null (وگرنه ناهمخوانی hydration — React #418)
+  return mounted ? createPortal(sheet, document.body) : null;
 }
 
 /** چاپ یک سند */
