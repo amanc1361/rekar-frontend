@@ -1,3 +1,4 @@
+import { loadPermissions } from '@/features/rbac/server/guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
@@ -23,6 +24,7 @@ export const metadata = { title: 'جزئیات عضو' };
 export default async function MemberDetailPage({ params }: Props) {
   const { tenantId, memberId } = await params;
 
+  const perms = await loadPermissions(tenantId);
   const [tenantResult, membersResult, rolesResult, permsResult, memberRolesResult, overridesResult, effectiveResult] = await Promise.all([
     getTenantAction(tenantId),
     listMembersAction(tenantId),
@@ -59,7 +61,7 @@ export default async function MemberDetailPage({ params }: Props) {
         tenantId={tenantId}
         memberId={memberId}
         member={member}
-        isOwnerOfTenant={tenantResult.data.is_owner}
+        isOwnerOfTenant={perms.isOwner || perms.permissions.has('tenant:role:assign') || perms.permissions.has('tenant:permission:manage')}
         roles={rolesResult.status === 'success' ? rolesResult.data : []}
         memberRoleIds={memberRolesResult.status === 'success' ? memberRolesResult.data.roles.map((r) => r.id) : []}
         permissions={permsResult.status === 'success' ? permsResult.data : []}

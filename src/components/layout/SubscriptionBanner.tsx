@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { moduleStatusAction } from '@/features/subscription/actions';
 import { toFa } from '@/lib/utils';
+import { loadPermissions } from '@/features/rbac/server/guard';
+import { canBuySubscription } from '@/features/rbac/lib/modulePerms';
 
 /**
  * SubscriptionBanner — هشدار نزدیک‌شدن انقضای اشتراک.
@@ -11,7 +13,9 @@ import { toFa } from '@/lib/utils';
  * عادی فضای صفحه را نگیرد.
  */
 export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
-  const result = await moduleStatusAction(tenantId);
+  const [result, perms] = await Promise.all([moduleStatusAction(tenantId), loadPermissions(tenantId)]);
+  // خرید/تمدید فقط برای مالک و مدیرِ دارای مجوز خرید؛ بقیه فقط اطلاع می‌گیرند
+  const canBuy = canBuySubscription({ permissions: perms.permissions, isOwner: perms.isOwner });
   if (result.status !== 'success') return null;
 
   const { days_left: daysLeft, is_trial: isTrial } = result.data;
@@ -50,6 +54,7 @@ export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
             : `اشتراک شما تا ${toFa(daysLeft)} روز دیگر منقضی می‌شود`}
       </span>
 
+      {canBuy ? (
       <Link
         href={`/tenants/${tenantId}/subscription/modules`}
         className="shrink-0 rounded-lg px-3 py-1 text-xs font-medium text-white"
@@ -57,6 +62,9 @@ export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
       >
         {isTrial ? 'خرید اشتراک' : 'تمدید'}
       </Link>
+      ) : (
+        <span className="shrink-0 text-xs text-[var(--text-secondary)]">تمدید با مالک یا مدیر شرکت است</span>
+      )}
     </div>
   );
 }

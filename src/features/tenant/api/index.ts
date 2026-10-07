@@ -69,7 +69,7 @@ export type SmartInviteResult = {
 export async function inviteMemberApi(
   accessToken: string,
   tenantId: string,
-  input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email' }
+  input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email'; role_ids: string[] }
 ): Promise<SmartInviteResult> {
   return apiFetch<SmartInviteResult>(`/tenants/${tenantId}/members/invite`, {
     method: 'POST',

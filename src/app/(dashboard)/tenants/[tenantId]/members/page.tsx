@@ -1,3 +1,4 @@
+import { loadPermissions } from '@/features/rbac/server/guard';
 import type { Metadata } from 'next';
 import {
   listMembersAction, getTenantAction, getSeatsAction, listInvitationsAction,
@@ -15,8 +16,9 @@ type Props = {
 
 export default async function MembersPage({ params }: Props) {
   const { tenantId } = await params;
-  const [tenantResult, membersResult, seatsResult, invitationsResult] = await Promise.all([
+  const [tenantResult, perms, membersResult, seatsResult, invitationsResult] = await Promise.all([
     getTenantAction(tenantId),
+    loadPermissions(tenantId),
     listMembersAction(tenantId),
     getSeatsAction(tenantId),
     listInvitationsAction(tenantId),
@@ -37,7 +39,7 @@ export default async function MembersPage({ params }: Props) {
 
       <MembersHeader
         tenantId={tenantId}
-        isOwner={tenantResult.data.is_owner}
+        isOwner={perms.isOwner || perms.permissions.has('tenant:member:invite')}
         seats={seatsResult.status === 'success' ? seatsResult.data : null}
       />
 
@@ -49,7 +51,8 @@ export default async function MembersPage({ params }: Props) {
         <MembersPageClient
           tenantId={tenantId}
           members={membersResult.data}
-          isOwner={tenantResult.data.is_owner}
+          isOwner={perms.isOwner || perms.permissions.has('tenant:member:invite')}
+          canAssign={perms.isOwner || perms.permissions.has('tenant:role:assign')}
           invitations={invitationsResult.status === 'success' ? invitationsResult.data : []}
         />
       )}

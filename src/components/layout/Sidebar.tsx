@@ -15,6 +15,7 @@ import {
 import { getMyAccessAction } from '@/features/rbac/actions/access';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { buildFeatureGate, type FeatureGate } from '@/features/subscription/lib/entitlements';
+import { canBuySubscription, hasAnyPerm, hasModuleAccess } from '@/features/rbac/lib/modulePerms';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
 import { ModuleIconBadge } from './ModuleIconBadge';
@@ -235,25 +236,30 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
       .catch(() => active && setAccess({ permissions: new Set(), isOwner: false }));
     return () => { active = false; };
   }, [tenantId]);
-  // گزینه‌ی نیازمند دسترسی فقط پس از تأیید دسترسی نمایش داده می‌شود (Backend هم همان را اعمال می‌کند)
-  const permitted = (perm?: string) => !perm || (!!access && (access.isOwner || perm.split('|').some((p) => access.permissions.has(p))));
-
-  // حذف ماژول‌ها و زیرمجموعه‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده.
+  // نمایش بر اساس نقش (هم‌سو با Backend): ماژول با دست‌کم یک مجوز آن؛ گزینه‌ی مدیریتی با مجوز خودش.
+  // ماژول خریداری‌نشده فقط برای مالک/دارنده‌ی مجوز خرید، با برچسب «خرید» و پیوند به خرید ماژول.
+  // تا تأیید دسترسی، گزینه‌های نیازمند دسترسی پنهان‌اند.
   const sections = useMemo(() => {
-    const byPerm = allSections.map((sec) => ({
+    const allowed = (it: { perm?: string; ownerOnly?: boolean }) => (it.ownerOnly ? !!access?.isOwner : hasAnyPerm(access, it.perm));
+    const buyer = canBuySubscription(access);
+    return allSections.map((sec) => ({
       ...sec,
-      items: sec.items.map((it) => it.children ? { ...it, children: it.children.filter((c) => permitted(c.perm)) } : it),
-    }));
-    if (!gate || !gate.loaded) return byPerm;
-    return byPerm.map((sec) => ({
-      ...sec,
-      items: sec.items
-        .filter((it) => gate.isModuleEnabled(it.moduleCode))
-        .map((it) => it.children
-          ? { ...it, children: it.children.filter((c) => gate.isFeatureEnabled(c.featureCode)) }
-          : it),
+      items: sec.items.flatMap((it) => {
+        if (!allowed(it)) return [];
+        if (!it.moduleCode) {
+          return [it.children ? { ...it, children: it.children.filter((c) => allowed(c) && (!gate?.loaded || gate.isFeatureEnabled(c.featureCode))) } : it];
+        }
+        const enabled = !gate || !gate.loaded || gate.isModuleEnabled(it.moduleCode);
+        if (!enabled) {
+          return buyer ? [{ ...it, href: `/tenants/${tenantId}/subscription/modules`, badge: 'خرید', children: [] }] : [];
+        }
+        if (!hasModuleAccess(access, it.moduleCode)) return [];
+        return [it.children
+          ? { ...it, children: it.children.filter((c) => allowed(c) && (!gate?.loaded || gate.isFeatureEnabled(c.featureCode))) }
+          : it];
+      }),
     })).filter((sec) => sec.items.length > 0);
-  }, [allSections, gate, access]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allSections, gate, access, tenantId]);
 
   return (
     <div className="space-y-5">

@@ -29,6 +29,8 @@ type Props = {
   tenantId: string;
   members: Member[];
   isOwner: boolean;
+  /** تغییر نقش اعضا (مالک یا دارنده‌ی tenant:role:assign) */
+  canAssign?: boolean;
   invitations?: TenantInvitation[];
 };
 
@@ -38,7 +40,7 @@ type Props = {
  * برای هر عضو، نقش‌های فعلی به‌صورت inline نمایش داده می‌شود (lazy load).
  * مالک شرکت می‌تواند نقش‌های هر عضو را تغییر دهد.
  */
-export function MembersPageClient({ tenantId, members, isOwner, invitations = [] }: Props) {
+export function MembersPageClient({ tenantId, members, isOwner, canAssign = isOwner, invitations = [] }: Props) {
   const router = useRouter();
   // memberId → roles map (lazy loaded)
   const [memberRoles, setMemberRoles] = useState<Record<string, Role[]>>({});
@@ -196,7 +198,7 @@ export function MembersPageClient({ tenantId, members, isOwner, invitations = []
                       <span className="text-xs text-[var(--text-tertiary)] hidden sm:inline">
                         عضو از {formatDate(m.joined_at)}
                       </span>
-                      {isOwner && !m.is_owner && (
+                      {canAssign && !m.is_owner && (
                         <Button
                           variant="outline"
                           size="sm"

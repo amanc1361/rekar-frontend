@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
+import { listRolesAction } from '@/features/rbac/actions/roles';
+import { getRoleDisplayName } from '@/features/rbac/helpers';
+import type { Role } from '@/types/api';
 import { useRouter } from 'next/navigation';
 import { UserPlus, X, Phone, Mail, CheckCircle2, Send, Copy, Check, Link2, KeyRound } from 'lucide-react';
 import {
@@ -27,6 +30,13 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  // نقش کاربر — اجباری؛ «مالک» قابل اختصاص نیست
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [roleIds, setRoleIds] = useState<string[]>([]);
+  useEffect(() => {
+    listRolesAction(tenantId).then((r) => r.status === 'success' && setRoles(r.data.filter((x) => !(x.is_system && x.name === 'owner'))));
+  }, [tenantId]);
+  const toggleRole = (id: string) => setRoleIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [result, setResult] = useState<
@@ -39,7 +49,7 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
 
   const reset = () => {
     setPhone(''); setEmail(''); setFullName(''); setPassword('');
-    setError(null); setResult(null); setCopied(false);
+    setError(null); setResult(null); setCopied(false); setRoleIds([]);
   };
   const handleClose = () => { reset(); onClose(); };
   const handleDone = () => { reset(); router.refresh(); onClose(); };
@@ -65,7 +75,9 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
   const handleInvite = () => {
     setError(null); setResult(null);
 
-    const input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email' } = {
+    if (roleIds.length === 0) { setError('نقش کاربر را انتخاب کنید'); return; }
+    const input: { phone?: string; email?: string; full_name?: string; channel?: 'sms' | 'email'; role_ids: string[] } = {
+      role_ids: roleIds,
       full_name: fullName.trim() || undefined,
       channel: method === 'phone' ? 'sms' : 'email',
     };
@@ -106,8 +118,10 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
     if (method === 'phone' && !phone.trim()) { setError('شماره موبایل الزامی است'); return; }
     if (method === 'email' && !email.trim()) { setError('ایمیل الزامی است'); return; }
     if (password.length < 8) { setError('رمز عبور باید حداقل ۸ کاراکتر باشد'); return; }
+    if (roleIds.length === 0) { setError('نقش کاربر را انتخاب کنید'); return; }
 
     const input = {
+      role_ids: roleIds,
       full_name: fullName.trim(),
       password,
       phone: method === 'phone' ? phone.trim() : (phone.trim() || undefined),
@@ -266,6 +280,22 @@ export function InviteMemberDialog({ tenantId, open, onClose }: Props) {
               </button>
             </div>
 
+            <FormField label="نقش کاربر" required hint="دسترسی کاربر از نقش(های) انتخابی است؛ بعداً در «نقش‌ها» قابل تغییر است">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="نقش کاربر">
+                {roles.map((r) => {
+                  const on = roleIds.includes(r.id);
+                  return (
+                    <button key={r.id} type="button" onClick={() => toggleRole(r.id)} aria-pressed={on} title={r.description}
+                      className={`rounded-full border px-3 py-1 text-xs transition-colors ${on
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                        : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]'}`}>
+                      {getRoleDisplayName(r)}
+                    </button>
+                  );
+                })}
+                {roles.length === 0 && <span className="text-xs text-[var(--text-tertiary)]">در حال بارگذاری نقش‌ها…</span>}
+              </div>
+            </FormField>
             <FormField label={`نام و نام خانوادگی${mode === 'invite' ? ' (اختیاری)' : ''}`} required={mode === 'create'} htmlFor="i_name">
               <Input id="i_name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="مثلاً: علی رضایی" maxLength={150} />
               {mode === 'invite' && (

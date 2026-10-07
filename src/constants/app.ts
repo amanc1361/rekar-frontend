@@ -72,6 +72,8 @@ export type AppNavItem = {
   disabled?: boolean;
   /** دسترسی لازم برای نمایش در منو (RBAC)؛ تا تأیید دسترسی پنهان می‌ماند */
   perm?: string;
+  /** فقط مالک شرکت */
+  ownerOnly?: boolean;
 };
 
 export type AppNavSection = {
@@ -370,30 +372,35 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/members`,
           label: 'اعضا',
+          perm: 'tenant:member:read',
           icon: Users,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/roles`,
           label: 'نقش‌ها',
+          perm: 'tenant:role:read',
           icon: Shield,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/activity-log`,
           label: 'گزارش فعالیت',
+          ownerOnly: true,
           icon: History,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/subscription`,
           label: 'اشتراک',
+          perm: 'subscription:read|subscription:buy',
           icon: CreditCard,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/settings`,
           label: 'تنظیمات',
+          perm: 'tenant:settings:read|tenant:settings:update',
           icon: Settings,
           accentKey: 'management',
         },

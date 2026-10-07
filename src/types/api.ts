@@ -133,6 +133,8 @@ export type CreateMemberInput = {
   phone?: string;
   email?: string;
   password: string;
+  /** نقش(های) کاربر — اجباری */
+  role_ids: string[];
 };
 
 // ── RBAC types ───────────────────────────────────────────────────
