@@ -1,6 +1,6 @@
 import { loadPermissions } from '@/features/rbac/server/guard';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import {
   getTenantAction, listMembersAction,
@@ -14,6 +14,8 @@ import {
 } from '@/features/rbac/actions';
 import { Alert } from '@/components/ui';
 import { MemberDetailClient } from './MemberDetailClient';
+import { MemberAdminActions } from './MemberAdminActions';
+import { currentUserId } from '@/features/rbac/server/currentUser';
 
 type Props = {
   params: Promise<{ tenantId: string; memberId: string }>;
@@ -24,7 +26,7 @@ export const metadata = { title: 'جزئیات عضو' };
 export default async function MemberDetailPage({ params }: Props) {
   const { tenantId, memberId } = await params;
 
-  const perms = await loadPermissions(tenantId);
+  const [perms, me] = await Promise.all([loadPermissions(tenantId), currentUserId()]);
   const [tenantResult, membersResult, rolesResult, permsResult, memberRolesResult, overridesResult, effectiveResult] = await Promise.all([
     getTenantAction(tenantId),
     listMembersAction(tenantId),
@@ -43,7 +45,8 @@ export default async function MemberDetailPage({ params }: Props) {
   }
 
   const member = membersResult.data.find((m) => m.id === memberId);
-  if (!member) notFound();
+  // عضو حذف‌شده (مثلاً پس از حذف از همین صفحه) ← فهرست اعضا
+  if (!member) redirect(`/tenants/${tenantId}/members`);
 
   return (
     <div className="max-w-6xl mx-auto py-6 px-4">
@@ -57,6 +60,9 @@ export default async function MemberDetailPage({ params }: Props) {
         <span className="text-[var(--text-secondary)]">{member.full_name}</span>
       </nav>
 
+      {!member.is_owner && member.user_id !== me && (perms.isOwner || perms.permissions.has('tenant:member:remove')) && (
+        <div className="mb-4"><MemberAdminActions tenantId={tenantId} memberId={memberId} name={member.full_name} isActive={member.is_active} /></div>
+      )}
       <MemberDetailClient
         tenantId={tenantId}
         memberId={memberId}

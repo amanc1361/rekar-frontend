@@ -6,6 +6,8 @@ import { listPermissionsAction } from '@/features/rbac/actions';
 import { getTenantAction } from '@/features/tenant/actions';
 import { Alert } from '@/components/ui';
 import { PermissionMatrixView } from './PermissionMatrixView';
+import { loadPermissions } from '@/features/rbac/server/guard';
+import { currentUserId } from '@/features/rbac/server/currentUser';
 
 type Props = {
   params: Promise<{ tenantId: string }>;
@@ -16,10 +18,12 @@ export const metadata = { title: 'ماتریس دسترسی‌ها' };
 export default async function PermissionMatrixPage({ params }: Props) {
   const { tenantId } = await params;
 
-  const [tenantResult, matrixResult, permsResult] = await Promise.all([
+  const [tenantResult, matrixResult, permsResult, perms, me] = await Promise.all([
     getTenantAction(tenantId),
     getPermissionMatrixAction(tenantId),
     listPermissionsAction(),
+    loadPermissions(tenantId),
+    currentUserId(),
   ]);
 
   if (tenantResult.status === 'error') {
@@ -38,7 +42,7 @@ export default async function PermissionMatrixPage({ params }: Props) {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">ماتریس دسترسی‌ها</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          نمای کلی از همه کاربران و دسترسی‌هایشان — فیلتر کنید، جستجو کنید، مدیریت کنید
+          دسترسی هر عضو در هر ماژول؛ دسترسی‌های یک ماژول را یک‌جا بدهید یا بگیرید
         </p>
       </div>
 
@@ -51,6 +55,8 @@ export default async function PermissionMatrixPage({ params }: Props) {
           tenantId={tenantId}
           matrix={matrixResult.data}
           permissions={permsResult.data}
+          canManage={perms.isOwner || perms.permissions.has('tenant:permission:manage')}
+          meId={me}
         />
       )}
     </div>
