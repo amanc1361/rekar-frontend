@@ -926,55 +926,12 @@ export function getPayrollHubSections(tenantId: string): HubSection[] {
 
 export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
   return [
-    {
-      href: `/tenants/${tenantId}/fixed-assets/assets`,
-      icon: Building,
-      title: 'دارایی‌ها',
-      description: 'ثبت، استهلاک، تعمیر و واگذاری دارایی‌ها',
-      featureCode: 'fa.assets',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/categories`,
-      icon: Boxes,
-      title: 'گروه‌های دارایی',
-      description: 'دسته‌بندی و پیش‌فرض‌های استهلاک',
-      featureCode: 'fa.categories',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/depreciation`,
-      icon: ClipboardList,
-      title: 'دوره‌های استهلاک',
-      description: 'محاسبه و دائم‌سازی استهلاک ماهانه',
-      featureCode: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/schedule`,
-      icon: LineChart,
-      title: 'برنامه استهلاک سالانه',
-      description: 'پیش‌بینی استهلاک ۱۲ ماه آینده',
-      featureCode: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/disposals`,
-      icon: MinusCircle,
-      title: 'واگذاری دارایی',
-      description: 'فروش، اوراق، معدوم یا انتقال',
-      featureCode: 'fa.disposals',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/maintenance`,
-      icon: Wrench,
-      title: 'تعمیرات',
-      description: 'ثبت تعمیرات و نگه‌داری',
-      featureCode: 'fa.maintenance',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/reports`,
-      icon: FileSpreadsheet,
-      title: 'گزارش‌ها',
-      description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
-      featureCode: 'fa.reports',
-    },
+    { href: `/tenants/${tenantId}/fixed-assets/assets`, icon: Building, title: 'دارایی‌ها', description: 'کارت دارایی، تحصیل، انتقال، تجدید ارزیابی، فروش و اسقاط', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/categories`, icon: Boxes, title: 'گروه‌های دارایی', description: 'پیش‌فرض‌های عمر و روش استهلاک', featureCode: 'fa.categories' },
+    { href: `/tenants/${tenantId}/fixed-assets/locations`, icon: Boxes, title: 'محل‌ها و تحویل‌گیرندگان', description: 'محل استقرار و مسئول دارایی‌ها', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/depreciation`, icon: ClipboardList, title: 'استهلاک', description: 'پیش‌نمایش، ثبت گروهی و ابطال', featureCode: 'fa.depreciation' },
+    { href: `/tenants/${tenantId}/fixed-assets/counts`, icon: ClipboardList, title: 'شمارش فیزیکی', description: 'کنترل وجود و وضعیت اموال', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/reports`, icon: FileSpreadsheet, title: 'گزارش‌ها', description: 'دفتر دارایی‌ها، استهلاک، واگذاری و تطبیق با حسابداری', featureCode: 'fa.reports' },
   ];
 }
 
