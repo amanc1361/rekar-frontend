@@ -25,8 +25,10 @@ type Row = { original_line_id: string; quantity: string; unit_price: string; dis
  * مقدار باقی‌مانده‌ی قابل برگشت؛ انبار از ردیف اصلی (فقط‌خواندنی)، فی و تخفیف قابل تغییر،
  * اضافات/کسورات از صفر. Ctrl+S یا F3 ← ذخیره، Esc ← انصراف. سرور همه‌ی مبالغ را دوباره حساب می‌کند.
  */
-export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, initialInvoiceId }: {
+export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, initialInvoiceId, taxEnabled = true }: {
   kind: ReturnKind; tenantId: string; fiscalYear: FiscalYearAccounting | null; nextNumber: number; existing?: Return; initialInvoiceId?: string;
+  /** گزینه‌ی «ارسال به سامانه مودیان» فقط با ماژول سامانه مالیاتی */
+  taxEnabled?: boolean;
 }) {
   const router = useRouter();
   const K = RETURN_KIND[kind];
@@ -108,7 +110,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
     setError(null);
     const body: ReturnInput = {
       client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear!.id, return_date: date, original_invoice_id: invoiceId!,
-      vat_enabled: vat, send_to_taxpayer_system: kind === 'sale' && sendToTax, description,
+      vat_enabled: vat, send_to_taxpayer_system: kind === 'sale' && taxEnabled && sendToTax, description,
       lines: picked.map((l) => { const r = rows[l.original_line_id]; return { ...r, unit_price: r.unit_price || '0', discount_percent: r.discount_percent || '0', discount_amount: r.discount_amount || '0' }; }),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
     };
@@ -208,7 +210,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
           <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات بر ارزش افزوده</label>
-              {kind === 'sale' && (
+              {kind === 'sale' && taxEnabled && (
                 <label className="flex items-center gap-2 text-sm" title="فقط ورود به صف سامانه‌ی مودیان برای ارسال گروهی؛ ارسال فوری انجام نمی‌شود">
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>

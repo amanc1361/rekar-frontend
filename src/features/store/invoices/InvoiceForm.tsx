@@ -72,9 +72,9 @@ function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
  * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های تازه، هشدار موجودی.
  * محاسبات فقط پیش‌نمایش است؛ سرور همه‌ی مبالغ را دوباره حساب می‌کند.
  */
-export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, existing, copyFrom, sourceProformaId, canSettle = false }: {
+export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, taxEnabled = true, existing, copyFrom, sourceProformaId, canSettle = false }: {
   kind: InvoiceKind; tenantId: string; fiscalYear: FiscalYearAccounting | null; warehouses: Warehouse[]; defaultVatRate: string; nextNumber: number;
-  sendToTaxpayerDefault?: boolean; existing?: Invoice; copyFrom?: Invoice;
+  sendToTaxpayerDefault?: boolean; taxEnabled?: boolean; existing?: Invoice; copyFrom?: Invoice;
   /** تبدیل پیش‌فاکتور: فاکتور فروش تازه با پیوند به پیش‌فاکتور مبدأ (ثبت با روند عادی فروش) */
   sourceProformaId?: string;
   /** «ثبت و تسویه»: پس از ثبت، رفتن به قبض دریافت (فروش) یا پرداخت (خرید) خزانه با طرف حساب و مبلغ آماده؛ قبض به فاکتور وابسته نمی‌شود */
@@ -279,7 +279,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       })),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
       ...(proforma ? { valid_until: validUntil }
-        : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
+        : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: taxEnabled && sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
         : { supplier_invoice_number: supplierNo }),
     };
     const r = existing ? await updateInvoiceAction(kind, tenantId, existing.id, body) : await createInvoiceAction(kind, tenantId, body);
@@ -486,7 +486,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات بر ارزش افزوده
               </label>
-              {kind === 'sale' && (
+              {kind === 'sale' && taxEnabled && (
                 <label className="flex items-center gap-2 text-sm" title="فقط ورود به صف سامانه‌ی مودیان برای ارسال گروهی؛ ارسال فوری انجام نمی‌شود">
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>
