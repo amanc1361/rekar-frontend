@@ -57,6 +57,9 @@ export function ReportView({ tenantId, info, report, meta, error, categories, lo
   const totals = report?.totals ?? {};
   const hasTotals = report ? report.columns.some((c) => c.type === 'money' && totals[c.key] !== undefined && totals[c.key] !== null) : false;
   const firstText = report?.columns.findIndex((c) => c.type !== 'money') ?? 0;
+  // گزارش‌های پرستون: فشرده تا در عرض صفحه جا شوند (بدون اسکرول افقی)
+  const dense = (report?.columns.length ?? 0) >= 10;
+  const pad = dense ? 'px-1.5' : 'px-3';
 
   const print = () => {
     if (!report) return;
@@ -121,14 +124,14 @@ export function ReportView({ tenantId, info, report, meta, error, categories, lo
             </div>
           </div>
           {report.rows.length === 0 ? <p className="p-10 text-center text-sm text-[var(--text-tertiary)]">موردی یافت نشد.</p> : (
-            <div className="overflow-x-auto"><table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className={`w-full ${dense ? 'text-xs' : 'text-sm'}`}>
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]"><tr>
-                {report.columns.map((c) => <th key={c.key} className={`px-3 py-2.5 font-medium ${c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-right'}`}>{c.title}</th>)}
+                {report.columns.map((c) => <th key={c.key} className={`${pad} py-2.5 font-medium ${c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-right'}`}>{c.title}</th>)}
               </tr></thead>
               <tbody>{report.rows.map((row, i) => (
                 <tr key={i} className="border-t border-[var(--border-secondary)] hover:bg-[var(--interactive-hover)]">
                   {report.columns.map((c) => (
-                    <td key={c.key} className={`px-3 py-2 ${c.type === 'money' || c.type === 'number' ? 'text-end tabular-nums' : ''} ${c.type === 'money' && Number(row[c.key]) < 0 ? 'text-[var(--danger)]' : ''}`}>
+                    <td key={c.key} className={`${pad} py-2 ${c.type === 'money' || c.type === 'number' ? 'text-end tabular-nums' : ''} ${c.type === 'money' && Number(row[c.key]) < 0 ? 'text-[var(--danger)]' : ''}`}>
                       {c.key === 'asset_code' && row.asset_id ? <Link className="hover:underline" href={`/tenants/${tenantId}/fixed-assets/assets/${row.asset_id}`}>{cell(c, row[c.key])}</Link>
                         : c.type === 'status' && COUNT_RESULT[String(row[c.key])] ? <Badge size="sm" variant={COUNT_RESULT[String(row[c.key])].variant}>{cell(c, row[c.key])}</Badge>
                         : cell(c, row[c.key])}
@@ -137,7 +140,7 @@ export function ReportView({ tenantId, info, report, meta, error, categories, lo
               </tbody>
               {hasTotals && (
                 <tfoot className="border-t-2 border-[var(--border-primary)] font-semibold"><tr>
-                  {report.columns.map((c, i) => <td key={c.key} className={`px-3 py-2.5 ${c.type === 'money' ? 'text-end tabular-nums' : ''}`}>
+                  {report.columns.map((c, i) => <td key={c.key} className={`${pad} py-2.5 ${c.type === 'money' ? 'text-end tabular-nums' : ''}`}>
                     {c.type === 'money' ? money(totals[c.key] as string) : i === firstText ? 'جمع' : ''}</td>)}
                 </tr></tfoot>
               )}

@@ -43,7 +43,7 @@ export function ProductsClient({ tenantId, warehouses }: Props) {
       render: (r) => <Link href={`/tenants/${tenantId}/inventory/products/${r.product_id}`} className="font-mono text-[var(--text-secondary)] hover:underline" dir="ltr">{r.code}</Link>,
     },
     {
-      key: 'name', header: 'نام کالا', width: '14rem',
+      key: 'name', header: 'نام کالا', width: '12rem',
       render: (r) => (
         <Link href={`/tenants/${tenantId}/inventory/products/${r.product_id}`} className={`font-medium hover:underline ${r.is_active ? '' : 'opacity-50'}`}>
           {r.name}{!r.is_active && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(غیرفعال)</span>}
@@ -51,15 +51,15 @@ export function ProductsClient({ tenantId, warehouses }: Props) {
       ),
     },
     { key: 'unit', header: 'واحد', width: '5rem' },
-    { key: 'category', header: 'دسته‌بندی', width: '12rem', render: (r) => <span className="text-[var(--text-secondary)]">{r.category}</span> },
+    { key: 'category', header: 'دسته‌بندی', width: '9rem', render: (r) => <span className="text-[var(--text-secondary)]">{r.category}</span> },
     {
-      key: 'stock', header: 'موجودی', kind: 'number', align: 'end', width: '9rem',
+      key: 'stock', header: 'موجودی', kind: 'number', align: 'end', width: '8rem',
       render: (r) => <span className={Number(r.stock) < 0 ? 'text-[var(--danger)]' : ''}>{faNum(r.stock)}</span>,
     },
-    { key: 'sale_price', header: 'فی فروش', kind: 'number', align: 'end', width: '9rem', render: (r) => faNum(r.sale_price) },
-    { key: 'barcode', header: 'بارکد', width: '9rem', render: (r) => <span dir="ltr" className="font-mono text-xs">{r.barcode}</span> },
-    ...(singleWarehouse ? [{ key: 'location', header: 'موقعیت', width: '9rem' } as ServerColumn<ProductStockRow>] : []),
-    { key: 'warehouse', header: 'انبار', width: '9rem', render: (r) => r.warehouse || <span className="text-[var(--text-tertiary)]">—</span> },
+    { key: 'sale_price', header: 'فی فروش', kind: 'number', align: 'end', width: '8rem', render: (r) => faNum(r.sale_price) },
+    { key: 'barcode', header: 'بارکد', width: '8rem', render: (r) => <span dir="ltr" className="font-mono text-xs">{r.barcode}</span> },
+    ...(singleWarehouse ? [{ key: 'location', header: 'موقعیت', width: '7rem' } as ServerColumn<ProductStockRow>] : []),
+    { key: 'warehouse', header: 'انبار', width: '8rem', render: (r) => r.warehouse || <span className="text-[var(--text-tertiary)]">—</span> },
   ];
 
   return (

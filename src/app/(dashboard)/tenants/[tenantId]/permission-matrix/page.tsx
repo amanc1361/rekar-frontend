@@ -37,7 +37,7 @@ export default async function PermissionMatrixPage({ params }: Props) {
 
   return (
     <TenantModulePageContainer>
-    <div className="max-w-[1400px] mx-auto">
+    <div className="w-full">
       <RouteBreadcrumbs tenantId={tenantId} />
 
       <div className="mb-6">

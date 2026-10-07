@@ -257,7 +257,7 @@ export function ServerDataTable<T>({
                   const sortable = c.sortable !== false;
                   const active = sort === c.key;
                   return (
-                    <th key={c.key} className={`whitespace-nowrap px-3 py-2.5 font-medium ${alignCls(c.align)}`} style={{ minWidth: c.width }}>
+                    <th key={c.key} className={`px-2 py-2.5 font-medium leading-tight ${alignCls(c.align)}`} style={{ minWidth: c.width }}>
                       {sortable ? (
                         <button type="button" onClick={() => toggleSort(c.key)}
                           className={`inline-flex items-center gap-1 hover:text-[var(--text-primary)] ${active ? 'text-[var(--color-brand-600)]' : ''}`}
@@ -276,7 +276,8 @@ export function ServerDataTable<T>({
                     {c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
                       c.kind === 'date' ? (
                         // تاریخ شمسی (مقدار ISO برای سرور، مثل همه‌ی فرم‌های پروژه)
-                        <div className="flex min-w-[15rem] gap-1">
+                        // «از» و «تا» زیر هم: ستون تاریخ پهن نمی‌شود و جدول در عرض صفحه جا می‌شود
+                        <div className="flex min-w-[8.5rem] flex-col gap-1">
                           <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از" className="h-8 text-xs" />
                           <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا" className="h-8 text-xs" />
                         </div>
@@ -308,7 +309,7 @@ export function ServerDataTable<T>({
                 data.items.map((row) => (
                   <tr key={rowKey(row)} className="border-t border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/50">
                     {columns.map((c) => (
-                      <td key={c.key} className={`whitespace-nowrap px-3 py-2.5 ${alignCls(c.align)} ${c.kind === 'number' ? 'tabular-nums' : ''}`}>
+                      <td key={c.key} className={`px-2 py-2.5 ${alignCls(c.align)} ${c.kind === 'number' ? 'whitespace-nowrap tabular-nums' : c.kind === 'date' ? 'whitespace-nowrap' : 'break-words'}`}>
                         {c.render ? c.render(row) : (valueOf(c, row) ?? '')}
                       </td>
                     ))}

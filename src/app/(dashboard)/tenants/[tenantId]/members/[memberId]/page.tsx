@@ -50,7 +50,7 @@ export default async function MemberDetailPage({ params }: Props) {
   if (!member) redirect(`/tenants/${tenantId}/members`);
 
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <div className="mx-auto w-full max-w-[1800px] py-6 px-4 sm:px-6">
       <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-4">
         <Link href={`/tenants/${tenantId}`} className="hover:text-[var(--text-primary)]">
           {tenantResult.data.tenant.name}

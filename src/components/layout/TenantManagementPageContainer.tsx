@@ -9,7 +9,7 @@ export function TenantManagementPageContainer({
 }: TenantManagementPageContainerProps) {
   return (
     <div className="w-full">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1800px] px-4 py-8 sm:px-6">
         {children}
       </div>
     </div>
