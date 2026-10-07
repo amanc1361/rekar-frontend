@@ -245,7 +245,7 @@ export function MemberDetailClient({
         </Card>
       ) : !isOwnerOfTenant ? (
         <Alert variant="warning">
-          فقط مالک شرکت می‌تواند نقش‌ها و دسترسی‌های اعضا را تغییر دهد.
+          تغییر نقش‌ها و دسترسی‌های اعضا با مالک شرکت یا مدیرِ دارای مجوز آن است.
           شما در حالت <strong>فقط خواندنی</strong> هستید.
         </Alert>
       ) : null}
