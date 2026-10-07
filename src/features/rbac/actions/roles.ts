@@ -157,3 +157,18 @@ export async function updateRoleAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+
+/** کپی نقش (سیستمی یا سفارشی) به نقش سفارشی تازه‌ی همین شرکت با همان مجوزها؛ محافظ اعطا در Backend اعمال می‌شود */
+export async function cloneRoleAction(tenantId: string, roleId: string, name: string): Promise<ActionResult<{ id: string }>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+  try {
+    const src = await apiAuthed<RoleDetail>(`/tenants/${tenantId}/roles/${roleId}`, { tenantId });
+    const created = await createRoleApi({ accessToken, tenantId }, { name: name.trim(), description: src.description || undefined });
+    const codes = (src.permissions ?? []).map((p) => p.code);
+    if (codes.length) await assignPermissionsApi({ accessToken, tenantId }, created.id, codes);
+    return { status: 'success', data: { id: created.id } };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}

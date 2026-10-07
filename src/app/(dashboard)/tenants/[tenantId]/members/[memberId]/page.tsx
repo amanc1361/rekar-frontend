@@ -16,6 +16,7 @@ import { Alert } from '@/components/ui';
 import { MemberDetailClient } from './MemberDetailClient';
 import { MemberAdminActions } from './MemberAdminActions';
 import { currentUserId } from '@/features/rbac/server/currentUser';
+import { visiblePermissions } from '@/features/rbac/server/visiblePermissions';
 
 type Props = {
   params: Promise<{ tenantId: string; memberId: string }>;
@@ -70,7 +71,7 @@ export default async function MemberDetailPage({ params }: Props) {
         isOwnerOfTenant={perms.isOwner || perms.permissions.has('tenant:role:assign') || perms.permissions.has('tenant:permission:manage')}
         roles={rolesResult.status === 'success' ? rolesResult.data : []}
         memberRoleIds={memberRolesResult.status === 'success' ? memberRolesResult.data.roles.map((r) => r.id) : []}
-        permissions={permsResult.status === 'success' ? permsResult.data : []}
+        permissions={permsResult.status === 'success' ? await visiblePermissions(tenantId, permsResult.data) : []}
         overrides={overridesResult.status === 'success' ? overridesResult.data : []}
         effectivePermissions={effectiveResult.status === 'success' ? effectiveResult.data.permissions : []}
       />

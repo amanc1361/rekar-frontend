@@ -8,6 +8,8 @@ import {
 import { getTenantAction } from '@/features/tenant/actions';
 import { PermissionMatrix } from '@/features/rbac/components/PermissionMatrix';
 import { RoleDetailHeader } from './RoleDetailHeader';
+import { loadPermissions } from '@/features/rbac/server/guard';
+import { visiblePermissions } from '@/features/rbac/server/visiblePermissions';
 
 export const metadata: Metadata = { title: 'جزئیات نقش' };
 
@@ -18,10 +20,11 @@ type Props = {
 export default async function RoleDetailPage({ params }: Props) {
   const { tenantId, roleId } = await params;
 
-  const [tenantResult, roleResult, permsResult] = await Promise.all([
+  const [tenantResult, roleResult, permsResult, me] = await Promise.all([
     getTenantAction(tenantId),
     getRoleAction(tenantId, roleId),
     listPermissionsAction(tenantId),
+    loadPermissions(tenantId),
   ]);
 
   if (tenantResult.status === 'error') {
@@ -37,7 +40,10 @@ export default async function RoleDetailPage({ params }: Props) {
 
   const role = roleResult.data;
   const isOwner = tenantResult.data.is_owner;
-  const canEdit = isOwner && !role.is_system;
+  const has = (code: string) => isOwner || me.permissions.has(code);
+  const canEdit = has('tenant:role:update') && !role.is_system;
+  const canManagePerms = has('tenant:permission:manage');
+  const shownPermissions = await visiblePermissions(tenantId, permsResult.data);
   const selectedCodes = role.permissions.map((p) => p.code);
 
   return (
@@ -48,19 +54,21 @@ export default async function RoleDetailPage({ params }: Props) {
         tenantId={tenantId}
         role={role}
         canEdit={canEdit}
+        canDelete={has('tenant:role:delete') && !role.is_system}
+        canClone={has('tenant:role:create')}
       />
 
-      {(isOwner || role.is_system) ? (
+      {(canManagePerms || role.is_system) ? (
         <PermissionMatrix
           tenantId={tenantId}
           roleId={role.id}
-          isSystemRole={role.is_system || !isOwner}
-          allPermissions={permsResult.data}
+          isSystemRole={role.is_system || !canManagePerms}
+          allPermissions={shownPermissions}
           initialSelectedCodes={selectedCodes}
         />
       ) : (
         <Alert variant="info">
-          <p className="text-sm">فقط مالک شرکت می‌تواند دسترسی‌های نقش‌ها را تغییر دهد.</p>
+          <p className="text-sm">تغییر دسترسی‌های نقش با مالک شرکت یا دارنده‌ی مجوز مدیریت دسترسی‌هاست.</p>
         </Alert>
       )}
     </div>
