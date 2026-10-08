@@ -128,6 +128,35 @@ function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
   );
 }
 
+/** فیش ۸ سانتی در قاب (iframe) جدا: فقط خود فیش، کاغذ دقیقاً ۸۰ میلی‌متر عرض و به طول محتوای فیش (اندازه‌گیری در همان قاب)؛
+ *  محتوای برنامه در چاپ جا نمی‌گیرد و قاعده‌ی سراسری A4 اثری ندارد. فونت‌های سایت به قاب کپی می‌شوند. */
+const RECEIPT_WIDTH_MM = 80;
+const RECEIPT_MARGIN_MM = { v: 2, h: 3 };
+async function printReceiptFrame(root: HTMLElement, css: string, onDone: () => void) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('data-receipt-print', '');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${RECEIPT_WIDTH_MM}mm;height:10px;border:0;visibility:hidden`;
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument!;
+  const fonts = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join('');
+  doc.open();
+  doc.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8">${fonts}<style>${css.replace(/@media print/g, '@media all')}
+    html, body { margin: 0; padding: 0; background: #fff; } .dps-root { position: static !important; }</style></head><body>${root.outerHTML}</body></html>`);
+  doc.close();
+  try { await doc.fonts.ready; } catch { /* */ }
+  const receipt = doc.querySelector<HTMLElement>('.dps-receipt');
+  const heightMm = receipt ? Math.ceil((receipt.getBoundingClientRect().height * 25.4) / 96) + RECEIPT_MARGIN_MM.v * 2 + 2 : 200;
+  const page = doc.createElement('style');
+  page.textContent = `@page { size: ${RECEIPT_WIDTH_MM}mm ${Math.max(40, heightMm)}mm; margin: ${RECEIPT_MARGIN_MM.v}mm ${RECEIPT_MARGIN_MM.h}mm; }`;
+  doc.body.appendChild(page);
+  const win = frame.contentWindow!;
+  win.focus();
+  win.print(); // تا بسته شدن پنجره‌ی چاپ مسدود است؛ پس از آن قاب برداشته می‌شود
+  window.setTimeout(() => frame.remove(), 500);
+  onDone();
+}
+
 function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
   const [printedAt] = useState(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()));
   const paged = size !== 'receipt';
@@ -137,9 +166,16 @@ function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
     rowTexts: doc.rows.map(doc.rowText),
   });
   const done = useRef(false);
+  const cssRef = useRef('');
   useEffect(() => { // پس از آماده شدن صفحه‌بندی: یک بار پنجره‌ی چاپ، سپس برداشتن کار
     if (done.current || (paged && !ready)) return;
     done.current = true;
+    // فیش ۸ سانتی: چاپ در قاب جدا با کاغذ دقیقاً ۸۰ میلی‌متر عرض (فیش‌پرینتر رول پیوسته؛ نه A4)
+    if (!paged) {
+      const root = document.querySelector<HTMLElement>('.dps-root');
+      window.setTimeout(() => { if (root) void printReceiptFrame(root, cssRef.current, onDone); else onDone(); }, 80);
+      return;
+    }
     const after = () => { window.removeEventListener('afterprint', after); onDone(); };
     window.addEventListener('afterprint', after);
     window.setTimeout(() => window.print(), 80);
@@ -198,7 +234,7 @@ function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
   const css = `
     .dps-root { display: none; }
     @media print {
-      @page { size: ${size === 'receipt' ? '80mm auto' : size === 'a5' ? 'A5' : 'A4'}; margin: ${size === 'receipt' ? '2mm 3mm' : '0'};
+      @page { size: ${size === 'receipt' ? '80mm 297mm' : size === 'a5' ? 'A5' : 'A4'}; margin: ${size === 'receipt' ? '2mm 3mm' : '0'};
               @bottom-center { content: none } @bottom-left { content: none } @top-center { content: none } }
       body * { visibility: hidden !important; }
       .dps-root, .dps-root * { visibility: visible !important; }
@@ -240,6 +276,7 @@ function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
       .dps-receipt .row { display: flex; justify-content: space-between; gap: 6px; font-feature-settings: "tnum"; }
       .dps-receipt .strong { font-weight: 800; font-size: 1.15em; }
     }`;
+  cssRef.current = css;
 
   return (
     <>

@@ -788,19 +788,19 @@ export function getTreasuryHubSections(tenantId: string): HubSection[] {
   const b = `/tenants/${tenantId}/treasury`;
   return [
     { href: `${b}/dashboard`, icon: LayoutDashboard, title: 'داشبورد خزانه‌داری', description: 'مانده‌ی حساب‌های نقدی، چک‌های نزدیک سررسید و تطبیق‌های باز', featureCode: 'tre.dashboard' },
-    { href: `${b}/accounts`, icon: Landmark, title: 'حساب‌های نقدی', description: 'حساب‌های بانکی، صندوق‌ها و تنخواه‌ها با مانده از دفتر', featureCode: 'tre.accounts' },
     { href: `${b}/receipts/new`, icon: ArrowDownToLine, title: 'قبض دریافت', description: 'دریافت نقدی، کارت‌خوان، حواله و چک — ترکیبی', featureCode: 'tre.receipts' },
     { href: `${b}/payments/new`, icon: ArrowUpFromLine, title: 'قبض پرداخت', description: 'پرداخت بانکی، نقدی، تنخواه، صدور و خرج چک — ترکیبی', featureCode: 'tre.payments' },
     { href: `${b}/vouchers`, icon: Files, title: 'مدیریت قبض‌ها', description: 'جست‌وجو، مشاهده، چاپ و ابطال قبض‌ها', featureCode: 'tre.vouchers' },
-    { href: `${b}/cheques?tab=received`, icon: FileSignature, title: 'چک‌های دریافتی', description: 'واگذاری، وصول، برگشت و پیامک سررسید', featureCode: 'tre.cheques' },
     { href: `${b}/cheques?tab=issued`, icon: FileSignature, title: 'چک‌های صادره', description: 'وصول و برگشت چک‌های صادره', featureCode: 'tre.cheques' },
+    { href: `${b}/cheques?tab=received`, icon: FileSignature, title: 'چک‌های وارده', description: 'واگذاری، وصول، برگشت و پیامک سررسید', featureCode: 'tre.cheques' },
     { href: `${b}/reports/cheques-status`, icon: ClipboardList, title: 'مدیریت چک‌ها', description: 'وضعیت جاری و سررسید همه‌ی چک‌ها', featureCode: 'tre.cheques' },
+    { href: `${b}/reports`, icon: FileBarChart, title: 'گزارش‌های خزانه‌داری', description: 'گزارش‌های چک، قبض، انتقال، گردش و نقدینگی', featureCode: 'tre.reports' },
     { href: `${b}/internal-transfers`, icon: ArrowLeftRight, title: 'انتقال وجه داخلی', description: 'جابه‌جایی وجه بین حساب‌های نقدی شرکت', featureCode: 'tre.transfers' },
+    { href: `${b}/accounts`, icon: Landmark, title: 'حساب‌های نقدی', description: 'حساب‌های بانکی، صندوق‌ها و تنخواه‌ها با مانده از دفتر', featureCode: 'tre.accounts' },
     { href: `${b}/reconciliation`, icon: ClipboardCheck, title: 'تطبیق بانکی', description: 'تطبیق صورتحساب بانک با دفتر و مغایرت‌ها', featureCode: 'tre.reconcile' },
-    { href: `${b}/reports`, icon: FileBarChart, title: 'گزارش‌ها', description: 'گزارش‌های چک، قبض، انتقال، گردش و نقدینگی', featureCode: 'tre.reports' },
-    { href: `${b}/pos`, icon: CreditCard, title: 'دستگاه‌های POS', description: 'دستگاه‌های کارت‌خوان و تسویه', featureCode: 'tre.pos' },
   ];
 }
+
 
 export function getManufacturingHubSections(tenantId: string): HubSection[] {
   return [
@@ -1209,7 +1209,7 @@ export function getTicketingHubSections(tenantId: string): HubSection[] {
 export function getTaxHubSections(tenantId: string): HubSection[] {
   return [
     { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', featureCode: 'tax.moadian', perm: 'moadian:submit:read' },
-    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', featureCode: 'tax.settings', perm: 'moadian:config:read' },
     { href: `/tenants/${tenantId}/tax/commercial-books`, icon: BookOpen, title: 'گزارش دفاتر تجاری', description: 'دفتر روزنامه در بازه‌ی تاریخ با خروجی Excel قالب اداره‌ی مالیات', featureCode: 'tax.commercial_books', perm: 'tax:books:read' },
+    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', featureCode: 'tax.settings', perm: 'moadian:config:read' },
   ];
 }

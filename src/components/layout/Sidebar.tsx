@@ -251,6 +251,8 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
         }
         const enabled = !gate || !gate.loaded || gate.isModuleEnabled(it.moduleCode);
         if (!enabled) {
+          // خاموش سراسری در پلتفرم: هیچ‌جا (حتی با برچسب خرید) نمایش داده نمی‌شود؛ خریداری‌نشده: برای خریدار با برچسب «خرید»
+          if (gate?.isGloballyOff(it.moduleCode)) return [];
           return buyer ? [{ ...it, href: `/tenants/${tenantId}/subscription/modules`, badge: 'خرید', children: [] }] : [];
         }
         if (!hasModuleAccess(access, it.moduleCode)) return [];
