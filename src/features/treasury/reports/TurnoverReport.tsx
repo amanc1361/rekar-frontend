@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { FileSpreadsheet, Printer, RefreshCw } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
@@ -34,6 +34,11 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
     setData(r.data);
     setPage(p);
   });
+  // آمده از صفحه‌ی حساب‌ها یا شخص (?account= / ?party=): گزارش همان‌جا تهیه می‌شود، بدون کلیک دوباره
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (initialId && !autoRan.current) { autoRan.current = true; load(1); }
+  }, [initialId]); // eslint-disable-line react-hooks/exhaustive-deps
   const excel = () => start(async () => {
     if (!subject) return;
     const q = new URLSearchParams(query(1));
