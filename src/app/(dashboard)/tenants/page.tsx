@@ -9,6 +9,7 @@ import {
 import { F2ShortcutLinkButton } from '@/components/keyboard/F2ShortcutLinkButton';
 import { listMyTenantsAction } from '@/features/tenant/actions';
 import { TenantCardActions } from '@/features/tenant/components/TenantCardActions';
+import { LeaveTenantButton } from '@/features/tenant/components/LeaveTenantButton';
 import { formatRelative } from '@/lib/utils';
 
 export const metadata: Metadata = { title: TENANTS_COPY.title };
@@ -84,11 +85,11 @@ export default async function TenantsPage() {
                   </div>
                 </CardContent>
               </Link>
-              {item.is_owner && (
-                <div className="flex justify-end border-t border-[var(--border-primary)] px-3 py-1.5">
-                  <TenantCardActions tenantId={item.tenant.id} tenantName={item.tenant.name} />
-                </div>
-              )}
+              <div className="flex justify-end border-t border-[var(--border-primary)] px-3 py-1.5">
+                {item.is_owner
+                  ? <TenantCardActions tenantId={item.tenant.id} tenantName={item.tenant.name} />
+                  : <LeaveTenantButton tenantId={item.tenant.id} tenantName={item.tenant.name} />}
+              </div>
             </Card>
           ))}
         </div>

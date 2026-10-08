@@ -62,7 +62,7 @@ export default async function MemberDetailPage({ params }: Props) {
       </nav>
 
       {!member.is_owner && member.user_id !== me && (perms.isOwner || perms.permissions.has('tenant:member:remove')) && (
-        <div className="mb-4"><MemberAdminActions tenantId={tenantId} memberId={memberId} name={member.full_name} isActive={member.is_active} /></div>
+        <div className="mb-4"><MemberAdminActions tenantId={tenantId} memberId={memberId} name={member.full_name} isActive={member.is_active} canTransfer={perms.isOwner} /></div>
       )}
       <MemberDetailClient
         tenantId={tenantId}

@@ -4,12 +4,18 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Power, Trash2 } from 'lucide-react';
+import { Crown, Power, Trash2 } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { deleteMemberAction, setMemberStatusAction } from '@/features/rbac/actions/memberAdmin';
+import { transferOwnershipAction } from '@/features/tenant/actions/membership';
+import { TypeToConfirmDialog } from '@/components/ui/TypeToConfirmDialog';
 
-export function MemberAdminActions({ tenantId, memberId, name, isActive }: { tenantId: string; memberId: string; name: string; isActive: boolean }) {
+export function MemberAdminActions({ tenantId, memberId, name, isActive, canTransfer = false }: {
+  tenantId: string; memberId: string; name: string; isActive: boolean; canTransfer?: boolean;
+}) {
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -37,8 +43,29 @@ export function MemberAdminActions({ tenantId, memberId, name, isActive }: { ten
         <Button size="sm" variant="outline" onClick={toggle} loading={pending} iconStart={<Power size={14} />}>
           {isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی دوباره'}
         </Button>
+        {canTransfer && isActive && (
+          <Button size="sm" variant="outline" onClick={() => setTransferOpen(true)} iconStart={<Crown size={14} />}>انتقال مالکیت</Button>
+        )}
         <Button size="sm" variant="ghost" onClick={remove} loading={pending} iconStart={<Trash2 size={14} />}>حذف عضو</Button>
       </div>
+      {transferOpen && (
+        <TypeToConfirmDialog
+          title="انتقال مالکیت شرکت"
+          confirmText={name}
+          actionLabel="انتقال مالکیت"
+          pending={pending}
+          error={transferError}
+          onClose={() => setTransferOpen(false)}
+          onConfirm={() => start(async () => {
+            setTransferError(null);
+            const r = await transferOwnershipAction(tenantId, memberId);
+            if (r.status === 'error') return setTransferError(r.message);
+            setTransferOpen(false);
+            router.refresh();
+          })}
+          description={<>مالکیت شرکت به <b>«{name}»</b> منتقل می‌شود. شما با نقش <b>«مدیر»</b> در شرکت می‌مانید ولی دیگر مالک نیستید و این کار را فقط مالک جدید می‌تواند برگرداند.</>}
+        />
+      )}
       {error && <Alert variant="danger">{error}</Alert>}
     </div>
   );
