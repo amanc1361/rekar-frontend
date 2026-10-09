@@ -90,15 +90,17 @@ export function LiquidityPrint({ data, companyName }: { data: Liquidity; company
   );
 }
 
-export function TurnoverPrint({ data, title, subject, companyName, rows, debitLabel, creditLabel, onDone }: {
+export function TurnoverPrint({ data, title, subject, companyName, rows, debitLabel, creditLabel, onDone, party = false }: {
   data: Turnover; title: string; subject: ReactNode; companyName: string; rows: TurnoverRow[]; debitLabel: string; creditLabel: string; onDone: () => void;
+  /** گردش حساب شخص: بدون ستون «مرجع» و بدون نمایش حساب */
+  party?: boolean;
 }) {
   const columns: SheetColumn<TurnoverRow>[] = [
     { key: 'date', header: 'تاریخ', width: 9, align: 'center', render: (r) => fd(r.entry_date) },
     { key: 'doc', header: 'ش. سند', width: 7, align: 'center', render: (r) => <>{sheetNum(r.document_number).replace(/٬/g, '')}{r.status === 'temp' && ' م'}</> },
     { key: 'op', header: 'نوع عملیات', width: 12, wrap: true, render: (r) => r.operation },
-    { key: 'ref', header: 'مرجع', width: 9, align: 'center', wrap: true, render: (r) => r.reference },
-    { key: 'desc', header: 'شرح', width: 24, wrap: true, render: (r) => r.description || `${r.account_code} ${r.account_name}` },
+    ...(party ? [] : [{ key: 'ref', header: 'مرجع', width: 9, align: 'center', wrap: true, render: (r) => r.reference } as SheetColumn<TurnoverRow>]),
+    { key: 'desc', header: 'شرح', width: party ? 33 : 24, wrap: true, render: (r) => r.description || (party ? '' : `${r.account_code} ${r.account_name}`) },
     { key: 'debit', header: debitLabel, width: 11.5, align: 'num', render: (r) => sheetMoney(r.debit), carry: 'sum', value: (r) => n(r.debit) },
     { key: 'credit', header: creditLabel, width: 11.5, align: 'num', render: (r) => sheetMoney(r.credit), carry: 'sum', value: (r) => n(r.credit) },
     { key: 'dir', header: 'تشخیص', width: 5, align: 'center', render: (r) => dir(n(r.balance)), carry: 'balance', value: (r) => n(r.balance), carryRender: dir },

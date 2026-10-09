@@ -69,7 +69,7 @@ function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
 /**
  * فرم فاکتور (خرید و فروش). کیبوردمحور: Enter ← خانه‌ی بعد (در جدول ردیف‌ها ردیف تازه هم
  * می‌سازد)، Ctrl+Enter یا F3 ← ذخیره، Esc ← انصراف، Ctrl+Delete ← حذف ردیف.
- * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های تازه، هشدار موجودی.
+ * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های جدید، هشدار موجودی.
  * محاسبات فقط پیش‌نمایش است؛ سرور همه‌ی مبالغ را دوباره حساب می‌کند.
  */
 export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, taxEnabled = true, existing, copyFrom, sourceProformaId, canSettle = false }: {
@@ -328,7 +328,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           </FormField>
         )}
         {proforma ? null : sale
-          ? <FormField label="انبار پیش‌فرض ردیف‌های تازه" htmlFor="iv_wh">
+          ? <FormField label="انبار پیش‌فرض ردیف‌های جدید" htmlFor="iv_wh">
               <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
                 <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </select>

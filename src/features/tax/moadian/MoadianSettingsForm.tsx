@@ -47,7 +47,7 @@ export function MoadianSettingsForm({ tenantId, initial }: { tenantId: string; i
         </FormField>
         <div className="md:col-span-2">
           <FormField label="کلید خصوصی (PEM)" htmlFor="m_key"
-            hint={s.key_configured ? `کلید ثبت شده است — اثرانگشت: ${s.key_fingerprint.slice(0, 16)}… (برای جایگزینی، کلید تازه را وارد کنید)` : 'کلید خصوصی RSA یا EC در قالب PEM'}>
+            hint={s.key_configured ? `کلید ثبت شده است — اثرانگشت: ${s.key_fingerprint.slice(0, 16)}… (برای جایگزینی، کلید جدید را وارد کنید)` : 'کلید خصوصی RSA یا EC در قالب PEM'}>
             <textarea id="m_key" dir="ltr" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)}
               placeholder={s.key_configured ? '•••• کلید ذخیره‌شده نمایش داده نمی‌شود ••••' : '-----BEGIN PRIVATE KEY-----'}
               className="min-h-28 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 font-mono text-xs" />

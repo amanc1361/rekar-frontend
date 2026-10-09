@@ -113,7 +113,7 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     payments: "قبض پرداخت",
     receipt: "قبض دریافت",
     payment: "قبض پرداخت",
-    new: "تازه",
+    new: "جدید",
     cheques: "چک‌ها",
     received: "چک‌های دریافتی",
     issued: "چک‌های صادره",

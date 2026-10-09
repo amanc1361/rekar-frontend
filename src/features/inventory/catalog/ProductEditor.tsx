@@ -302,7 +302,7 @@ function UnitsSection({ tenantId, f, set, units, setUnits, locked }: {
   };
   return (
     <Section title="واحدها" hint="موجودی همیشه بر حسب واحد اصلی نگه داشته می‌شود؛ واحد فرعی = چند واحد اصلی"
-      aside={<button type="button" onClick={() => setAdding(!adding)} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> واحد تازه در فهرست</button>}>
+      aside={<button type="button" onClick={() => setAdding(!adding)} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> واحد جدید در فهرست</button>}>
       {adding && (
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-[var(--bg-secondary)] p-3">
           <FormField label="نام واحد" htmlFor="u_name"><Input id="u_name" value={name} onChange={(e) => setName(e.target.value)} className="w-40" /></FormField>
@@ -476,7 +476,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
 
   return (
     <Section title="ویژگی‌ها و گونه‌ها" hint="مقادیر هر ویژگی را انتخاب و «تولید گونه‌ها» را بزنید؛ گونه‌های موجود حفظ می‌شوند"
-      aside={<button type="button" onClick={() => setNewAttr(newAttr ? null : { name: '', values: '' })} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> ویژگی تازه</button>}>
+      aside={<button type="button" onClick={() => setNewAttr(newAttr ? null : { name: '', values: '' })} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> ویژگی جدید</button>}>
       {err && <Alert variant="danger">{err}</Alert>}
       {newAttr && (
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-[var(--bg-secondary)] p-3">
@@ -500,7 +500,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
             })}
           </div>
         ))}
-        {attributes.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">هنوز ویژگی‌ای تعریف نشده؛ «ویژگی تازه» را بزنید.</p>}
+        {attributes.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">هنوز ویژگی‌ای تعریف نشده؛ «ویژگی جدید» را بزنید.</p>}
       </div>
       <Button type="button" variant="secondary" iconStart={<Sparkles size={15} />} loading={pending} onClick={generate}>تولید گونه‌ها</Button>
 
@@ -531,7 +531,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
                     <td className="px-3 py-1.5 font-medium">
                       {label(v)}
                       {v.id && txVariant.has(v.id) && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(استفاده‌شده)</span>}
-                      {!v.id && <span className="ms-2 text-[10px] text-[var(--color-brand-600)]">تازه</span>}
+                      {!v.id && <span className="ms-2 text-[10px] text-[var(--color-brand-600)]">جدید</span>}
                     </td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-36 font-mono`} dir="ltr" value={v.sku ?? ''} onChange={(e) => updV(i, { sku: e.target.value })} /></td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-44 font-mono`} dir="ltr" value={baseBarcode(v)} onChange={(e) => updV(i, { barcodes: setBaseBarcode(v, e.target.value) })} /></td>

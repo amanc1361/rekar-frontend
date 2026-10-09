@@ -135,7 +135,7 @@ function CostCenterDialog({ tenantId, center, defaultType, onClose, onSaved }: {
         </div>
         <div className="space-y-4 p-5">
           {error && <Alert variant="danger">{error}</Alert>}
-          <FormField label="نوع" required hint={typeLocked ? 'تفصیلی این مرکز در سند آمده؛ نوع قابل تغییر نیست' : center ? 'با تغییر نوع، تفصیلی کد تازه‌ی همان نوع می‌گیرد' : undefined}>
+          <FormField label="نوع" required hint={typeLocked ? 'تفصیلی این مرکز در سند آمده؛ نوع قابل تغییر نیست' : center ? 'با تغییر نوع، تفصیلی کد جدید همان نوع را می‌گیرد' : undefined}>
             <div className="grid grid-cols-3 gap-1 rounded-md bg-[var(--bg-secondary)] p-1">
               {TYPES.map((t) => (
                 <button key={t.type} type="button" disabled={typeLocked} onClick={() => setType(t.type)}

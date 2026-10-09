@@ -60,7 +60,7 @@ export function ReconciliationWorkspace({ tenantId, initial, canManage }: { tena
     if (file.current) file.current.value = '';
     if (r.status === 'error') return setError(r.message);
     setRec(r.data.reconciliation);
-    setNotice(`${r.data.added.toLocaleString('fa-IR')} ردیف تازه از فایل افزوده شد (ردیف‌های خارج از دوره و تراکنش‌های تکراری کنار گذاشته شدند).`);
+    setNotice(`${r.data.added.toLocaleString('fa-IR')} ردیف جدید از فایل افزوده شد (ردیف‌های خارج از دوره و تراکنش‌های تکراری کنار گذاشته شدند).`);
   });
   const excel = () => start(async () => {
     const r = await reportExcelAction(tenantId, `/treasury/reports/reconciliation/${rec.id}`);

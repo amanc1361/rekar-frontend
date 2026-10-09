@@ -19,7 +19,7 @@ export function InventoryTypesWorkspace({ types, docTypes }: { types: Transactio
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Button type="button" variant="primary" iconStart={<Plus size={15} />} onClick={() => setEditing('new')}>نوع تازه</Button>
+        <Button type="button" variant="primary" iconStart={<Plus size={15} />} onClick={() => setEditing('new')}>نوع جدید</Button>
       </div>
       {(['receipt', 'issue'] as Direction[]).map((dir) => (
         <section key={dir} className="overflow-hidden rounded-xl border border-[var(--border-primary)]">
@@ -78,7 +78,7 @@ function TypeDialog({ type, docTypes, onClose, onSaved }: { type: TransactionTyp
     onSaved();
   });
   return (
-    <Dialog title={type ? `ویرایش «${type.title}»` : 'نوع عملیات تازه'} onClose={onClose}>
+    <Dialog title={type ? `ویرایش «${type.title}»` : 'نوع عملیات جدید'} onClose={onClose}>
       {error && <Alert variant="danger">{error}</Alert>}
       {locked && <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]"><Lock size={12} /> این نوع در سند استفاده شده؛ کد و جهت تغییرناپذیرند.</p>}
       <div className="grid gap-4 sm:grid-cols-2">

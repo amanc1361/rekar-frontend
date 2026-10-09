@@ -60,7 +60,7 @@ export function AccountsManager({ tenantId, kind, canManage }: { tenantId: strin
         {canManage && (
           <Button variant="primary" iconStart={<Plus size={14} />}
             onClick={() => { setFormError(null); setEdit({ id: null, input: { ...EMPTY, kind: kind === 'all' ? 'bank' : kind } }); }}>
-            حساب تازه
+            حساب جدید
           </Button>
         )}
       </div>
@@ -98,7 +98,7 @@ export function AccountsManager({ tenantId, kind, canManage }: { tenantId: strin
       </div>
 
       {edit && (
-        <Dialog title={edit.id ? `ویرایش ${KIND_LABEL[edit.input.kind]}` : 'حساب نقدی تازه'} onClose={() => setEdit(null)} pending={pending} wide>
+        <Dialog title={edit.id ? `ویرایش ${KIND_LABEL[edit.input.kind]}` : 'حساب نقدی جدید'} onClose={() => setEdit(null)} pending={pending} wide>
           <div className="grid gap-3 md:grid-cols-2">
             {!edit.id && (
               <FormField label="نوع" htmlFor="ac_kind">

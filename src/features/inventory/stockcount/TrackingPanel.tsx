@@ -89,7 +89,7 @@ export function TrackingPanel({ tenantId, countId, line, readOnly, onClose, onSa
               {!readOnly && (
                 <button type="button" className="flex items-center gap-1 text-sm text-[var(--color-brand-600)] hover:underline"
                   onClick={() => setBatches((bs) => [...bs, { key: `n${bs.length}-${Date.now()}`, batch_number: '', system: '0', counted: '', production_date: '', expiration_date: '', isNew: true }])}>
-                  <Plus size={14} /> بچ یافت‌شده‌ی تازه
+                  <Plus size={14} /> بچ یافت‌شده‌ی جدید
                 </button>
               )}
               <p className="text-xs text-[var(--text-tertiary)]">مقدار همه‌ی بچ‌ها به واحد اصلی ({line.base_unit}) است؛ صفر یعنی بچ یافت نشد.</p>

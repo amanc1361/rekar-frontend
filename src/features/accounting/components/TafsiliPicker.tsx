@@ -290,7 +290,7 @@ export function TafsiliPicker({ tenantId, moenId, moenCode, value, onChange, dis
               {createOptions.length > 0 && (
                 <div className="mt-1 border-t border-[var(--border-primary)] pt-1">
                   <div className="px-3 pb-1 pt-1.5 text-[11px] text-[var(--text-tertiary)]">
-                    ساخت تفصیلی تازه — کد خودکار
+                    ساخت تفصیلی جدید — کد خودکار
                   </div>
                   {createOptions.map((opt, k) => {
                     const i = items.length + k;

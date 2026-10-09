@@ -164,7 +164,7 @@ function CloneRoleButton({ tenantId, role }: { tenantId: string; role: RoleDetai
   return (
     <div className="flex items-start gap-2">
       <div className="space-y-1">
-        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="نام نقش تازه" autoFocus className="w-56" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="نام نقش جدید" autoFocus className="w-56" />
         {error && <p className="text-xs text-[var(--danger)]">{error}</p>}
       </div>
       <Button size="sm" onClick={save} loading={pending} disabled={!name.trim()}>ساخت نقش</Button>

@@ -29,7 +29,7 @@ export function StockCountsList({ tenantId, counts, warehouses }: { tenantId: st
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button type="button" variant="primary" iconStart={<Plus size={15} />} onClick={() => setCreating(!creating)}>انبارگردانی تازه</Button>
+        <Button type="button" variant="primary" iconStart={<Plus size={15} />} onClick={() => setCreating(!creating)}>انبارگردانی جدید</Button>
       </div>
       {creating && (
         <section className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border-primary)] p-4">

@@ -32,7 +32,7 @@ export function ReconciliationsList({ tenantId, canManage }: { tenantId: string;
   });
   return (
     <div className="space-y-4">
-      {canManage && <div className="flex justify-end"><Button variant="primary" iconStart={<Plus size={14} />} onClick={() => setCreating(true)}>تطبیق تازه</Button></div>}
+      {canManage && <div className="flex justify-end"><Button variant="primary" iconStart={<Plus size={14} />} onClick={() => setCreating(true)}>تطبیق جدید</Button></div>}
       {error && !creating && <Alert variant="danger">{error}</Alert>}
       <div className="overflow-x-auto rounded-lg border border-[var(--border-primary)]">
         <table className="w-full text-sm">
@@ -56,7 +56,7 @@ export function ReconciliationsList({ tenantId, canManage }: { tenantId: string;
         </table>
       </div>
       {creating && (
-        <Dialog title="تطبیق بانکی تازه" onClose={() => setCreating(false)} pending={pending}>
+        <Dialog title="تطبیق بانکی جدید" onClose={() => setCreating(false)} pending={pending}>
           <div className="grid gap-3 md:grid-cols-2">
             <FormField label="حساب بانکی" htmlFor="rc_acc" required className="md:col-span-2">
               <AccountSelect id="rc_acc" tenantId={tenantId} kinds={['bank']} value={f.account} onChange={(id) => setF({ ...f, account: id })} />

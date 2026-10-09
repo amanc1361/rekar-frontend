@@ -233,7 +233,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
                   <span className="ms-1">پرداخت و فعال‌سازی</span>
                 </Button>
                 <p className="mt-2 text-center text-[10px] leading-4 text-[var(--text-tertiary)]">
-                  ماژول تازه بلافاصله پس از پرداخت فعال می‌شود؛ تمدید ماژول فعال از پایان طرح فعلی آن شروع می‌شود.
+                  ماژول جدید بلافاصله پس از پرداخت فعال می‌شود؛ تمدید ماژول فعال از پایان طرح فعلی آن شروع می‌شود.
                 </p>
               </>
             ) : null}

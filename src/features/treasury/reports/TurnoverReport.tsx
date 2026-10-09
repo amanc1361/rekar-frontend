@@ -103,18 +103,18 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
           <div className="overflow-x-auto rounded-lg border border-[var(--border-primary)]">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
-                <tr>{['تاریخ', 'شماره سند', 'نوع عملیات', 'شماره مرجع', 'حساب', 'شرح', isParty ? 'بدهکار' : 'دریافت', isParty ? 'بستانکار' : 'پرداخت', 'مانده'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>
+                <tr>{['تاریخ', 'شماره سند', 'نوع عملیات', ...(isParty ? [] : ['شماره مرجع', 'حساب']), 'شرح', isParty ? 'بدهکار' : 'دریافت', isParty ? 'بستانکار' : 'پرداخت', 'مانده'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
-                {data.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-[var(--text-tertiary)]">گردشی در این بازه نیست.</td></tr>}
+                {data.rows.length === 0 && <tr><td colSpan={isParty ? 7 : 9} className="px-3 py-6 text-center text-[var(--text-tertiary)]">گردشی در این بازه نیست.</td></tr>}
                 {data.rows.map((r, i) => (
                   <tr key={`${r.entry_id}-${i}`} className="border-t border-[var(--border-primary)]">
                     <td className="px-3 py-2">{formatDate(r.entry_date)}</td>
                     <td className="px-3 py-2"><Link className="hover:underline" href={`/tenants/${tenantId}/accounting/journal/${r.entry_id}`}>{r.document_number.toLocaleString('fa-IR')}</Link>
                       {r.status === 'temp' && <span className="ms-1 text-xs text-[var(--text-tertiary)]">(موقت)</span>}</td>
                     <td className="px-3 py-2"><Link className="hover:underline" href={sourceHref(tenantId, r.source_module, r.source_document_type, r.source_document_id, r.entry_id)}>{r.operation}</Link></td>
-                    <td className="px-3 py-2">{r.reference}</td>
-                    <td className="px-3 py-2 text-xs">{r.account_code} {r.account_name}</td>
+                    {!isParty && <td className="px-3 py-2">{r.reference}</td>}
+                    {!isParty && <td className="px-3 py-2 text-xs">{r.account_code} {r.account_name}</td>}
                     <td className="px-3 py-2">{r.description}</td>
                     <td className="px-3 py-2 text-end">{Number(r.debit) ? money(r.debit) : ''}</td>
                     <td className="px-3 py-2 text-end">{Number(r.credit) ? money(r.credit) : ''}</td>
@@ -123,7 +123,7 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
                 ))}
               </tbody>
               <tfoot className="border-t-2 border-[var(--border-primary)] font-semibold">
-                <tr><td colSpan={6} className="px-3 py-2">جمع ({data.total.toLocaleString('fa-IR')} ردیف) و مانده‌ی پایان دوره</td>
+                <tr><td colSpan={isParty ? 4 : 6} className="px-3 py-2">جمع ({data.total.toLocaleString('fa-IR')} ردیف) و مانده‌ی پایان دوره</td>
                   <td className="px-3 py-2 text-end">{money(data.total_debit)}</td><td className="px-3 py-2 text-end">{money(data.total_credit)}</td>
                   <td className="px-3 py-2 text-end"><BalanceText value={data.closing_balance} /> <span className="text-xs">({data.closing_nature})</span></td></tr>
               </tfoot>
@@ -139,7 +139,7 @@ export function TurnoverReport({ tenantId, kind, initialId, company }: { tenantI
           <p className="text-xs text-[var(--text-tertiary)] print:hidden">منبع: دفتر حسابداری (اسناد موقت و قطعی). مانده‌ی جاری روی کل دفتر و به ترتیب ثبت حساب می‌شود؛ فیلترها فقط ردیف‌های نمایش را محدود می‌کنند.</p>
         </div>
       )}
-      {data && printRows && <TurnoverPrint data={data} rows={printRows} title={title} companyName={company} onDone={() => setPrintRows(null)}
+      {data && printRows && <TurnoverPrint data={data} rows={printRows} party={isParty} title={title} companyName={company} onDone={() => setPrintRows(null)}
         subject={Object.values(data.subject).filter(Boolean).slice(0, 2).join(' — ')} debitLabel={isParty ? 'بدهکار' : 'دریافت'} creditLabel={isParty ? 'بستانکار' : 'پرداخت'} />}
     </div>
   );

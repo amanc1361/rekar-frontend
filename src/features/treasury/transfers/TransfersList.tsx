@@ -29,6 +29,6 @@ export function TransfersList({ tenantId, canCreate }: { tenantId: string; canCr
   return (
     <ServerDataTable columns={columns} fetchPage={fetchPage} rowKey={(t) => t.id} defaultSort="transfer_number" defaultDir="desc" title="انتقال وجه داخلی"
       emptyText="انتقال وجه داخلی ثبت نشده است."
-      toolbar={canCreate && <Link href={`/tenants/${tenantId}/treasury/internal-transfers/new`}><Button variant="primary" iconStart={<Plus size={14} />}>انتقال وجه داخلی تازه</Button></Link>} />
+      toolbar={canCreate && <Link href={`/tenants/${tenantId}/treasury/internal-transfers/new`}><Button variant="primary" iconStart={<Plus size={14} />}>انتقال وجه داخلی جدید</Button></Link>} />
   );
 }
