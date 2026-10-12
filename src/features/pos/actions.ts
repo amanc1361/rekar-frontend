@@ -39,8 +39,14 @@ export const deleteHoldAction = async (tenantId: string, id: string) => run(() =
 /** جست‌وجوی کالای صندوق: قیمت از فهرست قیمت صندوق (یا پیش‌فرض)، موجودی انبار صندوق، همه‌ی واحدهای کالا */
 export const searchPosItemsAction = async (tenantId: string, registerId: string, q: string) =>
   run(() => apiAuthed<GoodsItem[]>(`/pos/registers/${registerId}/items`, { tenantId, query: { q, limit: 20 } }));
+/** بارکد: کالا؛ برای بارکد ترازو مقدار (وزن به کیلوگرم یا بر پایه‌ی مبلغ) هم */
+export type ScanResult = { item: GoodsItem; quantity: string | null; scale: boolean };
 export const posBarcodeAction = async (tenantId: string, registerId: string, code: string) =>
-  run(() => apiAuthed<GoodsItem | null>(`/pos/registers/${registerId}/barcode`, { tenantId, query: { code } }));
+  run(() => apiAuthed<ScanResult | null>(`/pos/registers/${registerId}/barcode`, { tenantId, query: { code } }));
+export type ScaleSettings = { enabled: boolean; prefixes: string; code_length: number; value_kind: 'weight' | 'price'; value_length: number };
+export const scaleSettingsAction = async (tenantId: string) => run(() => apiAuthed<ScaleSettings>('/pos/scale-settings', { tenantId }));
+export const saveScaleSettingsAction = async (tenantId: string, body: ScaleSettings) =>
+  run(() => apiAuthed<ScaleSettings>('/pos/scale-settings', { tenantId, method: 'PUT', body }));
 
 /** برگشت از فروش در صندوق */
 export type Returnable = {

@@ -73,9 +73,14 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
     return () => window.clearTimeout(t);
   }, [lines, customer, invDiscount, tenantId, register.id]);
 
-  const addItem = useCallback((item: GoodsItem) => {
+  // qty: کالای وزنی بارکد ترازو ← ردیف جدا با وزن خوانده‌شده (هر برچسب وزن خودش را دارد)
+  const addItem = useCallback((item: GoodsItem, qty?: string | null) => {
     setError(null);
     setCart((c) => {
+      if (qty) {
+        setSel(c.length);
+        return [...c, { key: newId(), item, unitId: item.base_unit_id, qty: String(Number(qty)), price: String(Math.round(Number(item.default_price) || 0)), discount: '' }];
+      }
       const i = c.findIndex((l) => l.item.variant_id === item.variant_id && l.unitId === item.base_unit_id && !num(l.discount));
       if (i >= 0) {
         const next = [...c];
@@ -279,7 +284,7 @@ function Row({ k, v }: { k: string; v?: string }) {
 
 /** جست‌وجو/بارکد: Enter روی متن عددی بلند ← بارکد؛ تایپ ← نتایج (↑↓ و Enter) */
 function GoodsSearch({ tenantId, registerId, inputRef, onPick, onError }: {
-  tenantId: string; registerId: string; inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GoodsItem) => void; onError: (m: string | null) => void;
+  tenantId: string; registerId: string; inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GoodsItem, qty?: string | null) => void; onError: (m: string | null) => void;
 }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<GoodsItem[]>([]);
@@ -290,13 +295,14 @@ function GoodsSearch({ tenantId, registerId, inputRef, onPick, onError }: {
     const h = window.setTimeout(() => searchPosItemsAction(tenantId, registerId, t).then((r) => { if (r.status === 'success') { setResults(r.data); setHi(0); } }), 200);
     return () => window.clearTimeout(h);
   }, [q, tenantId, registerId]);
-  const pick = (g: GoodsItem) => { onPick(g); setQ(''); setResults([]); };
+  const pick = (g: GoodsItem, qty?: string | null) => { onPick(g, qty); setQ(''); setResults([]); };
   const submit = async () => {
     const t = toEn(q.trim());
     if (!t) return;
     if (results[hi]) return pick(results[hi]);
     const r = await posBarcodeAction(tenantId, registerId, t);
-    if (r.status === 'success' && r.data) return pick(r.data);
+    if (r.status === 'success' && r.data?.item) return pick(r.data.item, r.data.quantity);
+    if (r.status === 'error') { onError(r.message); setQ(''); return; }
     onError(`کالایی با «${q}» پیدا نشد`); setQ('');
   };
   return (
