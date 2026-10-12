@@ -810,16 +810,7 @@ export type StockMovement = {
 
 export type InventorySettings = {
   tenant_id: string;
-  default_inventory_account_id: string | null;
-  default_cogs_account_id: string | null;
-  default_revenue_account_id: string | null;
-  default_purchase_payable_account_id: string | null;
-  default_sales_receivable_account_id: string | null;
-  default_cash_account_id: string | null;
-  default_inventory_gain_account_id: string | null;
-  default_inventory_loss_account_id: string | null;
-  auto_post_journal: boolean;
-  require_counterparty: boolean;
+  /** حساب‌ها را قالب‌های موتور ثبت تعیین می‌کنند (نه تنظیمات انبار) */
   allow_negative_stock: boolean;
   updated_at: string;
 };

@@ -290,16 +290,6 @@ export async function lowStockApi(args: AuthArgs): Promise<StockBalance[]> {
 // ── Settings ──────────────────────────────────────────────────
 
 export type UpdateSettingsInput = {
-  default_inventory_account_id?: string;
-  default_cogs_account_id?: string;
-  default_revenue_account_id?: string;
-  default_purchase_payable_account_id?: string;
-  default_sales_receivable_account_id?: string;
-  default_cash_account_id?: string;
-  default_inventory_gain_account_id?: string;
-  default_inventory_loss_account_id?: string;
-  auto_post_journal: boolean;
-  require_counterparty: boolean;
   allow_negative_stock: boolean;
 };
 
