@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ShareButton } from '@/features/docshare/ShareButton';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
@@ -44,6 +45,7 @@ export function ReturnView({ kind, tenantId, r, company, party }: { kind: Return
         <div className="flex-1" />
         <Button type="button" variant="secondary" size="sm" iconStart={<Pencil size={14} />} disabled={!!lockReason} title={lockReason || undefined} onClick={() => router.push(`${base}/${r.id}/edit`)}>ویرایش</Button>
         <PrintControl company={company} doc={returnPrintDoc(kind, r, party)} tenantId={tenantId} docType={kind === 'sale' ? 'sale_return' : 'purchase_return'} docId={r.id} />
+          <ShareButton tenantId={tenantId} docType={kind === 'sale' ? 'sale_return' : 'purchase_return'} docId={r.id} title={`برگشت از ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.return_number.toLocaleString('fa-IR')}`} phone={party?.mobile || party?.phone || ''} />
         <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || !!lockReason} title={lockReason || undefined} onClick={remove}>حذف</Button>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
