@@ -164,6 +164,7 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌های دارایی ثابت",
   },
   store: {
+    "print-templates": "قالب‌های چاپ",
     parties: "طرف حساب‌ها",
     services: "فهرست خدمات",
     invoices: "مدیریت فاکتورها",

@@ -1,10 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { DocumentPrintSheets, PRINT_SIZES, type PrintCompany, type PrintDoc, type PrintSize } from './DocumentPrintSheets';
+import { listTemplatesAction } from '@/features/printtemplates/actions';
+import { normalizeConfig } from '@/features/printtemplates/presets';
+import type { DocType, PrintTemplate } from '@/features/printtemplates/types';
 
 const KEY = 'rekar.store.print-size';
 
@@ -12,7 +15,15 @@ const KEY = 'rekar.store.print-size';
  * کنترل چاپ صفحه‌ی مشاهده: انتخاب اندازه + «چاپ» (F1). نسخه‌ی کاغذی جدا ساخته و مستقیم چاپ می‌شود.
  * ?print=1 در آدرس ← چاپ خودکار پس از باز شدن (پیوند چاپ از فهرست‌ها).
  */
-export function PrintControl<T>({ company, doc }: { company: PrintCompany | null; doc: PrintDoc<T> }) {
+export function PrintControl<T>({ company, doc, tenantId, docType }: { company: PrintCompany | null; doc: PrintDoc<T>; tenantId?: string; docType?: DocType }) {
+  // قالب‌های چاپ شرکت برای این نوع سند: پیش‌فرض هر اندازه‌ی کاغذ؛ اگر چند قالب، انتخاب کاربر (به خاطر سپرده می‌شود)
+  const [templates, setTemplates] = useState<PrintTemplate[]>([]);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!tenantId || !docType) return;
+    listTemplatesAction(tenantId, docType).then((r) => { if (r.status === 'success') setTemplates(r.data); });
+    try { setChosen(JSON.parse(localStorage.getItem(`rekar.print-template.${docType}`) || '{}')); } catch { /* */ }
+  }, [tenantId, docType]);
   const params = useSearchParams();
   const [size, setSize] = useState<PrintSize>('a4');
   const [job, setJob] = useState<{ id: number; size: PrintSize } | null>(null);
@@ -27,6 +38,18 @@ export function PrintControl<T>({ company, doc }: { company: PrintCompany | null
     print(s);
   }, [params, print]);
   const choose = (s: PrintSize) => { setSize(s); try { localStorage.setItem(KEY, s); } catch { /* */ } };
+  const forSize = useMemo(() => templates.filter((t) => t.paper === size), [templates, size]);
+  const current = forSize.find((t) => t.id === chosen[size]) ?? forSize.find((t) => t.is_default) ?? forSize[0];
+  const templateFor = (s: PrintSize) => {
+    const list = templates.filter((t) => t.paper === s);
+    const t = list.find((x) => x.id === chosen[s]) ?? list.find((x) => x.is_default) ?? list[0];
+    return t ? normalizeConfig(t.config) : null;
+  };
+  const pick = (id: string) => {
+    const next = { ...chosen, [size]: id };
+    setChosen(next);
+    try { localStorage.setItem(`rekar.print-template.${docType}`, JSON.stringify(next)); } catch { /* */ }
+  };
   return (
     <>
       <div role="radiogroup" aria-label="اندازه‌ی چاپ" className="inline-flex gap-0.5 rounded-lg bg-[var(--bg-secondary)] p-0.5">
@@ -36,8 +59,14 @@ export function PrintControl<T>({ company, doc }: { company: PrintCompany | null
           </label>
         ))}
       </div>
+      {forSize.length > 1 && (
+        <select aria-label="قالب چاپ" value={current?.id ?? ''} onChange={(e) => pick(e.target.value)}
+          className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs">
+          {forSize.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (پیش‌فرض)' : ''}</option>)}
+        </select>
+      )}
       <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => print(size)} title="F1">چاپ</Button>
-      {job && <DocumentPrintSheets key={job.id} size={job.size} company={company} doc={doc} onDone={() => setJob(null)} />}
+      {job && <DocumentPrintSheets key={job.id} size={job.size} company={company} doc={doc} template={templateFor(job.size)} onDone={() => setJob(null)} />}
     </>
   );
 }

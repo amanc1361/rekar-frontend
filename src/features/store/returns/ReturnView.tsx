@@ -43,7 +43,7 @@ export function ReturnView({ kind, tenantId, r, company, party }: { kind: Return
         <Button type="button" variant="ghost" size="sm" iconStart={<ArrowRight size={14} />} onClick={() => router.push(`/tenants/${tenantId}/store/invoices?tab=${K.segment}`)}>بازگشت</Button>
         <div className="flex-1" />
         <Button type="button" variant="secondary" size="sm" iconStart={<Pencil size={14} />} disabled={!!lockReason} title={lockReason || undefined} onClick={() => router.push(`${base}/${r.id}/edit`)}>ویرایش</Button>
-        <PrintControl company={company} doc={returnPrintDoc(kind, r, party)} />
+        <PrintControl company={company} doc={returnPrintDoc(kind, r, party)} tenantId={tenantId} docType={kind === 'sale' ? 'sale_return' : 'purchase_return'} />
         <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || !!lockReason} title={lockReason || undefined} onClick={remove}>حذف</Button>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}

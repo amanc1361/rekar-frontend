@@ -66,9 +66,16 @@ export type PrintSheetProps<T> = {
   paper?: 'a4' | 'a5';
   preparedBy?: string;
   emptyText?: string;
+  /** ظاهر (قالب چاپ): رنگ، اندازه‌ی قلم، خطوط و راه‌راه جدول — پیش‌فرض‌ها همان ظاهر رسمی */
+  theme?: SheetTheme;
+  /** یادداشت پانویس هر صفحه (به‌جای «تهیه‌کننده») */
+  footerNote?: string;
+  /** بدون ردیف‌های «نقل از/به صفحه» و «جمع این صفحه» (جمع کل می‌ماند) */
+  hideCarryRows?: boolean;
   /** پس از بستن پنجره‌ی چاپ */
   onDone: () => void;
 };
+export type SheetTheme = { accent?: string; headBg?: string; fontScale?: number; grid?: 'full' | 'rows'; zebra?: boolean };
 
 const faDigits = (s: string) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 /** عدد فارسی با جداکننده‌ی هزارگان (منفی داخل پرانتز) */
@@ -298,7 +305,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   );
   const footer = (
     <div className="ps-ft">
-      <span>{preparedBy ? `تهیه‌کننده: ${preparedBy}` : ''}</span>
+      <span>{p.footerNote ? p.footerNote : preparedBy ? `تهیه‌کننده: ${preparedBy}` : ''}</span>
       <span>تاریخ چاپ: {printedAt}</span>
       <span>ریکار — نرم‌افزار حسابداری ابری</span>
     </div>
@@ -310,7 +317,9 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   const totalRow = p.totalLabel !== false && hasCarry ? carryRowEl(p.totalLabel ?? 'جمع کل', grand, 'ps-total') : null;
 
   return (
-    <div className="ps-doc">
+    <div className={`ps-doc${p.theme?.grid === 'rows' ? ' ps-rows' : ''}${p.theme?.zebra === false ? ' ps-nozebra' : ''}`}
+      style={{ ...(p.theme?.accent ? { '--ps-accent': p.theme.accent } : {}), ...(p.theme?.headBg ? { '--ps-head-bg': p.theme.headBg } : {}),
+        ...(p.theme?.fontScale ? { '--ps-fs': String(p.theme.fontScale) } : {}) } as React.CSSProperties}>
       {!pages && (
         // ── اندازه‌گیری (خارج از دید؛ همان عرض و سبک چاپ) ──
         <div className="ps-measure" ref={measureRef}>
@@ -341,14 +350,14 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
             <table className="ps-table">
               {colgroup}{thead}
               <tbody>
-                {pg.first ? openingRow : hasCarry && carryRowEl('نقل از صفحه‌ی قبل', carryAt[pg.start], 'ps-carry')}
+                {pg.first ? openingRow : hasCarry && !p.hideCarryRows && carryRowEl('نقل از صفحه‌ی قبل', carryAt[pg.start], 'ps-carry')}
                 {p.rows.length === 0 && pg.first && (
                   <tr><td colSpan={p.columns.length} className="ps-empty">{p.emptyText ?? 'موردی برای نمایش نیست'}</td></tr>
                 )}
                 {p.rows.slice(pg.start, pg.end).map((r, j) => <Fragment key={pg.start + j}>{rowEl(r, pg.start + j)}</Fragment>)}
                 {Array.from({ length: pg.pad ?? 0 }, (_, j) => <tr className="ps-fill" key={`f${j}`}>{p.columns.map((c) => <td key={c.key} />)}</tr>)}
-                {hasCarry && (!pg.last || (multi && pg.end > pg.start)) && carryRowEl('جمع این صفحه', sum, 'ps-carry', 'ps', false)}
-                {hasCarry && !pg.last && carryRowEl('نقل به صفحه‌ی بعد', carryAt[pg.end], 'ps-carry')}
+                {hasCarry && !p.hideCarryRows && (!pg.last || (multi && pg.end > pg.start)) && carryRowEl('جمع این صفحه', sum, 'ps-carry', 'ps', false)}
+                {hasCarry && !p.hideCarryRows && !pg.last && carryRowEl('نقل به صفحه‌ی بعد', carryAt[pg.end], 'ps-carry')}
                 {pg.last && totalRow}
               </tbody>
             </table>
@@ -405,6 +414,26 @@ export function PrintSheet<T>(p: PrintSheetProps<T>) {
   );
 }
 
+/** پیش‌نمایش زنده (قالب‌ساز): همان سند، همان سبک و همان صفحه‌بندی چاپ — روی صفحه به شکل برگه‌های کاغذ؛ بدون پنجره‌ی چاپ.
+ *  برای صفحه‌بندی دوباره پس از تغییر تنظیمات، با key تازه سوار شود. */
+export function PrintSheetPreview<T>(p: Omit<PrintSheetProps<T>, 'onDone'>) {
+  const orientation = p.orientation ?? 'portrait';
+  const paper = p.paper ?? 'a4';
+  const geo = GEO[paper][orientation];
+  const preview = `
+.ps-preview .ps-root { position: static !important; left: auto !important; top: auto !important; visibility: visible !important; z-index: auto !important; width: ${geo.w}mm !important; margin: 0 auto !important; }
+.ps-preview .ps-page { background: #fff !important; width: ${geo.w}mm !important; height: ${geo.h}mm !important; padding: ${MARGIN}mm !important; margin: 0 auto 6mm !important; box-shadow: 0 1px 8px rgba(15, 23, 42, 0.18) !important; }
+.ps-preview .ps-measure { position: absolute !important; left: -10000px !important; visibility: hidden !important; }`;
+  return (
+    <div className="ps-preview" dir="rtl">
+      <div className="ps-root">
+        <style>{CSS(orientation, geo.w - 2 * MARGIN, geo.h - 2 * MARGIN - 1.5, paper) + preview}</style>
+        <SheetDoc<T> {...p} onDone={() => {}} onReady={() => {}} />
+      </div>
+    </div>
+  );
+}
+
 /** چاپ چند سند در یک کار چاپ (هر سند از صفحه‌ی تازه با شماره‌گذاری خودش؛ مثلاً چاپ گروهی اسناد حسابداری) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type BatchDoc = Omit<PrintSheetProps<any>, 'onDone' | 'orientation' | 'paper'>;
@@ -436,12 +465,17 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-root, .ps-root * { box-sizing: border-box; }
 .ps-root { direction: rtl; color: #111; font-family: "Vazir", "Vazirmatn", Tahoma, sans-serif; font-size: 8pt; line-height: 1.35; }
 .ps-measure { width: ${contentW}mm; }
+.ps-doc { font-size: calc(8pt * var(--ps-fs, 1)); }
+.ps-doc .ps-table, .ps-doc .ps-table th, .ps-doc .ps-table td, .ps-doc .ps-info { font-size: calc(8pt * var(--ps-fs, 1)); }
+.ps-doc.ps-rows .ps-table th, .ps-doc.ps-rows .ps-table td { border-left-color: transparent; border-right-color: transparent; }
+.ps-doc.ps-nozebra .ps-table tbody tr td { background: transparent; }
+.ps-doc.ps-nozebra .ps-table tbody tr.ps-carry td, .ps-doc.ps-nozebra .ps-table tbody tr.ps-total td { background: #eef0f3; }
 .ps-page { width: ${contentW}mm; height: ${pageH}mm; display: flex; flex-direction: column; break-after: page; overflow: hidden; }
 .ps-doc:last-child > .ps-page:last-child { break-after: auto; }
-.ps-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 1.2mm; border-bottom: 1.2pt solid #111; }
+.ps-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 1.2mm; border-bottom: 1.2pt solid var(--ps-accent, #111); }
 .ps-co { display: flex; align-items: center; gap: 2mm; font-weight: 700; font-size: 10pt; }
 .ps-logo { width: 9mm; height: 9mm; object-fit: contain; }
-.ps-ti { font-weight: 800; font-size: 13pt; text-align: center; letter-spacing: -0.2px; }
+.ps-ti { font-weight: 800; font-size: 13pt; text-align: center; letter-spacing: -0.2px; color: var(--ps-accent, #111); }
 .ps-pg { text-align: left; font-size: 8pt; color: #333; }
 .ps-sub { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; padding: 1mm 0 1.4mm; font-size: 7.8pt; color: #222; border-bottom: 0.4pt solid #888; margin-bottom: 1.6mm; }
 .ps-sub > :nth-child(2) { text-align: center; } .ps-sub > :last-child { text-align: left; }
@@ -449,7 +483,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 8pt; page-break-inside: auto; }
 .ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; word-break: normal; overflow-wrap: normal; color: #111; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-table td { height: 4.9mm; }
-.ps-table thead th { background: #e8ebef; font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.ps-table thead th { background: var(--ps-head-bg, #e8ebef); font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
 .ps-table thead th.ps-grp { background: #dde2e8; }
 .ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total):not(.ps-fill) td { background: #f7f8fa; }
 .ps-num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
@@ -465,7 +499,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-table tr.ps-fill td { background: transparent; border-top-color: transparent; border-bottom-color: transparent; }
 .ps-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
 .ps-party { border: 0.6pt solid #333; }
-.ps-party-h { background: #e8ebef; font-weight: 700; padding: 0.8mm 1.6mm; border-bottom: 0.6pt solid #333; }
+.ps-party-h { background: var(--ps-head-bg, #e8ebef); font-weight: 700; padding: 0.8mm 1.6mm; border-bottom: 0.6pt solid #333; }
 .ps-party-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; padding: 1mm 1.6mm; }
 .ps-party-b .ps-wide { grid-column: 1 / -1; }
 .ps-party-b b { color: #444; font-weight: 600; margin-left: 1.2mm; }

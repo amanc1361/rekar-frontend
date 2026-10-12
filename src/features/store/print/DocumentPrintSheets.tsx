@@ -10,7 +10,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
-import { PrintSheet, SheetSignatures, type SheetColumn } from '@/components/print/sheet/PrintSheet';
+import { PrintSheet, PrintSheetPreview, SheetSignatures, type PrintSheetProps, type SheetColumn } from '@/components/print/sheet/PrintSheet';
+import type { TemplateConfig } from '@/features/printtemplates/types';
+import { baseConfig, syncColumns } from '@/features/printtemplates/presets';
 import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { formatDate } from '@/lib/utils/format';
 
@@ -52,25 +54,35 @@ const CAPACITY = {
   a5: { width: 134, first: 420, middle: 575, last: 300 },
 };
 
-type DocProps<T> = { size: PrintSize; company: PrintCompany | null; doc: PrintDoc<T>; onDone: () => void };
+type DocProps<T> = { size: PrintSize; company: PrintCompany | null; doc: PrintDoc<T>; template?: TemplateConfig | null; onDone: () => void };
 
 /** فیش ۸ سانتی: چاپ پیوسته‌ی قبلی؛ A4/A5: قالب واحد چاپ (PrintSheet) */
 export function DocumentPrintSheets<T>(props: DocProps<T>) {
   return props.size === 'receipt' ? <ReceiptPrint {...props} /> : <DocumentSheet {...props} />;
 }
 
-/** A4/A5 روی قالب واحد — فرم رسمی صورتحساب: کادر فروشنده و خریدار، ستون‌ها با جمع زیر هر ستون مبلغی،
- *  کادر جدول تا پایین صفحه، جمع‌بندی و مبلغ به حروف، مانده‌ی حساب (فقط فاکتور فروش) و امضاها در پایین صفحه */
-function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
+/** A4/A5 روی قالب واحد — فرم رسمی صورتحساب. ظاهر و بلوک‌ها از قالب چاپ (بدون قالب: پیکربندی پایه = همان ظاهر رسمی)؛
+ *  صفحه‌بندی، انتقال جمع‌ها و جای بلوک‌ها همیشه با موتور چاپ. چاپ واقعی و پیش‌نمایش قالب‌ساز از همین سازنده. */
+export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc: PrintDoc<T>, template?: TemplateConfig | null): Omit<PrintSheetProps<T>, 'onDone'> {
+  const tpl = template ?? baseConfig();
   const companyName = company?.legal_name || company?.name || '';
-  const columns: SheetColumn<T>[] = doc.columns.map((c, i) => ({
+  const base: SheetColumn<T>[] = doc.columns.map((c, i) => ({
     key: `c${i}`, header: c.header, width: c.width,
     align: c.align === 'center' ? 'center' : c.align === 'left' ? 'num' : 'start',
     wrap: c.wrap ?? false,
     render: (r, idx) => c.render(r, idx),
     ...(c.sum ? { carry: 'sum' as const, value: c.sum, carryRender: (v: number) => (v ? fa(v) : '') } : c.carry ? { carry: 'sum' as const, value: (r: T) => doc.rowAmount(r), carryRender: (v: number) => (v ? fa(v) : '') } : {}),
   }));
+  // ستون‌ها به ترتیب، برچسب، پهنا و نمایش قالب
+  const columns: SheetColumn<T>[] = syncColumns(tpl, doc.columns)
+    .filter((c) => c.visible)
+    .map((c) => {
+      const b = base.find((x) => x.header === c.key)!;
+      return { ...b, header: c.label || b.header, width: c.width > 0 ? c.width : b.width };
+    })
+    .filter(Boolean);
   const P = doc.party;
+  const F = tpl.parties.fields;
   const partyIsSeller = P.role === 'فروشنده';
   const dash = (v?: string | null) => (v ? <span dir="ltr">{v}</span> : '—');
   const companyBox = (role: string) => (
@@ -78,8 +90,8 @@ function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
       <div className="ps-party-h">مشخصات {role}</div>
       <div className="ps-party-b">
         <div className="ps-wide"><b>نام:</b>{companyName}</div>
-        <div><b>شناسه‌ی ملی:</b>{dash(company?.national_id)}</div>
-        <div><b>کد اقتصادی:</b>{dash(company?.tax_id)}</div>
+        {F.nationalId && <div><b>شناسه‌ی ملی:</b>{dash(company?.national_id)}</div>}
+        {F.economicCode && <div><b>کد اقتصادی:</b>{dash(company?.tax_id)}</div>}
       </div>
     </div>
   );
@@ -87,45 +99,89 @@ function DocumentSheet<T>({ size, company, doc, onDone }: DocProps<T>) {
     <div className="ps-party">
       <div className="ps-party-h">مشخصات {P.role}</div>
       <div className="ps-party-b">
-        <div className="ps-wide"><b>نام:</b>{P.name} <span style={{ color: '#555' }}>({P.code})</span></div>
-        <div><b>{P.idLabel}:</b>{dash(P.nationalId)}</div>
-        <div><b>کد اقتصادی:</b>{dash(P.economicCode)}</div>
-        <div><b>تلفن:</b>{dash(P.phone)}</div>
-        <div><b>کد پستی:</b>{dash(P.postalCode)}</div>
-        {P.address && <div className="ps-wide"><b>نشانی:</b>{P.address}</div>}
+        <div className="ps-wide"><b>نام:</b>{P.name}{F.code && <span style={{ color: '#555' }}> ({P.code})</span>}</div>
+        {F.nationalId && <div><b>{P.idLabel}:</b>{dash(P.nationalId)}</div>}
+        {F.economicCode && <div><b>کد اقتصادی:</b>{dash(P.economicCode)}</div>}
+        {F.phone && <div><b>تلفن:</b>{dash(P.phone)}</div>}
+        {F.postalCode && <div><b>کد پستی:</b>{dash(P.postalCode)}</div>}
+        {F.address && P.address && <div className="ps-wide"><b>نشانی:</b>{P.address}</div>}
       </div>
     </div>
   );
+  const parties = tpl.parties.visible ? (
+    <div className="ps-parties" style={tpl.parties.layout === 'stack' ? { gridTemplateColumns: '1fr' } : undefined}>
+      {partyIsSeller ? <>{partyBox}{companyBox('خریدار')}</> : <>{companyBox('فروشنده')}{partyBox}</>}
+    </div>
+  ) : null;
+  const topText = tpl.topText.visible && tpl.topText.text.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}>{tpl.topText.text}</div> : null;
   const bal = (v: number) => (v === 0 ? '۰' : `${fa(Math.abs(v))} ${v > 0 ? 'بدهکار' : 'بستانکار'}`);
+  const blockEl = (id: string, text?: string) => {
+    switch (id) {
+      case 'words': return <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)}</div>;
+      case 'meta': return doc.meta.length > 0 ? <div className="ps-box">{doc.meta.map((m, i) => <span key={m.k}>{i > 0 && ' — '}<b>{m.k}:</b> {m.v}</span>)}</div> : null;
+      case 'description': return doc.description ? <div className="ps-box"><b>توضیحات:</b> {doc.description}</div> : null;
+      case 'balance': return doc.balance ? <div className="ps-box"><b>مانده‌ی حساب شما:</b> پیش از این فاکتور {bal(doc.balance.prev)} — پس از این فاکتور <b>{bal(doc.balance.after)}</b></div> : null;
+      case 'bank': return text?.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}><b>اطلاعات حساب بانکی:</b> {text}</div> : null;
+      case 'terms': return text?.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}><b>شرایط و مقررات:</b> {text}</div> : null;
+      case 'thanks': { const t = text?.trim() || doc.thanks; return t ? <div style={{ marginTop: '2mm', textAlign: 'center', color: '#333', whiteSpace: 'pre-line' }}>{t}</div> : null; }
+    }
+    return null;
+  };
+  const totals = tpl.totals.visible ? doc.totals.filter((t) => !tpl.totals.hidden.includes(t.k)) : [];
+  const labels = tpl.signatures.labels.length ? tpl.signatures.labels : ['مهر و امضای فروشنده', 'مهر و امضای خریدار'];
   const after = (
     <>
-      <div className="ps-sum">
-        <div>
-          <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)}</div>
-          {doc.meta.length > 0 && <div className="ps-box">{doc.meta.map((m, i) => <span key={m.k}>{i > 0 && ' — '}<b>{m.k}:</b> {m.v}</span>)}</div>}
-          {doc.description && <div className="ps-box"><b>توضیحات:</b> {doc.description}</div>}
-          {doc.balance && (
-            <div className="ps-box"><b>مانده‌ی حساب شما:</b> پیش از این فاکتور {bal(doc.balance.prev)} — پس از این فاکتور <b>{bal(doc.balance.after)}</b></div>
-          )}
-          {doc.thanks && <div style={{ marginTop: '2mm', textAlign: 'center', color: '#333' }}>{doc.thanks}</div>}
-        </div>
-        <table className="ps-table"><tbody>
-          {doc.totals.map((t) => (
-            <tr key={t.k} className={t.strong ? 'ps-total' : ''}><td className="ps-start ps-wrap">{t.k}</td><td className="ps-num">{t.v}</td></tr>
-          ))}
-        </tbody></table>
+      <div className="ps-sum" style={totals.length === 0 ? { gridTemplateColumns: '1fr' } : undefined}>
+        <div>{tpl.bottom.filter((b) => b.visible).map((b) => <div key={b.id}>{blockEl(b.id, b.text)}</div>)}</div>
+        {totals.length > 0 && (
+          <table className="ps-table"><tbody>
+            {totals.map((t) => (
+              <tr key={t.k} className={t.strong ? 'ps-total' : ''}><td className="ps-start ps-wrap">{t.k}</td><td className="ps-num">{t.v}</td></tr>
+            ))}
+          </tbody></table>
+        )}
       </div>
-      <SheetSignatures labels={['مهر و امضای فروشنده', 'مهر و امضای خریدار']} />
+      {tpl.signatures.visible && (
+        <div style={{ position: 'relative' }}>
+          <SheetSignatures labels={labels} />
+          {(tpl.signatures.stamp || tpl.signatures.signature) && (
+            <div style={{ position: 'absolute', top: '1mm', right: `${100 / labels.length / 2}%`, transform: 'translateX(50%)', display: 'flex', gap: '2mm', pointerEvents: 'none' }}>
+              {tpl.signatures.stamp && <img src={tpl.signatures.stamp} alt="" style={{ height: '18mm', opacity: 0.9 }} />}
+              {tpl.signatures.signature && <img src={tpl.signatures.signature} alt="" style={{ height: '14mm' }} />}
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
-  return (
-    <PrintSheet<T> title={doc.title} paper={size === 'a5' ? 'a5' : 'a4'} columns={columns} rows={doc.rows} totalLabel="جمع" onDone={onDone}
-      fillRows afterAtBottom
-      company={company ? { name: companyName, logo: company.logo_url } : undefined}
-      meta={[<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, '']}
-      info={<div className="ps-parties">{partyIsSeller ? <>{partyBox}{companyBox('خریدار')}</> : <>{companyBox('فروشنده')}{partyBox}</>}</div>}
-      after={after} />
-  );
+  return {
+    title: tpl.header.title.trim() || doc.title, paper: size === 'a5' ? 'a5' : 'a4', columns, rows: doc.rows,
+    totalLabel: tpl.items.totalRow ? 'جمع' : false, fillRows: tpl.items.fillRows, afterAtBottom: true, hideCarryRows: !tpl.items.carry,
+    company: company ? { name: tpl.header.showCompanyName ? companyName : '', logo: tpl.header.showLogo ? company.logo_url : null } : undefined,
+    meta: [<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, ''],
+    info: parties || topText ? <>{parties}{topText}</> : undefined,
+    after, theme: tpl.theme, footerNote: tpl.footerNote.trim() || undefined,
+  };
+}
+
+function DocumentSheet<T>({ size, company, doc, template, onDone }: DocProps<T>) {
+  return <PrintSheet<T> {...sheetProps(size, company, doc, template)} onDone={onDone} />;
+}
+
+/** پیش‌نمایش زنده‌ی قالب‌ساز: A4/A5 با همان صفحه‌بندی چاپ؛ فیش با همان بدنه‌ی فیش */
+export function DocumentPreview<T>({ size, company, doc, template }: Omit<DocProps<T>, 'onDone'>) {
+  if (size === 'receipt') {
+    return (
+      <div className="rcp-preview" dir="rtl">
+        <style>{`.rcp-preview { display: flex; justify-content: center; } .rcp-preview .dps-receipt { background: #fff; padding: 3mm; box-shadow: 0 1px 8px rgba(15,23,42,.18);
+          font-family: Vazirmatn, Tahoma, Arial, sans-serif; font-size: 9px; line-height: 1.5; color: #111827; } ${RECEIPT_RULES}`}</style>
+        <ReceiptBody company={company} doc={doc} template={template} printedAt="(زمان چاپ)" />
+      </div>
+    );
+  }
+  // صفحه‌بندی دوباره با تغییر قالب، کاغذ یا خود سند (تعداد ردیف‌ها، شماره، عنوان)
+  const key = `${JSON.stringify(template ?? null)}|${size}|${doc.rows.length}|${doc.number}|${doc.title}`;
+  return <PrintSheetPreview<T> key={key} {...sheetProps(size, company, doc, template)} />;
 }
 
 /** فیش ۸ سانتی در قاب (iframe) جدا: فقط خود فیش، کاغذ دقیقاً ۸۰ میلی‌متر عرض و به طول محتوای فیش (اندازه‌گیری در همان قاب)؛
@@ -157,7 +213,49 @@ async function printReceiptFrame(root: HTMLElement, css: string, onDone: () => v
   onDone();
 }
 
-function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
+/** سبک فیش ۸ سانتی (مشترک چاپ و پیش‌نمایش) */
+const RECEIPT_RULES = `
+      .dps-receipt { width: 74mm; }
+      .dps-receipt .center { text-align: center; } .dps-receipt .dash { border-top: 1px dashed #111827; margin: 4px 0; }
+      .dps-receipt .row { display: flex; justify-content: space-between; gap: 6px; font-feature-settings: "tnum"; }
+      .dps-receipt .strong { font-weight: 800; font-size: 1.15em; }`;
+
+/** بدنه‌ی فیش ۸ سانتی بر پایه‌ی تنظیمات فیش قالب */
+function ReceiptBody<T>({ company, doc, template, printedAt }: { company: PrintCompany | null; doc: PrintDoc<T>; template?: TemplateConfig | null; printedAt: string }) {
+  const R = (template ?? baseConfig()).receipt;
+  const companyName = company?.legal_name || company?.name || '';
+  const title = template?.header.title.trim() || doc.title;
+  return (
+    <div className="dps-receipt">
+      <div className="center">
+        {R.showLogo && company?.logo_url && <img src={company.logo_url} alt="" style={{ height: '12mm', objectFit: 'contain', margin: '0 auto' }} />}
+        <div style={{ fontWeight: 800, fontSize: '1.2em' }}>{companyName}</div>
+        {R.headerText.trim() && <div style={{ whiteSpace: 'pre-line' }}>{R.headerText}</div>}
+        <div>{title}</div>
+      </div>
+      <div className="dash" />
+      <div className="row"><span>شماره: {fa(doc.number)}</span><span>{formatDate(doc.date)}</span></div>
+      {R.showParty && <div>{doc.party.role}: {doc.party.name} ({doc.party.code})</div>}
+      <div className="dash" />
+      {doc.receiptLines.map((l, i) => (
+        <div key={i} style={{ padding: '2px 0' }}>
+          <div style={{ fontWeight: 600 }}>{l.name}</div>
+          <div className="row"><span>{l.qtyText} × {fa(l.price)}</span><span>{fa(l.amount)}</span></div>
+          {R.showDiscount && l.discount > 0 && <div style={{ fontSize: '.9em' }}>تخفیف: {fa(l.discount)}</div>}
+        </div>
+      ))}
+      <div className="dash" />
+      {doc.totals.filter((t) => !(template?.totals.hidden ?? []).includes(t.k)).map((t) => <div key={t.k} className={`row ${t.strong ? 'strong' : ''}`}><span>{t.k}</span><span>{t.v}</span></div>)}
+      <div className="dash" />
+      {R.showWords && <div style={{ fontSize: '.9em' }}>{amountToPersianWords(doc.finalAmount)}</div>}
+      {doc.description && <div style={{ fontSize: '.9em' }}>{doc.description}</div>}
+      {(R.footerText.trim() || doc.thanks) && <div className="center" style={{ marginTop: 4, whiteSpace: 'pre-line' }}>{R.footerText.trim() || doc.thanks}</div>}
+      <div className="center" style={{ fontSize: '.85em', marginTop: 4 }}>چاپ: {printedAt}</div>
+    </div>
+  );
+}
+
+function ReceiptPrint<T>({ size, company, doc, template, onDone }: DocProps<T>) {
   const [printedAt] = useState(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()));
   const paged = size !== 'receipt';
   const cap = CAPACITY[size === 'a5' ? 'a5' : 'a4'];
@@ -271,10 +369,7 @@ function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
       .dps-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 18mm; text-align: center; }
       .dps-sign div { border-top: 1px solid #111827; padding-top: 3px; }
       .dps-foot { padding-top: 4px; font-size: .8em; color: #6b7280; display: flex; justify-content: space-between; }
-      .dps-receipt { width: 74mm; }
-      .dps-receipt .center { text-align: center; } .dps-receipt .dash { border-top: 1px dashed #111827; margin: 4px 0; }
-      .dps-receipt .row { display: flex; justify-content: space-between; gap: 6px; font-feature-settings: "tnum"; }
-      .dps-receipt .strong { font-weight: 800; font-size: 1.15em; }
+      ${RECEIPT_RULES}
     }`;
   cssRef.current = css;
 
@@ -297,31 +392,7 @@ function ReceiptPrint<T>({ size, company, doc, onDone }: DocProps<T>) {
       )}
       <div className="dps-root" aria-hidden="true">
         {size === 'receipt' ? (
-          <div className="dps-receipt">
-            <div className="center">
-              {company?.logo_url && <img src={company.logo_url} alt="" style={{ height: '12mm', objectFit: 'contain', margin: '0 auto' }} />}
-              <div style={{ fontWeight: 800, fontSize: '1.2em' }}>{companyName}</div>
-              <div>{doc.title}</div>
-            </div>
-            <div className="dash" />
-            <div className="row"><span>شماره: {fa(doc.number)}</span><span>{formatDate(doc.date)}</span></div>
-            <div>{doc.party.role}: {doc.party.name} ({doc.party.code})</div>
-            <div className="dash" />
-            {doc.receiptLines.map((l, i) => (
-              <div key={i} style={{ padding: '2px 0' }}>
-                <div style={{ fontWeight: 600 }}>{l.name}</div>
-                <div className="row"><span>{l.qtyText} × {fa(l.price)}</span><span>{fa(l.amount)}</span></div>
-                {l.discount > 0 && <div style={{ fontSize: '.9em' }}>تخفیف: {fa(l.discount)}</div>}
-              </div>
-            ))}
-            <div className="dash" />
-            {doc.totals.map((t) => <div key={t.k} className={`row ${t.strong ? 'strong' : ''}`}><span>{t.k}</span><span>{t.v}</span></div>)}
-            <div className="dash" />
-            <div style={{ fontSize: '.9em' }}>{amountToPersianWords(doc.finalAmount)}</div>
-            {doc.description && <div style={{ fontSize: '.9em' }}>{doc.description}</div>}
-            {doc.thanks && <div className="center" style={{ marginTop: 4 }}>{doc.thanks}</div>}
-            <div className="center" style={{ fontSize: '.85em', marginTop: 4 }}>چاپ: {printedAt}</div>
-          </div>
+          <ReceiptBody company={company} doc={doc} template={template} printedAt={printedAt} />
         ) : pages.map((p, pi) => (
           <div className="dps-sheet" key={p.start}>
             {head(pi + 1)}

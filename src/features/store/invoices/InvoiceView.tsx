@@ -65,7 +65,7 @@ export function InvoiceView({ kind, tenantId, inv, company, party, currentBalanc
         <Button type="button" variant="secondary" size="sm" iconStart={<Pencil size={14} />} disabled={locked}
           title={locked ? lockReason : undefined} onClick={() => router.push(`${base}/${kind}/${inv.id}/edit`)}>ویرایش</Button>
         <Button type="button" variant="secondary" size="sm" iconStart={<Copy size={14} />} onClick={() => router.push(`${base}/${kind}/new?copy=${inv.id}`)}>کپی</Button>
-        <PrintControl company={company} doc={invoicePrintDoc(kind, inv, party, currentBalance)} />
+        <PrintControl company={company} doc={invoicePrintDoc(kind, inv, party, currentBalance)} tenantId={tenantId} docType={kind} />
         {kind === 'proforma' && (converted
           ? <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={() => router.push(`${base}/sale/${inv.converted_sale_id}`)}>مشاهده فاکتور فروش</Button>
           : <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={convert}>تبدیل به فاکتور فروش</Button>)}
