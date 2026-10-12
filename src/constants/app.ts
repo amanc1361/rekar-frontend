@@ -338,6 +338,12 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               featureCode: 'sto.settings',
             },
             {
+              href: `/tenants/${tenantId}/storefront/products`,
+              icon: Package,
+              label: 'کالاهای فروشگاه',
+              featureCode: 'sto.orders',
+            },
+            {
               href: `/tenants/${tenantId}/storefront/orders`,
               icon: ClipboardList,
               label: 'سفارش‌ها',

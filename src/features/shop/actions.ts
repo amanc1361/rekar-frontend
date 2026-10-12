@@ -34,3 +34,16 @@ export const setOrderStatusAction = async (tenantId: string, id: string, status:
   run(() => apiAuthed<ShopOrder>(`/shop/orders/${id}/status`, { tenantId, method: 'POST', body: { status } }));
 export const markOrderPaidAction = async (tenantId: string, id: string, reference: string) =>
   run(() => apiAuthed<ShopOrder>(`/shop/orders/${id}/mark-paid`, { tenantId, method: 'POST', body: { reference } }));
+
+/** کالاهای فروشگاه (پنل) */
+export type ShopProduct = {
+  id: string; code: string; name: string; category: string; image: string; variants: number; min_price: string | null; available: string;
+  is_listed: boolean; is_featured: boolean; online_title: string; online_short_desc: string; online_description: string; sort_order: number;
+};
+export type Listing = Pick<ShopProduct, 'is_listed' | 'is_featured' | 'online_title' | 'online_short_desc' | 'online_description' | 'sort_order'>;
+export const shopProductsAction = async (tenantId: string, q: string, listed: string, page: number) =>
+  run(() => apiAuthed<{ items: ShopProduct[]; total: number }>('/shop/products', { tenantId, query: { q, listed, page: String(page), limit: '50' } }));
+export const saveListingAction = async (tenantId: string, id: string, body: Listing) =>
+  run(() => apiAuthed<void>(`/shop/products/${id}`, { tenantId, method: 'PUT', body }));
+export const bulkListAction = async (tenantId: string, ids: string[], listed: boolean) =>
+  run(() => apiAuthed<{ updated: number }>('/shop/products/bulk', { tenantId, method: 'POST', body: { product_ids: ids, is_listed: listed } }));
