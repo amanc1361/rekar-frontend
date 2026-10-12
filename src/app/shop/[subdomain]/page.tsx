@@ -25,7 +25,7 @@ export default async function ShopHome({ params, searchParams }: { params: Promi
               <li key={p.id}>
                 <Link href={`${base}/products/${p.id}`} className="group block overflow-hidden rounded-2xl border border-neutral-200 bg-white">
                   <div className="relative aspect-square bg-neutral-100">
-                    {p.image ? <img src={p.image} alt={p.title} className="h-full w-full object-cover transition group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-sm text-neutral-400">بدون تصویر</div>}
+                    {p.image ? <img src={p.image} alt={p.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-sm text-neutral-400">بدون تصویر</div>}
                     {out && <span className="absolute top-2 start-2 rounded-full bg-neutral-900/80 px-2 py-0.5 text-xs text-white">ناموجود</span>}
                   </div>
                   <div className="p-3">

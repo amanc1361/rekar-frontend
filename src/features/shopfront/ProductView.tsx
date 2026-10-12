@@ -36,7 +36,7 @@ export function ProductView({ sub, base, p }: { sub: string; base: string; p: Pr
         </div>
         {images.length > 1 && (
           <div className="mt-3 flex gap-2 overflow-x-auto">
-            {images.map((u, i) => <button key={u} onClick={() => setImg(i)} aria-label={`تصویر ${i + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === img ? 'border-neutral-900' : 'border-transparent'}`}><img src={u} alt="" className="h-full w-full object-cover" /></button>)}
+            {images.map((u, i) => <button key={u} onClick={() => setImg(i)} aria-label={`تصویر ${i + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === img ? 'border-neutral-900' : 'border-transparent'}`}><img src={u} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /></button>)}
           </div>
         )}
       </div>

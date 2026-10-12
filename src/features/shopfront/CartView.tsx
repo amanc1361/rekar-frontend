@@ -15,7 +15,7 @@ export function CartView({ sub, base }: { sub: string; base: string }) {
       <ul className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white">
         {c.lines.map((l) => (
           <li key={l.variant_id} className="flex gap-4 p-4">
-            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100">{l.image && <img src={l.image} alt="" className="h-full w-full object-cover" />}</div>
+            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100">{l.image && <img src={l.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}</div>
             <div className="min-w-0 flex-1">
               <Link href={`${base}/products/${l.product_id}`} className="font-medium hover:underline">{l.title}</Link>
               {l.variant && <div className="text-sm text-neutral-500">{l.variant}</div>}

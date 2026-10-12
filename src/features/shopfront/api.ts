@@ -31,11 +31,13 @@ export type OrderInput = {
   otp_code?: string;
 };
 
-export const shopInfo = async (sub: string) => run(() => apiFetch<ShopInfo>(`${base(sub)}/`, {}));
+// کاتالوگ، کالا، اطلاعات فروشگاه و روش‌های ارسال ۳۰ ثانیه ذخیره می‌شوند (ثبت سفارش قیمت و موجودی واقعی را کنترل می‌کند)
+const cached = { next: { revalidate: 30 } } as const;
+export const shopInfo = async (sub: string) => run(() => apiFetch<ShopInfo>(`${base(sub)}/`, { ...cached }));
 export const shopCatalog = async (sub: string, q = '', page = 1) =>
-  run(() => apiFetch<{ items: ProductCard[]; total: number }>(`${base(sub)}/products`, { query: { q, page: String(page), limit: '24' } }));
-export const shopProduct = async (sub: string, id: string) => run(() => apiFetch<ProductDetail>(`${base(sub)}/products/${id}`, {}));
-export const shopShipping = async (sub: string) => run(() => apiFetch<ShippingOption[]>(`${base(sub)}/shipping-methods`, {}));
+  run(() => apiFetch<{ items: ProductCard[]; total: number }>(`${base(sub)}/products`, { query: { q, page: String(page), limit: '24' }, ...cached }));
+export const shopProduct = async (sub: string, id: string) => run(() => apiFetch<ProductDetail>(`${base(sub)}/products/${id}`, { ...cached }));
+export const shopShipping = async (sub: string) => run(() => apiFetch<ShippingOption[]>(`${base(sub)}/shipping-methods`, { ...cached }));
 export const placeOrder = async (sub: string, body: OrderInput) => run(() => apiFetch<PublicOrder>(`${base(sub)}/orders`, { method: 'POST', body }));
 export const trackOrder = async (sub: string, number: string, mobile: string) => run(() => apiFetch<PublicOrder>(`${base(sub)}/orders/${encodeURIComponent(number)}`, { query: { mobile } }));
 
