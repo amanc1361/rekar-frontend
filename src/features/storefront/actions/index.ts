@@ -4,12 +4,6 @@ export {
 } from './settings';
 
 export {
-  listStorefrontOrdersAction,
-  getStorefrontOrderAction,
-  updateOrderStatusAction,
-} from './orders';
-
-export {
   listPaymentGatewaysAction,
   upsertPaymentGatewayAction,
   deletePaymentGatewayAction,
