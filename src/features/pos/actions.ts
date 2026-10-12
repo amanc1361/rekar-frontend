@@ -2,7 +2,7 @@
 
 import { apiAuthed } from '@/lib/auth/session';
 import { getErrorMessage } from '@/lib/api';
-import type { LineInput } from '@/features/store/invoices/types';
+import type { GoodsItem, LineInput } from '@/features/store/invoices/types';
 import type { CheckoutResult, Hold, Quote, Register, RegisterInput, Shift, ShiftReport, ShiftSale } from './types';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
@@ -35,3 +35,9 @@ export const listHoldsAction = async (tenantId: string, registerId: string) => r
 export const saveHoldAction = async (tenantId: string, registerId: string, label: string, payload: unknown) =>
   run(() => apiAuthed<Hold>(`/pos/registers/${registerId}/holds`, { tenantId, method: 'POST', body: { label, payload } }));
 export const deleteHoldAction = async (tenantId: string, id: string) => run(() => apiAuthed<void>(`/pos/holds/${id}`, { tenantId, method: 'DELETE' }));
+
+/** جست‌وجوی کالای صندوق: قیمت از فهرست قیمت صندوق (یا پیش‌فرض)، موجودی انبار صندوق، همه‌ی واحدهای کالا */
+export const searchPosItemsAction = async (tenantId: string, registerId: string, q: string) =>
+  run(() => apiAuthed<GoodsItem[]>(`/pos/registers/${registerId}/items`, { tenantId, query: { q, limit: 20 } }));
+export const posBarcodeAction = async (tenantId: string, registerId: string, code: string) =>
+  run(() => apiAuthed<GoodsItem | null>(`/pos/registers/${registerId}/barcode`, { tenantId, query: { code } }));

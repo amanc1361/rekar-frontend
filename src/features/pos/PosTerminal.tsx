@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Barcode, CheckCircle2, Minus, PauseCircle, Plus, Printer, Search, Trash2, User, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { AmountInput } from '@/features/treasury/core/ui';
-import { invoiceBarcodeAction, getInvoiceAction, searchInvoiceGoodsAction } from '@/features/store/invoices/actions';
+import { getInvoiceAction } from '@/features/store/invoices/actions';
 import { getPartyAction, listPartiesAction } from '@/features/store/parties/actions';
 import type { GoodsItem, LineInput } from '@/features/store/invoices/types';
 import type { Party } from '@/features/store/parties/types';
@@ -16,7 +16,7 @@ import { invoicePrintDoc } from '@/features/store/print/builders';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
 import { normalizeConfig } from '@/features/printtemplates/presets';
 import type { TemplateConfig } from '@/features/printtemplates/types';
-import { checkoutAction, deleteHoldAction, listHoldsAction, quoteAction, saveHoldAction } from './actions';
+import { checkoutAction, deleteHoldAction, listHoldsAction, posBarcodeAction, quoteAction, saveHoldAction, searchPosItemsAction } from './actions';
 import type { CheckoutResult, Hold, Quote, Register, Shift } from './types';
 
 type CartLine = { key: string; item: GoodsItem; unitId: string; qty: string; price: string; discount: string };
@@ -164,7 +164,7 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[1fr_340px]">
         {/* سبد */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)]">
-          <GoodsSearch tenantId={tenantId} warehouseId={register.warehouse_id} inputRef={searchRef} onPick={addItem} onError={setError} />
+          <GoodsSearch tenantId={tenantId} registerId={register.id} inputRef={searchRef} onPick={addItem} onError={setError} />
           {error && <div className="px-3 pt-2"><Alert variant="danger">{error}</Alert></div>}
           <div className="min-h-0 flex-1 overflow-auto">
             {cart.length === 0 ? (
@@ -274,8 +274,8 @@ function Row({ k, v }: { k: string; v?: string }) {
 }
 
 /** جست‌وجو/بارکد: Enter روی متن عددی بلند ← بارکد؛ تایپ ← نتایج (↑↓ و Enter) */
-function GoodsSearch({ tenantId, warehouseId, inputRef, onPick, onError }: {
-  tenantId: string; warehouseId: string; inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GoodsItem) => void; onError: (m: string | null) => void;
+function GoodsSearch({ tenantId, registerId, inputRef, onPick, onError }: {
+  tenantId: string; registerId: string; inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GoodsItem) => void; onError: (m: string | null) => void;
 }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<GoodsItem[]>([]);
@@ -283,15 +283,15 @@ function GoodsSearch({ tenantId, warehouseId, inputRef, onPick, onError }: {
   useEffect(() => {
     const t = toEn(q.trim());
     if (t.length < 2 || /^\d{6,}$/.test(t)) { setResults([]); return; }
-    const h = window.setTimeout(() => searchInvoiceGoodsAction('sale', tenantId, t, warehouseId).then((r) => { if (r.status === 'success') { setResults(r.data); setHi(0); } }), 200);
+    const h = window.setTimeout(() => searchPosItemsAction(tenantId, registerId, t).then((r) => { if (r.status === 'success') { setResults(r.data); setHi(0); } }), 200);
     return () => window.clearTimeout(h);
-  }, [q, tenantId, warehouseId]);
+  }, [q, tenantId, registerId]);
   const pick = (g: GoodsItem) => { onPick(g); setQ(''); setResults([]); };
   const submit = async () => {
     const t = toEn(q.trim());
     if (!t) return;
     if (results[hi]) return pick(results[hi]);
-    const r = await invoiceBarcodeAction('sale', tenantId, t, warehouseId);
+    const r = await posBarcodeAction(tenantId, registerId, t);
     if (r.status === 'success' && r.data) return pick(r.data);
     onError(`کالایی با «${q}» پیدا نشد`); setQ('');
   };

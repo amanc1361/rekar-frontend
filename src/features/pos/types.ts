@@ -5,6 +5,8 @@ export type Shift = {
 export type Register = {
   id: string; name: string; warehouse_id: string; cash_account_id: string; card_account_id: string | null; walk_in_party_id: string | null;
   vat_enabled: boolean; send_to_tax: boolean; receipt_paper: 'receipt' | 'a5' | 'a4'; is_active: boolean; open_shift: Shift | null;
+  /** فهرست قیمت صندوق (خالی = فهرست پیش‌فرض شرکت) */
+  price_list_id: string | null;
 };
 export type RegisterInput = Omit<Register, 'id' | 'open_shift'>;
 export type ShiftReport = {

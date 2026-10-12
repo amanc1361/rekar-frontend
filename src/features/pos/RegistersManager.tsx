@@ -13,13 +13,13 @@ import type { Register, RegisterInput } from './types';
 type Opt = { id: string; title: string };
 const PAPER = { receipt: 'فیش ۸ سانتی', a5: 'A5', a4: 'A4' } as const;
 
-export function RegistersManager({ tenantId, registers, warehouses, accounts }: { tenantId: string; registers: Register[]; warehouses: Opt[]; accounts: CashAccount[] }) {
+export function RegistersManager({ tenantId, registers, warehouses, accounts, priceLists = [] }: { tenantId: string; registers: Register[]; warehouses: Opt[]; accounts: CashAccount[]; priceLists?: Opt[] }) {
   const [edit, setEdit] = useState<{ id: string | null; in: RegisterInput } | null>(null);
   const cash = accounts.filter((a) => a.kind === 'cash' && a.is_active);
   const bank = accounts.filter((a) => a.kind === 'bank' && a.is_active);
   const name = (list: Opt[] | CashAccount[], id: string | null) => (list as { id: string; title: string }[]).find((x) => x.id === id)?.title ?? '—';
   const blank: RegisterInput = { name: '', warehouse_id: warehouses[0]?.id ?? '', cash_account_id: cash[0]?.id ?? '', card_account_id: bank[0]?.id ?? null,
-    walk_in_party_id: null, vat_enabled: false, send_to_tax: false, receipt_paper: 'receipt', is_active: true };
+    walk_in_party_id: null, vat_enabled: false, send_to_tax: false, receipt_paper: 'receipt', is_active: true, price_list_id: null };
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><Button onClick={() => setEdit({ id: null, in: blank })} iconStart={<Plus size={14} />}>صندوق جدید</Button></div>
@@ -40,13 +40,13 @@ export function RegistersManager({ tenantId, registers, warehouses, accounts }: 
           ))}
         </div>
       )}
-      {edit && <RegisterDialog tenantId={tenantId} initial={edit} warehouses={warehouses} cash={cash} bank={bank} onClose={() => setEdit(null)} />}
+      {edit && <RegisterDialog tenantId={tenantId} initial={edit} warehouses={warehouses} cash={cash} bank={bank} priceLists={priceLists} onClose={() => setEdit(null)} />}
     </div>
   );
 }
 
-function RegisterDialog({ tenantId, initial, warehouses, cash, bank, onClose }: {
-  tenantId: string; initial: { id: string | null; in: RegisterInput }; warehouses: Opt[]; cash: CashAccount[]; bank: CashAccount[]; onClose: () => void;
+function RegisterDialog({ tenantId, initial, warehouses, cash, bank, priceLists, onClose }: {
+  tenantId: string; initial: { id: string | null; in: RegisterInput }; warehouses: Opt[]; cash: CashAccount[]; bank: CashAccount[]; priceLists: Opt[]; onClose: () => void;
 }) {
   const router = useRouter();
   const [v, setV] = useState<RegisterInput>(initial.in);
@@ -77,6 +77,9 @@ function RegisterDialog({ tenantId, initial, warehouses, cash, bank, onClose }: 
           <label className="block space-y-1"><span>حساب کارت‌خوان (بانک)</span>
             <select value={v.card_account_id ?? ''} onChange={(e) => set('card_account_id', e.target.value || null)} className={sel}>
               <option value="">بدون کارت‌خوان</option>{bank.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+          <label className="block space-y-1"><span>فهرست قیمت</span>
+            <select value={v.price_list_id ?? ''} onChange={(e) => set('price_list_id', e.target.value || null)} className={sel}>
+              <option value="">فهرست قیمت پیش‌فرض شرکت</option>{priceLists.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
           <label className="block space-y-1"><span>کاغذ چاپ فیش</span>
             <select value={v.receipt_paper} onChange={(e) => set('receipt_paper', e.target.value as RegisterInput['receipt_paper'])} className={sel}>
               {Object.entries(PAPER).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
