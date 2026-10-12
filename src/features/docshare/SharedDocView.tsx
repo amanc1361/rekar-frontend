@@ -3,7 +3,7 @@
 // صفحه‌ی عمومی سند (بدون ورود): همان قالب و صفحه‌بندی چاپ شرکت؛ چاپ یا ذخیره‌ی PDF با مرورگر
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { DocumentPreview, DocumentPrintSheets, type PrintCompany, type PrintDoc } from '@/features/store/print/DocumentPrintSheets';
 import { invoicePrintDoc, returnPrintDoc } from '@/features/store/print/builders';
 import { normalizeConfig } from '@/features/printtemplates/presets';
@@ -12,7 +12,15 @@ import type { Return } from '@/features/store/returns/types';
 import type { Party } from '@/features/store/parties/types';
 import type { PublicShare } from './actions';
 
-export function SharedDocView({ data }: { data: PublicShare }) {
+/** حالت PDF (برای Chrome سرور): فقط نسخه‌ی چاپی، بدون پنجره‌ی چاپ مرورگر */
+export function SharedDocPdf({ data }: { data: PublicShare }) {
+  const { doc, company, template } = useShared(data);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { window.print = () => {}; setReady(true); }, []);
+  return ready ? <DocumentPrintSheets size="a4" company={company} doc={doc} template={template} onDone={() => {}} /> : null;
+}
+
+function useShared(data: PublicShare) {
   const template = useMemo(() => (data.template ? normalizeConfig(data.template) : null), [data.template]);
   const company = data.company as unknown as PrintCompany;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,6 +34,11 @@ export function SharedDocView({ data }: { data: PublicShare }) {
     const custom = data.custom.map((c) => ({ k: c.k, v: c.type === 'date' ? new Date(c.v).toLocaleDateString('fa-IR') : c.v }));
     return custom.length ? { ...base, custom } : base;
   }, [data]);
+  return { doc, company, template };
+}
+
+export function SharedDocView({ data, pdfUrl }: { data: PublicShare; pdfUrl?: string }) {
+  const { doc, company, template } = useShared(data);
   const [printing, setPrinting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -45,9 +58,14 @@ export function SharedDocView({ data }: { data: PublicShare }) {
           <div className="truncate font-semibold">{name}</div>
           <div className="text-xs text-[var(--text-tertiary)]">{doc.title} شماره {doc.number.toLocaleString('fa-IR')}</div>
         </div>
+        {pdfUrl && (
+          <a href={pdfUrl} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm font-medium hover:bg-[var(--interactive-hover)]">
+            <Download size={15} /> دانلود PDF
+          </a>
+        )}
         <button type="button" onClick={() => setPrinting(true)}
-          className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--color-brand-600,#1d4ed8)] px-3 text-sm font-medium text-white hover:opacity-90">
-          <Printer size={15} /> چاپ / ذخیره PDF
+          className={`${pdfUrl ? '' : 'ms-auto '}inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--color-brand-600,#1d4ed8)] px-3 text-sm font-medium text-white hover:opacity-90`}>
+          <Printer size={15} /> چاپ
         </button>
       </header>
       <main ref={box} className="overflow-x-hidden p-2 sm:p-4">

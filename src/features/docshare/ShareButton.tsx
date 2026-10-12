@@ -3,11 +3,11 @@
 // اشتراک‌گذاری سند با مشتری: ساخت لینک امن، کپی، پیامک، واتس‌اپ، اشتراک گوشی، شمار بازدید و ابطال
 
 import { useEffect, useState, useTransition } from 'react';
-import { Check, Copy, Link2, MessageSquare, Send, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Link2, MessageSquare, Send, Share2, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import type { DocType } from '@/features/printtemplates/types';
-import { createShareAction, getShareAction, revokeShareAction, type DocShare } from './actions';
+import { createShareAction, getShareAction, revokeShareAction, sharePdfUrl, type DocShare } from './actions';
 
 export function ShareButton({ tenantId, docType, docId, title, phone }: { tenantId: string; docType: DocType; docId: string; title: string; phone?: string }) {
   const [open, setOpen] = useState(false);
@@ -28,6 +28,8 @@ function ShareDialog({ tenantId, docType, docId, title, phone, onClose }: { tena
     getShareAction(tenantId, docType, docId).then((r) => (r.status === 'success' ? setShare(r.data) : (setError(r.message), setShare(null))));
   }, [tenantId, docType, docId]);
   const url = share ? `${window.location.origin}/s/${share.token}` : '';
+  const [pdf, setPdf] = useState('');
+  useEffect(() => { if (share) sharePdfUrl(share.token).then(setPdf); }, [share]);
   const text = `${title}\n${url}`;
   const create = () => start(async () => {
     setError(null);
@@ -70,6 +72,7 @@ function ShareDialog({ tenantId, docType, docId, title, phone, onClose }: { tena
               </div>
               <div className="flex flex-wrap gap-2">
                 <a href={`sms:${mobile}?body=${encodeURIComponent(text)}`}><Button size="sm" variant="secondary" iconStart={<MessageSquare size={14} />}>پیامک{mobile ? ' به مشتری' : ''}</Button></a>
+                {pdf && <a href={pdf} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="secondary" iconStart={<Download size={14} />}>دانلود PDF</Button></a>}
                 <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="secondary" iconStart={<Send size={14} />}>واتس‌اپ</Button></a>
                 {typeof navigator !== 'undefined' && 'share' in navigator && (
                   <Button size="sm" variant="secondary" iconStart={<Share2 size={14} />} onClick={() => navigator.share({ title, text: title, url }).catch(() => undefined)}>اشتراک…</Button>

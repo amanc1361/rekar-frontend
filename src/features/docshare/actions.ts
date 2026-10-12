@@ -29,10 +29,15 @@ export type PublicShare = {
   template: unknown; custom: { k: string; v: string; type: string }[];
 };
 /** صفحه‌ی عمومی (بدون ورود) */
-export async function getPublicShareAction(token: string): Promise<R<PublicShare>> {
+export async function getPublicShareAction(token: string, countView = true): Promise<R<PublicShare>> {
   try {
-    return { status: 'success', data: await apiFetch<PublicShare>(`/public/document-shares/${encodeURIComponent(token)}`, {}) };
+    return { status: 'success', data: await apiFetch<PublicShare>(`/public/document-shares/${encodeURIComponent(token)}`, countView ? {} : { query: { view: '0' } }) };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
+}
+
+/** نشانی دانلود PDF سمت سرور لینک اشتراک */
+export async function sharePdfUrl(token: string): Promise<string> {
+  return `${(process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')}/public/document-shares/${encodeURIComponent(token)}/pdf`;
 }
