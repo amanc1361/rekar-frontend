@@ -7,6 +7,8 @@ export type Register = {
   vat_enabled: boolean; send_to_tax: boolean; receipt_paper: 'receipt' | 'a5' | 'a4'; is_active: boolean; open_shift: Shift | null;
   /** فهرست قیمت صندوق (خالی = فهرست پیش‌فرض شرکت) */
   price_list_id: string | null;
+  /** سقف تخفیف کل فاکتور (درصد) بدون مجوز «تخفیف بیش از سقف» */
+  max_discount_percent: string;
 };
 export type RegisterInput = Omit<Register, 'id' | 'open_shift'>;
 export type ShiftReport = {

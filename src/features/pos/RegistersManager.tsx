@@ -19,7 +19,7 @@ export function RegistersManager({ tenantId, registers, warehouses, accounts, pr
   const bank = accounts.filter((a) => a.kind === 'bank' && a.is_active);
   const name = (list: Opt[] | CashAccount[], id: string | null) => (list as { id: string; title: string }[]).find((x) => x.id === id)?.title ?? '—';
   const blank: RegisterInput = { name: '', warehouse_id: warehouses[0]?.id ?? '', cash_account_id: cash[0]?.id ?? '', card_account_id: bank[0]?.id ?? null,
-    walk_in_party_id: null, vat_enabled: false, send_to_tax: false, receipt_paper: 'receipt', is_active: true, price_list_id: null };
+    walk_in_party_id: null, vat_enabled: false, send_to_tax: false, receipt_paper: 'receipt', is_active: true, price_list_id: null, max_discount_percent: '0' };
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><Button onClick={() => setEdit({ id: null, in: blank })} iconStart={<Plus size={14} />}>صندوق جدید</Button></div>
@@ -77,6 +77,10 @@ function RegisterDialog({ tenantId, initial, warehouses, cash, bank, priceLists,
           <label className="block space-y-1"><span>حساب کارت‌خوان (بانک)</span>
             <select value={v.card_account_id ?? ''} onChange={(e) => set('card_account_id', e.target.value || null)} className={sel}>
               <option value="">بدون کارت‌خوان</option>{bank.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+          <label className="block space-y-1"><span>سقف تخفیف صندوقدار (٪)</span>
+            <input type="number" min={0} max={100} step="0.5" aria-label="سقف تخفیف صندوق" value={v.max_discount_percent ?? '0'}
+              onChange={(e) => set('max_discount_percent', e.target.value)} className={sel} />
+            <span className="block text-[11px] text-[var(--text-tertiary)]">تخفیف بیشتر و تغییر قیمت فقط با مجوز مدیر و ثبت دلیل</span></label>
           <label className="block space-y-1"><span>فهرست قیمت</span>
             <select value={v.price_list_id ?? ''} onChange={(e) => set('price_list_id', e.target.value || null)} className={sel}>
               <option value="">فهرست قیمت پیش‌فرض شرکت</option>{priceLists.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>

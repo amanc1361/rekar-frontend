@@ -249,7 +249,7 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
         <PayDialog total={total} walkIn={!customer} onClose={() => setPaying(false)} onPay={async (p) => {
           const r = await checkoutAction(tenantId, {
             shift_id: shift.id, client_request_id: requestId.current, party_id: customer?.id ?? null, lines, invoice_discount: String(num(invDiscount)),
-            cash_received: p.cash, card: p.card, card_reference: p.ref, expected_total: String(total), note: '',
+            cash_received: p.cash, card: p.card, card_reference: p.ref, expected_total: String(total), note: '', override_reason: p.reason,
           });
           if (r.status === 'error') return r.message;
           setPaying(false); setDone(r.data);
@@ -353,9 +353,11 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
 
 /** پرداخت: نقد دریافتی (باقی‌مانده)، کارت، نسیه (فقط برای مشتری انتخاب‌شده) */
 function PayDialog({ total, walkIn, onClose, onPay }: {
-  total: number; walkIn: boolean; onClose: () => void; onPay: (p: { cash: string; card: string; ref: string }) => Promise<string | null>;
+  total: number; walkIn: boolean; onClose: () => void; onPay: (p: { cash: string; card: string; ref: string; reason: string }) => Promise<string | null>;
 }) {
   const [cash, setCash] = useState(String(total));
+  // سرور برای تغییر قیمت یا تخفیف بیش از سقف دلیل می‌خواهد
+  const [reason, setReason] = useState('');
   const [card, setCard] = useState('');
   const [ref, setRef] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -368,7 +370,7 @@ function PayDialog({ total, walkIn, onClose, onPay }: {
   const pay = async () => {
     if (invalid || busy) return;
     setBusy(true); setErr(null);
-    const m = await onPay({ cash: String(cashN), card: String(cardN), ref });
+    const m = await onPay({ cash: String(cashN), card: String(cardN), ref, reason: reason.trim() });
     setBusy(false);
     if (m) setErr(m);
   };
@@ -391,7 +393,12 @@ function PayDialog({ total, walkIn, onClose, onPay }: {
         {walkIn && credit > 0 && <Alert variant="warning">برای فروش نسیه ابتدا مشتری را انتخاب کنید (F4).</Alert>}
         {cardN > total && <Alert variant="warning">مبلغ کارت از جمع فاکتور بیشتر است.</Alert>}
         {err && <Alert variant="danger">{err}</Alert>}
-        <Button className="h-12 w-full text-base" onClick={pay} loading={busy} disabled={invalid} iconStart={<CheckCircle2 size={18} />}>ثبت فروش (Enter)</Button>
+        {(reason || (err ?? '').includes('دلیل')) && (
+            <label className="block space-y-1 text-sm"><span className="text-xs text-[var(--text-secondary)]">دلیل تغییر قیمت / تخفیف</span>
+              <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="دلیل تغییر قیمت یا تخفیف" autoFocus
+                className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3" /></label>
+          )}
+          <Button className="h-12 w-full text-base" onClick={pay} loading={busy} disabled={invalid} iconStart={<CheckCircle2 size={18} />}>ثبت فروش (Enter)</Button>
       </div>
     </Modal>
   );
@@ -483,6 +490,7 @@ function ReturnDialog({ tenantId, shiftId, onClose }: { tenantId: string; shiftI
   const [inv, setInv] = useState<Returnable | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [refund, setRefund] = useState(true);
+  const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReturnResult | null>(null);
@@ -501,7 +509,7 @@ function ReturnDialog({ tenantId, shiftId, onClose }: { tenantId: string; shiftI
   const submit = async () => {
     if (!inv || lines.length === 0) return;
     setError(null); setBusy(true);
-    const r = await posReturnAction(tenantId, { shift_id: shiftId, client_request_id: reqId, invoice_id: inv.invoice_id, lines, refund_cash: refund });
+    const r = await posReturnAction(tenantId, { shift_id: shiftId, client_request_id: reqId, invoice_id: inv.invoice_id, lines, refund_cash: refund, note: reason.trim() });
     setBusy(false);
     if (r.status === 'error') return setError(r.message);
     setResult(r.data);
@@ -550,11 +558,14 @@ function ReturnDialog({ tenantId, shiftId, onClose }: { tenantId: string; shiftI
                       );
                     })}</tbody>
                   </table>
+                  <label className="block space-y-1"><span className="text-xs text-[var(--text-secondary)]">دلیل برگشت (الزامی)</span>
+                    <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="دلیل برگشت" placeholder="مثلاً: معیوب، تعویض سایز"
+                      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3" /></label>
                   <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
                     استرداد نقدی از صندوق (وگرنه به حساب مشتری بستانکار می‌شود)</label>
                   <div className="flex items-center justify-between border-t border-[var(--border-secondary)] pt-3">
                     <span className="text-xs text-[var(--text-secondary)]">برآورد مبلغ (پیش از مالیات و تخفیف): {fa(estimate)} ریال</span>
-                    <Button onClick={submit} loading={busy} disabled={lines.length === 0 || inv.lines.some((l) => num(qty[l.original_line_id] ?? '') > Number(l.remaining_returnable))}
+                    <Button onClick={submit} loading={busy} disabled={lines.length === 0 || reason.trim().length < 3 || inv.lines.some((l) => num(qty[l.original_line_id] ?? '') > Number(l.remaining_returnable))}
                       iconStart={<Undo2 size={14} />}>ثبت برگشت</Button>
                   </div>
                 </>

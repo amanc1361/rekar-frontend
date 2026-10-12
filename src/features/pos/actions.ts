@@ -30,6 +30,8 @@ export const quoteAction = async (tenantId: string, body: { register_id: string;
 export const checkoutAction = async (tenantId: string, body: {
   shift_id: string; client_request_id: string; party_id: string | null; lines: LineInput[]; invoice_discount: string;
   cash_received: string; card: string; card_reference: string; expected_total: string; note: string;
+  /** دلیل تغییر قیمت یا تخفیف بیش از سقف (سرور در این حالت می‌خواهد) */
+  override_reason?: string;
 }) => run(() => apiAuthed<CheckoutResult>('/pos/checkout', { tenantId, method: 'POST', body }));
 export const listHoldsAction = async (tenantId: string, registerId: string) => run(() => apiAuthed<Hold[]>(`/pos/registers/${registerId}/holds`, { tenantId }));
 export const saveHoldAction = async (tenantId: string, registerId: string, label: string, payload: unknown) =>
@@ -55,7 +57,7 @@ export type Returnable = {
 };
 export type ReturnResult = { id: string; return_id: string; return_number: number; payment_id: string | null; total: string; refund_cash: string };
 export const returnableAction = async (tenantId: string, number: string) => run(() => apiAuthed<Returnable>('/pos/returnable', { tenantId, query: { number } }));
-export const posReturnAction = async (tenantId: string, body: { shift_id: string; client_request_id: string; invoice_id: string; lines: { original_line_id: string; quantity: string }[]; refund_cash: boolean }) =>
+export const posReturnAction = async (tenantId: string, body: { shift_id: string; client_request_id: string; invoice_id: string; lines: { original_line_id: string; quantity: string }[]; refund_cash: boolean; note: string }) =>
   run(() => apiAuthed<ReturnResult>('/pos/returns', { tenantId, method: 'POST', body }));
 
 /** گزارش فروش صندوق */
