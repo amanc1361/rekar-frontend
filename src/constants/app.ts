@@ -344,9 +344,21 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               featureCode: 'sto.orders',
             },
             {
+              href: `/tenants/${tenantId}/storefront/pos`,
+              icon: Wallet,
+              label: 'صندوق فروش',
+              featureCode: 'sto.registers',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/shifts`,
+              icon: ClipboardList,
+              label: 'گزارش شیفت‌ها',
+              featureCode: 'sto.registers',
+            },
+            {
               href: `/tenants/${tenantId}/storefront/registers`,
               icon: Wallet,
-              label: 'صندوق‌های فروشگاه',
+              label: 'صندوق‌ها',
               featureCode: 'sto.registers',
             },
             {

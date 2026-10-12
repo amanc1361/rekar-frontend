@@ -207,6 +207,8 @@ export const labelsBySection: Record<string, Record<string, string>> = {
     performance: "عملکرد مشتریان",
   },
   storefront: {
+    pos: "صندوق فروش",
+    shifts: "گزارش شیفت‌ها",
     orders: "سفارش‌ها",
     "payment-gateways": "درگاه‌های پرداخت",
     registers: "صندوق‌های فروشگاه",

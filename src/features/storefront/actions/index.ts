@@ -16,8 +16,3 @@ export {
   setDefaultPaymentGatewayAction,
 } from './payment-gateways';
 
-export {
-  listRegistersAction,
-  updateRegisterAction,
-} from './registers';
-export type { StorefrontRegister, UpdateRegisterInput } from './registers';

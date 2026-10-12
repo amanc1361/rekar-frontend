@@ -1,44 +1,24 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Alert } from '@/components/ui';
-import { listRegistersAction } from '@/features/storefront/actions';
-import { listCashAccountOptionsAction } from '@/features/treasury/actions';
-import { RegistersManager } from '@/features/storefront/components/RegistersManager';
+import { listRegistersAction } from '@/features/pos/actions';
+import { RegistersManager } from '@/features/pos/RegistersManager';
+import { listWarehousesAction } from '@/features/inventory/actions/warehouses';
+import { listAccountsAction } from '@/features/treasury/core/actions';
 
-type Props = {
-  params: Promise<{ tenantId: string }>;
-};
+export const metadata = { title: 'صندوق‌ها' };
 
-export const metadata = { title: 'صندوق‌های فروشگاه' };
-
-export default async function StorefrontRegistersPage({ params }: Props) {
+export default async function Page({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-
-  const [registersR, cashBoxesR, banksR] = await Promise.all([
-    listRegistersAction(tenantId),
-    listCashAccountOptionsAction(tenantId, 'cash'),
-    listCashAccountOptionsAction(tenantId, 'bank'),
-  ]);
-
+  const [regs, wh, acc] = await Promise.all([listRegistersAction(tenantId), listWarehousesAction(tenantId), listAccountsAction(tenantId, undefined, true)]);
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
-        صندوق‌های فروشگاه
-      </h1>
-      <p className="text-sm text-[var(--text-secondary)] mb-6">
-        هر صندوق فروش را به یک صندوق نقدی و یک حساب بانکی خزانه متصل کنید تا
-        دریافت‌های نقدی و کارتی به‌صورت خودکار وارد خزانه شوند.
-      </p>
-
-      {registersR.status === 'error' ? (
-        <Alert variant="danger">{registersR.message}</Alert>
-      ) : (
-        <RegistersManager
-          tenantId={tenantId}
-          registers={registersR.data}
-          cashBoxes={cashBoxesR.status === 'success' ? cashBoxesR.data : []}
-          bankAccounts={banksR.status === 'success' ? banksR.data : []}
-        />
+      <div className="mb-5 mt-1"><h1 className="text-2xl font-bold">صندوق‌ها</h1>
+        <p className="mt-1 text-sm text-[var(--text-tertiary)]">هر صندوق از یک انبار کالا برمی‌دارد و دریافت‌هایش به حساب نقد و کارت‌خوان خزانه‌داری می‌رود.</p></div>
+      {regs.status === 'error' ? <Alert variant="danger">{regs.message}</Alert> : (
+        <RegistersManager tenantId={tenantId} registers={regs.data}
+          warehouses={wh.status === 'success' ? wh.data.map((w) => ({ id: w.id, title: w.name })) : []}
+          accounts={acc.status === 'success' ? acc.data : []} />
       )}
     </TenantModulePageContainer>
   );

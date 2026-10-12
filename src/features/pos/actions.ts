@@ -1,0 +1,37 @@
+'use server';
+
+import { apiAuthed } from '@/lib/auth/session';
+import { getErrorMessage } from '@/lib/api';
+import type { LineInput } from '@/features/store/invoices/types';
+import type { CheckoutResult, Hold, Quote, Register, RegisterInput, Shift, ShiftReport, ShiftSale } from './types';
+
+type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
+async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
+  try {
+    return { status: 'success', data: await fn() };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export const listRegistersAction = async (tenantId: string) => run(() => apiAuthed<Register[]>('/pos/registers', { tenantId }));
+export const saveRegisterAction = async (tenantId: string, id: string | null, body: RegisterInput) =>
+  run(() => apiAuthed<Register>(id ? `/pos/registers/${id}` : '/pos/registers', { tenantId, method: id ? 'PUT' : 'POST', body }));
+export const registerShiftsAction = async (tenantId: string, registerId: string) =>
+  run(() => apiAuthed<Shift[]>(`/pos/registers/${registerId}/shifts`, { tenantId, query: { limit: 60 } }));
+export const openShiftAction = async (tenantId: string, registerId: string, openingFloat: string) =>
+  run(() => apiAuthed<Shift>(`/pos/registers/${registerId}/shifts`, { tenantId, method: 'POST', body: { opening_float: openingFloat || '0' } }));
+export const shiftReportAction = async (tenantId: string, shiftId: string) => run(() => apiAuthed<ShiftReport>(`/pos/shifts/${shiftId}/report`, { tenantId }));
+export const shiftSalesAction = async (tenantId: string, shiftId: string) => run(() => apiAuthed<ShiftSale[]>(`/pos/shifts/${shiftId}/sales`, { tenantId }));
+export const closeShiftAction = async (tenantId: string, shiftId: string, countedCash: string, note: string) =>
+  run(() => apiAuthed<ShiftReport>(`/pos/shifts/${shiftId}/close`, { tenantId, method: 'POST', body: { counted_cash: countedCash || '0', note } }));
+export const quoteAction = async (tenantId: string, body: { register_id: string; party_id: string | null; lines: LineInput[]; invoice_discount: string }) =>
+  run(() => apiAuthed<Quote>('/pos/quote', { tenantId, method: 'POST', body }));
+export const checkoutAction = async (tenantId: string, body: {
+  shift_id: string; client_request_id: string; party_id: string | null; lines: LineInput[]; invoice_discount: string;
+  cash_received: string; card: string; card_reference: string; expected_total: string; note: string;
+}) => run(() => apiAuthed<CheckoutResult>('/pos/checkout', { tenantId, method: 'POST', body }));
+export const listHoldsAction = async (tenantId: string, registerId: string) => run(() => apiAuthed<Hold[]>(`/pos/registers/${registerId}/holds`, { tenantId }));
+export const saveHoldAction = async (tenantId: string, registerId: string, label: string, payload: unknown) =>
+  run(() => apiAuthed<Hold>(`/pos/registers/${registerId}/holds`, { tenantId, method: 'POST', body: { label, payload } }));
+export const deleteHoldAction = async (tenantId: string, id: string) => run(() => apiAuthed<void>(`/pos/holds/${id}`, { tenantId, method: 'DELETE' }));
