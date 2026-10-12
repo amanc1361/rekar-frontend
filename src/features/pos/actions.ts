@@ -57,3 +57,14 @@ export type ReturnResult = { id: string; return_id: string; return_number: numbe
 export const returnableAction = async (tenantId: string, number: string) => run(() => apiAuthed<Returnable>('/pos/returnable', { tenantId, query: { number } }));
 export const posReturnAction = async (tenantId: string, body: { shift_id: string; client_request_id: string; invoice_id: string; lines: { original_line_id: string; quantity: string }[]; refund_cash: boolean }) =>
   run(() => apiAuthed<ReturnResult>('/pos/returns', { tenantId, method: 'POST', body }));
+
+/** گزارش فروش صندوق */
+export type Bucket = { key: string; label: string; count: number; total: string };
+export type SalesReport = {
+  from: string; to: string;
+  summary: { count: number; total: string; cash: string; card: string; credit: string; returns_count: number; returns_total: string; refunds: string; net: string; avg_ticket: string };
+  by_day: Bucket[]; by_hour: Bucket[]; by_cashier: Bucket[]; by_register: Bucket[];
+  top_items: { variant_id: string; code: string; name: string; unit: string; quantity: string; amount: string }[];
+};
+export const salesReportAction = async (tenantId: string, from: string, to: string, registerId?: string) =>
+  run(() => apiAuthed<SalesReport>('/pos/reports/sales', { tenantId, query: { from, to, ...(registerId ? { register_id: registerId } : {}) } }));

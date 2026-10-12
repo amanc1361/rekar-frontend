@@ -356,6 +356,12 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               featureCode: 'sto.registers',
             },
             {
+              href: `/tenants/${tenantId}/storefront/sales-report`,
+              icon: TrendingUp,
+              label: 'گزارش فروش صندوق',
+              featureCode: 'sto.registers',
+            },
+            {
               href: `/tenants/${tenantId}/storefront/registers`,
               icon: Wallet,
               label: 'صندوق‌ها',
