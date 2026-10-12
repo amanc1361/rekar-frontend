@@ -41,3 +41,13 @@ export const searchPosItemsAction = async (tenantId: string, registerId: string,
   run(() => apiAuthed<GoodsItem[]>(`/pos/registers/${registerId}/items`, { tenantId, query: { q, limit: 20 } }));
 export const posBarcodeAction = async (tenantId: string, registerId: string, code: string) =>
   run(() => apiAuthed<GoodsItem | null>(`/pos/registers/${registerId}/barcode`, { tenantId, query: { code } }));
+
+/** برگشت از فروش در صندوق */
+export type Returnable = {
+  invoice_id: string; invoice_number: number; invoice_date: string; party_name: string; final_amount: string;
+  lines: { original_line_id: string; item_name: string; item_code: string; unit_name: string; remaining_returnable: string; original_unit_price: string; original_quantity: string }[];
+};
+export type ReturnResult = { id: string; return_id: string; return_number: number; payment_id: string | null; total: string; refund_cash: string };
+export const returnableAction = async (tenantId: string, number: string) => run(() => apiAuthed<Returnable>('/pos/returnable', { tenantId, query: { number } }));
+export const posReturnAction = async (tenantId: string, body: { shift_id: string; client_request_id: string; invoice_id: string; lines: { original_line_id: string; quantity: string }[]; refund_cash: boolean }) =>
+  run(() => apiAuthed<ReturnResult>('/pos/returns', { tenantId, method: 'POST', body }));

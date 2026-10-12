@@ -12,6 +12,8 @@ export type RegisterInput = Omit<Register, 'id' | 'open_shift'>;
 export type ShiftReport = {
   shift: Shift; register_name: string; sales_count: number; total: string; cash: string; card: string; credit: string; change: string;
   expected_cash: string; difference: string | null;
+  /** برگشت‌های شیفت و استرداد نقدی آن‌ها (از نقد مورد انتظار کم شده) */
+  returns_count: number; refunds: string;
 };
 export type ShiftSale = { id: string; invoice_id: string | null; invoice_number: number | null; total: string; cash: string; card: string; credit: string; status: string; created_at: string };
 export type Quote = { gross: string; discount: string; deductions: string; vat: string; final: string };

@@ -141,7 +141,7 @@ export function ZSummary({ r }: { r: ShiftReport }) {
       <div className="my-1 border-t border-dashed border-[var(--border-primary)]" />
       {row('نقد', r.cash)}{row('کارت', r.card)}{row('نسیه', r.credit)}
       <div className="my-1 border-t border-dashed border-[var(--border-primary)]" />
-      {row('موجودی اول شیفت', r.shift.opening_float)}{row('نقد مورد انتظار در کشو', r.expected_cash)}
+      {row('موجودی اول شیفت', r.shift.opening_float)}{Number(r.refunds) > 0 && row(`استرداد برگشت‌ها (${Number(r.returns_count).toLocaleString('fa-IR')})`, r.refunds)}{row('نقد مورد انتظار در کشو', r.expected_cash)}
       {r.shift.counted_cash !== null && row('نقد شمارش‌شده', r.shift.counted_cash)}
       {r.difference !== null && <div className="flex justify-between"><span>{Number(r.difference) < 0 ? 'کسری' : Number(r.difference) > 0 ? 'اضافه' : 'تطابق'}</span>
         <b className={Number(r.difference) < 0 ? 'text-[var(--danger)]' : ''}>{fa(Math.abs(Number(r.difference)))}</b></div>}

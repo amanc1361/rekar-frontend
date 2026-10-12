@@ -4,7 +4,7 @@
 // فاکتورهای معلق. هر فروش = فاکتور فروش استاندارد + قبض دریافت خزانه‌داری (سرور). کاملاً با صفحه‌کلید.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Barcode, CheckCircle2, Minus, PauseCircle, Plus, Printer, Search, Trash2, User, X } from 'lucide-react';
+import { Barcode, CheckCircle2, Minus, PauseCircle, Plus, Printer, Search, Trash2, Undo2, User, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { AmountInput } from '@/features/treasury/core/ui';
 import { getInvoiceAction } from '@/features/store/invoices/actions';
@@ -16,7 +16,7 @@ import { invoicePrintDoc } from '@/features/store/print/builders';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
 import { normalizeConfig } from '@/features/printtemplates/presets';
 import type { TemplateConfig } from '@/features/printtemplates/types';
-import { checkoutAction, deleteHoldAction, listHoldsAction, posBarcodeAction, quoteAction, saveHoldAction, searchPosItemsAction } from './actions';
+import { checkoutAction, deleteHoldAction, listHoldsAction, posBarcodeAction, posReturnAction, quoteAction, returnableAction, saveHoldAction, searchPosItemsAction, type Returnable, type ReturnResult } from './actions';
 import type { CheckoutResult, Hold, Quote, Register, Shift } from './types';
 
 type CartLine = { key: string; item: GoodsItem; unitId: string; qty: string; price: string; discount: string };
@@ -41,6 +41,7 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<CheckoutResult | null>(null);
   const [holdsOpen, setHoldsOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
   const [holdsCount, setHoldsCount] = useState(0);
   const [customerOpen, setCustomerOpen] = useState(false);
   const [printJob, setPrintJob] = useState<{ doc: PrintDoc<unknown>; template: TemplateConfig | null } | null>(null);
@@ -117,12 +118,13 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
   // میان‌برها
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (paying || done || holdsOpen || customerOpen) return;
+      if (paying || done || holdsOpen || customerOpen || returnOpen) return;
       const inField = e.target instanceof HTMLInputElement && e.target !== searchRef.current;
       if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); }
       else if (e.key === 'F4') { e.preventDefault(); setCustomerOpen(true); }
       else if (e.key === 'F6') { e.preventDefault(); discountRef.current?.querySelector('input')?.focus(); }
       else if (e.key === 'F8') { e.preventDefault(); void holdSale(); }
+      else if (e.key === 'F7') { e.preventDefault(); setReturnOpen(true); }
       else if (e.key === 'F9' || (e.key === 'Enter' && e.ctrlKey)) { e.preventDefault(); if (canPay) setPaying(true); }
       else if (e.key === 'Escape' && cart.length && !inField) { e.preventDefault(); if (window.confirm('سبد پاک شود؟')) clearSale(); }
       else if (!inField && cart.length && (e.key === '+' || e.key === '-') && document.activeElement === searchRef.current && !searchRef.current?.value) {
@@ -154,6 +156,7 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
           <User size={14} /> {customer ? customer.name : 'مشتری متفرقه'} <kbd className="text-[10px] text-[var(--text-tertiary)]">F4</kbd>
         </button>
         <div className="ms-auto flex items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setReturnOpen(true)} iconStart={<Undo2 size={14} />} title="F7">برگشت از فروش</Button>
           <Button size="sm" variant="ghost" onClick={() => setHoldsOpen(true)} iconStart={<PauseCircle size={14} />}>معلق‌ها{holdsCount ? ` (${fa(holdsCount)})` : ''}</Button>
           <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={autoPrint}
             onChange={(e) => { setAutoPrint(e.target.checked); try { localStorage.setItem('rekar.pos.autoprint', e.target.checked ? '1' : '0'); } catch { /* */ } }} /> چاپ خودکار فیش</label>
@@ -252,6 +255,7 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
       {done && (
         <DoneDialog result={done} onPrint={() => printInvoice(done.invoice_id)} onNext={() => { setDone(null); clearSale(); }} />
       )}
+      {returnOpen && <ReturnDialog tenantId={tenantId} shiftId={shift.id} onClose={() => { setReturnOpen(false); searchRef.current?.focus(); }} />}
       {holdsOpen && (
         <HoldsDialog tenantId={tenantId} registerId={register.id} onClose={() => { setHoldsOpen(false); void refreshHolds(); searchRef.current?.focus(); }}
           onRecall={(h) => {
@@ -464,5 +468,95 @@ function CustomerDialog({ tenantId, onClose, onPick }: { tenantId: string; onClo
         ))}
       </ul>
     </Modal>
+  );
+}
+
+/** برگشت از فروش در صندوق: شماره‌ی فاکتور ← ردیف‌های قابل برگشت ← مقدار برگشتی ← استرداد نقدی (پیش‌فرض) یا بستانکار مشتری */
+function ReturnDialog({ tenantId, shiftId, onClose }: { tenantId: string; shiftId: string; onClose: () => void }) {
+  const [number, setNumber] = useState('');
+  const [inv, setInv] = useState<Returnable | null>(null);
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [refund, setRefund] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ReturnResult | null>(null);
+  const [reqId] = useState(() => crypto.randomUUID());
+  const find = async () => {
+    const n = toEn(number.trim());
+    if (!n) return;
+    setError(null); setBusy(true);
+    const r = await returnableAction(tenantId, n);
+    setBusy(false);
+    if (r.status === 'error') { setInv(null); return setError(r.message); }
+    setInv(r.data); setQty({});
+  };
+  const lines = inv ? inv.lines.filter((l) => num(qty[l.original_line_id] ?? '') > 0).map((l) => ({ original_line_id: l.original_line_id, quantity: String(num(qty[l.original_line_id])) })) : [];
+  const estimate = inv ? inv.lines.reduce((s, l) => s + num(qty[l.original_line_id] ?? '') * Number(l.original_unit_price), 0) : 0;
+  const submit = async () => {
+    if (!inv || lines.length === 0) return;
+    setError(null); setBusy(true);
+    const r = await posReturnAction(tenantId, { shift_id: shiftId, client_request_id: reqId, invoice_id: inv.invoice_id, lines, refund_cash: refund });
+    setBusy(false);
+    if (r.status === 'error') return setError(r.message);
+    setResult(r.data);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-16" role="dialog" aria-modal="true" aria-label="برگشت از فروش">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-secondary)] px-5 py-3">
+          <h2 className="text-sm font-semibold">برگشت از فروش</h2>
+          <button type="button" onClick={onClose} aria-label="بستن" className="rounded p-1 hover:bg-[var(--interactive-hover)]"><X size={16} /></button>
+        </div>
+        <div className="space-y-4 p-5 text-sm">
+          {error && <Alert variant="danger">{error}</Alert>}
+          {result ? (
+            <div className="space-y-3 text-center">
+              <CheckCircle2 size={36} className="mx-auto text-[var(--success)]" />
+              <p className="font-semibold">برگشت شماره‌ی {fa(result.return_number)} ثبت شد</p>
+              <p>مبلغ برگشت: {fa(Number(result.total))} ریال — {Number(result.refund_cash) > 0 ? `${fa(Number(result.refund_cash))} ریال از صندوق به مشتری پس داده شد` : 'به حساب مشتری بستانکار شد'}</p>
+              <Button onClick={onClose} autoFocus>بستن</Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-end gap-2">
+                <label className="flex-1 space-y-1"><span className="text-xs text-[var(--text-secondary)]">شماره‌ی فاکتور فروش</span>
+                  <input autoFocus value={number} onChange={(e) => setNumber(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void find(); } }}
+                    inputMode="numeric" aria-label="شماره‌ی فاکتور فروش" className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3" /></label>
+                <Button onClick={find} loading={busy && !inv} iconStart={<Search size={14} />}>یافتن</Button>
+              </div>
+              {inv && (
+                <>
+                  <p className="text-xs text-[var(--text-secondary)]">فاکتور {fa(inv.invoice_number)} — {inv.party_name} — {fa(Number(inv.final_amount))} ریال</p>
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-[var(--text-secondary)]"><th className="p-1 text-start">کالا</th><th className="p-1">فروخته</th><th className="p-1">قابل برگشت</th><th className="p-1">مقدار برگشتی</th></tr></thead>
+                    <tbody>{inv.lines.map((l) => {
+                      const max = Number(l.remaining_returnable);
+                      const over = num(qty[l.original_line_id] ?? '') > max;
+                      return (
+                        <tr key={l.original_line_id} className="border-t border-[var(--border-secondary)]">
+                          <td className="p-1">{l.item_name} <span className="text-xs text-[var(--text-tertiary)]">{l.unit_name}</span></td>
+                          <td className="p-1 text-center">{fa(Number(l.original_quantity))}</td>
+                          <td className="p-1 text-center">{fa(max)}</td>
+                          <td className="p-1"><input value={qty[l.original_line_id] ?? ''} disabled={max <= 0} inputMode="decimal" aria-label={`مقدار برگشتی ${l.item_name}`}
+                            onChange={(e) => setQty((p) => ({ ...p, [l.original_line_id]: toEn(e.target.value) }))}
+                            className={`h-8 w-20 rounded border px-2 text-center ${over ? 'border-[var(--danger)]' : 'border-[var(--border-primary)]'} bg-[var(--bg-primary)]`} /></td>
+                        </tr>
+                      );
+                    })}</tbody>
+                  </table>
+                  <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
+                    استرداد نقدی از صندوق (وگرنه به حساب مشتری بستانکار می‌شود)</label>
+                  <div className="flex items-center justify-between border-t border-[var(--border-secondary)] pt-3">
+                    <span className="text-xs text-[var(--text-secondary)]">برآورد مبلغ (پیش از مالیات و تخفیف): {fa(estimate)} ریال</span>
+                    <Button onClick={submit} loading={busy} disabled={lines.length === 0 || inv.lines.some((l) => num(qty[l.original_line_id] ?? '') > Number(l.remaining_returnable))}
+                      iconStart={<Undo2 size={14} />}>ثبت برگشت</Button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

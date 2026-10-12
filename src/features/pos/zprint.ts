@@ -21,7 +21,7 @@ export function printZReport(r: ShiftReport, company: string) {
     <div class="dash"></div>
     ${row('تعداد فروش', fa(r.sales_count))}${row('جمع فروش', fa(r.total))}
     <div class="dash"></div>
-    ${row('نقد', fa(r.cash))}${row('کارت', fa(r.card))}${row('نسیه', fa(r.credit))}${row('باقی‌مانده‌ی داده‌شده', fa(r.change))}
+    ${row('نقد', fa(r.cash))}${row('کارت', fa(r.card))}${row('نسیه', fa(r.credit))}${row('باقی‌مانده‌ی داده‌شده', fa(r.change))}${Number(r.refunds) > 0 ? row(`استرداد برگشت‌ها (${fa(r.returns_count)})`, fa(r.refunds)) : ''}
     <div class="dash"></div>
     ${row('موجودی اول شیفت', fa(r.shift.opening_float))}${row('نقد مورد انتظار', fa(r.expected_cash))}
     ${r.shift.counted_cash !== null ? row('نقد شمارش‌شده', fa(r.shift.counted_cash)) : ''}${diff}
