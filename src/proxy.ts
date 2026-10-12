@@ -16,6 +16,14 @@ const REFRESH_COOKIE = 'rekar_refresh';
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // فروشگاه آنلاین روی دامنه‌ی خودش: {زیردامنه}.rekar.shop/مسیر ← /shop/{زیردامنه}/مسیر
+  const shopHost = (request.headers.get('host') ?? '').match(/^([a-z0-9-]+)\.rekar\.shop(:\d+)?$/i);
+  if (shopHost && !pathname.startsWith('/shop/')) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/shop/${shopHost[1].toLowerCase()}${pathname === '/' ? '' : pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
   const hasAccess = request.cookies.has(ACCESS_COOKIE);
   const hasRefresh = request.cookies.has(REFRESH_COOKIE);
   const hasSession = hasAccess || hasRefresh;
