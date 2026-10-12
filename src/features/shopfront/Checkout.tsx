@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { placeOrder, startPayment, type ShippingOption, type ShopInfo } from './api';
+import { placeOrder, requestOtp, startPayment, type ShippingOption, type ShopInfo } from './api';
 import { fa, useCart } from './cart';
 
 const cost = (m: ShippingOption | undefined, subtotal: number) => {
@@ -21,6 +21,17 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reqId] = useState(() => crypto.randomUUID());
+  // پرداخت در محل: تأیید موبایل با کد پیامکی
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const sendOtp = async () => {
+    setError(null); setOtpBusy(true);
+    const r = await requestOtp(sub, f.mobile);
+    setOtpBusy(false);
+    if (r.status === 'error') return setError(r.message);
+    setOtpSent(true);
+  };
   const method = shipping.find((m) => m.id === ship);
   const shipCost = cost(method, cart.subtotal);
   if (cart.lines.length === 0) return <div className="py-20 text-center text-neutral-500">سبد خرید خالی است. <Link href={base || '/'} className="underline">بازگشت به فروشگاه</Link></div>;
@@ -29,7 +40,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null); setBusy(true);
-    const r = await placeOrder(sub, { ...f, client_request_id: reqId, shipping_method_id: ship || null, payment_method: pay,
+    const r = await placeOrder(sub, { ...f, client_request_id: reqId, shipping_method_id: ship || null, payment_method: pay, otp_code: pay === 'cod' ? otp.trim() : '',
       lines: cart.lines.map((l) => ({ variant_id: l.variant_id, quantity: String(l.qty) })) });
     if (r.status === 'error') { setBusy(false); return setError(r.message); }
     try { localStorage.setItem(`rekar.order.${sub}.${r.data.order_number}`, r.data.mobile); } catch { /* */ }
@@ -72,6 +83,18 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         <fieldset className="space-y-2"><legend className="mb-2 font-semibold">روش پرداخت</legend>
           {info.online_payment && <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === 'online' ? 'border-neutral-900' : 'border-neutral-200'}`}><input type="radio" name="pay" checked={pay === 'online'} onChange={() => setPay('online')} /> پرداخت آنلاین (درگاه بانکی)</label>}
           {info.cash_on_delivery && <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === 'cod' ? 'border-neutral-900' : 'border-neutral-200'}`}><input type="radio" name="pay" checked={pay === 'cod'} onChange={() => setPay('cod')} /> پرداخت در محل</label>}
+          {pay === 'cod' && (
+            <div className="space-y-2 rounded-xl bg-neutral-50 p-3 text-sm">
+              <p className="text-neutral-600">برای سفارش با پرداخت در محل، شماره‌ی موبایل را با کد پیامکی تأیید کنید.</p>
+              <div className="flex gap-2">
+                <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="کد ۵ رقمی" aria-label="کد تأیید" inputMode="numeric" dir="ltr" maxLength={5}
+                  className="h-11 w-32 rounded-xl border border-neutral-300 px-3 text-center tracking-widest" />
+                <button type="button" onClick={sendOtp} disabled={otpBusy || !/^(\+98|0)?9\d{9}$/.test(f.mobile.replace(/[^\d+]/g, ''))}
+                  className="h-11 rounded-xl border border-neutral-900 px-4 font-medium disabled:opacity-40">{otpBusy ? 'در حال ارسال…' : otpSent ? 'ارسال دوباره‌ی کد' : 'ارسال کد تأیید'}</button>
+              </div>
+              {otpSent && <p className="text-emerald-700">کد به {f.mobile} پیامک شد (۱۰ دقیقه اعتبار دارد).</p>}
+            </div>
+          )}
         </fieldset>
       </div>
       <div className="h-fit space-y-3 rounded-2xl border border-neutral-200 bg-white p-5">
@@ -79,7 +102,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         {cart.lines.map((l) => <div key={l.variant_id} className="flex justify-between text-sm"><span>{l.title}{l.variant && ` (${l.variant})`} × {l.qty.toLocaleString('fa-IR')}</span><span className="tabular-nums">{fa(l.qty * l.price)}</span></div>)}
         <div className="flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>ارسال</span><span className="tabular-nums">{shipCost ? fa(shipCost) : 'رایگان'}</span></div>
         <div className="flex justify-between text-lg font-bold"><span>مبلغ قابل پرداخت</span><span className="tabular-nums">{fa(cart.subtotal + shipCost)} ریال</span></div>
-        <button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-neutral-900 font-semibold text-white disabled:opacity-60">{busy ? 'در حال ثبت…' : pay === 'online' ? 'پرداخت و ثبت سفارش' : 'ثبت سفارش'}</button>
+        <button type="submit" disabled={busy || (pay === 'cod' && otp.trim().length !== 5)} className="h-12 w-full rounded-xl bg-neutral-900 font-semibold text-white disabled:opacity-60">{busy ? 'در حال ثبت…' : pay === 'online' ? 'پرداخت و ثبت سفارش' : 'ثبت سفارش'}</button>
       </div>
     </form>
   );

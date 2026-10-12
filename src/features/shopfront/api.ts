@@ -27,6 +27,8 @@ export type PublicOrder = {
 export type OrderInput = {
   client_request_id: string; customer_name: string; mobile: string; email: string; province: string; city: string; address: string; postal_code: string;
   note: string; shipping_method_id: string | null; payment_method: 'online' | 'cod'; lines: { variant_id: string; quantity: string }[];
+  /** کد تأیید پیامکی موبایل (الزامی برای پرداخت در محل) */
+  otp_code?: string;
 };
 
 export const shopInfo = async (sub: string) => run(() => apiFetch<ShopInfo>(`${base(sub)}/`, {}));
@@ -49,3 +51,7 @@ export async function startPayment(sub: string, orderId: string): Promise<R<{ re
     return { status: 'error', message: 'اتصال به درگاه پرداخت ممکن نشد' };
   }
 }
+
+/** ارسال کد تأیید به موبایل (سفارش پرداخت در محل) */
+export const requestOtp = async (sub: string, mobile: string) =>
+  run(() => apiFetch<{ sent: boolean; expires_in: number }>(`${base(sub)}/otp`, { method: 'POST', body: { mobile } }));
