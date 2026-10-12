@@ -23,6 +23,8 @@ export type TemplateConfig = {
   totals: { visible: boolean; hidden: string[] };
   signatures: { visible: boolean; labels: string[]; stamp: string; signature: string };
   footerNote: string;
+  /** فیلدهای اختصاصی سند (مثل شماره بارنامه): بالا زیر طرفین، پایین فاکتور یا پنهان */
+  custom: { position: 'top' | 'bottom' | 'hidden' };
   receipt: { showLogo: boolean; headerText: string; footerText: string; showDiscount: boolean; showParty: boolean; showWords: boolean };
 };
 

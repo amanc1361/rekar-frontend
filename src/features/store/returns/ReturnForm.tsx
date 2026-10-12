@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { CustomFieldsInputs, useCustomFields } from '@/features/customfields/components';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Paperclip, Save, X } from 'lucide-react';
 import { Alert, Button, FormField, Input, SearchableSelect, type SearchableOption } from '@/components/ui';
@@ -44,6 +45,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
   const [vat, setVat] = useState(existing?.vat_enabled ?? false);
   const [sendToTax, setSendToTax] = useState(existing?.send_to_taxpayer_system ?? false);
   const [description, setDescription] = useState(existing?.description ?? '');
+  const cf = useCustomFields(tenantId, kind === 'sale' ? 'sale_return' : 'purchase_return', existing?.id);
   const [charges, setCharges] = useState<ChargeInput[]>(() => (existing?.charges ?? []).map((c) => ({ ...c })));
   const [file, setFile] = useState<File | null>(null);
   const [removeAttachment, setRemoveAttachment] = useState(false);
@@ -124,6 +126,8 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
     } else if (removeAttachment && existing?.attachment_name) {
       await deleteReturnAttachmentAction(kind, tenantId, r.data.id);
     }
+    const cv = await cf.save(r.data.id);
+    if (cv.status === 'error') return setError(`برگشت ثبت شد ولی فیلدهای اختصاصی ذخیره نشد: ${cv.message}`);
     router.push(`${base}/${r.data.id}`);
     router.refresh();
   });
@@ -228,6 +232,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
                 </div>
               </FormField>
             </div>
+            <CustomFieldsInputs defs={cf.defs} vals={cf.vals} setVal={cf.setVal} />
             <FormField label="توضیحات" htmlFor="rt_desc">
               <textarea id="rt_desc" className="min-h-20 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-sm" value={description} onChange={(e) => setDescription(e.target.value)} />
             </FormField>

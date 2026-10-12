@@ -14,6 +14,7 @@ import type { Invoice } from '@/features/store/invoices/types';
 import type { Return } from '@/features/store/returns/types';
 import type { Party } from '@/features/store/parties/types';
 import { setDefaultTemplateAction, updateTemplateAction } from './actions';
+import { getFieldValuesAction, listFieldDefsAction, type CustomFieldDef } from '@/features/customfields/actions';
 import { baseConfig, normalizeConfig, PRESETS, syncColumns } from './presets';
 import { sampleDoc } from './sample';
 import { BOTTOM_LABELS, DOC_TYPES, PAPERS, TEXT_BLOCKS, type BottomBlock, type PrintTemplate, type TemplateConfig } from './types';
@@ -43,13 +44,28 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
   const dirty = JSON.stringify({ n: name, c: cfg }) !== saved;
   const receipt = template.paper === 'receipt';
 
+  // فیلدهای اختصاصی: نمونه با عنوان‌های واقعی شرکت؛ سند واقعی با مقدارهای خودش
+  const [defs, setDefs] = useState<CustomFieldDef[]>([]);
+  const [realVals, setRealVals] = useState<Record<string, string>>({});
+  useEffect(() => {
+    listFieldDefsAction(tenantId, template.doc_type).then((r) => { if (r.status === 'success') setDefs(r.data.filter((d) => d.is_active)); });
+    const rid = real ? (real.type === 'invoice' ? real.inv.id : real.r.id) : null;
+    if (rid) getFieldValuesAction(tenantId, template.doc_type, rid).then((r) => { if (r.status === 'success') setRealVals(r.data); });
+  }, [tenantId, template.doc_type, real]);
+  const SAMPLE_V = { text: 'نمونه', number: '۴۵۸۲۱', date: '۱۴۰۵/۰۷/۲۰' } as const;
   // داده‌ی پیش‌نمایش: نمونه‌ی کوتاه، نمونه‌ی چندصفحه‌ای یا آخرین سند واقعی (با همان سازنده‌ی چاپ)
-  const doc: PrintDoc<any> = useMemo(() => {
+  const baseDoc: PrintDoc<any> = useMemo(() => {
     if (source === 'real' && real) {
       return real.type === 'invoice' ? invoicePrintDoc(real.kind, real.inv, real.party, real.balance) : returnPrintDoc(real.kind, real.r, real.party);
     }
     return sampleDoc(template.doc_type, source === 'long' ? 40 : 4);
   }, [source, real, template.doc_type]);
+  const doc: PrintDoc<any> = useMemo(() => {
+    const custom = source === 'real'
+      ? defs.filter((d) => realVals[d.id]).map((d) => ({ k: d.label, v: realVals[d.id] }))
+      : defs.map((d) => ({ k: d.label, v: SAMPLE_V[d.field_type] }));
+    return custom.length ? { ...baseDoc, custom } : baseDoc;
+  }, [baseDoc, defs, realVals, source]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ستون‌های قالب هم‌گام با ستون‌های سند؛ هم‌گام‌سازی بار اول «تغییر کاربر» نیست (مبنای ذخیره‌شده هم به‌روز می‌شود)
   const firstSync = useRef(true);
@@ -142,7 +158,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
             ))}
           </div>
           <fieldset disabled={!canEdit} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-            {tab === 'blocks' && <BlocksPanel cfg={cfg} set={set} doc={doc} />}
+            {tab === 'blocks' && <BlocksPanel cfg={cfg} set={set} doc={doc} defs={defs} />}
             {tab === 'look' && <LookPanel cfg={cfg} set={set} />}
             {tab === 'receipt' && <ReceiptPanel cfg={cfg} set={set} doc={doc} />}
             <div className="pt-2">
@@ -177,7 +193,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
 
 type SetFn = <K extends keyof TemplateConfig>(k: K, v: TemplateConfig[K]) => void;
 
-function BlocksPanel({ cfg, set, doc }: { cfg: TemplateConfig; set: SetFn; doc: PrintDoc<any> }) {
+function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn; doc: PrintDoc<any>; defs: CustomFieldDef[] }) {
   const H = cfg.header, P = cfg.parties, I = cfg.items;
   return (
     <>
@@ -198,6 +214,19 @@ function BlocksPanel({ cfg, set, doc }: { cfg: TemplateConfig; set: SetFn; doc: 
             <Check key={k} label={l} checked={P.fields[k]} onChange={(v) => set('parties', { ...P, fields: { ...P.fields, [k]: v } })} />
           ))}
         </div>
+      </Section>
+
+      <Section title="فیلدهای اختصاصی">
+        {defs.length === 0 ? (
+          <p className="text-xs text-[var(--text-tertiary)]">برای این نوع سند فیلدی تعریف نشده؛ در صفحه‌ی «قالب‌های چاپ» بخش «فیلدهای اختصاصی» (مثل شماره بارنامه) را تعریف کنید.</p>
+        ) : (
+          <>
+            <p className="text-xs text-[var(--text-tertiary)]">{defs.map((d) => d.label).join('، ')}</p>
+            <Field label="جای نمایش">
+              <Seg value={cfg.custom.position} onChange={(v) => set('custom', { position: v })} options={[['top', 'بالا (زیر طرفین)'], ['bottom', 'پایین فاکتور'], ['hidden', 'نمایش داده نشود']]} />
+            </Field>
+          </>
+        )}
       </Section>
 
       <Section title="متن بالای جدول" toggle={{ checked: cfg.topText.visible, onChange: (v) => set('topText', { ...cfg.topText, visible: v }) }}>

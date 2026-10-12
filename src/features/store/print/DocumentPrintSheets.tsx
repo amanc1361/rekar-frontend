@@ -41,6 +41,8 @@ export type PrintDoc<T> = {
   finalAmount: number;
   description?: string;
   thanks?: string;
+  /** فیلدهای اختصاصی سند (عنوان، مقدار) */
+  custom?: { k: string; v: string }[];
   /** فقط فاکتور فروش: مانده‌ی حساب طرف حساب پیش و پس از این فاکتور (مثبت = بدهکار) */
   balance?: { prev: number; after: number } | null;
 };
@@ -113,6 +115,11 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
       {partyIsSeller ? <>{partyBox}{companyBox('خریدار')}</> : <>{companyBox('فروشنده')}{partyBox}</>}
     </div>
   ) : null;
+  const customBox = doc.custom?.length && tpl.custom.position !== 'hidden' ? (
+    <div className="ps-kv" style={{ ['--c' as string]: String(Math.min(4, doc.custom.length)), marginTop: '1.2mm' } as React.CSSProperties}>
+      {doc.custom.map((c) => <div key={c.k}><b>{c.k}:</b>{c.v}</div>)}
+    </div>
+  ) : null;
   const topText = tpl.topText.visible && tpl.topText.text.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}>{tpl.topText.text}</div> : null;
   const bal = (v: number) => (v === 0 ? '۰' : `${fa(Math.abs(v))} ${v > 0 ? 'بدهکار' : 'بستانکار'}`);
   const blockEl = (id: string, text?: string) => {
@@ -132,7 +139,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
   const after = (
     <>
       <div className="ps-sum" style={totals.length === 0 ? { gridTemplateColumns: '1fr' } : undefined}>
-        <div>{tpl.bottom.filter((b) => b.visible).map((b) => <div key={b.id}>{blockEl(b.id, b.text)}</div>)}</div>
+        <div>{tpl.custom.position === 'bottom' && customBox}{tpl.bottom.filter((b) => b.visible).map((b) => <div key={b.id}>{blockEl(b.id, b.text)}</div>)}</div>
         {totals.length > 0 && (
           <table className="ps-table"><tbody>
             {totals.map((t) => (
@@ -159,7 +166,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     totalLabel: tpl.items.totalRow ? 'جمع' : false, fillRows: tpl.items.fillRows, afterAtBottom: true, hideCarryRows: !tpl.items.carry,
     company: company ? { name: tpl.header.showCompanyName ? companyName : '', logo: tpl.header.showLogo ? company.logo_url : null } : undefined,
     meta: [<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, ''],
-    info: parties || topText ? <>{parties}{topText}</> : undefined,
+    info: parties || topText || (customBox && tpl.custom.position === 'top') ? <>{parties}{tpl.custom.position === 'top' && customBox}{topText}</> : undefined,
     after, theme: tpl.theme, footerNote: tpl.footerNote.trim() || undefined,
   };
 }
@@ -236,6 +243,7 @@ function ReceiptBody<T>({ company, doc, template, printedAt }: { company: PrintC
       <div className="dash" />
       <div className="row"><span>شماره: {fa(doc.number)}</span><span>{formatDate(doc.date)}</span></div>
       {R.showParty && <div>{doc.party.role}: {doc.party.name} ({doc.party.code})</div>}
+      {(template?.custom.position ?? 'top') !== 'hidden' && doc.custom?.map((c) => <div key={c.k}>{c.k}: {c.v}</div>)}
       <div className="dash" />
       {doc.receiptLines.map((l, i) => (
         <div key={i} style={{ padding: '2px 0' }}>

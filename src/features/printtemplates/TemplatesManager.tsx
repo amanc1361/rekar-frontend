@@ -10,6 +10,7 @@ import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { formatDate } from '@/lib/utils';
 import { createTemplateAction, deleteTemplateAction, setDefaultTemplateAction } from './actions';
+import { CustomFieldsPanel } from '@/features/customfields/components';
 import { normalizeConfig, PRESETS } from './presets';
 import { DOC_TYPES, PAPERS, type DocType, type Paper, type PrintTemplate } from './types';
 
@@ -84,6 +85,7 @@ export function TemplatesManager({ tenantId, templates, canEdit }: { tenantId: s
           </div>
         ))
       )}
+      <CustomFieldsPanel key={docType} tenantId={tenantId} docType={docType} docLabel={DOC_TYPES.find((d) => d.key === docType)?.label ?? ''} canEdit={canEdit} />
       {creating && <CreateDialog tenantId={tenantId} docType={docType} onClose={() => setCreating(false)} />}
     </div>
   );

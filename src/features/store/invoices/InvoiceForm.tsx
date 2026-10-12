@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { CustomFieldsInputs, useCustomFields } from '@/features/customfields/components';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, Fragment } from 'react';
 import { AlertTriangle, Paperclip, Plus, Save, ScanBarcode, Trash2, X } from 'lucide-react';
 import { Alert, Badge, Button, FormField, Input, SearchableSelect, type SearchableOption } from '@/components/ui';
@@ -107,6 +108,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const [settlement, setSettlement] = useState<Settlement>(source?.settlement_type ?? (sale ? 'cash' : 'credit'));
   const [vat, setVat] = useState(source?.vat_enabled ?? false);
   const [description, setDescription] = useState(source?.description ?? '');
+  // فیلدهای اختصاصی (در ویرایش و کپی: مقدارهای سند مبدأ)
+  const cf = useCustomFields(tenantId, kind, source?.id);
   const [lines, setLines] = useState<FormLine[]>(() => (source?.lines?.length
     ? fromInvoice(source).map((l) => (warehoused && l.line_type === 'goods' && !l.warehouse_id ? { ...l, warehouse_id: defaultWh } : !warehoused ? { ...l, warehouse_id: null } : l))
     : [emptyLine('goods', defaultWh)]));
@@ -293,6 +296,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     } else if (removeAttachment && existing?.attachment_name) {
       await deleteInvoiceAttachmentAction(kind, tenantId, id);
     }
+    const cv = await cf.save(id);
+    if (cv.status === 'error') setError(`فاکتور ثبت شد ولی فیلدهای اختصاصی ذخیره نشد: ${cv.message}`);
     // ثبت و تسویه: فاکتور فقط نقطه‌ی ورود است؛ طرف حساب، مبلغ پیشنهادی (قابل تغییر) و شرح به فرم قبض خزانه می‌رود
     if (settle && (kind === 'sale' || kind === 'purchase')) {
       const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
@@ -505,6 +510,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                 </div>
               </FormField>
             </div>
+            <CustomFieldsInputs defs={cf.defs} vals={cf.vals} setVal={cf.setVal} />
             <FormField label="توضیحات" htmlFor="iv_desc">
               <textarea id="iv_desc" className="min-h-20 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-sm"
                 value={description} onChange={(e) => setDescription(e.target.value)} />

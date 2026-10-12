@@ -18,6 +18,7 @@ export function baseConfig(): TemplateConfig {
     totals: { visible: true, hidden: [] },
     signatures: { visible: true, labels: [], stamp: '', signature: '' },
     footerNote: '',
+    custom: { position: 'top' },
     receipt: { showLogo: true, headerText: '', footerText: '', showDiscount: true, showParty: true, showWords: true },
   };
 }
@@ -75,6 +76,7 @@ export function normalizeConfig(raw: unknown): TemplateConfig {
     totals: { ...b.totals, ...(c.totals ?? {}), hidden: Array.isArray(c.totals?.hidden) ? c.totals!.hidden : [] },
     signatures: { ...b.signatures, ...(c.signatures ?? {}), labels: Array.isArray(c.signatures?.labels) ? c.signatures!.labels : [] },
     footerNote: typeof c.footerNote === 'string' ? c.footerNote : '',
+    custom: { ...b.custom, ...(c.custom ?? {}) },
     receipt: { ...b.receipt, ...(c.receipt ?? {}) },
   };
 }

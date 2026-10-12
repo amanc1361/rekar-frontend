@@ -11,13 +11,14 @@ import type { DocType } from '@/features/printtemplates/types';
 
 export const metadata = { title: 'طراحی قالب چاپ' };
 
-const LATEST = { page: 1, pageSize: 1, sort: 'created_at', dir: 'desc' as const, filters: {} };
+// آخرین سند = بزرگ‌ترین شماره (کلیدهای مرتب‌سازی مجاز فهرست‌ها: شماره‌ی فاکتور/برگشت)
+const latestBy = (sort: string) => ({ page: 1, pageSize: 1, sort, dir: 'desc' as const, filters: {} });
 
 /** آخرین سند واقعی همان نوع برای پیش‌نمایش (اگر هست) */
 async function latest(tenantId: string, docType: DocType): Promise<RealSource> {
   try {
     if (docType === 'sale' || docType === 'purchase' || docType === 'proforma') {
-      const l = await listInvoicesAction(docType, tenantId, LATEST);
+      const l = await listInvoicesAction(docType, tenantId, latestBy('invoice_number'));
       if ('error' in l || l.items.length === 0) return null;
       const inv = await getInvoiceAction(docType, tenantId, l.items[0].id);
       if (inv.status !== 'success') return null;
@@ -26,7 +27,7 @@ async function latest(tenantId: string, docType: DocType): Promise<RealSource> {
         balance: info?.status === 'success' ? Number(info.data.balance) : null };
     }
     const kind = docType === 'sale_return' ? 'sale' : 'purchase';
-    const l = await listReturnsAction(kind, tenantId, LATEST);
+    const l = await listReturnsAction(kind, tenantId, latestBy('return_number'));
     if ('error' in l || l.items.length === 0) return null;
     const r = await getReturnAction(kind, tenantId, l.items[0].id);
     if (r.status !== 'success') return null;

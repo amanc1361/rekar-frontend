@@ -6,6 +6,7 @@ import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { DocumentPrintSheets, PRINT_SIZES, type PrintCompany, type PrintDoc, type PrintSize } from './DocumentPrintSheets';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
+import { getFieldValuesAction, listFieldDefsAction } from '@/features/customfields/actions';
 import { normalizeConfig } from '@/features/printtemplates/presets';
 import type { DocType, PrintTemplate } from '@/features/printtemplates/types';
 
@@ -15,7 +16,17 @@ const KEY = 'rekar.store.print-size';
  * کنترل چاپ صفحه‌ی مشاهده: انتخاب اندازه + «چاپ» (F1). نسخه‌ی کاغذی جدا ساخته و مستقیم چاپ می‌شود.
  * ?print=1 در آدرس ← چاپ خودکار پس از باز شدن (پیوند چاپ از فهرست‌ها).
  */
-export function PrintControl<T>({ company, doc, tenantId, docType }: { company: PrintCompany | null; doc: PrintDoc<T>; tenantId?: string; docType?: DocType }) {
+export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docId }: { company: PrintCompany | null; doc: PrintDoc<T>; tenantId?: string; docType?: DocType; docId?: string }) {
+  // فیلدهای اختصاصی همین سند (عنوان‌ها از تعریف فیلدها، به ترتیب)
+  const [custom, setCustom] = useState<{ k: string; v: string }[]>([]);
+  useEffect(() => {
+    if (!tenantId || !docType || !docId) return;
+    Promise.all([listFieldDefsAction(tenantId, docType), getFieldValuesAction(tenantId, docType, docId)]).then(([d, v]) => {
+      if (d.status !== 'success' || v.status !== 'success') return;
+      setCustom(d.data.filter((f) => f.is_active && v.data[f.id]).map((f) => ({ k: f.label, v: f.field_type === 'date' ? new Date(v.data[f.id]).toLocaleDateString('fa-IR') : v.data[f.id] })));
+    });
+  }, [tenantId, docType, docId]);
+  const doc = useMemo(() => (custom.length ? { ...baseDoc, custom } : baseDoc), [baseDoc, custom]);
   // قالب‌های چاپ شرکت برای این نوع سند: پیش‌فرض هر اندازه‌ی کاغذ؛ اگر چند قالب، انتخاب کاربر (به خاطر سپرده می‌شود)
   const [templates, setTemplates] = useState<PrintTemplate[]>([]);
   const [chosen, setChosen] = useState<Record<string, string>>({});
