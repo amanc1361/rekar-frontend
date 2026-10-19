@@ -23,7 +23,8 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
   const [inspect, setInspect] = useState<InspectResult | null>(null);
   const [sheet, setSheet] = useState('');
   const [mapping, setMapping] = useState<Record<string, number>>({});
-  const [createCategories, setCreateCategories] = useState(false);
+  const [createCategories, setCreateCategories] = useState(true);
+  const [createUnits, setCreateUnits] = useState(true);
   const [updateCategories, setUpdateCategories] = useState(false);
   const [status, setStatus] = useState<'draft' | 'temp'>('draft');
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -55,7 +56,7 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
     f.set('sheet', sheet);
     f.set('mapping', JSON.stringify(mapping));
     f.set('dry_run', String(dryRun));
-    if (kindKey === 'products') { f.set('create_categories', String(createCategories)); f.set('update_categories', String(updateCategories)); }
+    if (kindKey === 'products') { f.set('create_categories', String(createCategories)); f.set('create_units', String(createUnits)); f.set('update_categories', String(updateCategories)); }
     if (kindKey === 'vouchers') f.set('status', status);
     return f;
   };
@@ -101,6 +102,25 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
       {kind && (
         <section className="space-y-3 rounded-xl border border-[var(--border-primary)] p-5">
           <p className="text-sm text-[var(--text-secondary)]">{kind.description}</p>
+          {kindKey === 'products' && (
+            <fieldset className="space-y-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 text-sm">
+              <legend className="px-2 font-semibold">تنظیمات ورود کالاها</legend>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={createCategories} disabled={pending} onChange={(e) => { setCreateCategories(e.target.checked); setChecked(false); setResult(null); }} />
+                ساخت خودکار گروه و زیرگروه‌های ناموجود
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={createUnits} disabled={pending} onChange={(e) => { setCreateUnits(e.target.checked); setChecked(false); setResult(null); }} />
+                ساخت خودکار واحدهای ناموجود
+              </label>
+              <p className="text-xs text-[var(--text-tertiary)]">ساخت گروه، زیرگروه و واحدهای اصلی و فرعی در ورود نهایی انجام می‌شود؛ بررسی بدون ثبت چیزی ذخیره نمی‌کند. اگر واحد اصلی خالی باشد «عدد» استفاده می‌شود.</p>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={updateCategories} disabled={pending} onChange={(e) => { setUpdateCategories(e.target.checked); setChecked(false); setResult(null); }} />
+                به‌روزرسانی گروه‌بندی کالاهای موجود بر اساس کد کالا
+              </label>
+              <p className="text-xs text-[var(--text-tertiary)]">گروه‌بندی خالی، گروه قبلی را پاک نمی‌کند. برای اصلاح گروه‌بندی فقط کد کالا، گروه و زیرگروه کافی است؛ سایر مشخصات تغییر نمی‌کنند.</p>
+            </fieldset>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" iconStart={<Download size={14} />} disabled={pending} onClick={downloadTemplate}>دریافت فایل نمونه</Button>
             <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-4 text-sm hover:bg-[var(--bg-secondary)]">
@@ -135,19 +155,7 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
             )}
             <span className="flex items-center gap-1 text-sm text-[var(--text-secondary)]"><FileSpreadsheet size={14} /> {fa(sh.total_rows)} ردیف داده</span>
           </div>
-          {kindKey === 'products' && (
-            <div className="space-y-3 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={createCategories} disabled={pending} onChange={(e) => { setCreateCategories(e.target.checked); setChecked(false); setResult(null); }} />
-                ساخت خودکار گروه و زیرگروه جدید
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={updateCategories} disabled={pending} onChange={(e) => { setUpdateCategories(e.target.checked); setChecked(false); setResult(null); }} />
-                به‌روزرسانی گروه‌بندی کالاهای موجود بر اساس کد کالا
-              </label>
-              <p className="text-xs text-[var(--text-tertiary)]">گروه‌بندی خالی، گروه قبلی را پاک نمی‌کند. برای اصلاح گروه‌بندی فقط کد کالا، گروه و زیرگروه کافی است؛ سایر مشخصات تغییر نمی‌کنند.</p>
-            </div>
-          )}
+
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="text-xs text-[var(--text-secondary)]"><tr><th className="py-1 text-start font-medium">ستون مورد نیاز</th><th className="py-1 text-start font-medium">ستون فایل</th><th className="py-1 text-start font-medium">راهنما</th></tr></thead>
@@ -198,6 +206,12 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
           {kindKey === 'products' && result.errors.length === 0 && (
             <div className="space-y-2 text-sm">
               {result.dry_run && <p>کالای قابل ساخت: {fa(Number(result.info?.valid_products ?? 0))}؛ گروه‌بندی قابل اصلاح: {fa(Number(result.info?.valid_updates ?? 0))}</p>}
+              {Array.isArray(result.info?.units_created) && result.info.units_created.length > 0 && (
+                <div>
+                  <p>{result.dry_run ? 'واحدهای قابل ساخت:' : 'واحدهای ساخته‌شده:'}</p>
+                  <ul className="list-disc list-inside">{result.info.units_created.map((name: string) => <li key={name}>{name}</li>)}</ul>
+                </div>
+              )}
               {Array.isArray(result.info?.categories_created) && result.info.categories_created.length > 0 && (
                 <div>
                   <p>{result.dry_run ? 'گروه‌ها و زیرگروه‌های قابل ساخت:' : 'گروه‌ها و زیرگروه‌های ساخته‌شده:'}</p>

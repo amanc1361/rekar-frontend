@@ -20,24 +20,31 @@ it.each([false, true])('sends product options and invalidates the preview (null 
     sheet: 'Sheet1', mapping: { code: 0, category: 1, subcategory: 2 },
   } });
   vi.mocked(runImportAction).mockResolvedValue({ status: 'success', data: {
-    dry_run: true, total_rows: 1, created: 0, updated: 0, skipped: 0, errors: nullErrors ? null as unknown as [] : [], info: { valid_products: 0, valid_updates: 1, categories_created: ['ابزار/پیچ'] },
+    dry_run: true, total_rows: 1, created: 0, updated: 0, skipped: 0, errors: nullErrors ? null as unknown as [] : [], info: { valid_products: 0, valid_updates: 1, categories_created: ['ابزار/پیچ'], units_created: ['کلاف'] },
   } });
   const { container } = render(<ImportWizard tenantId="tenant" module="inventory" />);
   await screen.findByText('دریافت فایل نمونه');
+  const create = screen.getByLabelText('ساخت خودکار گروه و زیرگروه‌های ناموجود') as HTMLInputElement;
+  const units = screen.getByLabelText('ساخت خودکار واحدهای ناموجود') as HTMLInputElement;
+  expect(create.checked).toBe(true);
+  expect(units.checked).toBe(true);
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test'], 'products.xlsx')] } });
-  const create = await screen.findByLabelText('ساخت خودکار گروه و زیرگروه جدید');
+  await screen.findByRole('combobox', { name: 'ستون کد کالا' });
   const update = screen.getByLabelText('به‌روزرسانی گروه‌بندی کالاهای موجود بر اساس کد کالا');
-  fireEvent.click(create); fireEvent.click(update);
+  await waitFor(() => expect((update as HTMLInputElement).disabled).toBe(false));
+  fireEvent.click(update);
   fireEvent.click(screen.getByText('بررسی بدون ثبت'));
   await waitFor(() => expect(runImportAction).toHaveBeenCalledTimes(1));
   const form = vi.mocked(runImportAction).mock.calls[0][2];
   expect(form.get('create_categories')).toBe('true');
+  expect(form.get('create_units')).toBe('true');
   expect(form.get('update_categories')).toBe('true');
   expect(JSON.parse(String(form.get('mapping')))).toEqual({ code: 0, category: 1, subcategory: 2 });
   await screen.findByText('ابزار/پیچ');
+  await screen.findByText('کلاف');
   const final = screen.getByText('ورود نهایی').closest('button')!;
   await waitFor(() => expect(final.disabled).toBe(false));
-  fireEvent.click(update);
+  fireEvent.click(units);
   expect(final.disabled).toBe(true);
   expect(screen.queryByText('ابزار/پیچ')).toBeNull();
 });
