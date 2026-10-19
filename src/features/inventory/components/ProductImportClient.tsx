@@ -31,6 +31,8 @@ type Mode = 'products' | 'opening' | 'warehouse';
 const PRODUCT_FIELDS: { key: keyof ProductColumnMapping; label: string; required: boolean; hint: string }[] = [
   { key: 'code', label: 'کد کالا', required: true, hint: 'کد یکتای کالا' },
   { key: 'name', label: 'نام کالا', required: true, hint: 'نام کالا' },
+  { key: 'category', label: 'گروه اصلی', required: false, hint: 'نام گروه اصلی (اختیاری)' },
+  { key: 'subcategory', label: 'زیرگروه', required: false, hint: 'نام زیرگروه؛ گروه اصلی هم باید مشخص شود' },
   { key: 'base_unit', label: 'واحد', required: false, hint: 'واحد اصلی (پیش‌فرض: عدد)' },
   { key: 'barcode', label: 'بارکد', required: false, hint: 'بارکد کالا' },
   { key: 'sku', label: 'SKU', required: false, hint: 'کد انبارداری' },
@@ -57,6 +59,8 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
   const [mode, setMode] = useState<Mode>('products');
   const [file, setFile] = useState<File | null>(null);
   const [inspect, setInspect] = useState<ProductInspectResult | null>(null);
+  const [createCategories, setCreateCategories] = useState(false);
+  const [updateCategories, setUpdateCategories] = useState(false);
   const [prodMapping, setProdMapping] = useState<ProductColumnMapping>({});
   const [openMapping, setOpenMapping] = useState<OpeningStockColumnMapping>({});
   const [whMapping, setWhMapping] = useState<WarehouseDocColumnMapping>({});
@@ -86,7 +90,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
         setInspect(r.data);
         const auto: Record<string, number> = {};
         const valid = mode === 'products'
-          ? ['code', 'name', 'base_unit', 'barcode', 'sku', 'description']
+          ? ['code', 'name', 'base_unit', 'barcode', 'sku', 'description', 'category', 'subcategory']
           : ['code', 'quantity', 'unit_cost'];
         for (const [k, v] of Object.entries(r.data.suggested)) {
           if (valid.includes(k)) auto[k] = v;
@@ -115,7 +119,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
     setError(null); setIsDryRun(dryRun);
     startTransition(async () => {
       const fd = new FormData(); fd.append('file', file);
-      const r = await importProductsAction(tenantId, fd, prodMapping, dryRun, inspect?.sheets[0]);
+      const r = await importProductsAction(tenantId, fd, prodMapping, dryRun, inspect?.sheets[0], { createCategories, updateCategories });
       if (r.status === 'success') setResult(r.data); else { setError(r.message); setResult(null); }
     });
   };
@@ -231,7 +235,7 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                 </h2>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">
                   {mode === 'products'
-                    ? 'مشخصات کالاها (کد، نام، واحد، بارکد). هر ردیف یک کالاست.'
+                    ? 'مشخصات کالاها (کد، نام، واحد، بارکد، گروه اصلی و زیرگروه). هر ردیف یک کالاست.'
                     : mode === 'opening'
                     ? 'تعداد و قیمت موجودی فعلی هر کالا در انبار. هر ردیف یک کالاست.'
                     : 'ریز اقلام رسید/حواله. ردیف‌های هم‌شماره یک سند انبار می‌شوند.'}
@@ -255,6 +259,8 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                         { name: 'نام کالا', desc: 'نام کالا (مثلاً سیب قرمز)' },
                         { name: 'واحد', desc: 'واحد شمارش (عدد، کیلوگرم...) — پیش‌فرض: عدد' },
                         { name: 'بارکد', desc: 'بارکد کالا (اختیاری)' },
+                        { name: 'گروه اصلی', desc: 'نام گروه اصلی (اختیاری)' },
+                        { name: 'زیرگروه', desc: 'نام زیرگروه داخل گروه اصلی (اختیاری)' },
                         { name: 'توضیحات', desc: 'توضیحات اختیاری' },
                       ]
                     : mode === 'opening'
@@ -355,12 +361,26 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
                 </div>
               )}
 
+              {mode === 'products' && (
+                <div className="space-y-3 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={createCategories} disabled={pending} onChange={(e) => { setCreateCategories(e.target.checked); setResult(null); }} />
+                    ساخت خودکار گروه و زیرگروه جدید
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={updateCategories} disabled={pending} onChange={(e) => { setUpdateCategories(e.target.checked); setResult(null); }} />
+                    به‌روزرسانی گروه‌بندی کالاهای موجود بر اساس کد کالا
+                  </label>
+                  <p className="text-xs text-[var(--text-tertiary)]">گروه‌بندی خالی، گروه قبلی کالا را پاک نمی‌کند. سایر مشخصات کالاهای موجود تغییر نمی‌کند.</p>
+                </div>
+              )}
+
               <p className="text-sm text-[var(--text-secondary)]">هر فیلد را به ستون متناظر در فایل خود نگاشت کنید:</p>
 
               <div className="space-y-2.5">
                 {mode === 'products' && PRODUCT_FIELDS.map((f) => (
                   <FieldRow key={f.key} field={f} headers={inspect.headers} value={prodMapping[f.key]}
-                    onChange={(v) => setProdMapping((m) => ({ ...m, [f.key]: v }))} />
+                    onChange={(v) => { setProdMapping((m) => ({ ...m, [f.key]: v })); setResult(null); }} />
                 ))}
                 {mode === 'opening' && OPENING_FIELDS.map((f) => (
                   <FieldRow key={f.key} field={f} headers={inspect.headers} value={openMapping[f.key]}
@@ -430,13 +450,24 @@ export function ProductImportClient({ tenantId, warehouses, fiscalYears }: Props
               <Stat label="رد شد" value={result.skipped} color="var(--text-tertiary)" />
               <Stat label="خطا" value={result.failed} color="var(--danger)" />
             </div>
+            {'updated' in result && (
+              <div className="space-y-2">
+                <Stat label={isDryRun ? 'گروه‌بندی قابل اصلاح' : 'گروه‌بندی اصلاح‌شده'} value={result.updated} color="var(--success)" />
+                {result.categories_created.length > 0 && (
+                  <div className="text-sm">
+                    <p>{isDryRun ? 'گروه‌ها و زیرگروه‌های قابل ساخت:' : 'گروه‌ها و زیرگروه‌های ساخته‌شده:'}</p>
+                    <ul className="list-disc list-inside">{result.categories_created.map((path) => <li key={path}>{path}</li>)}</ul>
+                  </div>
+                )}
+              </div>
+            )}
             {isDryRun && result.failed === 0 && (
               <Alert variant="success">پیش‌نمایش موفق بود. برای اعمال واقعی، «بارگذاری نهایی» را بزنید.</Alert>
             )}
             {!isDryRun && result.failed === 0 && (
               <Alert variant="success">
                 {mode === 'products'
-                  ? `${toFa((result as ProductImportResult).created)} کالا با موفقیت وارد شد.`
+                  ? `${toFa((result as ProductImportResult).created)} کالا وارد شد و گروه‌بندی ${toFa((result as ProductImportResult).updated)} کالا اصلاح شد.`
                   : mode === 'opening'
                   ? `موجودی اولیه‌ی ${toFa((result as OpeningStockResult).lines_added)} کالا ثبت و سند انبار صادر شد.`
                   : `${toFa((result as WarehouseDocResult).created)} ${whKind === 'receipt' ? 'رسید' : 'حواله'} انبار ثبت و موجودی اعمال شد.`}

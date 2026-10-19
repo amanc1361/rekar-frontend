@@ -24,6 +24,8 @@ export type ProductImportError = { code: string; title: string; message: string 
 export type ProductImportResult = {
   total_rows: number;
   created: number;
+  updated: number;
+  categories_created: string[];
   skipped: number;
   failed: number;
   errors: ProductImportError[];
@@ -38,6 +40,8 @@ export type ProductInspectResult = {
 };
 
 export type ProductColumnMapping = {
+  category?: number;
+  subcategory?: number;
   code?: number;
   name?: number;
   base_unit?: number;
@@ -82,10 +86,13 @@ export async function importProductsAction(
   mapping: ProductColumnMapping,
   dryRun: boolean,
   sheet?: string,
+  options?: { createCategories: boolean; updateCategories: boolean },
 ): Promise<ActionResult<ProductImportResult>> {
   try {
     const accessToken = await getAccessToken();
     if (!accessToken) return { status: 'error', message: 'وارد نشده‌اید' };
+    formData.set('create_categories', options?.createCategories ? 'true' : 'false');
+    formData.set('update_categories', options?.updateCategories ? 'true' : 'false');
     formData.set('mapping', JSON.stringify(mapping));
     formData.set('dry_run', dryRun ? 'true' : 'false');
     if (sheet) formData.set('sheet', sheet);
