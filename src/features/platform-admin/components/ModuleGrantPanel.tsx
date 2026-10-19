@@ -31,8 +31,6 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
   const [periods, setPeriods] = useState<BillingPeriodItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [periodCode, setPeriodCode] = useState('annual');
-  const [lifetime, setLifetime] = useState(false);
-  const [withSupport, setWithSupport] = useState(true);
   const [quote, setQuote] = useState<BillingQuote | null>(null);
   const [loading, setLoading] = useState(true);
   const [done, setDone] = useState(false);
@@ -57,14 +55,12 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
     let alive = true;
     billingQuoteAction({
       module_codes: selected,
-      period_code: lifetime ? undefined : periodCode,
-      lifetime,
-      with_support: withSupport,
+      period_code: periodCode,
     }).then((r) => {
       if (alive && r.status === 'success') setQuote(r.data);
     });
     return () => { alive = false; };
-  }, [selected, periodCode, lifetime, withSupport]);
+  }, [selected, periodCode]);
 
   const toggle = (code: string) =>
     setSelected((s) => (s.includes(code) ? s.filter((c) => c !== code) : [...s, code]));
@@ -74,9 +70,7 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
       setError(null);
       const r = await grantModulesAction(tenantId, {
         module_codes: selected,
-        period_code: lifetime ? undefined : periodCode,
-        lifetime,
-        with_support: withSupport,
+        period_code: periodCode,
       });
       if (r.status === 'success') {
         setDone(true);
@@ -137,11 +131,7 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
                 )}
               </div>
               <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)] tabular-nums">
-                {lifetime
-                  ? m.lifetime_price
-                    ? `${fa(m.lifetime_price)} تومان دائمی`
-                    : 'دائمی ندارد'
-                  : `${fa(m.monthly_price)} تومان / ماه`}
+                {`${fa(m.monthly_price)} تومان / ماه`}{Number(m.discount_percent) > 0 && ` · ${fa(m.discount_percent)}٪ تخفیف`}
               </div>
             </button>
           );
@@ -150,14 +140,8 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
 
       {/* دوره */}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setLifetime(false)}
-          className={`rounded-lg border px-3 py-1.5 text-xs ${!lifetime ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white' : 'border-[var(--border-primary)]'}`}
-        >
-          دوره‌ای
-        </button>
-        {!lifetime && periods.map((p) => (
+        <span className="text-xs text-[var(--text-secondary)]">دوره:</span>
+        {periods.map((p) => (
           <button
             key={p.code}
             type="button"
@@ -170,19 +154,6 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
             )}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={() => setLifetime(true)}
-          className={`rounded-lg border px-3 py-1.5 text-xs ${lifetime ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white' : 'border-[var(--border-primary)]'}`}
-        >
-          دائمی
-        </button>
-        {lifetime && (
-          <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-            <input type="checkbox" checked={withSupport} onChange={(e) => setWithSupport(e.target.checked)} />
-            پشتیبانی سالانه
-          </label>
-        )}
       </div>
 
       {/* خلاصه‌ی قیمت */}
@@ -205,16 +176,10 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
               </div>
             ))}
           </div>
-          {Number(quote.support_total) > 0 && (
-            <div className="mt-1 flex items-center justify-between border-t border-[var(--border-primary)] pt-1 text-xs">
-              <span>پشتیبانی سالانه</span>
-              <span className="tabular-nums">{fa(quote.support_total)}</span>
-            </div>
-          )}
           <div className="mt-2 flex items-center justify-between border-t border-[var(--border-primary)] pt-2 font-semibold">
             <span>
               جمع
-              {!quote.lifetime && quote.months > 1 && (
+              {quote.months > 1 && (
                 <span className="ms-1.5 text-[11px] font-normal text-[var(--text-tertiary)]">
                   (ماهی {fa(quote.monthly_equivalent)})
                 </span>

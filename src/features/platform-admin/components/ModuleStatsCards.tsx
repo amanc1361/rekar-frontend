@@ -25,7 +25,7 @@ export async function ModuleStatsCards() {
       unit: 'تومان',
       icon: TrendingUp,
       tone: 'var(--success)',
-      hint: 'اشتراک‌های دوره‌ای فعال — دائمی‌ها شمرده نمی‌شوند',
+      hint: 'اشتراک‌های فعال (غیرآزمایشی)',
     },
     {
       label: 'شرکت‌های پولی',

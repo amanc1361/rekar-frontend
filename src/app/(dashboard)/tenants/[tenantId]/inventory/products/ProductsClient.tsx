@@ -1,215 +1,186 @@
 'use client';
 
-import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Search, Package } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { MapPin, Search, X } from 'lucide-react';
+import { WarehouseMultiFilter as WarehouseFilter } from '@/features/inventory/components/WarehouseMultiFilter';
+import { Alert, Button, FormField, Input } from '@/components/ui';
+import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
+import type { ListParams } from '@/lib/list/params';
 import {
-  Badge,
-  DataTable,
-  EmptyState,
-  Input,
-  Select,
-  TableToolbar,
-  type DataTableColumn,
-} from '@/components/ui';
-import { PRODUCT_TYPE_LABELS } from '@/features/inventory/helpers';
-import { toFa } from '@/lib/utils';
+  getProductLocationAction,
+  listProductStockAction,
+  setProductLocationAction,
+  type ProductStockRow,
+} from '@/features/inventory/actions/product_list';
+import { searchVariantsAction } from '@/features/inventory/catalog/actions';
+import type { VariantInfo } from '@/features/inventory/catalog/types';
+import type { Product, Warehouse } from '@/types/api';
 
-// مقدار موجودی: جداکننده‌ی هزارگان + حداکثر ۴ رقم اعشار، با ارقام فارسی
-const formatQty = (n: number) => toFa(n.toLocaleString('en-US', { maximumFractionDigits: 4 }));
-import type { Product, ProductCategory } from '@/types/api';
-
-type Props = {
-  tenantId: string;
-  initialProducts: Product[];
-  categories: ProductCategory[];
+const faNum = (v: string | number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString('fa-IR') : String(v);
 };
 
-export function ProductsClient({ tenantId, initialProducts, categories }: Props) {
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('');
-  const [typeFilter, setTypeFilter] = useState<string>('');
+type Props = { tenantId: string; warehouses: Warehouse[] };
 
-  const filtered = useMemo(() => {
-    const lower = search.toLowerCase();
-    return initialProducts.filter((p) => {
-      if (categoryFilter && p.category_id !== categoryFilter) return false;
-      if (typeFilter && p.product_type !== typeFilter) return false;
-      if (search) {
-        return (
-          p.name.toLowerCase().includes(lower) ||
-          p.code.toLowerCase().includes(lower) ||
-          p.barcode?.toLowerCase().includes(lower) ||
-          p.sku?.toLowerCase().includes(lower)
-        );
-      }
-      return true;
-    });
-  }, [initialProducts, search, categoryFilter, typeFilter]);
+/**
+ * لیست کالاها — هر ردیف یک «کالا × انبار».
+ * «همه‌ی انبارها»: ردیف‌های موجودی واقعی + کالاهای بی‌موجودی؛ انبارهای
+ * انتخابی: هر کالا در هر انبار انتخابی (موجودی صفر هم).
+ */
+export function ProductsClient({ tenantId, warehouses }: Props) {
+  const [selected, setSelected] = useState<string[]>([]); // خالی = همه
+  const [refresh, setRefresh] = useState(0);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const singleWarehouse = selected.length === 1 ? warehouses.find((w) => w.id === selected[0]) : undefined;
 
-  const columns: DataTableColumn<Product>[] = [
+  const fetchPage = useCallback((p: ListParams) => listProductStockAction(tenantId, p), [tenantId]);
+
+  const columns: ServerColumn<ProductStockRow>[] = [
     {
-      key: 'code',
-      header: 'کد',
-      width: 'w-24',
-      render: (product) => (
-        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
-          {product.code}
-        </span>
-      ),
+      key: 'code', header: 'کد', width: '6rem',
+      render: (r) => <Link href={`/tenants/${tenantId}/inventory/products/${r.product_id}`} className="font-mono text-[var(--text-secondary)] hover:underline" dir="ltr">{r.code}</Link>,
     },
     {
-      key: 'name',
-      header: 'نام',
-      render: (product) => (
-        <Link
-          href={`/tenants/${tenantId}/inventory/products/${product.id}`}
-          className="text-[var(--text-primary)] hover:underline"
-        >
-          {product.name}
+      key: 'name', header: 'نام کالا', width: '12rem',
+      render: (r) => (
+        <Link href={`/tenants/${tenantId}/inventory/products/${r.product_id}`} className={`font-medium hover:underline ${r.is_active ? '' : 'opacity-50'}`}>
+          {r.name}{!r.is_active && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(غیرفعال)</span>}
         </Link>
       ),
     },
+    { key: 'unit', header: 'واحد', width: '5rem' },
+    { key: 'category', header: 'دسته‌بندی', width: '9rem', render: (r) => <span className="text-[var(--text-secondary)]">{r.category}</span> },
     {
-      key: 'barcode',
-      header: 'بارکد',
-      width: 'w-32',
-      render: (product) =>
-        product.barcode ? (
-          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]" dir="ltr">
-            {product.barcode}
-          </span>
-        ) : (
-          <span className="text-xs text-[var(--text-tertiary)]">—</span>
-        ),
+      key: 'stock', header: 'موجودی', kind: 'number', align: 'end', width: '8rem',
+      render: (r) => <span className={Number(r.stock) < 0 ? 'text-[var(--danger)]' : ''}>{faNum(r.stock)}</span>,
     },
-    {
-      key: 'stock',
-      header: 'موجودی',
-      width: 'w-28',
-      numeric: true,
-      render: (product) => {
-        if (!product.track_stock || product.stock_quantity === undefined) {
-          return <span className="text-xs text-[var(--text-tertiary)]">—</span>;
-        }
-        const qty = Number(product.stock_quantity);
-        return (
-          <span
-            className={
-              qty < 0
-                ? 'text-[var(--danger)]'
-                : qty === 0
-                  ? 'text-[var(--text-tertiary)]'
-                  : 'text-[var(--text-primary)]'
-            }
-          >
-            {formatQty(qty)}
-            <span className="ms-1 text-[10px] text-[var(--text-tertiary)]">{product.base_unit}</span>
-          </span>
-        );
-      },
-    },
-    {
-      key: 'type',
-      header: 'نوع',
-      width: 'w-32',
-      render: (product) => (
-        <span className="text-xs text-[var(--text-secondary)]">
-          {PRODUCT_TYPE_LABELS[product.product_type] ?? product.product_type}
-        </span>
-      ),
-    },
-    {
-      key: 'unit',
-      header: 'واحد',
-      width: 'w-20',
-      render: (product) => (
-        <span className="text-xs text-[var(--text-secondary)]">{product.base_unit}</span>
-      ),
-    },
-    {
-      key: 'valuation',
-      header: 'روش قیمت‌گذاری',
-      width: 'w-28',
-      render: (product) => (
-        <span className="text-xs text-[var(--text-tertiary)]">
-          {product.valuation_method === 'fifo'
-            ? 'FIFO'
-            : product.valuation_method === 'weighted_average'
-              ? 'میانگین موزون'
-              : 'میانگین متحرک'}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'وضعیت',
-      width: 'w-20',
-      render: (product) =>
-        product.is_active ? null : <Badge variant="warning">غیرفعال</Badge>,
-    },
+    { key: 'sale_price', header: 'فی فروش', kind: 'number', align: 'end', width: '8rem', render: (r) => faNum(r.sale_price) },
+    { key: 'barcode', header: 'بارکد', width: '8rem', render: (r) => <span dir="ltr" className="font-mono text-xs">{r.barcode}</span> },
+    ...(singleWarehouse ? [{ key: 'location', header: 'موقعیت', width: '7rem' } as ServerColumn<ProductStockRow>] : []),
+    { key: 'warehouse', header: 'انبار', width: '8rem', render: (r) => r.warehouse || <span className="text-[var(--text-tertiary)]">—</span> },
   ];
 
   return (
-    <div className="space-y-4">
-      <TableToolbar
-        search={
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="جستجو بر اساس نام، کد، بارکد..."
-            aria-label="جستجوی کالاها"
-            iconStart={<Search size={14} />}
-          />
-        }
-        filters={
-          <>
-            <Select
-              value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
-              aria-label="دسته کالا"
-              wrapperClassName="w-44"
-            >
-              <option value="">همه دسته‌ها</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.path || category.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={typeFilter}
-              onChange={(event) => setTypeFilter(event.target.value)}
-              aria-label="نوع کالا"
-              wrapperClassName="w-36"
-            >
-              <option value="">همه انواع</option>
-              {Object.entries(PRODUCT_TYPE_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </Select>
-          </>
-        }
-        resultCount={`${toFa(filtered.length)} از ${toFa(initialProducts.length)} کالا`}
-      />
-
-      <DataTable
+    <>
+      <ServerDataTable
         columns={columns}
-        rows={filtered}
-        rowKey={(product) => product.id}
-        minWidth={720}
-        caption="فهرست کالاها"
-        empty={
-          <EmptyState
-            icon={Package}
-            title={
-              initialProducts.length === 0
-                ? 'هنوز کالایی تعریف نشده'
-                : 'با این فیلتر کالایی پیدا نشد'
-            }
-          />
+        fetchPage={fetchPage}
+        rowKey={(r) => `${r.variant_id}:${r.warehouse_id ?? '-'}`}
+        defaultSort="code"
+        title="لیست کالاها"
+        extra={{ warehouse_ids: selected.join(','), _r: String(refresh) }}
+        emptyText="کالایی یافت نشد"
+        toolbar={<WarehouseFilter warehouses={warehouses} selected={selected} onChange={setSelected} />}
+        footer={
+          <Button type="button" variant="secondary" size="sm" iconStart={<MapPin size={14} />} onClick={() => setLocationOpen(true)}>
+            موقعیت
+          </Button>
         }
       />
+      {locationOpen && (
+        <LocationDialog
+          tenantId={tenantId}
+          warehouses={warehouses}
+          defaultWarehouseId={singleWarehouse?.id ?? warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id ?? ''}
+          onClose={() => setLocationOpen(false)}
+          onSaved={() => { setLocationOpen(false); setRefresh((n) => n + 1); }}
+        />
+      )}
+    </>
+  );
+}
+
+// ── موقعیت: انبار – کالا – موقعیت ─────────────────────────────────────
+
+function LocationDialog({ tenantId, warehouses, defaultWarehouseId, onClose, onSaved }: {
+  tenantId: string; warehouses: Warehouse[]; defaultWarehouseId: string; onClose: () => void; onSaved: () => void;
+}) {
+  const [warehouseId, setWarehouseId] = useState(defaultWarehouseId);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<VariantInfo[]>([]);
+  const [product, setProduct] = useState<VariantInfo | null>(null);
+  const [location, setLocation] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const qid = useRef(0);
+
+  useEffect(() => {
+    if (product || query.trim().length < 1) { setResults([]); return; }
+    const id = ++qid.current;
+    const t = window.setTimeout(() => {
+      searchVariantsAction(tenantId, query.trim()).then((r) => {
+        if (id === qid.current && r.status === 'success') setResults(r.data.slice(0, 20));
+      });
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [query, product, tenantId]);
+
+  // موقعیت فعلی کالا در این انبار
+  useEffect(() => {
+    if (!product || !warehouseId) return;
+    getProductLocationAction(tenantId, warehouseId, product.variant_id).then((r) => r.status === 'success' && setLocation(r.data));
+  }, [product, warehouseId, tenantId]);
+
+  const save = async () => {
+    if (!warehouseId || !product) return setError('انبار و کالا را انتخاب کنید');
+    setSaving(true);
+    const r = await setProductLocationAction(tenantId, warehouseId, product.variant_id, location);
+    setSaving(false);
+    if (r.status === 'error') setError(r.message);
+    else onSaved();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={onClose}>
+      <div className="w-full max-w-md rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xl" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="موقعیت کالا در انبار">
+        <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-5 py-4">
+          <h2 className="flex items-center gap-2 text-base font-semibold"><MapPin size={17} /> موقعیت کالا در انبار</h2>
+          <button type="button" onClick={onClose} aria-label="بستن" className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"><X size={18} /></button>
+        </div>
+        <div className="space-y-4 p-5">
+          {error && <Alert variant="danger">{error}</Alert>}
+          <FormField label="انبار" required htmlFor="loc_wh">
+            <select id="loc_wh" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}
+              className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
+              {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </FormField>
+          <FormField label="کالا" required htmlFor="loc_product">
+            {product ? (
+              <div className="flex h-10 items-center gap-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 text-sm">
+                <span className="font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{product.code}</span>
+                <span className="min-w-0 flex-1 truncate">{product.name}</span>
+                <button type="button" onClick={() => { setProduct(null); setLocation(''); setQuery(''); }} aria-label="تغییر کالا"><X size={15} /></button>
+              </div>
+            ) : (
+              <div className="relative">
+                <Input id="loc_product" value={query} onChange={(e) => setQuery(e.target.value)} iconStart={<Search size={14} />} autoFocus />
+                {results.length > 0 && (
+                  <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] py-1 shadow-lg">
+                    {results.map((p) => (
+                      <button key={p.variant_id} type="button" onClick={() => setProduct(p)}
+                        className="flex w-full items-center gap-3 px-3 py-2 text-start text-sm hover:bg-[var(--bg-secondary)]">
+                        <span className="w-16 shrink-0 font-mono text-xs text-[var(--text-tertiary)]" dir="ltr">{p.code}</span>
+                        <span className="truncate">{p.display_name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </FormField>
+          <FormField label="موقعیت" htmlFor="loc_value" hint="مثل «قفسه A، ردیف ۳». خالی = حذف موقعیت">
+            <Input id="loc_value" value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && save()} />
+          </FormField>
+          <div className="flex justify-end gap-2 border-t border-[var(--border-primary)] pt-4">
+            <Button type="button" variant="ghost" onClick={onClose}>انصراف</Button>
+            <Button type="button" variant="primary" loading={saving} disabled={!product || !warehouseId} onClick={save}>ذخیره</Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

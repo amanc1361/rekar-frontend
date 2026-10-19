@@ -7,10 +7,19 @@ import { checkAvailabilityAction } from '@/features/manufacturing/actions';
 import { formatNumber, toFa } from '@/lib/utils';
 import type { MaterialAvailability } from '@/features/manufacturing/types';
 
-type Props = { tenantId: string; bomId: string };
+type Props = {
+  tenantId: string; bomId: string;
+  /** انبارها برای محدودکردن بررسی؛ بی‌انتخاب = مجموع همه‌ی انبارها */
+  warehouses?: { id: string; name: string }[];
+  defaultWarehouseId?: string | null;
+  defaultQuantity?: string;
+  /** توضیح جایگزین (مثلاً «انبار مبدأ این سفارش») */
+  hint?: string;
+};
 
-export function MaterialAvailabilityChecker({ tenantId, bomId }: Props) {
-  const [quantity, setQuantity] = useState('1');
+export function MaterialAvailabilityChecker({ tenantId, bomId, warehouses = [], defaultWarehouseId, defaultQuantity, hint }: Props) {
+  const [quantity, setQuantity] = useState(defaultQuantity ?? '1');
+  const [warehouseId, setWarehouseId] = useState(defaultWarehouseId ?? '');
   const [result, setResult] = useState<MaterialAvailability | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -18,7 +27,7 @@ export function MaterialAvailabilityChecker({ tenantId, bomId }: Props) {
   function run() {
     setError(null);
     startTransition(async () => {
-      const r = await checkAvailabilityAction(tenantId, bomId, quantity.trim() || '1');
+      const r = await checkAvailabilityAction(tenantId, bomId, quantity.trim() || '1', warehouseId || undefined);
       if (r.status === 'error') setError(r.message);
       else setResult(r.data);
     });
@@ -32,6 +41,16 @@ export function MaterialAvailabilityChecker({ tenantId, bomId }: Props) {
             <PackageCheck size={16} /> بررسی کفایت مواد
           </h2>
           <div className="flex items-end gap-2">
+            {warehouses.length > 0 && (
+              <div>
+                <label className="text-xs mb-1 block text-[var(--text-tertiary)]">انبار</label>
+                <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}
+                  className="h-9 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm">
+                  <option value="">همه‌ی انبارها</option>
+                  {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label className="text-xs mb-1 block text-[var(--text-tertiary)]">مقدار تولید</label>
               <Input type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} dir="ltr" className="max-w-[120px]" />
@@ -43,7 +62,7 @@ export function MaterialAvailabilityChecker({ tenantId, bomId }: Props) {
         </div>
 
         <p className="text-sm text-[var(--text-tertiary)] mb-4">
-          مواد موردنیاز برای این مقدار تولید با موجودی فعلی انبار مقایسه می‌شود تا کمبودها مشخص شوند
+          {hint ?? 'مواد موردنیاز برای این مقدار تولید (به واحد اصلی کالا) با موجودی فعلی انبار مقایسه می‌شود تا کمبودها مشخص شوند'}
         </p>
 
         {error && <Alert variant="danger" className="mb-3">{error}</Alert>}

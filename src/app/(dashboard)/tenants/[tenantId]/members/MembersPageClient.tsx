@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import {
   Card, CardContent, CardHeader, CardTitle, Avatar, Badge, Button, Alert,
 } from '@/components/ui';
-import { Shield, Copy, Check, XCircle, Mail, Phone, Clock } from 'lucide-react';
+import { Shield, Copy, Check, XCircle, Mail, Phone, Clock, RefreshCw } from 'lucide-react';
 import { formatDate, formatPhone, cn } from '@/lib/utils';
 import { AssignRolesDialog } from '@/features/rbac/components/AssignRolesDialog';
 import { RoleBadge } from '@/features/rbac/components/RoleBadge';
 import { getMemberRolesAction } from '@/features/rbac/actions';
 import { revokeInvitationAction } from '@/features/tenant/actions';
+import { resendInvitationAction } from '@/features/tenant/actions/membership';
 import type { Role, TenantInvitation } from '@/types/api';
 
 type Member = {
@@ -29,6 +30,8 @@ type Props = {
   tenantId: string;
   members: Member[];
   isOwner: boolean;
+  /** تغییر نقش اعضا (مالک یا دارنده‌ی tenant:role:assign) */
+  canAssign?: boolean;
   invitations?: TenantInvitation[];
 };
 
@@ -38,18 +41,31 @@ type Props = {
  * برای هر عضو، نقش‌های فعلی به‌صورت inline نمایش داده می‌شود (lazy load).
  * مالک شرکت می‌تواند نقش‌های هر عضو را تغییر دهد.
  */
-export function MembersPageClient({ tenantId, members, isOwner, invitations = [] }: Props) {
+export function MembersPageClient({ tenantId, members, isOwner, canAssign = isOwner, invitations = [] }: Props) {
   const router = useRouter();
   // memberId → roles map (lazy loaded)
   const [memberRoles, setMemberRoles] = useState<Record<string, Role[]>>({});
   const [activeMember, setActiveMember] = useState<Member | null>(null);
 
-  // دعوت‌های در انتظار (نه پذیرفته‌شده، نه لغوشده)
+  // دعوت‌های باز (نه پذیرفته‌شده، نه لغوشده) — منقضی‌شده‌ها هم با امکان ارسال دوباره
   const pending = invitations.filter((i) => !i.accepted_at && !i.revoked_at);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [, startRevoke] = useTransition();
+  const [resendingId, setResendingId] = useState<string | null>(null);
+  const [resentId, setResentId] = useState<string | null>(null);
+  const resend = (inv: TenantInvitation) => {
+    setRevokeError(null);
+    setResendingId(inv.id);
+    startRevoke(async () => {
+      const res = await resendInvitationAction(tenantId, inv.id);
+      setResendingId(null);
+      if (res.status === 'error') return setRevokeError(res.message ?? 'خطا در ارسال دوباره‌ی دعوت');
+      setResentId(inv.id);
+      router.refresh();
+    });
+  };
 
   const copyLink = async (inv: TenantInvitation) => {
     if (!inv.accept_path) return;
@@ -135,10 +151,15 @@ export function MembersPageClient({ tenantId, members, isOwner, invitations = []
                       </p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
-                        <Clock size={12} /> انقضا {formatDate(inv.expires_at)}
-                      </span>
-                      {inv.accept_path && (
+                      {new Date(inv.expires_at) < new Date() ? (
+                        <Badge variant="danger" size="sm">منقضی شده</Badge>
+                      ) : (
+                        <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
+                          <Clock size={12} /> انقضا {formatDate(inv.expires_at)}
+                        </span>
+                      )}
+                      {resentId === inv.id && <span className="text-xs text-[var(--success)]">دوباره ارسال شد</span>}
+                      {inv.accept_path && new Date(inv.expires_at) >= new Date() && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -148,7 +169,12 @@ export function MembersPageClient({ tenantId, members, isOwner, invitations = []
                           {copiedId === inv.id ? 'کپی شد' : 'کپی لینک'}
                         </Button>
                       )}
-                      {isOwner && (
+                      {canAssign && (
+                        <Button variant="outline" size="sm" iconStart={<RefreshCw size={12} />} onClick={() => resend(inv)} loading={resendingId === inv.id}>
+                          ارسال دوباره
+                        </Button>
+                      )}
+                      {canAssign && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -196,7 +222,7 @@ export function MembersPageClient({ tenantId, members, isOwner, invitations = []
                       <span className="text-xs text-[var(--text-tertiary)] hidden sm:inline">
                         عضو از {formatDate(m.joined_at)}
                       </span>
-                      {isOwner && !m.is_owner && (
+                      {canAssign && !m.is_owner && (
                         <Button
                           variant="outline"
                           size="sm"

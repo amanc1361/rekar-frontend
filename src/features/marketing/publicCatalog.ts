@@ -15,8 +15,8 @@ export type PublicModulePrice = {
   name: string;
   description: string;
   monthly_price: string;
-  lifetime_price: string | null;
-  annual_support_fee: string | null;
+  /** تخفیف ثابت ماژول (درصد) */
+  discount_percent: string;
   is_core: boolean;
   requires: string[];
 };

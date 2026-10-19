@@ -15,6 +15,7 @@ const SOURCE_LABEL: Record<string, string> = {
   override: 'تنظیم دستی',
   default_off: 'خارج پلن',
   global_off: 'غیرفعال سراسری',
+  core: 'پایه (رایگان)',
 };
 
 // سوییچ ساده‌ی روشن/خاموش (دکمه‌ی native، نه فرم‌سوییچ)
@@ -67,8 +68,8 @@ export function AccessManager({ tenantId, initial }: Props) {
           m.enabled = next;
           m.source = 'override';
           // اگر ماژول خاموش شد، زیرمجموعه‌ها هم در نمایش خاموش می‌شوند
-          if (!next) m.features.forEach((f) => { f.enabled = false; f.source = 'default_off'; });
-          else m.features.forEach((f) => { if (f.source !== 'override') f.enabled = true; });
+          if (!next) m.features.forEach((f) => { f.enabled = false; if (f.source !== 'global_off') f.source = 'default_off'; });
+          else m.features.forEach((f) => { if (f.source !== 'override' && f.source !== 'global_off') f.enabled = true; });
         }
         return mods;
       });

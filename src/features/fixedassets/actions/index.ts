@@ -2,211 +2,59 @@
 
 import { getAccessToken } from '@/lib/auth/cookies';
 import { getErrorMessage } from '@/lib/api';
-import type {
-  AssetCategory, CreateCategoryInput, UpdateCategoryInput,
-  Asset, CreateAssetInput, UpdateAssetInput, AssetStatus, ListResult,
-} from '../types';
-import {
-  listCategoriesApi, getCategoryApi, createCategoryApi, updateCategoryApi,
-  deleteCategoryApi, seedDefaultCategoriesApi,
-  listAssetsApi, getAssetApi, createAssetApi, updateAssetApi,
-  changeAssetStatusApi, deleteAssetApi,
-} from '../api';
+import * as api from '../api';
+import type { AssetOp } from '../api';
+import type { CategoryInput, AssetInput } from '../types';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
 
-async function withAuth<T>(fn: (token: string) => Promise<T>): Promise<R<T>> {
-  const token = await getAccessToken();
-  if (!token) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
+async function run<T>(tenantId: string, fn: (a: { accessToken: string; tenantId: string }) => Promise<T>): Promise<R<T>> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    return { status: 'success', data: await fn(token) };
+    return { status: 'success', data: await fn({ accessToken, tenantId }) };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
 
-// ── Categories ───────────────────────────────────────────────────
+export const listCategoriesAction = async (t: string) => run(t, api.listCategoriesApi);
+export const saveCategoryAction = async (t: string, id: string | null, body: CategoryInput) =>
+  run(t, (a) => (id ? api.updateCategoryApi(a, id, body) : api.createCategoryApi(a, body)));
+export const deleteCategoryAction = async (t: string, id: string) => run(t, (a) => api.deleteCategoryApi(a, id));
+export const seedCategoriesAction = async (t: string) => run(t, api.seedCategoriesApi);
 
-export async function listCategoriesAction(
-  tenantId: string,
-  query?: { only_active?: boolean; search?: string },
-): Promise<R<AssetCategory[]>> {
-  return withAuth((t) => listCategoriesApi(t, tenantId, query));
-}
+export const listLocationsAction = async (t: string) => run(t, api.listLocationsApi);
+export const saveLocationAction = async (t: string, id: string | null, body: object) => run(t, (a) => api.saveLocationApi(a, id, body));
+export const deleteLocationAction = async (t: string, id: string) => run(t, (a) => api.deleteLocationApi(a, id));
+export const listCustodiansAction = async (t: string) => run(t, api.listCustodiansApi);
+export const saveCustodianAction = async (t: string, id: string | null, body: object) => run(t, (a) => api.saveCustodianApi(a, id, body));
+export const deleteCustodianAction = async (t: string, id: string) => run(t, (a) => api.deleteCustodianApi(a, id));
+export const searchDetailsAction = async (t: string, kind: 'person' | 'cost_center', q: string) => run(t, (a) => api.searchDetailsApi(a, kind, q));
 
-export async function getCategoryAction(tenantId: string, id: string): Promise<R<AssetCategory>> {
-  return withAuth((t) => getCategoryApi(t, tenantId, id));
-}
+export const listAssetsAction = async (t: string, query: Record<string, string>) => run(t, (a) => api.listAssetsApi(a, query));
+export const getAssetAction = async (t: string, id: string) => run(t, (a) => api.getAssetApi(a, id));
+export const assetHistoryAction = async (t: string, id: string) => run(t, (a) => api.assetHistoryApi(a, id));
+export const createAssetAction = async (t: string, body: AssetInput) => run(t, (a) => api.createAssetApi(a, body));
+export const updateAssetAction = async (t: string, id: string, body: AssetInput) => run(t, (a) => api.updateAssetApi(a, id, body));
+export const deleteAssetAction = async (t: string, id: string) => run(t, (a) => api.deleteAssetApi(a, id));
+export const assetOpAction = async (t: string, id: string, op: AssetOp, body: object) => run(t, (a) => api.assetOpApi(a, id, op, body));
 
-export async function createCategoryAction(tenantId: string, input: CreateCategoryInput): Promise<R<AssetCategory>> {
-  return withAuth((t) => createCategoryApi(t, tenantId, input));
-}
+export const listAttachmentsAction = async (t: string, id: string) => run(t, (a) => api.listAttachmentsApi(a, id));
+export const uploadAttachmentAction = async (t: string, id: string, form: FormData) => run(t, (a) => api.uploadAttachmentApi(a, id, form));
+export const deleteAttachmentAction = async (t: string, id: string, att: string) => run(t, (a) => api.deleteAttachmentApi(a, id, att));
 
-export async function updateCategoryAction(tenantId: string, id: string, input: UpdateCategoryInput): Promise<R<AssetCategory>> {
-  return withAuth((t) => updateCategoryApi(t, tenantId, id, input));
-}
+export const listRunsAction = async (t: string) => run(t, api.listRunsApi);
+export const getRunAction = async (t: string, id: string) => run(t, (a) => api.getRunApi(a, id));
+export const previewDepreciationAction = async (t: string, body: object) => run(t, (a) => api.previewDepreciationApi(a, body));
+export const postDepreciationAction = async (t: string, body: object) => run(t, (a) => api.postDepreciationApi(a, body));
+export const cancelRunAction = async (t: string, id: string) => run(t, (a) => api.cancelRunApi(a, id));
 
-export async function deleteCategoryAction(tenantId: string, id: string): Promise<R<{ deleted: boolean }>> {
-  return withAuth((t) => deleteCategoryApi(t, tenantId, id));
-}
+export const listCountsAction = async (t: string) => run(t, api.listCountsApi);
+export const getCountAction = async (t: string, id: string) => run(t, (a) => api.getCountApi(a, id));
+export const createCountAction = async (t: string, body: object) => run(t, (a) => api.createCountApi(a, body));
+export const updateCountLineAction = async (t: string, id: string, line: string, body: object) => run(t, (a) => api.updateCountLineApi(a, id, line, body));
+export const closeCountAction = async (t: string, id: string) => run(t, (a) => api.closeCountApi(a, id));
 
-export async function seedDefaultCategoriesAction(tenantId: string): Promise<R<{ created: number }>> {
-  return withAuth((t) => seedDefaultCategoriesApi(t, tenantId));
-}
-
-// ── Assets ───────────────────────────────────────────────────────
-
-export async function listAssetsAction(
-  tenantId: string,
-  query?: { category_id?: string; status?: AssetStatus; search?: string; page?: number; per_page?: number },
-): Promise<R<ListResult<Asset>>> {
-  return withAuth((t) => listAssetsApi(t, tenantId, query));
-}
-
-export async function getAssetAction(tenantId: string, id: string): Promise<R<Asset>> {
-  return withAuth((t) => getAssetApi(t, tenantId, id));
-}
-
-export async function createAssetAction(tenantId: string, input: CreateAssetInput): Promise<R<Asset>> {
-  return withAuth((t) => createAssetApi(t, tenantId, input));
-}
-
-export async function updateAssetAction(tenantId: string, id: string, input: UpdateAssetInput): Promise<R<Asset>> {
-  return withAuth((t) => updateAssetApi(t, tenantId, id, input));
-}
-
-export async function changeAssetStatusAction(tenantId: string, id: string, status: AssetStatus): Promise<R<{ status: string }>> {
-  return withAuth((t) => changeAssetStatusApi(t, tenantId, id, status));
-}
-
-export async function deleteAssetAction(tenantId: string, id: string): Promise<R<{ deleted: boolean }>> {
-  return withAuth((t) => deleteAssetApi(t, tenantId, id));
-}
-
-// ── Depreciation ─────────────────────────────────────────────────
-
-import type {
-  DepreciationPeriod, CreateDepPeriodInput, DepreciationLine,
-  BatchCalcResult, AssetSchedule, DepreciationPeriodStatus,
-} from '../types';
-import {
-  listDepPeriodsApi, getDepPeriodApi, createDepPeriodApi, deleteDepPeriodApi,
-  batchCalculateApi, finalizeDepPeriodApi, reopenDepPeriodApi,
-  listDepLinesApi, listAssetDepHistoryApi, annualScheduleApi,
-} from '../api';
-
-export async function listDepPeriodsAction(
-  tenantId: string,
-  query?: { year?: number; status?: DepreciationPeriodStatus; page?: number; per_page?: number },
-): Promise<R<ListResult<DepreciationPeriod>>> {
-  return withAuth((t) => listDepPeriodsApi(t, tenantId, query));
-}
-
-export async function getDepPeriodAction(tenantId: string, id: string): Promise<R<DepreciationPeriod>> {
-  return withAuth((t) => getDepPeriodApi(t, tenantId, id));
-}
-
-export async function createDepPeriodAction(tenantId: string, input: CreateDepPeriodInput): Promise<R<DepreciationPeriod>> {
-  return withAuth((t) => createDepPeriodApi(t, tenantId, input));
-}
-
-export async function deleteDepPeriodAction(tenantId: string, id: string): Promise<R<{ deleted: boolean }>> {
-  return withAuth((t) => deleteDepPeriodApi(t, tenantId, id));
-}
-
-export async function batchCalculateAction(tenantId: string, id: string): Promise<R<BatchCalcResult>> {
-  return withAuth((t) => batchCalculateApi(t, tenantId, id));
-}
-
-export async function finalizeDepPeriodAction(tenantId: string, id: string): Promise<R<{ status: string }>> {
-  return withAuth((t) => finalizeDepPeriodApi(t, tenantId, id));
-}
-
-export async function reopenDepPeriodAction(tenantId: string, id: string): Promise<R<{ status: string }>> {
-  return withAuth((t) => reopenDepPeriodApi(t, tenantId, id));
-}
-
-export async function listDepLinesAction(tenantId: string, periodId: string): Promise<R<DepreciationLine[]>> {
-  return withAuth((t) => listDepLinesApi(t, tenantId, periodId));
-}
-
-export async function listAssetDepHistoryAction(tenantId: string, assetId: string): Promise<R<DepreciationLine[]>> {
-  return withAuth((t) => listAssetDepHistoryApi(t, tenantId, assetId));
-}
-
-export async function annualScheduleAction(tenantId: string, months?: number): Promise<R<AssetSchedule[]>> {
-  return withAuth((t) => annualScheduleApi(t, tenantId, months));
-}
-
-// ── Disposals + Maintenance + Reports ───────────────────────────
-
-import type {
-  Disposal, CreateDisposalInput, DisposalType,
-  Maintenance, CreateMaintenanceInput, MaintenanceType,
-  AssetRegisterRow, AssetAgingBucket, DisposalSummaryResult,
-} from '../types';
-import {
-  listDisposalsApi, getDisposalApi, createDisposalApi, listAssetDisposalsApi,
-  listMaintenanceApi, getMaintenanceApi, createMaintenanceApi, deleteMaintenanceApi, listAssetMaintenanceApi,
-  reportAssetRegisterApi, reportAssetAgingApi, reportDisposalSummaryApi,
-} from '../api';
-
-export async function listDisposalsAction(
-  tenantId: string,
-  query?: { asset_id?: string; type?: DisposalType; page?: number; per_page?: number },
-): Promise<R<ListResult<Disposal>>> {
-  return withAuth((t) => listDisposalsApi(t, tenantId, query));
-}
-
-export async function getDisposalAction(tenantId: string, id: string): Promise<R<Disposal>> {
-  return withAuth((t) => getDisposalApi(t, tenantId, id));
-}
-
-export async function createDisposalAction(tenantId: string, input: CreateDisposalInput): Promise<R<Disposal>> {
-  return withAuth((t) => createDisposalApi(t, tenantId, input));
-}
-
-export async function listAssetDisposalsAction(tenantId: string, assetId: string): Promise<R<Disposal[]>> {
-  return withAuth((t) => listAssetDisposalsApi(t, tenantId, assetId));
-}
-
-export async function listMaintenanceAction(
-  tenantId: string,
-  query?: { asset_id?: string; type?: MaintenanceType; page?: number; per_page?: number },
-): Promise<R<ListResult<Maintenance>>> {
-  return withAuth((t) => listMaintenanceApi(t, tenantId, query));
-}
-
-export async function getMaintenanceAction(tenantId: string, id: string): Promise<R<Maintenance>> {
-  return withAuth((t) => getMaintenanceApi(t, tenantId, id));
-}
-
-export async function createMaintenanceAction(tenantId: string, input: CreateMaintenanceInput): Promise<R<Maintenance>> {
-  return withAuth((t) => createMaintenanceApi(t, tenantId, input));
-}
-
-export async function deleteMaintenanceAction(tenantId: string, id: string): Promise<R<{ deleted: boolean }>> {
-  return withAuth((t) => deleteMaintenanceApi(t, tenantId, id));
-}
-
-export async function listAssetMaintenanceAction(tenantId: string, assetId: string): Promise<R<Maintenance[]>> {
-  return withAuth((t) => listAssetMaintenanceApi(t, tenantId, assetId));
-}
-
-export async function reportAssetRegisterAction(
-  tenantId: string,
-  query?: { category_id?: string; status?: import('../types').AssetStatus },
-): Promise<R<AssetRegisterRow[]>> {
-  return withAuth((t) => reportAssetRegisterApi(t, tenantId, query));
-}
-
-export async function reportAssetAgingAction(tenantId: string): Promise<R<AssetAgingBucket[]>> {
-  return withAuth((t) => reportAssetAgingApi(t, tenantId));
-}
-
-export async function reportDisposalSummaryAction(
-  tenantId: string,
-  query?: { start_date?: string; end_date?: string },
-): Promise<R<DisposalSummaryResult>> {
-  return withAuth((t) => reportDisposalSummaryApi(t, tenantId, query));
-}
+export const reportCatalogAction = async (t: string) => run(t, api.reportCatalogApi);
+export const runReportAction = async (t: string, name: string, query: Record<string, string>) => run(t, (a) => api.runReportApi(a, name, query));

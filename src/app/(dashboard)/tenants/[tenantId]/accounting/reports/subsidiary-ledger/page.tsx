@@ -1,8 +1,8 @@
 import { RouteBreadcrumbs } from "@/components/layout";
 import {
   listFiscalYearsAction,
-  listDimensionTypesAction,
 } from "@/features/accounting/actions";
+import { listTafsiliTypesAction } from "@/features/accounting/actions/tafsili";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { Alert } from "@/components/ui";
 import { getTenantAction } from "@/features/tenant/actions";
@@ -18,7 +18,7 @@ export default async function SubsidiaryLedgerPage({ params }: Props) {
   const { tenantId } = await params;
   const [fyResult, dtResult, tenantResult, user] = await Promise.all([
     listFiscalYearsAction(tenantId),
-    listDimensionTypesAction(tenantId),
+    listTafsiliTypesAction(tenantId),
     getTenantAction(tenantId),
     requireUser(),
   ]);
@@ -36,7 +36,7 @@ export default async function SubsidiaryLedgerPage({ params }: Props) {
         <SubsidiaryLedgerClient
           tenantId={tenantId}
           fiscalYears={fyResult.data}
-          dimensionTypes={dtResult.status === "success" ? dtResult.data : []}
+          tafsiliTypes={dtResult.status === "success" ? dtResult.data : []}
           tenant={tenantResult.status === "success" ? tenantResult.data.tenant : null}
           user={user}
         />

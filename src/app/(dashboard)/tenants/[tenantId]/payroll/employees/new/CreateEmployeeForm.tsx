@@ -10,6 +10,7 @@ import { createEmployeeAction } from '@/features/payroll/actions';
 import type {
   Department, Position, EmployeeGender, MaritalStatus,
 } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -132,7 +133,7 @@ export function CreateEmployeeForm({ tenantId, departments, positions }: Props) 
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تاریخ تولد">
-              <Input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} dir="ltr" />
+              <JalaliDateInput value={birthDate} onChange={(isoDate) => setBirthDate(isoDate)} />
             </FormField>
             <FormField label="جنسیت">
               <select
@@ -176,7 +177,7 @@ export function CreateEmployeeForm({ tenantId, departments, positions }: Props) 
           <h2 className="font-semibold">اطلاعات شغلی</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <FormField label="تاریخ استخدام" required>
-              <Input type="date" value={hireDate} onChange={(e) => setHireDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={hireDate} onChange={(isoDate) => setHireDate(isoDate)} required />
             </FormField>
             <FormField label="دپارتمان">
               <select

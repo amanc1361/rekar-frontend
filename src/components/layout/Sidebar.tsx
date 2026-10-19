@@ -12,8 +12,10 @@ import {
   getTenantNavSections,
   type AppNavItem,
 } from '@/constants/app';
+import { getMyAccessAction } from '@/features/rbac/actions/access';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { buildFeatureGate, type FeatureGate } from '@/features/subscription/lib/entitlements';
+import { canBuySubscription, hasAnyPerm, hasModuleAccess } from '@/features/rbac/lib/modulePerms';
 import { cn } from '@/lib/utils';
 import { Logo } from './Logo';
 import { ModuleIconBadge } from './ModuleIconBadge';
@@ -221,6 +223,7 @@ function SidebarItem({
 function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string }) {
   const allSections = useMemo(() => getTenantNavSections(tenantId), [tenantId]);
   const [gate, setGate] = useState<FeatureGate | null>(null);
+  const [access, setAccess] = useState<{ permissions: Set<string>; isOwner: boolean } | null>(null);
 
   // واکشی وضعیت دسترسی ماژول‌ها و زیرمجموعه‌ها برای این شرکت (یک‌بار)
   useEffect(() => {
@@ -229,21 +232,36 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
       if (!active) return;
       setGate(buildFeatureGate(r.status === 'success' ? r.data : null));
     }).catch(() => active && setGate(buildFeatureGate(null)));
+    getMyAccessAction(tenantId).then((a) => active && setAccess({ permissions: new Set(a.permissions), isOwner: a.isOwner }))
+      .catch(() => active && setAccess({ permissions: new Set(), isOwner: false }));
     return () => { active = false; };
   }, [tenantId]);
-
-  // حذف ماژول‌ها و زیرمجموعه‌های خاموش‌شده. تا وقتی entitlements نیامده، همه را نشان بده.
+  // نمایش بر اساس نقش (هم‌سو با Backend): ماژول با دست‌کم یک مجوز آن؛ گزینه‌ی مدیریتی با مجوز خودش.
+  // ماژول خریداری‌نشده فقط برای مالک/دارنده‌ی مجوز خرید، با برچسب «خرید» و پیوند به خرید ماژول.
+  // تا تأیید دسترسی، گزینه‌های نیازمند دسترسی پنهان‌اند.
   const sections = useMemo(() => {
-    if (!gate || !gate.loaded) return allSections;
+    const allowed = (it: { perm?: string; ownerOnly?: boolean }) => (it.ownerOnly ? !!access?.isOwner : hasAnyPerm(access, it.perm));
+    const buyer = canBuySubscription(access);
     return allSections.map((sec) => ({
       ...sec,
-      items: sec.items
-        .filter((it) => gate.isModuleEnabled(it.moduleCode))
-        .map((it) => it.children
-          ? { ...it, children: it.children.filter((c) => gate.isFeatureEnabled(c.featureCode)) }
-          : it),
+      items: sec.items.flatMap((it) => {
+        if (!allowed(it)) return [];
+        if (!it.moduleCode) {
+          return [it.children ? { ...it, children: it.children.filter((c) => allowed(c) && (!gate?.loaded || gate.isFeatureEnabled(c.featureCode))) } : it];
+        }
+        const enabled = !gate || !gate.loaded || gate.isModuleEnabled(it.moduleCode);
+        if (!enabled) {
+          // خاموش سراسری در پلتفرم: هیچ‌جا (حتی با برچسب خرید) نمایش داده نمی‌شود؛ خریداری‌نشده: برای خریدار با برچسب «خرید»
+          if (gate?.isGloballyOff(it.moduleCode)) return [];
+          return buyer ? [{ ...it, href: `/tenants/${tenantId}/subscription/modules`, badge: 'خرید', children: [] }] : [];
+        }
+        if (!hasModuleAccess(access, it.moduleCode)) return [];
+        return [it.children
+          ? { ...it, children: it.children.filter((c) => allowed(c) && (!gate?.loaded || gate.isFeatureEnabled(c.featureCode))) }
+          : it];
+      }),
     })).filter((sec) => sec.items.length > 0);
-  }, [allSections, gate]);
+  }, [allSections, gate, access, tenantId]);
 
   return (
     <div className="space-y-5">
@@ -299,6 +317,16 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
                         const ChildIcon = child.icon;
                         const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
 
+                        if (child.disabled) {
+                          return (
+                            <span key={child.href} aria-disabled="true" title="به‌زودی"
+                              className="relative flex min-h-8 cursor-not-allowed items-center gap-2 rounded-md px-2.5 text-xs text-[var(--text-tertiary)] opacity-60">
+                              <ChildIcon size={13} className="shrink-0" />
+                              <span className="truncate">{child.label}</span>
+                              <span className="ms-auto shrink-0 text-[10px]">به‌زودی</span>
+                            </span>
+                          );
+                        }
                         return (
                           <Link
                             key={child.href}

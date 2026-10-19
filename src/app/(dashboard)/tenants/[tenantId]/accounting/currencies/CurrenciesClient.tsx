@@ -8,7 +8,7 @@ import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, Save, X, Trash2, ArrowRightLeft, TrendingUp, Globe } from 'lucide-react';
+import { Plus, Save, X, Trash2, ArrowRightLeft, Globe } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
@@ -63,11 +63,6 @@ export function CurrenciesClient({ tenantId, currencies, initialRates }: Props) 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/tenants/${tenantId}/accounting/fx`}>
-            <Button variant="ghost" iconStart={<TrendingUp size={14} />}>
-              تجدید ارزیابی ارز
-            </Button>
-          </Link>
           <Button variant="primary" iconStart={<Plus size={14} />} onClick={() => setAdding(true)}>
             ثبت نرخ
           </Button>

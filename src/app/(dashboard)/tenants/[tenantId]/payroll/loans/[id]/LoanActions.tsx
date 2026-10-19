@@ -15,6 +15,7 @@ import {
   updateLoanAction, cancelLoanAction, deleteLoanAction,
 } from '@/features/payroll/actions';
 import type { Loan, LoanType } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -148,7 +149,7 @@ export function LoanActions({ tenantId, loan }: Props) {
           </FormField>
         </div>
         <FormField label="تاریخ شروع">
-          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" />
+          <JalaliDateInput value={startDate} onChange={(isoDate) => setStartDate(isoDate)} />
         </FormField>
         <FormField label="یادداشت">
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} />

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { X, AlertTriangle, Trash2 } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { softDeleteJournalAction } from '@/features/accounting/actions';
+import { autoVoucherWarning, isAutoVoucher } from '@/features/accounting/components/autoVoucher';
 import type { JournalEntry } from '@/types/api';
 import { toFa } from '@/lib/utils';
 
@@ -43,7 +44,7 @@ export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }:
       return;
     }
     startTransition(async () => {
-      const r = await softDeleteJournalAction(tenantId, entry.id, trimmed, renumber);
+      const r = await softDeleteJournalAction(tenantId, entry.id, trimmed, renumber, isAutoVoucher(entry));
       if (r.status === 'error') {
         setError(r.message);
         return;
@@ -71,6 +72,7 @@ export function SoftDeleteJournalDialog({ tenantId, entry, onClose, onDeleted }:
         </div>
 
         <div className="p-5 space-y-4">
+          {isAutoVoucher(entry) && <Alert variant="danger">{autoVoucherWarning('حذف')}</Alert>}
           {isFinal && (
             <Alert variant="warning">
               <div className="flex items-start gap-2">

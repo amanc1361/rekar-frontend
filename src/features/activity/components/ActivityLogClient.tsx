@@ -12,6 +12,7 @@ import {
   type ActivityListResult,
 } from '@/features/activity/actions';
 import { actionLabel, entityLabel, actionColor, ENTITY_LABELS, ACTION_LABELS } from '@/features/activity/helpers';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -104,14 +105,8 @@ export function ActivityLogClient({ tenantId, initial, users }: Props) {
               ))}
             </select>
 
-            <input
-              type="date" value={from} onChange={(e) => setFrom(e.target.value)}
-              className={selectClass} aria-label="از تاریخ"
-            />
-            <input
-              type="date" value={to} onChange={(e) => setTo(e.target.value)}
-              className={selectClass} aria-label="تا تاریخ"
-            />
+            <JalaliDateInput value={from} onChange={(isoDate) => setFrom(isoDate)} className={selectClass} />
+            <JalaliDateInput value={to} onChange={(isoDate) => setTo(isoDate)} className={selectClass} />
           </div>
           <div className="flex gap-2 mt-3">
             <Button size="sm" onClick={applyFilters} disabled={pending}>اعمال فیلتر</Button>

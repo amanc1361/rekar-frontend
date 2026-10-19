@@ -1,246 +1,253 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
-import { Alert, Button, FormField, Input, Select } from '@/components/ui';
-import {
-  createAccountDirectAction,
-  nextAccountCodeAction,
-  searchAccountsAction,
-} from '@/features/accounting/actions';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Loader2, Search } from 'lucide-react';
+import { Alert, Button, FormField, Input } from '@/components/ui';
+import { getAccountTreeAction } from '@/features/accounting/actions';
+import { createLedgerAccountAction } from '../actions/coa';
+import { listTafsiliTypesAction } from '../actions/tafsili';
 import { toFa } from '@/lib/utils';
-import type { AccountType, LedgerAccount } from '@/types/api';
+import type { AccountTreeNode, LedgerAccount, TafsiliType } from '@/types/api';
 
 type Props = {
   tenantId: string;
   open: boolean;
   /** متنی که کاربر تایپ کرده بود و نتیجه نداشت — نام پیشنهادی */
   initialName?: string;
+  /** کلِ ردیف سند — بر «آخرین کل استفاده‌شده» مقدم است */
+  initialKolId?: string | null;
   onClose: () => void;
   onCreated: (account: LedgerAccount) => void;
 };
 
-const TYPES: { value: AccountType; label: string }[] = [
-  { value: 'asset', label: 'دارایی' },
-  { value: 'liability', label: 'بدهی' },
-  { value: 'equity', label: 'سرمایه' },
-  { value: 'revenue', label: 'درآمد' },
-  { value: 'expense', label: 'هزینه' },
+type KolRow = { kol: AccountTreeNode; group: AccountTreeNode };
+
+const PERSON_TYPES = [11, 12, 13, 14, 15, 16];
+/** میان‌برهای رایج انواع تفصیلی؛ «اشخاص» یعنی ۱۱ تا ۱۶ */
+const TYPE_PRESETS: { key: string; label: string; types: number[] }[] = [
+  { key: 'none', label: 'بدون تفصیلی', types: [] },
+  { key: 'persons', label: 'اشخاص', types: PERSON_TYPES },
+  { key: 'bank', label: 'حساب بانکی', types: [21] },
+  { key: 'cash', label: 'صندوق', types: [22] },
+  { key: 'petty', label: 'تنخواه', types: [23] },
+  { key: 'cost', label: 'مرکز هزینه', types: [31, 32, 33] },
+  { key: 'project', label: 'پروژه', types: [51] },
 ];
 
+const lastKolKey = (tenantId: string) => `rekar:quick-account:last-kol:${tenantId}`;
+
 /**
- * QuickAccountDialog — ساخت حساب بدون ترک فرم سند.
+ * QuickAccountDialog — ساخت معین بدون ترک فرم سند.
  *
- * حسابدار وسط زدن سند می‌بیند حسابی که لازم دارد تعریف نشده. به‌جای رها کردن
- * فرم (و از دست دادن ردیف‌های زده‌شده)، همین‌جا حساب را زیر یک معین موجود
- * می‌سازد و مستقیم به همان ردیف برمی‌گردد.
- *
- * کد به‌صورت خودکار از سرور پیشنهاد می‌شود (اولین کد خالی زیر والد)، ولی
- * قابل ویرایش است چون بعضی شرکت‌ها کدگذاری خاص خودشان را دارند.
+ * حسابدار وسط زدن سند می‌بیند معینی که لازم دارد تعریف نشده. به‌جای رها
+ * کردن فرم، همین‌جا معین را زیر یک «کل» می‌سازد و مستقیم به همان ردیف
+ * برمی‌گردد:
+ *   - نام از همان جست‌وجوی بی‌نتیجه پر شده
+ *   - همه‌ی کل‌ها دسته‌بندی‌شده زیر گروهشان، با فیلتر؛ آخرین کلِ استفاده‌شده
+ *     از پیش انتخاب شده
+ *   - انواع تفصیلی مجاز با یک کلیک (اشخاص، بانک، صندوق، …)
+ *   - کد خودکار؛ کاملاً با صفحه‌کلید: ↑↓ برای کل، Enter برای ساخت
  */
-export function QuickAccountDialog({ tenantId, open, initialName = '', onClose, onCreated }: Props) {
+export function QuickAccountDialog({ tenantId, open, initialName = '', initialKolId, onClose, onCreated }: Props) {
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [parent, setParent] = useState<LedgerAccount | null>(null);
-  const [parentQuery, setParentQuery] = useState('');
-  const [parents, setParents] = useState<LedgerAccount[]>([]);
-  const [accountType, setAccountType] = useState<AccountType>('asset');
+  const [filter, setFilter] = useState('');
+  const [rows, setRows] = useState<KolRow[] | null>(null);
+  const [kolId, setKolId] = useState<string | null>(null);
+  const [preset, setPreset] = useState('none');
+  const [typeNames, setTypeNames] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState(false);
-  const [loadingCode, setLoadingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  // بازنشانی هنگام باز شدن
+  // بازنشانی و بارگذاری هنگام باز شدن
   useEffect(() => {
     if (!open) return;
     setName(initialName);
-    setCode('');
-    setParent(null);
-    setParentQuery('');
-    setParents([]);
+    setFilter('');
+    setPreset('none');
     setError(null);
     setTimeout(() => nameRef.current?.focus(), 60);
-  }, [open, initialName]);
-
-  // جستجوی والد — فقط حساب‌های غیرقابل‌ثبت (گروه/کل/معین) می‌توانند والد باشند
-  useEffect(() => {
-    if (!open) return;
-    const q = parentQuery.trim();
-    if (q.length < 2) { setParents([]); return; }
-    const t = setTimeout(async () => {
-      const r = await searchAccountsAction(tenantId, q, false);
-      if (r.status === 'success') {
-        setParents(r.data.filter((a) => !a.is_postable));
+    getAccountTreeAction(tenantId).then((r) => {
+      if (r.status !== 'success') return setError(r.message ?? 'دریافت سرفصل‌ها ناموفق بود');
+      const list: KolRow[] = [];
+      for (const g of r.data) for (const k of g.children) if (k.level === 1 && k.is_active) list.push({ kol: k, group: g });
+      setRows(list);
+      let last: string | null = null;
+      try {
+        last = window.localStorage.getItem(lastKolKey(tenantId));
+      } catch {
+        /* */
       }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [parentQuery, open, tenantId]);
+      const pre = initialKolId ?? last;
+      setKolId(list.some((x) => x.kol.id === pre) ? pre : null);
+    });
+    listTafsiliTypesAction(tenantId).then((r) => {
+      if (r.status === 'success') setTypeNames(Object.fromEntries(r.data.map((t: TafsiliType) => [t.id, t.name])));
+    });
+  }, [open, initialName, initialKolId, tenantId]);
 
-  // با انتخاب والد، کد بعدی و نوع حساب از والد گرفته می‌شود
-  const pickParent = async (p: LedgerAccount) => {
-    setParent(p);
-    setParents([]);
-    setParentQuery('');
-    if (p.account_type) setAccountType(p.account_type as AccountType);
-    setLoadingCode(true);
-    try {
-      const r = await nextAccountCodeAction(tenantId, p.id);
-      if (r.status === 'success') setCode(r.data);
-    } finally {
-      setLoadingCode(false);
-    }
+  const shown = useMemo(() => {
+    const f = filter.trim();
+    if (!rows) return [];
+    return f ? rows.filter((x) => x.kol.code.startsWith(f) || x.kol.name.includes(f) || x.group.name.includes(f)) : rows;
+  }, [rows, filter]);
+
+  const selected = rows?.find((x) => x.kol.id === kolId) ?? null;
+
+  // کل انتخاب‌شده همیشه در دید
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [kolId, shown.length]);
+
+  const move = (delta: number) => {
+    if (shown.length === 0) return;
+    const i = shown.findIndex((x) => x.kol.id === kolId);
+    const next = i < 0 ? 0 : Math.min(Math.max(i + delta, 0), shown.length - 1);
+    setKolId(shown[next].kol.id);
   };
 
-  const submit = async () => {
+  // kolOverride: برای دوبار کلیک که state هنوز به‌روز نشده
+  const submit = async (kolOverride?: KolRow) => {
+    const target = kolOverride ?? selected;
     const n = name.trim();
-    if (!n) { setError('نام حساب را وارد کنید'); nameRef.current?.focus(); return; }
-    if (!parent) { setError('حساب معین (والد) را انتخاب کنید'); return; }
-    if (!code.trim()) { setError('کد حساب را وارد کنید'); return; }
-
+    if (!n) {
+      setError('شرح معین را وارد کنید');
+      nameRef.current?.focus();
+      return;
+    }
+    if (!target) return setError('سرفصل کل را انتخاب کنید');
     setSaving(true);
     setError(null);
     try {
-      const r = await createAccountDirectAction(tenantId, {
-        parent_id: parent.id,
-        code: code.trim(),
+      const r = await createLedgerAccountAction(tenantId, {
+        parent_id: target.kol.id,
         name: n,
-        account_type: accountType,
-        is_postable: true,
-        // تفصیل‌های الزامی از والد به ارث می‌رسند
-        required_dimensions: parent.required_dimensions ?? [],
+        tafsili_type_ids: TYPE_PRESETS.find((p) => p.key === preset)?.types ?? [],
       });
-      if (r.status === 'success') {
-        onCreated(r.data);
-        onClose();
-      } else {
-        setError(r.message);
+      if (r.status === 'error') return setError(r.message);
+      try {
+        window.localStorage.setItem(lastKolKey(tenantId), target.kol.id);
+      } catch {
+        /* */
       }
+      onCreated(r.data);
+      onClose();
     } finally {
       setSaving(false);
     }
   };
 
+  // ↑↓ کل را عوض می‌کند و Enter می‌سازد — از هر فیلدی
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      move(e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter') {
+      // Enter روی یک دکمه (انصراف، میان‌برهای تفصیلی) کار خود آن دکمه را بکند
+      if ((e.target as HTMLElement).closest('button')) return;
+      e.preventDefault();
+      void submit();
+    }
+  };
+
+  let lastGroup = '';
   return (
-    <Modal open={open} onClose={onClose} title="ساخت حساب جدید">
-      <div className="space-y-4">
-        <p className="text-sm text-[var(--text-secondary)]">
-          حساب زیر یک معین موجود ساخته می‌شود و مستقیم در همین ردیف سند قرار می‌گیرد.
-        </p>
-
-        <FormField label="نام حساب" required htmlFor="qa_name">
-          <Input
-            id="qa_name"
-            ref={nameRef}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="مثلاً فروشگاه احمدی"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('qa_parent')?.focus();
-              }
-            }}
-          />
-        </FormField>
-
-        <FormField label="زیرمجموعه‌ی کدام معین؟" required htmlFor="qa_parent">
-          {parent ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 py-2">
-              <span className="min-w-0 truncate text-sm">
-                <span className="font-mono text-xs text-[var(--text-tertiary)]">{toFa(parent.code)}</span>
-                <span className="mx-1.5">—</span>
-                {parent.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => { setParent(null); setCode(''); }}
-                className="shrink-0 text-xs text-[var(--text-tertiary)] underline underline-offset-2"
-              >
-                تغییر
-              </button>
-            </div>
-          ) : (
-            <>
-              <Input
-                id="qa_parent"
-                value={parentQuery}
-                onChange={(e) => setParentQuery(e.target.value)}
-                placeholder="جستجوی معین با کد یا نام…"
-                autoComplete="off"
-              />
-              {parents.length > 0 && (
-                <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-[var(--border-primary)]">
-                  {parents.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => pickParent(p)}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-[var(--bg-secondary)]"
-                    >
-                      <span className="font-mono text-xs text-[var(--text-tertiary)]">{toFa(p.code)}</span>
-                      <span className="truncate">{p.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </FormField>
-
-        <div className="grid grid-cols-2 gap-3">
-          <FormField label="کد حساب" required htmlFor="qa_code">
-            <div className="relative">
-              <Input
-                id="qa_code"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                dir="ltr"
-                placeholder={parent ? '—' : 'ابتدا معین را انتخاب کنید'}
-                disabled={!parent || loadingCode}
-              />
-              {loadingCode && (
-                <Loader2 size={14} className="absolute top-1/2 -translate-y-1/2 end-3 animate-spin text-[var(--text-tertiary)]" />
-              )}
-            </div>
-            {parent && !loadingCode && (
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--text-tertiary)]">
-                <Sparkles size={10} />
-                کد خالی بعدی پیشنهاد شد — قابل ویرایش است
-              </p>
-            )}
-          </FormField>
-
-          <FormField label="ماهیت حساب" htmlFor="qa_type">
-            <Select
-              id="qa_type"
-              value={accountType}
-              onChange={(e) => setAccountType(e.target.value as AccountType)}
-              disabled={!!parent}
-            >
-              {TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </Select>
-            {parent && (
-              <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">از معین والد گرفته شد</p>
-            )}
-          </FormField>
-        </div>
-
-        {(parent?.required_dimensions?.length ?? 0) > 0 && (
-          <Alert variant="info">
-            تفصیل‌های الزامی معین والد ({(parent?.required_dimensions ?? []).join('، ')}) روی این حساب هم اعمال می‌شوند.
-          </Alert>
-        )}
-
+    <Modal open={open} onClose={onClose} title="ساخت معین جدید">
+      <div className="space-y-4" onKeyDown={keys}>
         {error && <Alert variant="danger">{error}</Alert>}
 
-        <div className="flex gap-2">
-          <Button onClick={submit} loading={saving} className="flex-1">
-            ساخت و انتخاب
-          </Button>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
+        <FormField label="شرح معین" required htmlFor="qa_name">
+          <Input id="qa_name" ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلاً هزینه اینترنت" />
+        </FormField>
+
+        <FormField label="زیرمجموعه‌ی کدام کل؟" required htmlFor="qa_filter">
+          <div className="overflow-hidden rounded-md border border-[var(--border-primary)]">
+            <div className="border-b border-[var(--border-primary)] p-2">
+              <Input
+                id="qa_filter"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="فیلتر با کد یا نام…"
+                iconStart={<Search size={16} />}
+                autoComplete="off"
+              />
+            </div>
+            <div ref={listRef} className="max-h-56 overflow-y-auto py-1" role="listbox" aria-label="سرفصل‌های کل">
+              {rows === null ? (
+                <div className="flex items-center justify-center gap-2 p-4 text-sm text-[var(--text-tertiary)]">
+                  <Loader2 size={15} className="animate-spin" /> در حال بارگذاری…
+                </div>
+              ) : shown.length === 0 ? (
+                <div className="p-4 text-center text-sm text-[var(--text-tertiary)]">کلی با این عبارت پیدا نشد</div>
+              ) : (
+                shown.map(({ kol, group }) => {
+                  const header = group.id !== lastGroup;
+                  lastGroup = group.id;
+                  const on = kol.id === kolId;
+                  return (
+                    <div key={kol.id}>
+                      {header && (
+                        <div className="px-3 pb-1 pt-2 text-[11px] font-medium text-[var(--text-tertiary)]">
+                          {toFa(group.code)} — {group.name}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={on}
+                        data-selected={on}
+                        tabIndex={-1}
+                        onClick={() => setKolId(kol.id)}
+                        onDoubleClick={() => {
+                          setKolId(kol.id);
+                          void submit({ kol, group });
+                        }}
+                        className={`flex w-full items-center gap-3 px-3 py-2 text-start text-sm ${
+                          on ? 'bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]' : 'hover:bg-[var(--bg-secondary)]'
+                        }`}
+                      >
+                        <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{toFa(kol.code)}</span>
+                        <span className="min-w-0 flex-1 truncate">{kol.name}</span>
+                        {on && <Check size={15} className="shrink-0" />}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </FormField>
+
+        <FormField label="تفصیلی‌های مجاز روی این معین">
+          <div className="flex flex-wrap gap-1.5">
+            {TYPE_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setPreset(p.key)}
+                title={p.types.map((t) => typeNames[t]).filter(Boolean).join('، ')}
+                className={`h-9 rounded-md border px-3 text-sm transition-colors ${
+                  preset === p.key
+                    ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white'
+                    : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-[var(--border-secondary)]'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </FormField>
+
+        <div className="flex items-center gap-2 border-t border-[var(--border-primary)] pt-4">
+          <span className="me-auto text-xs text-[var(--text-tertiary)]">
+            {selected ? `کد خودکار زیر ${toFa(selected.kol.code)} ساخته می‌شود` : 'یک کل را انتخاب کنید'} · Enter برای ساخت
+          </span>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
             انصراف
+          </Button>
+          <Button type="button" variant="primary" onClick={() => void submit()} loading={saving} disabled={!selected}>
+            ساخت و انتخاب
           </Button>
         </div>
       </div>

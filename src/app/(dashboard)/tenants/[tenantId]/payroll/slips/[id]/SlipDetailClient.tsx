@@ -17,6 +17,7 @@ import {
 import type {
   PayrollSlip, OtherDeduction, PayrollPaymentMethod,
 } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -191,7 +192,7 @@ export function SlipDetailClient({ tenantId, slip }: Props) {
               </select>
             </FormField>
             <FormField label="تاریخ پرداخت" required>
-              <Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} dir="ltr" required />
+              <JalaliDateInput value={payDate} onChange={(isoDate) => setPayDate(isoDate)} required />
             </FormField>
             <FormField label="مرجع / شماره تراکنش" hint="اختیاری">
               <Input value={payRef} onChange={(e) => setPayRef(e.target.value)} dir="ltr" />

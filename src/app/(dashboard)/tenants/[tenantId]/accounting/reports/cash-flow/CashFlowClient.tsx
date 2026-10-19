@@ -19,6 +19,7 @@ import type {
   CashFlowReport, CashFlowMethod, CashFlowSection, CashFlowLine,
 } from '@/features/accounting/api';
 import { CashFlowPrintView } from './CashFlowPrintView';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -58,7 +59,7 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
       return;
     }
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request')); // قالب واحد چاپ
   };
 
   const selectedFy = fiscalYears.find((f) => f.id === fyId);
@@ -92,19 +93,11 @@ export function CashFlowClient({ tenantId, fiscalYears, tenant, user }: Props) {
           </ReportFilterField>
 
           <ReportFilterField label="از تاریخ" htmlFor="fromDate" className="w-32">
-            <Input
-              id="fromDate" type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-            />
+            <JalaliDateInput id="fromDate" value={fromDate} onChange={(isoDate) => setFromDate(isoDate)} />
           </ReportFilterField>
 
           <ReportFilterField label="تا تاریخ" htmlFor="toDate" className="w-32">
-            <Input
-              id="toDate" type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-            />
+            <JalaliDateInput id="toDate" value={toDate} onChange={(isoDate) => setToDate(isoDate)} />
           </ReportFilterField>
 
           <ReportFilterField label="روش تهیه" htmlFor="method" className="w-32">

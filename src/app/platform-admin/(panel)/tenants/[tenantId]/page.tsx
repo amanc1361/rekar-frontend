@@ -5,6 +5,7 @@ import { getAdminTenantDetailAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { PurgeManager } from '@/features/platform-admin/components/PurgeManager';
+import { TenantAdminPanel } from '@/features/platform-admin/crm/TenantAdminPanel';
 
 export const metadata = { title: 'جزئیات شرکت' };
 
@@ -112,6 +113,7 @@ export default async function AdminTenantDetailPage({ params }: Props) {
 
       {/* منطقه‌ی خطر — حذف دائم داده‌ها */}
       <PurgeManager tenantId={t.id} tenantName={t.name} />
+      <TenantAdminPanel tenantId={tenantId} tenantName={t.name} />
     </div>
   );
 }

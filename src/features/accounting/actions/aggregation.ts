@@ -18,8 +18,12 @@ export async function aggregateEntriesAction(
   tenantId: string,
   input: {
     fiscal_year_id: string;
-    from_date: string;
-    to_date: string;
+    // یکی از سه حالت: بازه‌ی تاریخ، بازه‌ی شماره، یا اسناد انتخاب‌شده
+    from_date?: string;
+    to_date?: string;
+    from_number?: number;
+    to_number?: number;
+    entry_ids?: string[];
     period: 'daily' | 'weekly' | 'monthly';
     description: string;
     only_account_id?: string;

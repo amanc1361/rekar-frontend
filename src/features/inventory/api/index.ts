@@ -6,8 +6,7 @@ import type {
   ProductCategory, Product, Warehouse, StockBalance,
   InventoryDocument, StockMovement, InvDocType, InvDocStatus,
   InventorySettings,
-  InventoryBatch, InventorySerial, SerialStatus, StockCount,
-} from '@/types/api';
+  InventoryBatch, InventorySerial, SerialStatus, } from '@/types/api';
 
 type AuthArgs = { accessToken: string; tenantId: string };
 
@@ -134,7 +133,7 @@ export async function getWarehouseApi(args: AuthArgs, id: string): Promise<Wareh
 
 export async function createWarehouseApi(
   args: AuthArgs,
-  input: { code: string; name: string; description?: string; address?: string; is_default: boolean }
+  input: { code?: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_default: boolean }
 ): Promise<Warehouse> {
   return apiFetch<Warehouse>('/inventory/warehouses', {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
@@ -143,7 +142,7 @@ export async function createWarehouseApi(
 
 export async function updateWarehouseApi(
   args: AuthArgs, id: string,
-  input: { name: string; description?: string; address?: string; is_active: boolean }
+  input: { code: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_active: boolean }
 ): Promise<Warehouse> {
   return apiFetch<Warehouse>(`/inventory/warehouses/${id}`, {
     method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
@@ -164,23 +163,6 @@ export async function setDefaultWarehouseApi(args: AuthArgs, id: string): Promis
 
 // ── Documents ───────────────────────────────────────────────────
 
-export type CreateDocumentInput = {
-  fiscal_year_id: string;
-  document_type: InvDocType;
-  document_date: string;
-  source_warehouse_id?: string | null;
-  destination_warehouse_id?: string | null;
-  reference?: string;
-  counterparty_id?: string | null;
-  counterparty_account_id?: string | null;
-  description?: string;
-  lines: Array<{
-    product_id: string;
-    quantity: string;
-    unit_cost?: string;
-    description?: string;
-  }>;
-};
 
 export async function listDocumentsApi(
   args: AuthArgs,
@@ -205,17 +187,7 @@ export async function getDocumentApi(args: AuthArgs, id: string): Promise<Invent
   });
 }
 
-export async function createDocumentApi(args: AuthArgs, input: CreateDocumentInput): Promise<InventoryDocument> {
-  return apiFetch<InventoryDocument>('/inventory/documents', {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
-  });
-}
 
-export async function updateDocumentApi(args: AuthArgs, id: string, input: CreateDocumentInput): Promise<InventoryDocument> {
-  return apiFetch<InventoryDocument>(`/inventory/documents/${id}`, {
-    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
-  });
-}
 
 export async function deleteDocumentApi(args: AuthArgs, id: string): Promise<void> {
   return apiFetch<void>(`/inventory/documents/${id}`, {
@@ -318,16 +290,6 @@ export async function lowStockApi(args: AuthArgs): Promise<StockBalance[]> {
 // ── Settings ──────────────────────────────────────────────────
 
 export type UpdateSettingsInput = {
-  default_inventory_account_id?: string;
-  default_cogs_account_id?: string;
-  default_revenue_account_id?: string;
-  default_purchase_payable_account_id?: string;
-  default_sales_receivable_account_id?: string;
-  default_cash_account_id?: string;
-  default_inventory_gain_account_id?: string;
-  default_inventory_loss_account_id?: string;
-  auto_post_journal: boolean;
-  require_counterparty: boolean;
   allow_negative_stock: boolean;
 };
 
@@ -350,12 +312,6 @@ export type InventoryValuationRow = {
   total_quantity: string;
   total_value: string;
 };
-
-export async function valuationApi(args: AuthArgs): Promise<InventoryValuationRow[]> {
-  return apiFetch<InventoryValuationRow[]>('/inventory/reports/valuation', {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
 // ════════════════════════════════════════════════════════════════
 // Phase 4.2: Product Image Upload
@@ -460,43 +416,11 @@ export async function updateSerialStatusApi(args: AuthArgs, id: string, status: 
   });
 }
 
-// ── انبارگردانی ──────────────────────────────────────────────
-export async function listStockCountsApi(args: AuthArgs): Promise<StockCount[]> {
-  return apiFetch<StockCount[]>('/inventory/stock-counts', {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function getStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}`, {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function startStockCountApi(args: AuthArgs, warehouseId: string, description: string): Promise<StockCount> {
-  return apiFetch<StockCount>('/inventory/stock-counts', {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-    body: { warehouse_id: warehouseId, description },
-  });
-}
 
-export async function recordStockCountApi(args: AuthArgs, id: string, lines: { product_id: string; counted_quantity: string; note?: string }[]): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/record`, {
-    method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: { lines },
-  });
-}
 
-export async function finalizeStockCountApi(args: AuthArgs, id: string): Promise<StockCount> {
-  return apiFetch<StockCount>(`/inventory/stock-counts/${id}/finalize`, {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
-export async function cancelStockCountApi(args: AuthArgs, id: string): Promise<void> {
-  return apiFetch<void>(`/inventory/stock-counts/${id}/cancel`, {
-    method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId,
-  });
-}
 
 // ── افزوده‌های محلی: گالری تصاویر و پیوست ─────────────────────
 export type ProductImage = {
@@ -529,12 +453,6 @@ export async function reorderGalleryImagesApi(args: AuthArgs, productId: string,
   await apiFetch(`/inventory/products/${productId}/images/order`, { accessToken: args.accessToken, tenantId: args.tenantId, method: 'PUT', body: { ids } });
 }
 
-export async function uploadLineAttachmentApi(args: AuthArgs, docId: string, lineId: string, file: File, note = ''): Promise<LineAttachment> {
-  const form = new FormData();
-  form.append('file', file);
-  if (note) form.append('note', note);
-  return uploadMultipart<LineAttachment>(args, `/sales/documents/${docId}/lines/${lineId}/attachments`, form);
-}
 
 async function uploadMultipart<T>(args: AuthArgs, path: string, form: FormData): Promise<T> {
   const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL ?? '/api/v1';

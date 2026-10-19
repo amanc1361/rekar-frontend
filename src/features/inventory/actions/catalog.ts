@@ -89,12 +89,23 @@ export async function listProductsAction(
   }
 }
 
+/**
+ * searchProductsAction — منبع ProductPicker (فرم فرمول ساخت و دستور تولید؛ تولید در سطح «کالا» کار می‌کند).
+ * از جست‌وجوی گونه می‌خواند ولی شناسه‌ی «کالا» (product_id) برمی‌گرداند، هر کالا یک بار؛ شناسه‌ی گونه اینجا
+ * فرمول را با شناسه‌ی نامعتبر ثبت می‌کرد («فرمول ساخت یافت نشد»). فاکتورها و ویزیتور انتخابگر گونه‌ی خودشان را دارند.
+ * فیلدهای قیمت و مالیات قدیمی پر نمی‌شوند.
+ */
 export async function searchProductsAction(tenantId: string, query: string): Promise<ActionResult<Product[]>> {
   try {
-    const data = await apiAuthed<Product[]>('/inventory/products/search', {
-      tenantId, query: { q: query },
-    });
-    return { status: 'success', data };
+    const data = await apiAuthed<{ variant_id: string; product_id: string; code: string; name: string; display_name: string; base_unit: string; product_type: string; is_active: boolean }[]>(
+      '/inventory/variants/search', { tenantId, query: { q: query } });
+    // انتخابگر «کالا» (فرمول ساخت، دستور تولید): شناسه‌ی کالا — نه گونه — و هر کالا یک بار (کالای چندگونه‌ای چند ردیف جست‌وجو دارد)
+    const seen = new Set<string>();
+    return {
+      status: 'success',
+      data: data.filter((v) => !seen.has(v.product_id) && !!seen.add(v.product_id))
+        .map((v) => ({ id: v.product_id, code: v.code, name: v.name || v.display_name, base_unit: v.base_unit, product_type: v.product_type, is_active: v.is_active }) as Product),
+    };
   } catch (e) {
     return errorToResult(e);
   }

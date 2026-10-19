@@ -1,56 +1,22 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import {
-  listChequesAction, getChequeStatsAction,
-} from '@/features/accounting/actions';
-import { Alert } from '@/components/ui';
-import { ChequesListClient } from './ChequesListClient';
+import { hasPermission, loadPermissions, requirePermission } from '@/features/rbac/server/guard';
+import { ChequesList } from '@/features/treasury/cheques/ChequesList';
+import { LinkTabs } from '@/features/treasury/core/Tabs';
 
-type Props = {
-  params: Promise<{ tenantId: string }>;
-  searchParams: Promise<{
-    direction?: 'received' | 'issued';
-    status?: string;
-    search?: string;
-  }>;
-};
+export const metadata = { title: 'مدیریت چک‌ها' };
 
-export const metadata = { title: 'مدیریت چک' };
-
-export default async function ChequesPage({ params, searchParams }: Props) {
+export default async function ChequesPage({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { tenantId } = await params;
-  const sp = await searchParams;
-
-  const [listR, statsR] = await Promise.all([
-    listChequesAction(tenantId, {
-      direction: sp.direction,
-      status: sp.status as any,
-      search: sp.search,
-    }),
-    getChequeStatsAction(tenantId),
-  ]);
-
-  if (listR.status === 'error') {
-    return (
-      <TenantModulePageContainer>
-        <RouteBreadcrumbs tenantId={tenantId} />
-        <Alert variant="danger">{listR.message}</Alert>
-      </TenantModulePageContainer>
-    );
-  }
-
+  const { tab } = await searchParams;
+  await requirePermission(tenantId, 'treasury:read');
+  const ctx = await loadPermissions(tenantId);
+  const direction = tab === 'issued' ? 'issued' : 'received';
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <ChequesListClient
-        tenantId={tenantId}
-        initialCheques={listR.data}
-        stats={statsR.status === 'success' ? statsR.data : null}
-        initialFilters={{
-          direction: sp.direction,
-          status: sp.status as any,
-          search: sp.search,
-        }}
-      />
+      <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)]">مدیریت چک‌ها</h1>
+      <div className="mb-4"><LinkTabs base={`/tenants/${tenantId}/treasury/cheques`} active={direction} tabs={[{ key: 'received', label: 'چک‌های دریافتی' }, { key: 'issued', label: 'چک‌های صادره' }]} /></div>
+      <ChequesList key={direction} tenantId={tenantId} direction={direction} canMessage={hasPermission(ctx, 'treasury:message:send')} />
     </TenantModulePageContainer>
   );
 }

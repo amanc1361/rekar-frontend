@@ -15,6 +15,7 @@ import {
   setMemberPermissionsAction,
 } from '@/features/rbac/actions';
 import type { Role, Permission, TenantMember } from '@/types/api';
+import { moduleLabel, moduleOrder } from '@/features/rbac/lib/modules';
 
 type Override = { permission_code: string; granted: boolean };
 
@@ -34,17 +35,10 @@ type Tab = 'roles' | 'permissions' | 'effective';
 
 type ModuleInfo = { label: string; icon: typeof BookOpen; color: string };
 
-const MODULES: Record<string, ModuleInfo> = {
-  acc:    { label: 'حسابداری', icon: BookOpen, color: 'text-blue-600' },
-  inv:    { label: 'انبار',     icon: Package,  color: 'text-amber-600' },
-  sales:  { label: 'فروش',      icon: Receipt,  color: 'text-emerald-600' },
-  tenant: { label: 'شرکت',      icon: Settings, color: 'text-purple-600' },
-  user:   { label: 'کاربر',     icon: Users,    color: 'text-pink-600' },
-  rbac:   { label: 'دسترسی',    icon: Shield,   color: 'text-cyan-600' },
-};
+const MODULE_ICONS: Record<string, typeof BookOpen> = { ACC: BookOpen, INV: Package, SAL: Receipt, STOREFRONT: Receipt, TENANT: Settings, TICKET: Users };
 
 function getModuleInfo(code: string): ModuleInfo {
-  return MODULES[code] ?? { label: code, icon: ListChecks, color: 'text-[var(--text-secondary)]' };
+  return { label: moduleLabel(code), icon: MODULE_ICONS[code.toUpperCase()] ?? ListChecks, color: 'text-[var(--text-secondary)]' };
 }
 
 export function MemberDetailClient({
@@ -69,11 +63,11 @@ export function MemberDetailClient({
   const permsByModule = useMemo(() => {
     const m = new Map<string, Permission[]>();
     for (const p of permissions) {
-      const mod = p.module_code?.toLowerCase() || 'other';
+      const mod = (p.module_code || 'OTHER').toUpperCase();
       if (!m.has(mod)) m.set(mod, []);
       m.get(mod)!.push(p);
     }
-    return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    return Array.from(m.entries()).sort((a, b) => moduleOrder(a[0]) - moduleOrder(b[0]) || a[0].localeCompare(b[0]));
   }, [permissions]);
 
   const effectiveSet = useMemo(() => new Set(effectivePermissions), [effectivePermissions]);
@@ -118,6 +112,19 @@ export function MemberDetailClient({
       if (cur === undefined) next[code] = 'grant';
       else if (cur === 'grant') next[code] = 'deny';
       else delete next[code];
+      return next;
+    });
+  };
+
+  // اعمال گروهی روی یک ماژول: همه مجاز / همه ممنوع / پیش‌فرض نقش (پاک کردن تغییرهای مستقیم همان ماژول)
+  const setModuleState = (codes: string[], mode: 'all' | 'none' | 'reset') => {
+    setPermState((prev) => {
+      const next = { ...prev };
+      for (const c of codes) {
+        if (mode === 'all') next[c] = 'grant';
+        else if (mode === 'none') next[c] = 'deny';
+        else delete next[c];
+      }
       return next;
     });
   };
@@ -245,7 +252,7 @@ export function MemberDetailClient({
         </Card>
       ) : !isOwnerOfTenant ? (
         <Alert variant="warning">
-          فقط مالک شرکت می‌تواند نقش‌ها و دسترسی‌های اعضا را تغییر دهد.
+          تغییر نقش‌ها و دسترسی‌های اعضا با مالک شرکت یا مدیرِ دارای مجوز آن است.
           شما در حالت <strong>فقط خواندنی</strong> هستید.
         </Alert>
       ) : null}
@@ -320,6 +327,7 @@ export function MemberDetailClient({
               permState={permState}
               effectiveSet={effectiveSet}
               cyclePermState={cyclePermState}
+            setModuleState={setModuleState}
               disabled={!isOwnerOfTenant || pending}
               onSave={handleSavePermissions}
               pending={pending}
@@ -478,9 +486,10 @@ function RolesTab({
 // ── Permissions Tab ────────────────────────────────────────────
 
 function PermissionsTab({
-  permsByModule, permState, effectiveSet, cyclePermState,
+  permsByModule, permState, effectiveSet, cyclePermState, setModuleState,
   disabled, onSave, pending, hasChanges,
 }: {
+  setModuleState: (codes: string[], mode: 'all' | 'none' | 'reset') => void;
   permsByModule: [string, Permission[]][];
   permState: Record<string, 'grant' | 'deny'>;
   effectiveSet: Set<string>;
@@ -517,6 +526,13 @@ function PermissionsTab({
                     <Icon size={14} />
                   </div>
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">{info.label}</h3>
+                  {!disabled && (
+                    <div className="ms-auto flex items-center gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setModuleState(perms.map((p) => p.code), 'all')}>همه مجاز</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setModuleState(perms.map((p) => p.code), 'none')}>همه ممنوع</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setModuleState(perms.map((p) => p.code), 'reset')}>پیش‌فرض نقش</Button>
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                   {perms.map((p) => {

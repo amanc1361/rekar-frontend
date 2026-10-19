@@ -1,5 +1,6 @@
 'use client';
 
+import { autoVoucherWarning } from '@/features/accounting/components/autoVoucher';
 import { useState, useTransition, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Copy, Plus, Printer, Trash2, X, Scale } from 'lucide-react';
@@ -7,41 +8,39 @@ import {
   Button, FormField, Input, Alert,
 } from '@/components/ui';
 import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
+import { useFormDraft } from '@/lib/drafts/useFormDraft';
+import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
-import { AccountPicker } from './AccountPicker';
-import { DimensionPicker, type DimensionValue } from './DimensionPicker';
+import { KolPicker, MoenPicker, useChartIndex } from './ChartPickers';
+import { QuickAccountDialog } from './QuickAccountDialog';
+import { JournalAttachments, uploadJournalAttachment } from './JournalAttachments';
+import { getMoenTafsiliTypesAction } from '../actions/tafsili';
+import { TafsiliPicker } from './TafsiliPicker';
 import { MoneyInput } from './MoneyInput';
 import { createJournalAction, updateJournalAction } from '../actions';
 import type {
-  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant, JournalLine,
+  LedgerAccount, JournalEntry, FiscalYearAccounting, Tenant, JournalLine, LineTafsili,
 } from '@/types/api';
+import { fullTafsiliCode } from '@/types/api';
 import { JalaliDateInput } from './JalaliCalender';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
 import { useActiveFiscalYear } from '../hooks/active_fiscal_year';
 
-
-const DIM_FA_LABELS: Record<string, string> = {
-  customer: 'مشتری',
-  supplier: 'تأمین‌کننده',
-  employee: 'پرسنل',
-  bank_account: 'حساب بانکی',
-  cost_center: 'مرکز هزینه',
-  project: 'پروژه',
-  shareholder: 'سهامدار',
-  warehouse: 'انبار',
-};
-import { buildJournalVoucherPagesFromRanges } from '@/lib/print/journalVoucherPagination';
-import { useMeasuredPagination } from '@/lib/print/useMeasuredPagination';
+import { PrintSheet } from '@/components/print/sheet/PrintSheet';
+import { voucherSheetProps } from '@/app/(dashboard)/tenants/[tenantId]/accounting/journal/[entryId]/JournalVoucherPrintView';
 
 type LineRow = {
   // local state
   rowKey: string;
+  /** کل انتخاب‌شده — معین فقط از میان معین‌های همین کل */
+  kolId: string | null;
   account: LedgerAccount | null;
   description: string;
   debit: string;
   credit: string;
-  dimensions: DimensionValue[];
+  /** تفصیلی‌ها — اختیاری، بیش از یکی مجاز */
+  tafsilis: LineTafsili[];
 };
 
 type Props = {
@@ -54,11 +53,12 @@ type Props = {
 
 const newRow = (): LineRow => ({
   rowKey: Math.random().toString(36).slice(2),
+  kolId: null,
   account: null,
   description: '',
   debit: '',
   credit: '',
-  dimensions: [],
+  tafsilis: [],
 });
 
 /**
@@ -67,7 +67,7 @@ const newRow = (): LineRow => ({
  * ویژگی‌ها:
  *  - چندین ردیف debit/credit
  *  - autocomplete سرفصل
- *  - DimensionPicker برای هر ردیف
+ *  - TafsiliPicker برای هر ردیف (چند تفصیلی، جمع‌وجور)
  *  - validation موازنه در real-time
  *  - افزودن/حذف ردیف dynamic
  *  - submit با Server Action
@@ -86,6 +86,13 @@ export function JournalEntryForm({
     null;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // کدینگ برای سه ورودی کل ← معین ← تفصیلی (یک‌بار، بدون درخواست برای هر حرف)
+  const chart = useChartIndex(tenantId);
+  // انواع تفصیلی مجاز هر معینِ استفاده‌شده — برای «تفصیلی الزامی»
+  const [moenTypes, setMoenTypes] = useState<Record<string, number[]>>({});
+  const [createMoen, setCreateMoen] = useState<{ rowIdx: number; name: string; kolId: string | null } | null>(null);
+  // پیوست‌های سند تازه — بلافاصله بعد از ذخیره‌ی سند آپلود می‌شوند
+  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
   const [bannerVersion, setBannerVersion] = useState(0);
 
@@ -123,17 +130,11 @@ export function JournalEntryForm({
     return initialEntry.lines.map((l) => ({
       rowKey: l.id,
       account: initialAccountsByID[l.account_id] ?? null,
+      kolId: initialAccountsByID[l.account_id]?.parent_id ?? null,
       description: l.description,
       debit: l.debit === '0' ? '' : l.debit,
       credit: l.credit === '0' ? '' : l.credit,
-      dimensions: l.dimensions.map((d) => ({
-        dimension_type_id: d.dimension_type_id,
-        dimension_type_code: d.dimension_type_code,
-        dimension_type_name: d.dimension_type_code, // best effort
-        floating_sub_id: d.floating_sub_id,
-        floating_sub_code: d.floating_sub_code,
-        floating_sub_name: d.floating_sub_name,
-      })),
+      tafsilis: l.tafsilis ?? [],
     }));
   });
 
@@ -173,7 +174,7 @@ export function JournalEntryForm({
     setRows((prev) => {
       const src = prev[idx];
       if (!src) return prev;
-      const copy = { ...newRow(), account: src.account, dimensions: [...src.dimensions], description: src.description };
+      const copy = { ...newRow(), kolId: src.kolId, account: src.account, tafsilis: [...src.tafsilis], description: src.description };
       return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
     });
   }, []);
@@ -223,48 +224,42 @@ export function JournalEntryForm({
     currency_code: 'IRR',
     fc_amount: '0',
     exchange_rate: '1',
-    dimensions: row.dimensions.map((dimension) => ({
-      dimension_type_id: dimension.dimension_type_id,
-      dimension_type_code: dimension.dimension_type_code,
-      floating_sub_id: dimension.floating_sub_id,
-      floating_sub_code: dimension.floating_sub_code,
-      floating_sub_name: dimension.floating_sub_name,
-    })),
+    tafsilis: row.tafsilis,
   })), [rows]);
-  const { measureRef: printMeasureRef, pages: printRanges, ready: printReady } =
-    useMeasuredPagination(printLines.length, {
-      firstBodyHeight: 470,
-      middleBodyHeight: 590,
-      lastBodyHeight: 590,
-      carryRowHeight: 32,
-      footerRowsHeight: 64,
-    });
-  const printPages = useMemo(
-    () => buildJournalVoucherPagesFromRanges(printLines, printRanges),
-    [printLines, printRanges],
-  );
+
+  // انواع تفصیلی معین‌های تازه‌ی ردیف‌ها
+  const usedMoenIds = rows.map((r) => r.account?.id).filter((x): x is string => !!x);
+  const usedMoenKey = Array.from(new Set(usedMoenIds)).sort().join(',');
+  useEffect(() => {
+    const missing = Array.from(new Set(usedMoenIds)).filter((id) => !(id in moenTypes));
+    if (missing.length === 0) return;
+    Promise.all(missing.map((id) => getMoenTafsiliTypesAction(tenantId, id).then((r) => [id, r.status === 'success' ? r.data.type_ids : []] as const)))
+      .then((pairs) => setMoenTypes((prev) => ({ ...prev, ...Object.fromEntries(pairs) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usedMoenKey, tenantId]);
+
+  /** معین نوع تفصیلی دارد و تفصیلی‌ای از همان انواع انتخاب نشده */
+  const tafsiliMissing = (r: LineRow) => {
+    const types = r.account ? moenTypes[r.account.id] : undefined;
+    return !!types && types.length > 0 && !r.tafsilis.some((t) => types.includes(t.type_id));
+  };
+
+  const focusCell = (idx: number, col: number) =>
+    window.setTimeout(
+      () => document.querySelector<HTMLElement>(`[data-journal-row="${idx}"][data-journal-col="${col}"] input`)?.focus(),
+      0,
+    );
 
   const updateRow = (idx: number, patch: Partial<LineRow>) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
   const renderPrintDimensionSubtitle = (row: LineRow) => {
-    if (row.dimensions.length > 0) {
-      return `${row.dimensions
-        .map((dimension) =>
-          dimension.floating_sub_name
-        )
-        .join('، ')}`;
-    }
-
-    const allowedCodes = [
-      ...(row.account?.required_dimensions ?? []),
-      ...(row.account?.allowed_dimensions ?? []),
-    ];
-    const uniqueAllowedCodes = Array.from(new Set(allowedCodes)).filter(Boolean);
-
-    if (uniqueAllowedCodes.length === 0) return '';
-    return `انتخاب نوع تفصیلی: ${uniqueAllowedCodes.join('، ')}`;
+    if (row.tafsilis.length === 0) return '';
+    // کد کامل تفصیلی: «کد معین-کد تفصیلی»
+    return row.tafsilis
+      .map((t) => `${fullTafsiliCode(row.account?.code ?? '', t.code)} ${t.name}`)
+      .join('، ');
   };
 
   const handleAddRow = () => {
@@ -305,22 +300,8 @@ export function JournalEntryForm({
     };
   }, [balanceLastRow, duplicateRow]);
 
-  const printRequested = useRef(false);
-  useEffect(() => {
-    if (printRequested.current && printReady) {
-      printRequested.current = false;
-      window.setTimeout(() => window.print(), 60);
-    }
-  }, [printReady]);
-
-  const handlePrint = () => {
-    setPrintDate(new Date().toLocaleDateString('fa-IR'));
-    printRequested.current = true;
-    if (printReady) {
-      printRequested.current = false;
-      window.setTimeout(() => window.print(), 60);
-    }
-  };
+  const [printing, setPrinting] = useState(false);
+  const handlePrint = () => setPrinting(true);
 
   const handleDuplicateRow = (idx: number) => {
     setRows((prev) => {
@@ -330,7 +311,7 @@ export function JournalEntryForm({
       const duplicate: LineRow = {
         ...row,
         rowKey: Math.random().toString(36).slice(2),
-        dimensions: row.dimensions.map((dimension) => ({ ...dimension })),
+        tafsilis: row.tafsilis.map((t) => ({ ...t })),
       };
 
       return [...prev.slice(0, idx + 1), duplicate, ...prev.slice(idx + 1)];
@@ -393,7 +374,7 @@ export function JournalEntryForm({
         const colIndex = Number(currentCell.dataset.journalCol);
         if (!Number.isFinite(rowIndex) || !Number.isFinite(colIndex)) return;
 
-        if (colIndex < 4) {
+        if (colIndex < 5) {
           focusInCell(rowIndex, colIndex + 1);
           return;
         }
@@ -452,6 +433,45 @@ export function JournalEntryForm({
     });
   };
 
+  // ── پیش‌نویس خودکار ─────────────────────────────────────────────
+  // سند حسابداری طولانی‌ترین فرم سیستم است؛ از دست دادن ده ردیف زده‌شده
+  // به‌خاطر رفتن به صفحه‌ی دیگر، بدترین تجربه‌ی ممکن است.
+  const journalDraftEnabled = !isEdit || initialEntry?.status === 'draft';
+  const journalDraft = useFormDraft({
+    tenantId,
+    kind: 'journal-entry',
+    docId: initialEntry?.id ?? null,
+    baseVersion:
+      (initialEntry as { updated_at?: string } | undefined)?.updated_at ?? initialEntry?.created_at ?? null,
+    value: { fiscalYearId, entryDate, description, referenceNumber, rows },
+    enabled: journalDraftEnabled,
+    label: initialEntry ? `سند ${initialEntry.document_number}` : 'سند حسابداری جدید',
+    href: initialEntry
+      ? `/tenants/${tenantId}/accounting/journal/${initialEntry.id}/edit`
+      : `/tenants/${tenantId}/accounting/journal/new`,
+    onRestore: (d) => {
+      setFiscalYearId(d.fiscalYearId);
+      setEntryDate(d.entryDate);
+      setDescription(d.description);
+      setReferenceNumber(d.referenceNumber);
+      if (Array.isArray(d.rows) && d.rows.length > 0) {
+        // پیش‌نویس‌های قبل از تفصیلی جدید شکل قدیم دارند (dimensions)؛
+        // بدون این، row.tafsilis خالی می‌ماند و فرم هنگام ذخیره می‌شکست.
+        setRows(
+          d.rows.map((r) => {
+            const { dimensions: _legacy, ...rest } = r as LineRow & { dimensions?: unknown };
+            void _legacy;
+            return {
+              ...rest,
+              tafsilis: Array.isArray(rest.tafsilis) ? rest.tafsilis : [],
+              kolId: rest.kolId ?? rest.account?.parent_id ?? null,
+            };
+          }),
+        );
+      }
+    },
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const showValidationError = (message: string) => {
@@ -489,7 +509,12 @@ export function JournalEntryForm({
     }
     for (const [idx, r] of rows.entries()) {
       if (!r.account) {
-        showValidationError(`ردیف ${toFa(idx + 1)}: سرفصل را انتخاب کنید`);
+        showValidationError(`ردیف ${toFa(idx + 1)}: ${r.kolId ? 'معین' : 'کل و معین'} را انتخاب کنید`);
+        return;
+      }
+      if (tafsiliMissing(r)) {
+        showValidationError(`ردیف ${toFa(idx + 1)}: این معین تفصیلی دارد؛ انتخاب تفصیلی الزامی است`);
+        focusCell(idx, 2);
         return;
       }
       const debit = Number(r.debit) || 0;
@@ -503,17 +528,6 @@ export function JournalEntryForm({
         return;
       }
 
-      // check required dimensions
-      const reqs = r.account.required_dimensions ?? [];
-      const usedCodes = new Set(r.dimensions.map((d) => d.dimension_type_code));
-      const missing = reqs.filter((c) => !usedCodes.has(c));
-      if (missing.length > 0) {
-        const faNames = missing.map((c) => DIM_FA_LABELS[c] ?? c).join('، ');
-        showValidationError(
-          `ردیف ${toFa(idx + 1)}: انتخاب تفصیلی ${faNames} برای حساب «${r.account.name}» الزامی است`
-        );
-        return;
-      }
     }
 
     // سند ناتراز رد نمی‌شود: به‌صورت پیش‌نویس ذخیره می‌شود تا کاربر کار نیمه‌تمام
@@ -531,7 +545,7 @@ export function JournalEntryForm({
 
     // ساخت input
     const input = {
-      fiscal_year_id: fiscalYearId,
+      fiscal_year_id: isEdit ? fiscalYearId : (effectiveFiscalYear?.id ?? fiscalYearId),
       entry_date: entryDate,
       description: description.trim(),
       reference_number: referenceNumber.trim() || undefined,
@@ -540,21 +554,29 @@ export function JournalEntryForm({
         description: r.description || undefined,
         debit: r.debit || '0',
         credit: r.credit || '0',
-        dimensions: r.dimensions.map((d) => ({
-          dimension_type_id: d.dimension_type_id,
-          floating_sub_id: d.floating_sub_id,
-        })),
+        tafsili_ids: r.tafsilis.length ? r.tafsilis.map((t) => t.id) : undefined,
       })),
     };
 
     startTransition(async () => {
       const result = isEdit && initialEntry
-        ? await updateJournalAction(tenantId, initialEntry.id, input)
+        ? await updateJournalAction(tenantId, initialEntry.id, input, !!initialEntry.posting_source)
         : await createJournalAction(tenantId, input);
 
       if (result.ok && result.data) {
+        journalDraft.clear();
         const id = isEdit ? initialEntry?.id : (result.data.id as string);
-        router.push(`/tenants/${tenantId}/accounting/journal/${id}`);
+        if (!isEdit && id && queuedFiles.length > 0) {
+          const failed: string[] = [];
+          for (const file of queuedFiles) {
+            const e = await uploadJournalAttachment(tenantId, id, file);
+            if (e) failed.push(e);
+          }
+          if (failed.length > 0) {
+            window.alert(`سند ذخیره شد، ولی بارگذاری بعضی پیوست‌ها ناموفق بود:\n${failed.join('\n')}\n\nمی‌توانید از صفحه‌ی سند دوباره اضافه‌شان کنید.`);
+          }
+        }
+        router.push(`/tenants/${tenantId}/accounting/journal/${id}?saved=1`);
       } else {
         showValidationError(result.message ?? 'خطا در ذخیره سند');
       }
@@ -563,253 +585,21 @@ export function JournalEntryForm({
 
   return (
     <>
-    <style>{`
-      .journal-entry-print { display: none; }
 
-      @media print {
-        body * { visibility: hidden !important; }
-        .journal-entry-print, .journal-entry-print * { visibility: visible !important; }
+    {initialEntry?.posting_source && (
 
-        @page { size: A4; margin: 0; }
+      <Alert variant="warning" className="mb-4">{autoVoucherWarning('ویرایش')} ثبت مجدد مدرک مبدأ («{initialEntry.posting_source.document_type_title}») این تغییرات را بازنویسی می‌کند.</Alert>
 
-        body {
-          background: #fff !important;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-        }
-
-        .journal-entry-print {
-          --ink: #1f2937;
-          --ink2: #4b5563;
-          --ink3: #9ca3af;
-          --line: #e5e7eb;
-          --line2: #f3f4f6;
-          --accent: #2451a8;
-          --soft: #f7f9fc;
-          --debit: #2451a8;
-          --credit: #15803d;
-          --stamp: #b04135;
-          display: block !important;
-          position: absolute;
-          inset: 0;
-          background: #fff;
-          color: var(--ink);
-          direction: rtl;
-          font-family: Vazirmatn, Tahoma, Arial, sans-serif;
-        }
-
-        .print-sheet {
-          width: 210mm;
-          height: 297mm;
-          margin: 0;
-          padding: 14mm 12mm 12mm;
-          display: grid;
-          grid-template-rows: auto auto 1fr auto auto;
-          background: #fff;
-          page-break-after: always;
-          break-after: page;
-          box-sizing: border-box;
-          overflow: hidden;
-        }
-        .print-sheet:last-child { page-break-after: auto; break-after: auto; }
-        .print-head { grid-row: 1; }
-        .print-top-extras { grid-row: 2; }
-        .print-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; }
-        .print-bottom-block { grid-row: 4; padding-top: 14px; }
-        .print-foot-wrap { grid-row: 5; }
-
-        .print-head {
-          display: grid;
-          grid-template-columns: 1fr auto 1fr;
-          align-items: center;
-          gap: 16px;
-          padding-bottom: 14px;
-          border-bottom: 1px solid var(--line);
-        }
-
-        .print-brand { display: flex; align-items: center; gap: 12px; }
-        .print-logo {
-          width: 44px;
-          height: 44px;
-          border-radius: 10px;
-          background: var(--ink);
-          color: #fff;
-          display: grid;
-          place-items: center;
-          font-size: 22px;
-          font-weight: 900;
-        }
-        .print-brand-name { font-size: 18px; font-weight: 800; color: var(--ink); }
-        .print-brand-sub { font-size: 10.5px; color: var(--ink3); margin-top: 3px; font-weight: 500; }
-        .print-title { text-align: center; padding: 4px 18px; }
-        .print-title h1 { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.1; margin: 0; }
-        .print-corner { text-align: left; direction: ltr; font-feature-settings: "tnum"; }
-        .print-corner .lbl { font-size: 10px; color: var(--ink3); font-weight: 600; }
-        .print-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
-
-        .print-meta {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          padding-top: 16px;
-        }
-        .print-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
-        .print-meta-cell:last-child { border-left: none; padding-left: 0; }
-        .print-meta-cell:first-child { padding-right: 0; }
-        .print-meta-cell .k { font-size: 10.5px; color: var(--ink3); font-weight: 600; margin-bottom: 4px; }
-        .print-meta-cell .v { font-size: 13px; font-weight: 700; color: var(--ink); }
-        .print-pill {
-          display: inline-block;
-          padding: 1px 9px;
-          border-radius: 999px;
-          font-size: 11px;
-          font-weight: 700;
-          background: #dcfce7;
-          color: #15803d;
-        }
-
-        .print-narration {
-          margin-top: 14px;
-          padding: 10px 0;
-          display: flex;
-          gap: 10px;
-          align-items: baseline;
-          border-top: 1px solid var(--line);
-          border-bottom: 1px solid var(--line);
-        }
-        .print-narration .k { font-size: 11px; color: var(--ink3); font-weight: 700; flex-shrink: 0; }
-        .print-narration .v { font-size: 12.5px; color: var(--ink); line-height: 1.7; }
-
-        .print-entries {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 12px;
-        }
-        .print-entries tr { page-break-inside: avoid; break-inside: avoid; }
-        .print-entries th {
-          background: var(--soft);
-          color: var(--ink2);
-          font-weight: 700;
-          font-size: 11px;
-          padding: 9px 8px;
-          text-align: center;
-          border-top: 1px solid var(--ink);
-          border-bottom: 1px solid var(--ink);
-        }
-        .print-entries td {
-          padding: 10px 8px;
-          border-bottom: 1px solid var(--line2);
-          vertical-align: middle;
-          color: var(--ink);
-        }
-        .print-entries .num { text-align: center; color: var(--ink3); font-weight: 600; width: 32px; }
-        .print-entries .code { text-align: center; color: var(--ink2); width: 70px; font-weight: 600; font-feature-settings: "tnum"; }
-        .print-entries .acc { font-weight: 700; width: 26%; }
-        .print-entries .sub-acc { font-size: 10.5px; color: var(--ink3); font-weight: 500; margin-top: 2px; }
-        .print-entries .desc { color: var(--ink2); font-size: 11.5px; }
-        .print-entries .amt { text-align: left; font-weight: 700; width: 90px; padding-left: 12px; font-feature-settings: "tnum"; }
-        .print-entries .amt.d { color: var(--debit); }
-        .print-entries .amt.c { color: var(--credit); }
-        .print-entries .amt.zero { color: var(--ink3); font-weight: 400; }
-        .print-entries .carry-from td {
-          background: #fff7ed;
-          border-top: 1px solid var(--ink2);
-          border-bottom: 1px dashed var(--line);
-          padding: 8px 8px;
-          font-weight: 700;
-          font-size: 11.5px;
-          color: var(--ink);
-        }
-        .print-entries .carry-from .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
-        .print-entries .page-subtotal td {
-          background: var(--soft);
-          border-top: 1px dashed var(--ink2);
-          padding: 8px 8px;
-          font-weight: 700;
-          font-size: 11.5px;
-          color: var(--ink2);
-        }
-        .print-entries .page-subtotal .lbl { text-align: right; padding-right: 12px; }
-        .print-entries .carry-to td {
-          background: #f0f9ff;
-          border-top: 1px dashed var(--line);
-          border-bottom: 1px solid var(--ink2);
-          padding: 8px 8px;
-          font-weight: 800;
-          font-size: 12px;
-          color: var(--ink);
-        }
-        .print-entries .carry-to .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
-        .print-entries .grand-total td {
-          border-top: 1px solid var(--ink);
-          border-bottom: 1px solid var(--ink);
-          background: var(--soft);
-          padding: 11px 8px;
-          font-weight: 800;
-          font-size: 13px;
-        }
-        .print-entries .grand-total .lbl { text-align: right; padding-right: 12px; }
-
-        .print-words {
-          margin-top: 14px;
-          display: flex;
-          gap: 12px;
-          align-items: baseline;
-          padding: 8px 0;
-        }
-        .print-words .k { font-size: 11px; font-weight: 700; color: var(--ink3); flex-shrink: 0; }
-        .print-words .v {
-          font-size: 13.5px;
-          font-weight: 700;
-          color: var(--ink);
-          padding: 4px 14px;
-          border: 1px dashed var(--ink2);
-          border-radius: 6px;
-          flex: 1;
-        }
-
-        .print-signatures {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 24px;
-          padding-top: 14px;
-          break-inside: avoid;
-          page-break-inside: avoid;
-        }
-        .print-sig { text-align: center; position: relative; }
-        .print-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
-        .print-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
-        .print-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink3); font-weight: 500; }
-        .print-foot {
-          padding-top: 10px;
-          border-top: 1px solid var(--line);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 10px;
-          color: var(--ink3);
-          font-weight: 500;
-        }
-        .print-foot .left { display: flex; gap: 14px; }
-        .print-foot b { color: var(--ink2); font-weight: 700; }
-        .print-cont-note {
-          margin-top: 10px;
-          margin-bottom: 12px;
-          font-size: 11px;
-          color: var(--ink3);
-          font-weight: 700;
-          text-align: center;
-          padding: 6px;
-          border: 1px dashed var(--line);
-          border-radius: 6px;
-        }
-      }
-    `}</style>
+    )}
 
     <form
+      // پیام‌های فارسی خود فرم به‌جای پیام انگلیسی مرورگر (Please fill out this field)
+      noValidate
       onSubmit={handleSubmit}
       onKeyDown={handleFormKeyDown}
       className="flex flex-col gap-6 overflow-visible pb-44"
     >
+      <DraftRestoredBanner draft={journalDraft} />
       {/* Header fields */}
       <div className="grid shrink-0 grid-cols-1 md:grid-cols-4 gap-4">
         <FormField label="شرح سند" required htmlFor="description" className="md:col-span-2">
@@ -817,7 +607,6 @@ export function JournalEntryForm({
             id="description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="مثلاً: فروش نقدی به مشتری الف"
             required
           />
         </FormField>
@@ -838,7 +627,6 @@ export function JournalEntryForm({
             id="reference_number"
             value={referenceNumber}
             onChange={(e) => setReferenceNumber(e.target.value)}
-            placeholder="چک #۱۲۳"
           />
         </FormField>
       </div>
@@ -862,8 +650,9 @@ export function JournalEntryForm({
             <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-xs font-medium text-[var(--text-secondary)]">
               <tr>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-center w-12">ردیف</th>
-                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[28%]">سرفصل حساب</th>
-                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[18%]">تفصیلی</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[15%]">کل</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[18%]">معین</th>
+                <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start w-[17%]">تفصیلی</th>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-start">شرح ردیف</th>
                 <th className="border-b border-[var(--border-primary)] px-3 py-2.5 text-end w-36">
                   <span className="inline-flex items-center gap-1">
@@ -904,43 +693,44 @@ export function JournalEntryForm({
                     </span>
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={0}>
-                    <AccountPicker
-                      tenantId={tenantId}
-                      allowCreate
-                      value={row.account}
-                      onChange={(acc) => {
-                        const allowedCodes = acc?.allowed_dimensions ?? [];
-                        updateRow(idx, {
-                          account: acc,
-                          dimensions: allowedCodes.length > 0
-                            ? row.dimensions.filter((dim) => allowedCodes.includes(dim.dimension_type_code))
-                            : row.dimensions,
-                        });
+                    <KolPicker
+                      index={chart}
+                      value={row.kolId}
+                      onChange={(kolId) =>
+                        // کل عوض شد: معین و تفصیلی‌های کلِ قبلی دیگر معتبر نیستند
+                        updateRow(idx, kolId === row.kolId ? {} : { kolId, account: null, tafsilis: [] })
+                      }
+                      onMoenShortcut={(m) => {
+                        updateRow(idx, { kolId: m.parent_id ?? null, account: m, tafsilis: m.id === row.account?.id ? row.tafsilis : [] });
+                        focusCell(idx, 2);
                       }}
-                      onSelectComplete={() => {
-                        document
-                          .querySelector<HTMLElement>(
-                            `[data-journal-row="${idx}"][data-journal-col="1"] button`
-                          )
-                          ?.focus();
-                      }}
+                      onSelectComplete={() => focusCell(idx, 1)}
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={1}>
-                    <DimensionPicker
-                      tenantId={tenantId}
-                      value={row.dimensions}
-                      onChange={(dims) => updateRow(idx, { dimensions: dims })}
-                      onSelectComplete={() => {
-                        document
-                          .querySelector<HTMLInputElement>(`[data-journal-row-description="${idx}"]`)
-                          ?.focus();
-                      }}
-                      requiredDimensionCodes={row.account?.required_dimensions}
-                      allowedDimensionCodes={row.account?.allowed_dimensions}
+                    <MoenPicker
+                      index={chart}
+                      kolId={row.kolId}
+                      value={row.account?.id ?? null}
+                      onChange={(m) =>
+                        // تفصیلی‌های مجاز به معین بسته‌اند؛ با عوض شدن معین پاک می‌شوند
+                        updateRow(idx, { account: m, tafsilis: m.id === row.account?.id ? row.tafsilis : [] })
+                      }
+                      onSelectComplete={() => focusCell(idx, 2)}
+                      onCreate={(name) => setCreateMoen({ rowIdx: idx, name, kolId: row.kolId })}
                     />
                   </td>
                   <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={2}>
+                    <TafsiliPicker
+                      tenantId={tenantId}
+                      moenId={row.account?.is_postable ? row.account.id : null}
+                      moenCode={row.account?.code ?? ''}
+                      value={row.tafsilis}
+                      onChange={(next) => updateRow(idx, { tafsilis: next })}
+                      required={tafsiliMissing(row)}
+                    />
+                  </td>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>
                     <Input
                       value={row.description}
                       onChange={(e) => updateRow(idx, { description: e.target.value })}
@@ -960,13 +750,13 @@ export function JournalEntryForm({
                       }
                     />
                   </td>
-                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={3}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={4}>
                     <MoneyInput
                       value={row.debit}
                       onChange={(v) => updateRow(idx, { debit: v, credit: v ? '' : row.credit })}
                     />
                   </td>
-                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={4}>
+                  <td className="border-b border-[var(--border-primary)]/60 px-2 py-2.5 align-middle" data-journal-row={idx} data-journal-col={5}>
                     <MoneyInput
                       value={row.credit}
                       onChange={(v) => updateRow(idx, { credit: v, debit: v ? '' : row.debit })}
@@ -1017,6 +807,12 @@ export function JournalEntryForm({
         </div>
 
       </div>
+
+      {initialEntry ? (
+        <JournalAttachments tenantId={tenantId} entryId={initialEntry.id} />
+      ) : (
+        <JournalAttachments tenantId={tenantId} entryId={null} queued={queuedFiles} onQueuedChange={setQueuedFiles} />
+      )}
 
       {error && !isBannerDismissed && (
         <div className="fixed bottom-24 left-0 right-64 z-50">
@@ -1132,6 +928,7 @@ export function JournalEntryForm({
             </Button>
 
             <div className="flex items-center gap-2">
+              <DraftSavedIndicator draft={journalDraft} />
               <Button
                 type="button"
                 variant="ghost"
@@ -1147,222 +944,36 @@ export function JournalEntryForm({
           </div>
         </div>
       </div>
+      {/* ساخت سریع معین از ورودی معین ردیف — کلِ همان ردیف از پیش انتخاب‌شده */}
+      <QuickAccountDialog
+        tenantId={tenantId}
+        open={createMoen !== null}
+        initialName={createMoen?.name ?? ''}
+        initialKolId={createMoen?.kolId ?? null}
+        onClose={() => setCreateMoen(null)}
+        onCreated={(acc) => {
+          const idx = createMoen?.rowIdx ?? 0;
+          chart.reload();
+          updateRow(idx, { kolId: acc.parent_id ?? null, account: acc, tafsilis: [] });
+          focusCell(idx, 2);
+        }}
+      />
     </form>
 
     {/* Measure pass: اندازه‌گیری ارتفاع واقعی سطرها برای صفحه‌بندی دقیق */}
-    <table
-      aria-hidden="true"
-      className="voucher-entries"
-      style={{ position: 'fixed', top: 0, left: '-99999px', width: '186mm', borderCollapse: 'collapse', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif', pointerEvents: 'none', zIndex: -1 }}
-    >
-      <colgroup>
-        <col style={{ width: '4%' }} />
-        <col style={{ width: '9%' }} />
-        <col style={{ width: '24%' }} />
-        <col style={{ width: '27%' }} />
-        <col style={{ width: '18%' }} />
-        <col style={{ width: '18%' }} />
-      </colgroup>
-      <tbody ref={printMeasureRef}>
-        {printLines.map((line) => {
-          const row = rows[line.line_no - 1];
-          return (
-            <tr key={`m-jf-${line.id}`} data-measure-row>
-              <td className="num">{toFa(line.line_no)}</td>
-              <td className="code">{row?.account ? toFa(row.account.code) : '—'}</td>
-              <td className="acc">
-                {row?.account?.name ?? '—'}
-                {row && renderPrintDimensionSubtitle(row) && (
-                  <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
-                )}
-              </td>
-              <td className="desc">{line.description.trim() || '—'}</td>
-              <td className="amt d">{Number(line.debit) > 0 ? formatNumber(line.debit) : '—'}</td>
-              <td className="amt c">{Number(line.credit) > 0 ? formatNumber(line.credit) : '—'}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
 
-    <section className="journal-entry-print" aria-hidden="true">
-      {printReady && printPages.map((page, pageIdx) => {
-        const totalPages = printPages.length;
-        return (
-          <div className="print-sheet" key={`journal-entry-print-page-${page.startIndex}`}>
-            <div className="print-head">
-              <div className="print-brand">
-                <div className="print-logo">{tenantInitial}</div>
-                <div>
-                  <div className="print-brand-name">{tenantName}</div>
-                  <div className="print-brand-sub">
-                    {tenantOfficialName}
-                    {tenantIdentifiers ? ` · ${tenantIdentifiers}` : ''}
-                  </div>
-                </div>
-              </div>
-
-              <div className="print-title">
-                <h1>سند حسابداری</h1>
-              </div>
-
-              <div className="print-corner">
-                <div className="lbl">شماره سند</div>
-                <div className="val">{printDocumentNumber}</div>
-              </div>
-            </div>
-
-            <div className="print-top-extras">
-              {page.isFirst && (
-                <>
-                  <div className="print-meta">
-                    <div className="print-meta-cell">
-                      <div className="k">تاریخ ثبت</div>
-                      <div className="v">{printEntryDate}</div>
-                    </div>
-                    <div className="print-meta-cell">
-                      <div className="k">شماره عطف</div>
-                      <div className="v">{referenceNumber.trim() || '—'}</div>
-                    </div>
-                    <div className="print-meta-cell">
-                      <div className="k">وضعیت سند</div>
-                      <div className="v"><span className="print-pill">{isBalanced ? 'موازن' : 'نامتوازن'}</span></div>
-                    </div>
-                  </div>
-
-                  <div className="print-narration">
-                    <span className="k">شرح کلی:</span>
-                    <span className="v">{description.trim() || '—'}</span>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="print-body">
-              <table className="print-entries">
-                <colgroup>
-                  <col style={{ width: '4%' }} />
-                  <col style={{ width: '9%' }} />
-                  <col style={{ width: '24%' }} />
-                  <col style={{ width: '27%' }} />
-                  <col style={{ width: '18%' }} />
-                  <col style={{ width: '18%' }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>ردیف</th>
-                    <th>کد حساب</th>
-                    <th>نام حساب</th>
-                    <th>شرح ردیف</th>
-                    <th>بدهکار (ریال)</th>
-                    <th>بستانکار (ریال)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {!page.isFirst && (
-                    <tr className="carry-from">
-                      <td colSpan={4} className="lbl">نقل از صفحه قبل</td>
-                      <td className="amt d">{formatNumber(page.carryFromPrev.debit)}</td>
-                      <td className="amt c">{formatNumber(page.carryFromPrev.credit)}</td>
-                    </tr>
-                  )}
-
-                  {page.rows.map((line) => {
-                    const row = rows[line.line_no - 1];
-                    return (
-                      <tr key={line.id}>
-                        <td className="num">{toFa(line.line_no)}</td>
-                        <td className="code">{row?.account ? toFa(row.account.code) : '—'}</td>
-                        <td className="acc">
-                          {row?.account?.name ?? '—'}
-                          {row && renderPrintDimensionSubtitle(row) && (
-                            <div className="sub-acc">{renderPrintDimensionSubtitle(row)}</div>
-                          )}
-                        </td>
-                        <td className="desc">{line.description.trim() || '—'}</td>
-                        <td className={Number(line.debit) > 0 ? 'amt d' : 'amt zero'}>
-                          {Number(line.debit) > 0 ? formatNumber(line.debit) : '—'}
-                        </td>
-                        <td className={Number(line.credit) > 0 ? 'amt c' : 'amt zero'}>
-                          {Number(line.credit) > 0 ? formatNumber(line.credit) : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-
-                  {!page.isLast && (
-                    <>
-                      <tr className="page-subtotal">
-                        <td colSpan={4} className="lbl">جمع این صفحه</td>
-                        <td className="amt d">{formatNumber(page.pageTotals.debit)}</td>
-                        <td className="amt c">{formatNumber(page.pageTotals.credit)}</td>
-                      </tr>
-                      <tr className="carry-to">
-                        <td colSpan={4} className="lbl">نقل به صفحه بعد</td>
-                        <td className="amt d">{formatNumber(page.carryToNext.debit)}</td>
-                        <td className="amt c">{formatNumber(page.carryToNext.credit)}</td>
-                      </tr>
-                    </>
-                  )}
-
-                  {page.isLast && (
-                    <tr className="grand-total">
-                      <td colSpan={4} className="lbl">جمع کل سند</td>
-                      <td className="amt d">{totalDebit > 0 ? formatNumber(totalDebit) : '—'}</td>
-                      <td className="amt c">{totalCredit > 0 ? formatNumber(totalCredit) : '—'}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-
-              {!page.isLast && (
-                <div className="print-cont-note">ادامه دارد ←</div>
-              )}
-
-              {page.isLast && (
-                <div className="print-words">
-                  <span className="k">مبلغ به حروف:</span>
-                  <span className="v">{amountToPersianWords(totalDebit)}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="print-bottom-block">
-              <div className="print-signatures">
-                <div className="print-sig">
-                  <div className="role">تنظیم کننده</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-                <div className="print-sig">
-                  <div className="role">مدیر مالی</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-                <div className="print-sig">
-                  <div className="role">مدیرعامل</div>
-                  <div className="name">&nbsp;</div>
-                  <div className="line">امضاء و تاریخ</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="print-foot-wrap">
-              <div className="print-foot">
-                <div className="left">
-                  <span><b>شماره سند:</b> {printDocumentNumber}</span>
-                  <span><b>چاپ:</b> {toFa(printDate || '—')}</span>
-                  {totalPages > 1 && (
-                    <span><b>صفحه:</b> {toFa(pageIdx + 1)} از {toFa(totalPages)}</span>
-                  )}
-                </div>
-                <div>ریکار · نرم افزار جامع حسابداری</div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </section>
+    {printing && (() => {
+      // سند فرم (حتی ثبت‌نشده) با همان قالب چاپ سند حسابداری
+      const lines = rows.map((row, idx) => ({ ...printLines[idx], account_code: row.account?.code, account_name: row.account?.name })).filter((l, idx) => rows[idx].account);
+      const entry = {
+        ...(initialEntry ?? {}), source: initialEntry?.source ?? 'manual', document_number: initialEntry?.document_number ?? 0,
+        entry_date: entryDate, reference_number: referenceNumber, description,
+        total_debit: String(lines.reduce((s2, l) => s2 + (Number(l.debit) || 0), 0)), lines,
+      } as unknown as JournalEntry;
+      const status = initialEntry ? ({ draft: 'پیش‌نویس', temp: 'موقت', final: 'دائم', voided: 'لغوشده' } as Record<string, string>)[initialEntry.status] ?? '' : 'ثبت نشده';
+      const base = voucherSheetProps(entry, tenant, {}, status);
+      return <PrintSheet {...base} meta={initialEntry ? base.meta : [<>شماره سند: <b>ثبت نشده</b></>, base.meta[1], base.meta[2]]} onDone={() => setPrinting(false)} />;
+    })()}
     </>
   );
 }

@@ -1,44 +1,25 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import Link from "next/link";
-import {
-  listStockAction,
-  listWarehousesAction,
-} from "@/features/inventory/actions";
-import { Alert } from "@/components/ui";
-import { StockClient } from "./StockClient";
-type Props = {
-  params: Promise<{
-    tenantId: string;
-  }>;
-  searchParams: Promise<{
-    warehouse_id?: string;
-  }>;
-};
-export const metadata = { title: "موجودی فعلی" };
-export default async function StockPage({ params, searchParams }: Props) {
+import { Alert } from '@/components/ui';
+import { listWarehousesAction } from '@/features/inventory/actions';
+import { StockReport } from '@/features/inventory/reports/InventoryReports';
+
+export const metadata = { title: 'موجودی کالا' };
+
+type Props = { params: Promise<{ tenantId: string }>; searchParams: Promise<Record<string, string | undefined>> };
+
+export default async function Page({ params, searchParams }: Props) {
   const { tenantId } = await params;
   const sp = await searchParams;
-  const [stockResult, whResult] = await Promise.all([
-    listStockAction(tenantId, sp.warehouse_id),
-    listWarehousesAction(tenantId),
-  ]);
+  void sp;
+  const wh = await listWarehousesAction(tenantId);
+  const warehouses = wh.status === 'success' ? wh.data.filter((w) => w.is_active) : [];
   return (
     <TenantModulePageContainer>
-      {" "}
-      <RouteBreadcrumbs tenantId={tenantId} />{" "}
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
-        موجودی فعلی
-      </h1>{" "}
-      {stockResult.status === "error" ? (
-        <Alert variant="danger">{stockResult.message}</Alert>
-      ) : (
-        <StockClient
-          tenantId={tenantId}
-          initialStock={stockResult.data}
-          warehouses={whResult.status === "success" ? whResult.data : []}
-          initialWarehouseId={sp.warehouse_id ?? ""}
-        />
-      )}{" "}
+      <div className="mb-6">
+        <RouteBreadcrumbs tenantId={tenantId} />
+        <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">موجودی کالا</h1>
+      </div>
+      <StockReport tenantId={tenantId} warehouses={warehouses} />
     </TenantModulePageContainer>
   );
 }

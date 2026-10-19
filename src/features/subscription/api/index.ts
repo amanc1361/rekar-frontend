@@ -95,29 +95,28 @@ export async function saveZarinpalConfigApi(
 
 export type ModuleCatalogItem = {
   code: string; name: string; description: string;
-  monthly_price: string; lifetime_price: string | null;
-  annual_support_fee: string | null;
+  monthly_price: string;
+  /** تخفیف ثابت ماژول (درصد) */
+  discount_percent: string;
   is_core: boolean; is_purchasable: boolean; requires: string[];
 };
 
 export type QuoteLineItem = {
   module_code: string; module_name: string;
-  unit_price: string; line_total: string; support_fee: string;
+  unit_price: string; line_total: string; module_discount: string;
   is_core: boolean; auto_added: boolean;
 };
 
 export type ModuleQuoteResult = {
   lines: QuoteLineItem[];
-  period_code: string; period_name: string; months: number; lifetime: boolean;
-  subtotal: string; support_total: string; total: string;
+  period_code: string; period_name: string; months: number;
+  subtotal: string; total: string;
   monthly_equivalent: string; discount_percent: string;
 };
 
 export type ModuleQuoteBody = {
   module_codes: string[];
   period_code?: string;
-  lifetime?: boolean;
-  with_support?: boolean;
 };
 
 export const moduleQuoteApi = (args: { accessToken: string; tenantId: string }, body: ModuleQuoteBody) =>
@@ -142,7 +141,8 @@ export type ModuleStatusResult = {
   expires_at: string | null;
   days_left: number | null;
   is_trial: boolean;
-  auto_renew: boolean;
+  /** ماژول‌های فعال و پایان طرح فعلی هر کدام (تمدید از همین تاریخ) */
+  modules: Array<{ code: string; expires_at: string | null; is_trial: boolean }>;
 };
 
 export const moduleStatusApi = (args: { accessToken: string; tenantId: string }) =>
@@ -150,8 +150,3 @@ export const moduleStatusApi = (args: { accessToken: string; tenantId: string })
     accessToken: args.accessToken, tenantId: args.tenantId,
   });
 
-export const setAutoRenewApi = (args: { accessToken: string; tenantId: string }, enabled: boolean) =>
-  apiFetch<{ auto_renew: boolean }>('/subscription/modules/auto-renew', {
-    accessToken: args.accessToken, tenantId: args.tenantId,
-    method: 'POST', body: { enabled },
-  });

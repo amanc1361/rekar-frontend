@@ -44,16 +44,18 @@ export async function lastPurchasePriceAction(
 }
 
 export type GoodsMovementRow = {
-  product_id: string; product_code: string; product_name: string; base_unit: string;
-  opening_qty: string; opening_value: string;
-  in_qty: string; in_value: string;
-  out_qty: string; out_value: string;
-  closing_qty: string; closing_value: string;
+  variant_id: string; product_code: string; product_name: string; variant_label?: string; base_unit: string;
+  // مبالغ فقط برای کاربر با مجوز حسابداری؛ برای بقیه در پاسخ سرور نیست
+  opening_qty: string; opening_value?: string;
+  in_qty: string; in_value?: string;
+  out_qty: string; out_value?: string;
+  closing_qty: string; closing_value?: string;
 };
 
 export async function goodsMovementAction(
   tenantId: string,
-  opts: { warehouse_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
+  /** warehouse_ids و product_ids: فهرست با کاما؛ category_id: با زیرشاخه‌ها */
+  opts: { warehouse_id?: string; warehouse_ids?: string; category_id?: string; from_date?: string; to_date?: string; product_ids?: string } = {}
 ): Promise<ActionResult<GoodsMovementRow[]>> {
   try {
     const data = await apiAuthed<GoodsMovementRow[]>('/inventory/reports/goods-movement', {
@@ -68,7 +70,7 @@ export async function goodsMovementAction(
 /** KardexResult — حرکات کالا به‌همراه مانده‌ی ابتدای دوره */
 export type KardexResult = {
   opening_qty: string;
-  opening_value: string;
+  opening_value?: string;
   movements: StockMovement[];
 };
 
@@ -103,15 +105,6 @@ export type InventoryValuationRow = {
   total_value: string;
 };
 
-export async function valuationAction(tenantId: string): Promise<ActionResult<InventoryValuationRow[]>> {
-  try {
-    const data = await apiAuthed<InventoryValuationRow[]>('/inventory/reports/valuation', { tenantId });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
-
 /**
  * reorderSuggestionsAction — «چه چیزی و چقدر سفارش بدهم؟»
  * بر اساس سرعت فروش واقعی، نه فقط نقطه‌ی سفارش.
@@ -134,3 +127,6 @@ export async function reorderSuggestionsAction(
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
+
+// ── کارت حسابداری موجودی کالا (فقط با مجوز حسابداری) ─────────────────
+

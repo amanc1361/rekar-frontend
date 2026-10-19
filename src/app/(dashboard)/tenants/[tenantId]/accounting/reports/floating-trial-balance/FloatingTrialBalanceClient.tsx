@@ -8,26 +8,29 @@ import { ReportFilterBar, ReportFilterField, reportSelectClass, type ReportFilte
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { floatingTrialBalanceAction } from '@/features/accounting/actions';
 import { formatNumber, toFa } from '@/lib/utils';
-import type { FiscalYearAccounting, LedgerAccount, DimensionType, FloatingTBReport } from '@/types/api';
+import type { FiscalYearAccounting, LedgerAccount, TafsiliType, FloatingTBReport } from '@/types/api';
+
+/** نوع تفصیلی: رشته‌ی خالی = همه‌ی انواع */
+const typeParam = (v: string) => (v === '' ? null : Number(v));
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  dimensionTypes: DimensionType[];
+  tafsiliTypes: TafsiliType[];
 };
 
 /**
  * تراز تفصیلی شناور — همان قالب ۶ ستونی تراز، به تفکیک تفصیلی (مشتری/پروژه/مرکز هزینه).
  * کلیک روی هر تفصیلی → دفتر معین همان حساب/تفصیلی.
  */
-export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
+export function FloatingTrialBalanceClient({ tenantId, fiscalYears, tafsiliTypes }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [filter, setFilter] = useState<ReportFilterValue>({
     fiscalYearId: activeFY?.id ?? fiscalYears[0]?.id ?? '',
     fromDate: '', toDate: '', includeNonFinal: false, includeFinal: true,
   });
   const [account, setAccount] = useState<LedgerAccount | null>(null);
-  const [dimensionTypeId, setDimensionTypeId] = useState<string>(dimensionTypes[0]?.id ?? '');
+  const [dimensionTypeId, setDimensionTypeId] = useState<string>('');
   const [report, setReport] = useState<FloatingTBReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [onlyWithBalance, setOnlyWithBalance] = useState(true);
@@ -43,18 +46,16 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
   });
 
   const apply = () => {
-    if (!dimensionTypeId) { setError('نوع تفصیلی را انتخاب کنید'); return; }
     setError(null);
     startTransition(async () => {
-      const res = await floatingTrialBalanceAction(tenantId, toFilter(), dimensionTypeId, account?.id ?? null);
+      const res = await floatingTrialBalanceAction(tenantId, toFilter(), typeParam(dimensionTypeId), account?.id ?? null);
       if (res.status === 'success') setReport(res.data);
       else setError(res.message ?? 'خطا');
     });
   };
 
   const download = () => {
-    if (!dimensionTypeId) return;
-    window.open(floatingTrialBalanceXlsxUrl(toFilter(), dimensionTypeId, account?.id ?? null), '_blank');
+    window.open(floatingTrialBalanceXlsxUrl(toFilter(), typeParam(dimensionTypeId), account?.id ?? null), '_blank');
   };
 
   const amt = (v: string) => (Number(v) > 0 ? formatNumber(v) : '—');
@@ -71,8 +72,8 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
             id="ftb_dim" value={dimensionTypeId} onChange={(e) => setDimensionTypeId(e.target.value)}
             className={reportSelectClass}
           >
-            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-            {dimensionTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}</option>)}
+            <option value="">همه‌ی انواع</option>
+            {tafsiliTypes.filter((t) => t.id !== 0).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </ReportFilterField>
         <ReportFilterField className="w-40" label="سرفصل معین (اختیاری)" htmlFor="ftb_account">
@@ -86,7 +87,7 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
         <>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <p className="text-xs text-[var(--text-tertiary)]">
-              {toFa(rows.length)} تفصیلی — {report.dimension_type_name}
+              {toFa(rows.length)} تفصیلی — {report.tafsili_type_name}
               {report.account_code ? ` — ${report.account_code} ${report.account_name}` : ' — همه‌ی سرفصل‌ها'}
             </p>
             <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer select-none">
@@ -100,7 +101,7 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
               <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                 <tr className="border-b border-[var(--border-primary)]">
                   <th rowSpan={2} className="px-3 py-2 text-start w-24 align-bottom">کد</th>
-                  <th rowSpan={2} className="px-3 py-2 text-start align-bottom">{report.dimension_type_name}</th>
+                  <th rowSpan={2} className="px-3 py-2 text-start align-bottom">{report.tafsili_type_name}</th>
                   <th colSpan={2} className="px-3 py-1.5 text-center border-s border-[var(--border-primary)]">مانده اول دوره</th>
                   <th colSpan={2} className="px-3 py-1.5 text-center border-s border-[var(--border-primary)]">گردش دوره</th>
                   <th colSpan={2} className="px-3 py-1.5 text-center border-s border-[var(--border-primary)] font-semibold text-[var(--text-secondary)]">مانده پایان دوره</th>
@@ -120,7 +121,7 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, dimensionTyp
                     <td className="px-3 py-2 text-[var(--text-primary)]">
                       {report.account_id ? (
                         <Link
-                          href={`/tenants/${tenantId}/accounting/reports/subsidiary-ledger?account=${report.account_id}&dim=${report.dimension_type_id}&fy=${filter.fiscalYearId}`}
+                          href={`/tenants/${tenantId}/accounting/reports/subsidiary-ledger?account=${report.account_id}&dim=${report.tafsili_type ?? ''}&fy=${filter.fiscalYearId}`}
                           className="hover:text-[var(--color-brand-600)] hover:underline underline-offset-2"
                           title="مشاهده دفتر معین"
                         >{r.floating_sub_name}</Link>

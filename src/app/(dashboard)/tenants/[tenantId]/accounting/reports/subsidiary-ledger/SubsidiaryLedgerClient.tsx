@@ -9,23 +9,26 @@ import { subsidiaryLedgerAction } from '@/features/accounting/actions';
 import { formatDateTime, formatNumber, toFa, cn, formatBalance } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type {
-  FiscalYearAccounting, SLReport, LedgerAccount, DimensionType, Tenant, User,
+  FiscalYearAccounting, SLReport, LedgerAccount, TafsiliType, Tenant, User,
 } from '@/types/api';
 import { SubsidiaryLedgerPrintView } from './SubsidiaryLedgerPrintView';
+
+/** نوع تفصیلی: رشته‌ی خالی = همه‌ی انواع */
+const typeParam = (v: string) => (v === '' ? null : Number(v));
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  dimensionTypes: DimensionType[];
+  tafsiliTypes: TafsiliType[];
   tenant: Tenant | null;
   user: User | null;
 };
 
-export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, tenant, user }: Props) {
+export function SubsidiaryLedgerClient({ tenantId, fiscalYears, tafsiliTypes, tenant, user }: Props) {
   const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [account, setAccount] = useState<LedgerAccount | null>(null);
-  const [dimensionTypeId, setDimensionTypeId] = useState<string>(dimensionTypes[0]?.id ?? '');
+  const [dimensionTypeId, setDimensionTypeId] = useState<string>('');
 
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +38,10 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
   const [printDateTime, setPrintDateTime] = useState('');
 
   const apply = () => {
-    if (!account || !dimensionTypeId) return;
+    if (!account) return;
     setError(null);
     startTransition(async () => {
-      const result = await subsidiaryLedgerAction(tenantId, account.id, dimensionTypeId, {
+      const result = await subsidiaryLedgerAction(tenantId, account.id, typeParam(dimensionTypeId), {
         fiscal_year_id: filter.fiscalYearId,
         from_date: filter.fromDate || undefined,
         to_date: filter.toDate || undefined,
@@ -58,7 +61,7 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
   };
 
   const print = () => {
-    if (!account || !dimensionTypeId) {
+    if (!account) {
       setError('ابتدا سرفصل و نوع تفصیلی را انتخاب کنید.');
       return;
     }
@@ -79,8 +82,8 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
     window.dispatchEvent(new Event('rekar:print-request'));
   };
 
-  const selectedDimensionType = dimensionTypes.find(
-    (dimensionType) => dimensionType.id === (appliedDimensionTypeId || dimensionTypeId)
+  const selectedDimensionType = tafsiliTypes.find(
+    (dimensionType) => String(dimensionType.id) === (appliedDimensionTypeId || dimensionTypeId)
   ) ?? null;
 
   return (
@@ -110,8 +113,8 @@ export function SubsidiaryLedgerClient({ tenantId, fiscalYears, dimensionTypes, 
             onChange={(e) => setDimensionTypeId(e.target.value)}
             className={reportSelectClass}
           >
-            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-            {dimensionTypes.map((dt) => (
+            {tafsiliTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
+            {tafsiliTypes.map((dt) => (
               <option key={dt.id} value={dt.id}>{dt.name}</option>
             ))}
           </select>

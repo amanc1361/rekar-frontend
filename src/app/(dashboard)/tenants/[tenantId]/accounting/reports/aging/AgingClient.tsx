@@ -12,24 +12,27 @@ import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender
 import { agingAction } from '@/features/accounting/actions';
 import { formatNumber, toFa, cn } from '@/lib/utils';
 import { todayIsoDate } from '@/lib/utils/jalali';
-import type { FiscalYearAccounting, LedgerAccount, DimensionType, AgingReport } from '@/types/api';
+import type { FiscalYearAccounting, LedgerAccount, TafsiliType, AgingReport } from '@/types/api';
+
+/** نوع تفصیلی: رشته‌ی خالی = همه‌ی انواع */
+const typeParam = (v: string) => (v === '' ? null : Number(v));
 
 type Props = {
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
-  dimensionTypes: DimensionType[];
+  tafsiliTypes: TafsiliType[];
 };
 
 /**
  * سن مطالبات (بدهکاران) / سن بدهی‌ها (بستانکاران) — روی سرفصل و تفصیلی.
  * بازه‌ها: جاری ۰-۳۰ | ۳۱-۶۰ | ۶۱-۹۰ | ۹۱-۱۸۰ | بیش از ۱۸۰ روز.
  */
-export function AgingClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
+export function AgingClient({ tenantId, fiscalYears, tafsiliTypes }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
   const [direction, setDirection] = useState<'receivable' | 'payable'>('receivable');
   const [account, setAccount] = useState<LedgerAccount | null>(null);
-  const [dimensionTypeId, setDimensionTypeId] = useState<string>(dimensionTypes[0]?.id ?? '');
+  const [dimensionTypeId, setDimensionTypeId] = useState<string>('11');
   const [asOfDate, setAsOfDate] = useState<string>(todayIsoDate());
   const [includeNonFinal, setIncludeNonFinal] = useState(false);
   const [report, setReport] = useState<AgingReport | null>(null);
@@ -37,18 +40,18 @@ export function AgingClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
   const [pending, startTransition] = useTransition();
 
   const apply = () => {
-    if (!account || !dimensionTypeId || !fyId) { setError('سرفصل، نوع تفصیلی و سال مالی را انتخاب کنید'); return; }
+    if (!account || !fyId) { setError('سرفصل و سال مالی را انتخاب کنید'); return; }
     setError(null);
     startTransition(async () => {
-      const res = await agingAction(tenantId, fyId, account.id, dimensionTypeId, asOfDate, direction, includeNonFinal);
+      const res = await agingAction(tenantId, fyId, account.id, typeParam(dimensionTypeId), asOfDate, direction, includeNonFinal);
       if (res.status === 'success') setReport(res.data);
       else setError(res.message ?? 'خطا');
     });
   };
 
   const download = () => {
-    if (!account || !dimensionTypeId) return;
-    window.open(agingXlsxUrl(fyId, account.id, dimensionTypeId, asOfDate, direction), '_blank');
+    if (!account) return;
+    window.open(agingXlsxUrl(fyId, account.id, typeParam(dimensionTypeId), asOfDate, direction), '_blank');
   };
 
   const amt = (v: string) => (Number(v) > 0 ? formatNumber(v) : '—');
@@ -86,8 +89,8 @@ export function AgingClient({ tenantId, fiscalYears, dimensionTypes }: Props) {
         </ReportFilterField>
         <ReportFilterField label="نوع تفصیلی" htmlFor="ag_dim" required className="w-28">
           <select id="ag_dim" value={dimensionTypeId} onChange={(e) => setDimensionTypeId(e.target.value)} className={reportSelectClass}>
-            {dimensionTypes.length === 0 && <option value="">— تفصیلی ندارید —</option>}
-            {dimensionTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}</option>)}
+            <option value="">همه‌ی انواع</option>
+            {tafsiliTypes.filter((t) => t.id !== 0).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </ReportFilterField>
         <ReportFilterField label="به تاریخ" htmlFor="ag_asof" required className="w-32">

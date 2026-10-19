@@ -40,6 +40,8 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   expense: 'هزینه‌ها',
   contra_asset: 'کاهنده دارایی‌ها',
   contra_revenue: 'کاهنده درآمدها',
+  control: 'حساب‌های کنترلی',
+  memorandum: 'حساب‌های انتظامی',
 };
 
 export function getTrialBalanceGroupLabel(accountType: AccountType): string {

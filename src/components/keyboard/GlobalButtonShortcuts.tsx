@@ -33,6 +33,7 @@ const SHORTCUT_RULES: ShortcutRule[] = [
   { key: 'F4', shortcut: 'F4', labels: ['حذف'] },
   { key: 'F5', shortcut: 'F5', labels: ['کپی', 'رونوشت', 'تکثیر', 'duplicate', 'copy'] },
   { key: 'F6', shortcut: 'F6', labels: ['ویرایش', 'edit'] },
+  { key: 'Escape', shortcut: 'Esc', labels: ['انصراف', 'خروج', 'بازگشت'] },
 ];
 
 const CLICKABLE_SELECTOR = [
@@ -135,10 +136,24 @@ function findPageCandidate(target: EventTarget | null, rule: ShortcutRule) {
 export function GlobalButtonShortcuts() {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || event.repeat || event.altKey) return;
+      // Ctrl+S (⌘S) ← همان دکمه‌ی «ذخیره» میان‌بر F3؛ با کلید فیزیکی (چیدمان فارسی هم)؛ ذخیره‌ی صفحه‌ی مرورگر مهار می‌شود
+      if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS' && !event.shiftKey) {
+        const save = SHORTCUT_RULES.find((item) => item.key === 'F3');
+        const candidate = save && findPageCandidate(event.target, save);
+        if (candidate) {
+          event.preventDefault();
+          candidate.setAttribute('aria-keyshortcuts', 'Control+S');
+          candidate.click();
+        }
+        return;
+      }
+      if (event.metaKey || event.ctrlKey) return;
 
       const rule = SHORTCUT_RULES.find((item) => item.key === event.key);
       if (!rule) return;
+      // Esc وقتی فهرست بازشونده‌ای باز است فقط همان را می‌بندد، نه صفحه را
+      if (rule.key === 'Escape' && event.target instanceof Element && event.target.closest('[aria-expanded="true"]')) return;
 
       const candidate = findPageCandidate(event.target, rule);
       if (!candidate) return;

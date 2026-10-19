@@ -10,6 +10,7 @@ import {
   SHELL_COPY,
 } from '@/constants/app';
 import { Avatar } from '@/components/ui';
+import { setPrintContext } from '@/components/print/sheet/PrintSheet';
 import { ThemeToggle } from './ThemeToggle';
 import { ModuleIconBadge } from './ModuleIconBadge';
 import { NotificationBell } from '@/features/notification/components/NotificationBell';
@@ -24,6 +25,8 @@ type TopbarProps = {
 
 export function Topbar({ user }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // «تهیه‌کننده» در پانویس همه‌ی چاپ‌ها
+  useEffect(() => { setPrintContext({ user: user.full_name }); }, [user.full_name]);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();

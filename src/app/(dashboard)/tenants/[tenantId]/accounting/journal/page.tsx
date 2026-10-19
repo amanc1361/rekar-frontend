@@ -57,11 +57,6 @@ export default async function JournalListPage({ params, searchParams }: Props) {
           </h1>{" "}
         </div>{" "}
         <div className="flex items-center gap-2">
-          <Link href={`/tenants/${tenantId}/accounting/numbering`}>
-            <Button variant="ghost" size="sm" iconStart={<Hash size={14} />}>
-              شماره‌گذاری
-            </Button>
-          </Link>
           <Link href={`/tenants/${tenantId}/accounting/journal/deleted`}>
             <Button variant="ghost" size="sm" iconStart={<Trash2 size={14} />}>
               اسناد حذف‌شده

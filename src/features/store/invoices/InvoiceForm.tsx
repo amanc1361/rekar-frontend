@@ -1,0 +1,549 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { CustomFieldsInputs, useCustomFields } from '@/features/customfields/components';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, Fragment } from 'react';
+import { AlertTriangle, Paperclip, Plus, Save, ScanBarcode, Trash2, X } from 'lucide-react';
+import { Alert, Badge, Button, FormField, Input, SearchableSelect, type SearchableOption } from '@/components/ui';
+import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { EmployeeShareRow } from './EmployeeShareRow';
+import { SurfaceDimensions, surfaceQuantity } from './SurfaceDimensions';
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
+import { listPartiesAction } from '@/features/store/parties/actions';
+import { listServicesAction } from '@/features/store/services/actions';
+import type { FiscalYearAccounting } from '@/types/api';
+import {
+  createInvoiceAction, deleteInvoiceAttachmentAction, invoiceBarcodeAction, invoicePartyInfoAction, invoiceStockLevelsAction,
+  searchInvoiceGoodsAction, updateInvoiceAction, uploadInvoiceAttachmentAction,
+} from './actions';
+import { fmt, preview } from './calc';
+import { ChargesEditor } from './ChargesEditor';
+import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
+import { KIND, SETTLEMENT_LABEL } from './types';
+
+type Warehouse = { id: string; name: string; is_default?: boolean };
+type FormLine = LineInput & {
+  key: string; item_label: string; item_code: string; unit_name: string; performer_label?: string;
+  units: { id: string; name: string; factor: string; group?: string }[]; vat_rate: string;
+};
+
+/** ردیف کالای فاکتور فروش با واحد از گروه سطحی (تشخیص با گروه واحد، نه نام) */
+const isSurface = (l: FormLine) => l.line_type === 'goods' && l.units.find((u) => u.id === l.unit_id)?.group === 'area';
+
+const MAX_FILE = 200 * 1024;
+const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
+let seq = 0;
+const key = () => `l${++seq}`;
+const num = (v: string) => Number((v || '0').replace(/,/g, ''));
+
+function emptyLine(type: LineType, warehouseId: string | null): FormLine {
+  return {
+    key: key(), line_type: type, variant_id: null, warehouse_id: type === 'goods' ? warehouseId : null, unit_id: null, service_id: null,
+    quantity: '1', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
+    item_label: '', item_code: '', unit_name: '', units: [], vat_rate: '0',
+    performed_by_party_id: null, employee_share_type: '', employee_share_percent: '', employee_share_amount: '', performer_label: '',
+  };
+}
+
+function fromInvoice(inv: Invoice): FormLine[] {
+  return (inv.lines ?? []).map((l) => ({
+    key: key(), line_type: l.line_type, variant_id: l.variant_id, warehouse_id: l.warehouse_id, unit_id: l.unit_id, service_id: l.service_id,
+    quantity: l.quantity, unit_price: l.unit_price, discount_mode: 'amount', discount_percent: l.discount_percent, discount_amount: l.discount_amount,
+    description: l.description, item_label: l.item_name, item_code: l.item_code, unit_name: l.unit_name,
+    units: l.unit_id ? [{ id: l.unit_id, name: l.unit_name, factor: '1', group: l.unit_group }] : [], vat_rate: l.vat_rate,
+    length: l.length ?? null, width: l.width ?? null,
+    performed_by_party_id: l.employee_share?.performed_by_party_id ?? null, employee_share_type: l.employee_share?.employee_share_type ?? '',
+    employee_share_percent: l.employee_share?.employee_share_percent ?? '', employee_share_amount: l.employee_share?.employee_share_type === 'fixed_amount' ? l.employee_share.employee_share_amount : '',
+    performer_label: l.employee_share ? `${l.employee_share.performed_by_code} — ${l.employee_share.performed_by_name}` : '',
+  }));
+}
+
+function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
+  return {
+    ...emptyLine('goods', warehouseId), variant_id: g.variant_id, item_label: g.name, item_code: g.code, units: g.units,
+    unit_id: g.base_unit_id, unit_name: g.units.find((u) => u.id === g.base_unit_id)?.name ?? '', vat_rate: g.vat_rate,
+    unit_price: Number(g.default_price) > 0 ? g.default_price : '',
+  };
+}
+
+/**
+ * فرم فاکتور (خرید و فروش). کیبوردمحور: Enter ← خانه‌ی بعد (در جدول ردیف‌ها ردیف تازه هم
+ * می‌سازد)، Ctrl+Enter یا F3 ← ذخیره، Esc ← انصراف، Ctrl+Delete ← حذف ردیف.
+ * فروش: اسکن بارکد (Enter اسکنر فرم را ثبت نمی‌کند)، انبار پیش‌فرض ردیف‌های جدید، هشدار موجودی.
+ * محاسبات فقط پیش‌نمایش است؛ سرور همه‌ی مبالغ را دوباره حساب می‌کند.
+ */
+export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVatRate, nextNumber, sendToTaxpayerDefault, taxEnabled = true, existing, copyFrom, sourceProformaId, canSettle = false }: {
+  kind: InvoiceKind; tenantId: string; fiscalYear: FiscalYearAccounting | null; warehouses: Warehouse[]; defaultVatRate: string; nextNumber: number;
+  sendToTaxpayerDefault?: boolean; taxEnabled?: boolean; existing?: Invoice; copyFrom?: Invoice;
+  /** تبدیل پیش‌فاکتور: فاکتور فروش تازه با پیوند به پیش‌فاکتور مبدأ (ثبت با روند عادی فروش) */
+  sourceProformaId?: string;
+  /** «ثبت و تسویه»: پس از ثبت، رفتن به قبض دریافت (فروش) یا پرداخت (خرید) خزانه با طرف حساب و مبلغ آماده؛ قبض به فاکتور وابسته نمی‌شود */
+  canSettle?: boolean;
+}) {
+  const router = useRouter();
+  // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
+  const sale = kind !== 'purchase';
+  // فقط فاکتور فروش (نه پیش‌فاکتور): کارکن انجام‌دهنده‌ی خدمت و ابعاد واحد سطحی
+  const saleInvoice = kind === 'sale';
+  const surface = (l: FormLine) => saleInvoice && isSurface(l);
+  const proforma = kind === 'proforma';
+  // پیش‌فاکتور انبار و کنترل موجودی ندارد
+  const warehoused = !proforma;
+  const col = (n: number) => (warehoused || n < 2 ? n : n - 1); // شماره‌ی ستون پیمایش بدون ستون انبار
+  const source = existing ?? copyFrom;
+  const fallbackWh = warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id ?? null;
+  const today = new Date().toISOString().slice(0, 10);
+  const inFY = (d: string) => !!fiscalYear && d >= fiscalYear.start_date && d <= fiscalYear.end_date;
+  const [requestId] = useState(() => crypto.randomUUID()); // ارسال تکراری ← همان فاکتور
+  const [date, setDate] = useState(existing?.invoice_date.slice(0, 10) ?? (proforma || inFY(today) ? today : fiscalYear?.start_date ?? today));
+  const [validUntil, setValidUntil] = useState(existing?.valid_until?.slice(0, 10) ?? '');
+  const [supplierNo, setSupplierNo] = useState(existing?.supplier_invoice_number ?? '');
+  const [defaultWh, setDefaultWh] = useState<string | null>(!warehoused ? null : sale ? (source?.default_warehouse_id ?? fallbackWh) : fallbackWh);
+  const [sendToTax, setSendToTax] = useState(existing ? !!existing.send_to_taxpayer_system : !!sendToTaxpayerDefault);
+  const [partyId, setPartyId] = useState<string | null>(source?.party_id ?? null);
+  const [partyLabel, setPartyLabel] = useState(source?.party_name ?? '');
+  const [partyOptions, setPartyOptions] = useState<SearchableOption[]>([]);
+  const [party, setParty] = useState<PartyInfo | null>(null);
+  const [settlement, setSettlement] = useState<Settlement>(source?.settlement_type ?? (sale ? 'cash' : 'credit'));
+  const [vat, setVat] = useState(source?.vat_enabled ?? false);
+  const [description, setDescription] = useState(source?.description ?? '');
+  // فیلدهای اختصاصی (در ویرایش و کپی: مقدارهای سند مبدأ)
+  const cf = useCustomFields(tenantId, kind, source?.id);
+  const [lines, setLines] = useState<FormLine[]>(() => (source?.lines?.length
+    ? fromInvoice(source).map((l) => (warehoused && l.line_type === 'goods' && !l.warehouse_id ? { ...l, warehouse_id: defaultWh } : !warehoused ? { ...l, warehouse_id: null } : l))
+    : [emptyLine('goods', defaultWh)]));
+  const [charges, setCharges] = useState<ChargeInput[]>(() => (source?.charges ?? []).map((c) => ({ ...c })));
+  const [file, setFile] = useState<File | null>(null);
+  const [removeAttachment, setRemoveAttachment] = useState(false);
+  const [goodsOptions, setGoodsOptions] = useState<Record<string, SearchableOption[]>>({});
+  const [serviceOptions, setServiceOptions] = useState<Record<string, SearchableOption[]>>({});
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [scan, setScan] = useState('');
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
+  const goodsCache = useRef(new Map<string, GoodsItem>());
+  const serviceCache = useRef(new Map<string, { code: string; description: string; unit: string; unit_price: string }>());
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const base = `/tenants/${tenantId}/store/invoices`;
+
+  // طرف حساب: جست‌وجوی سمت سرور و اطلاعات کاربردی (مانده از Accounting)
+  const searchParties = useCallback((q: string) => {
+    listPartiesAction(tenantId, { q, perPage: 20 }).then((r) => r.status === 'success'
+      && setPartyOptions(r.data.items.map((p) => ({ id: p.id, name: p.name, hint: p.code }))));
+  }, [tenantId]);
+  useEffect(() => { searchParties(''); }, [searchParties]);
+  useEffect(() => {
+    setParty(null);
+    if (partyId) invoicePartyInfoAction(kind, tenantId, partyId).then((r) => r.status === 'success' && setParty(r.data));
+  }, [kind, tenantId, partyId]);
+
+  const setLine = (k: string, patch: Partial<FormLine>) => setLines((ls) => ls.map((l) => (l.key === k ? { ...l, ...patch } : l)));
+  // ردیف تازه: کالا با انبار پیش‌فرض فعلی (تغییر پیش‌فرض ردیف‌های قبلی را تغییر نمی‌دهد)
+  const addLine = useCallback(() => setLines((ls) => [...ls, emptyLine(ls[ls.length - 1]?.line_type ?? 'goods', defaultWh)]), [defaultWh]);
+  const removeLine = useCallback((i: number) => setLines((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : ls)), []);
+
+  // جست‌وجوی سمت سرور: ۲۵۰ms تأخیر پس از آخرین حرف؛ پاسخ کهنه‌تر از آخرین درخواست همان خانه کنار گذاشته می‌شود
+  const searchSeq = useRef(new Map<string, number>());
+  const searchTimer = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const debounced = (k: string, fn: (isLatest: () => boolean) => void) => {
+    clearTimeout(searchTimer.current.get(k));
+    const n = (searchSeq.current.get(k) ?? 0) + 1;
+    searchSeq.current.set(k, n);
+    searchTimer.current.set(k, setTimeout(() => fn(() => searchSeq.current.get(k) === n), 250));
+  };
+  const stockHint = (g: GoodsItem) => `${g.code} · موجودی: ${Number(g.stock).toLocaleString('fa-IR')}`;
+  const searchGoods = (l: FormLine, q: string) => debounced(l.key, (isLatest) => searchInvoiceGoodsAction(kind, tenantId, q, l.warehouse_id ?? defaultWh).then((r) => {
+    if (r.status !== 'success' || !isLatest()) return;
+    r.data.forEach((g) => goodsCache.current.set(g.variant_id, g));
+    setGoodsOptions((o) => ({ ...o, [l.key]: r.data.map((g) => ({ id: g.variant_id, name: g.name, hint: stockHint(g) })) }));
+  }));
+  const searchServices = (k: string, q: string) => debounced(k, (isLatest) => listServicesAction(tenantId, { page: 1, pageSize: 20, sort: 'code', dir: 'asc', filters: {}, extra: { q, status: 'active' } })
+    .then((r) => {
+      if ('error' in r || !isLatest()) return;
+      r.items.forEach((s) => serviceCache.current.set(s.id, s));
+      setServiceOptions((o) => ({ ...o, [k]: r.items.map((s) => ({ id: s.id, name: s.description, hint: s.code })) }));
+    }));
+
+  const pickGoods = (l: FormLine, id: string | null) => {
+    const g = id ? goodsCache.current.get(id) : undefined;
+    if (!g) return setLine(l.key, { variant_id: null, item_label: '', unit_id: null, units: [] });
+    if (g.tracking_type !== 'none') return setError(`کالای «${g.name}» ردیابی بچ/سریال دارد؛ فعلاً با سند انبار ثبت کنید`);
+    const next = lineFromGoods(g, l.warehouse_id ?? defaultWh);
+    // کالای سطحی: مقدار فقط از طول × عرض (ابعاد تازه)
+    const quantity = saleInvoice && isSurface(next) ? '' : l.quantity;
+    setLine(l.key, { ...next, key: l.key, quantity, unit_price: l.unit_price || next.unit_price, description: l.description });
+  };
+  const pickService = (l: FormLine, id: string | null) => {
+    const s = id ? serviceCache.current.get(id) : undefined;
+    if (!s) return setLine(l.key, { service_id: null, item_label: '' });
+    setLine(l.key, { service_id: id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
+  };
+  const setType = (l: FormLine, t: LineType) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...emptyLine(t, l.warehouse_id ?? defaultWh), key: l.key, quantity: l.quantity } : x)));
+
+  // ── اسکن بارکد (فروش): کالا + انبار پیش‌فرض فعلی؛ ادغام فقط با همان کالا و همان انبار ──
+  const onScan = async () => {
+    const code = scan.trim();
+    setScan('');
+    if (!code) return;
+    if (warehoused && !defaultWh) { setScanMsg('ابتدا انبار پیش‌فرض را انتخاب کنید.'); scanRef.current?.focus(); return; }
+    const r = await invoiceBarcodeAction(kind, tenantId, code, defaultWh);
+    if (r.status === 'error' || !r.data) {
+      setScanMsg(r.status === 'error' ? r.message : 'کالایی با این بارکد یافت نشد.');
+    } else if (r.data.tracking_type !== 'none') {
+      setScanMsg(`کالای «${r.data.name}» ردیابی بچ/سریال دارد؛ فعلاً با سند انبار ثبت کنید`);
+    } else {
+      const g = r.data;
+      goodsCache.current.set(g.variant_id, g);
+      setScanMsg(null);
+      setLines((ls) => {
+        const added = lineFromGoods(g, defaultWh);
+        // کالای سطحی: مقدار واقعی بدون ابعاد معلوم نیست ← هر اسکن ردیف تازه با ابعاد خالی (بدون مقدار خودکار)
+        const surf = saleInvoice && isSurface(added);
+        if (surf) added.quantity = '';
+        const i = surf ? -1 : ls.findIndex((l) => l.line_type === 'goods' && l.variant_id === g.variant_id && l.warehouse_id === defaultWh);
+        if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, quantity: String(num(l.quantity) + 1) } : l));
+        const blank = ls.findIndex((l) => !l.variant_id && !l.service_id);
+        return blank >= 0 ? ls.map((l, j) => (j === blank ? { ...added, key: l.key } : l)) : [...ls, added];
+      });
+    }
+    scanRef.current?.focus();
+  };
+
+  // ── موجودی هر (کالا، انبار) برای هشدار غیرمسدودکننده‌ی فروش ──
+  const stockKeys = warehoused ? lines.filter((l) => l.line_type === 'goods' && l.variant_id && l.warehouse_id).map((l) => `${l.variant_id}|${l.warehouse_id}`) : [];
+  const stockKeySig = [...new Set(stockKeys)].sort().join(',');
+  useEffect(() => {
+    if (!stockKeySig) return;
+    const t = setTimeout(() => {
+      const keys = stockKeySig.split(',').map((k) => { const [v, w] = k.split('|'); return { variant_id: v, warehouse_id: w }; });
+      invoiceStockLevelsAction(kind, tenantId, keys).then((r) => r.status === 'success'
+        && setStock(Object.fromEntries(r.data.map((s) => [`${s.variant_id}|${s.warehouse_id}`, Number(s.quantity)]))));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [kind, tenantId, stockKeySig]);
+  const stockWarning = (l: FormLine): string | null => {
+    if (!sale || !warehoused || l.line_type !== 'goods' || !l.variant_id || !l.warehouse_id) return null;
+    const avail = stock[`${l.variant_id}|${l.warehouse_id}`];
+    if (avail === undefined) return null;
+    const factor = num(l.units.find((u) => u.id === l.unit_id)?.factor ?? '1') || 1;
+    const sameKey = lines.filter((x) => x.variant_id === l.variant_id && x.warehouse_id === l.warehouse_id)
+      .reduce((a, x) => a + num(x.quantity) * (num(x.units.find((u) => u.id === x.unit_id)?.factor ?? '1') || 1), 0);
+    if (sameKey <= avail) return null;
+    const base = l.units.find((u) => num(u.factor) === 1)?.name ?? l.unit_name;
+    return `موجودی این کالا در انبار انتخاب‌شده ${avail.toLocaleString('fa-IR')} ${base} است، در حالی که مقدار فروش ${(num(l.quantity) * factor).toLocaleString('fa-IR')} ${base} است. با ثبت فاکتور موجودی این کالا در این انبار منفی خواهد شد.`;
+  };
+
+  const pv = useMemo(() => preview(lines, charges, vat), [lines, charges, vat]);
+  const goodsLines = lines.filter((l) => l.line_type === 'goods' && l.variant_id);
+  const goodsUnits = new Set(goodsLines.map((l) => l.unit_name));
+  const goodsQty = goodsLines.reduce((a, l) => a + num(l.quantity), 0);
+
+  const clientError = (): string | null => {
+    if (proforma) {
+      if (!validUntil) return 'تاریخ اعتبار پیش‌فاکتور را وارد کنید';
+      if (validUntil < date) return 'تاریخ اعتبار نمی‌تواند پیش از تاریخ پیش‌فاکتور باشد';
+    } else {
+      if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
+      if (!inFY(date)) return `تاریخ فاکتور در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
+    }
+    if (!partyId) return 'طرف حساب را انتخاب کنید';
+    if (!lines.some((l) => l.variant_id || l.service_id)) return 'فاکتور دست‌کم یک ردیف لازم دارد';
+    for (const [i, l] of lines.entries()) {
+      if (!l.variant_id && !l.service_id) continue;
+      if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
+      if (surface(l) && !(num(l.length ?? '') > 0 && num(l.width ?? '') > 0)) return `ردیف ${i + 1}: طول و عرض را وارد کنید (واحد سطحی)`;
+      if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
+    }
+    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
+    if (pv.final < 0n) return 'جمع کسورات از مبلغ فاکتور بیشتر است';
+    return null;
+  };
+
+  const save = (settle = false) => start(async () => {
+    const ce = clientError();
+    if (ce) return setError(ce);
+    setError(null);
+    const body: InvoiceInput = {
+      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date,
+      party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
+      lines: lines.filter((l) => l.variant_id || l.service_id).map((fl) => ({ fl, surf: surface(fl) })).map(({ fl: { key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }, surf }) => ({
+        ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
+        // کارکن و سهم فقط ردیف خدمت فاکتور فروش؛ سهم را سرور حساب و ذخیره می‌کند
+        ...(saleInvoice && l.line_type === 'service' && l.performed_by_party_id
+          ? { performed_by_party_id: l.performed_by_party_id, employee_share_type: l.employee_share_type || '',
+              employee_share_percent: l.employee_share_type === 'percentage' ? l.employee_share_percent || '0' : '0',
+              employee_share_amount: l.employee_share_type === 'fixed_amount' ? l.employee_share_amount || '0' : '0' }
+          : { performed_by_party_id: null, employee_share_type: '', employee_share_percent: '0', employee_share_amount: '0' }),
+        warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
+        // ابعاد فقط ردیف سطحی فاکتور فروش (سرور مقدار را دوباره از طول × عرض حساب می‌کند)
+        length: surf ? l.length : null, width: surf ? l.width : null,
+      })),
+      charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
+      ...(proforma ? { valid_until: validUntil }
+        : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: taxEnabled && sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
+        : { supplier_invoice_number: supplierNo }),
+    };
+    const r = existing ? await updateInvoiceAction(kind, tenantId, existing.id, body) : await createInvoiceAction(kind, tenantId, body);
+    if (r.status === 'error') return setError(r.message);
+    const id = r.data.id;
+    if (file) {
+      const fd = new FormData();
+      fd.set('file', file);
+      const u = await uploadInvoiceAttachmentAction(kind, tenantId, id, fd);
+      if (u.status === 'error') setError(`فاکتور ثبت شد ولی پیوست بارگذاری نشد: ${u.message}`);
+    } else if (removeAttachment && existing?.attachment_name) {
+      await deleteInvoiceAttachmentAction(kind, tenantId, id);
+    }
+    const cv = await cf.save(id);
+    if (cv.status === 'error') setError(`فاکتور ثبت شد ولی فیلدهای اختصاصی ذخیره نشد: ${cv.message}`);
+    // ثبت و تسویه: فاکتور فقط نقطه‌ی ورود است؛ طرف حساب، مبلغ پیشنهادی (قابل تغییر) و شرح به فرم قبض خزانه می‌رود
+    if (settle && (kind === 'sale' || kind === 'purchase')) {
+      const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
+        note: `تسویه‌ی فاکتور ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.data.invoice_number}` });
+      router.push(`/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
+      return;
+    }
+    router.push(`${base}/${kind}/${id}`);
+    router.refresh();
+  });
+
+  const onGridKeyDown = useGridKeyboardNav({ colCount: warehoused ? 9 : 8, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: () => save() });
+
+
+  const warnings = lines.map(stockWarning);
+
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      {error && <Alert variant="danger">{error}</Alert>}
+
+      <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-4">
+        <FormField label="شماره" htmlFor="iv_no">
+          <Input id="iv_no" disabled value={existing ? existing.invoice_number.toLocaleString('fa-IR') : `خودکار (${nextNumber.toLocaleString('fa-IR')})`} />
+        </FormField>
+        <FormField label="تاریخ" htmlFor="iv_date" required>
+          {proforma
+            ? <JalaliDateInput id="iv_date" value={date} onChange={setDate} required />
+            : <JalaliDateInput id="iv_date" value={date} onChange={setDate} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!inFY(date)} />}
+        </FormField>
+        {proforma && (
+          <FormField label="معتبر تا" htmlFor="iv_valid" required>
+            <JalaliDateInput id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
+          </FormField>
+        )}
+        {proforma ? null : sale
+          ? <FormField label="انبار پیش‌فرض ردیف‌های جدید" htmlFor="iv_wh">
+              <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
+                <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
+            </FormField>
+          : <FormField label="شماره فاکتور فروشنده" htmlFor="iv_sno">
+              <Input id="iv_sno" dir="ltr" value={supplierNo} onChange={(e) => setSupplierNo(e.target.value)} maxLength={50} />
+            </FormField>}
+        <FormField label="نوع تسویه" htmlFor="iv_settle" required>
+          <div id="iv_settle" role="radiogroup" className="flex h-10 items-center gap-1 rounded-md bg-[var(--bg-secondary)] p-1">
+            {(Object.keys(SETTLEMENT_LABEL) as Settlement[]).map((s) => (
+              <label key={s} className={`flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm ${settlement === s ? 'bg-[var(--bg-primary)] font-medium shadow-sm' : 'text-[var(--text-secondary)]'}`}>
+                <input type="radio" className="sr-only" name="settlement" checked={settlement === s} onChange={() => setSettlement(s)} />{SETTLEMENT_LABEL[s]}
+              </label>
+            ))}
+          </div>
+        </FormField>
+        <div className="md:col-span-2">
+          <FormField label={`طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
+            <SearchableSelect id="iv_party" aria-label="طرف حساب" placeholder="جست‌وجوی نام یا کد طرف حساب" options={partyOptions} value={partyId}
+              selectedLabel={partyLabel} onSearch={searchParties} onChange={(id, o) => { setPartyId(id); setPartyLabel(o?.name ?? ''); }} />
+          </FormField>
+        </div>
+        <div className="flex items-end md:col-span-2">
+          {party && (
+            <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+              <span>کد: <b className="text-[var(--text-primary)]">{party.code}</b></span>
+              {party.mobile && <span dir="ltr">{party.mobile}</span>}
+              <span>مانده: <b className={Number(party.balance) < 0 ? 'text-[var(--danger)]' : 'text-[var(--text-primary)]'}>
+                {Math.abs(Number(party.balance)).toLocaleString('fa-IR')} {Number(party.balance) > 0 ? 'بدهکار' : Number(party.balance) < 0 ? 'بستانکار' : ''}</b></span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {sale && (
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[var(--border-primary)] px-4 py-3">
+          <ScanBarcode size={18} className="text-[var(--text-tertiary)]" />
+          <input ref={scanRef} value={scan} onChange={(e) => setScan(e.target.value)} aria-label="اسکن بارکد" placeholder="اسکن بارکد (یا کد کالا و Enter)"
+            dir="ltr" autoComplete="off" className="h-9 w-72 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void onScan(); } }} />
+          {scanMsg && <span className="flex items-center gap-1 text-xs text-[var(--warning)]"><AlertTriangle size={13} /> {scanMsg}</span>}
+        </section>
+      )}
+
+      <section className="rounded-xl border border-[var(--border-primary)]">
+        <div className="overflow-x-auto" onKeyDown={onGridKeyDown}>
+          <table className="w-full min-w-[1100px] text-sm">
+            <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
+              <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
+                <th key={i} className="px-2 py-2 text-start font-medium">{h}</th>))}</tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => (
+                <Fragment key={l.key}>
+                <tr className="border-t border-[var(--border-primary)] align-top">
+                  <td className="px-2 py-1.5 text-xs text-[var(--text-tertiary)] tabular-nums">{(i + 1).toLocaleString('fa-IR')}</td>
+                  <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={0}>
+                    <select className={cellCls} value={l.line_type} onChange={(e) => setType(l, e.target.value as LineType)} aria-label="نوع ردیف">
+                      <option value="goods">کالا</option><option value="service">خدمت</option>
+                    </select>
+                  </td>
+                  <td className="w-64 px-1 py-1" data-grid-row={i} data-grid-col={1}>
+                    {l.line_type === 'goods'
+                      ? <SearchableSelect aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
+                          selectedLabel={l.item_label} onSearch={(q) => searchGoods(l, q)} onChange={(id) => pickGoods(l, id)} />
+                      : <SearchableSelect aria-label="خدمت" placeholder="کد یا شرح خدمت" options={serviceOptions[l.key] ?? []} value={l.service_id}
+                          selectedLabel={l.item_label} onSearch={(q) => searchServices(l.key, q)} onChange={(id) => pickService(l, id)} />}
+                    {warnings[i]
+                      ? <p className="mt-1 flex items-start gap-1 text-[11px] leading-5 text-[var(--warning)]"><AlertTriangle size={12} className="mt-1 shrink-0" />{warnings[i]}</p>
+                      : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
+                        && <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">موجودی این انبار: {stock[`${l.variant_id}|${l.warehouse_id}`].toLocaleString('fa-IR')} {l.units.find((u) => num(u.factor) === 1)?.name ?? l.unit_name}</p>}
+                  </td>
+                  {warehoused && <td className="w-36 px-1 py-1" data-grid-row={i} data-grid-col={2}>
+                    {l.line_type === 'goods'
+                      ? <select className={cellCls} value={l.warehouse_id ?? ''} onChange={(e) => setLine(l.key, { warehouse_id: e.target.value || null })} aria-label="انبار">
+                          <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                        </select>
+                      : <span className="flex h-9 items-center px-2 text-xs text-[var(--text-tertiary)]">—</span>}
+                  </td>}
+                  <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={col(3)}>
+                    {surface(l)
+                      ? <span className="flex h-9 items-center justify-end rounded-md bg-[var(--bg-secondary)] px-2 text-sm tabular-nums" title="طول × عرض" aria-label="مقدار (طول × عرض)">
+                          {l.quantity ? num(l.quantity).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) : '—'}</span>
+                      : <Input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-label="مقدار" className="h-9" />}
+                  </td>
+                  <td className="w-28 px-1 py-1" data-grid-row={i} data-grid-col={col(4)}>
+                    {l.line_type === 'goods' && l.units.length > 1
+                      ? <select className={cellCls} value={l.unit_id ?? ''} aria-label="واحد"
+                          onChange={(e) => {
+                            const u = l.units.find((x) => x.id === e.target.value);
+                            const toSurface = saleInvoice && u?.group === 'area';
+                            // به سطحی: مقدار از ابعاد؛ به غیرسطحی: ابعاد پاک (اثری بر محاسبه ندارد) و مقدار قابل ویرایش
+                            setLine(l.key, { unit_id: e.target.value, unit_name: u?.name ?? '',
+                              ...(toSurface ? { quantity: surfaceQuantity(l.length ?? '', l.width ?? '') } : { length: null, width: null }) });
+                          }}>
+                          {l.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        </select>
+                      : <span className="flex h-9 items-center px-2 text-sm text-[var(--text-secondary)]">{l.unit_name || '—'}</span>}
+                  </td>
+                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
+                    <MoneyInput value={l.unit_price} onChange={(v) => setLine(l.key, { unit_price: v })} className="h-9" />
+                  </td>
+                  <td className="w-20 px-1 py-1" data-grid-row={i} data-grid-col={col(6)}>
+                    <Input inputMode="decimal" dir="ltr" aria-label="درصد تخفیف" className="h-9"
+                      value={l.discount_mode === 'percent' ? l.discount_percent : pv.lines[i]?.discountPercent === '0' ? '' : pv.lines[i]?.discountPercent}
+                      onChange={(e) => setLine(l.key, { discount_mode: 'percent', discount_percent: e.target.value })} />
+                  </td>
+                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(7)}>
+                    <MoneyInput className="h-9" value={l.discount_mode === 'amount' ? l.discount_amount : (pv.lines[i]?.discountAmount ?? 0n).toString()}
+                      onChange={(v) => setLine(l.key, { discount_mode: 'amount', discount_amount: v })} />
+                  </td>
+                  <td className="w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(8)}>
+                    <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
+                  </td>
+                  <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>
+                  <td className="px-1 py-1">
+                    <button type="button" aria-label="حذف ردیف" title="حذف ردیف (Ctrl+Delete)" onClick={() => removeLine(i)} tabIndex={-1}
+                      className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
+                  </td>
+                </tr>
+                {surface(l) && (
+                  <tr className="bg-[var(--bg-secondary)]/40">
+                    <td />
+                    <td colSpan={warehoused ? 11 : 10} className="px-1 pb-2">
+                      <SurfaceDimensions line={l} unitName={l.unit_name}
+                        onChange={(length, width) => setLine(l.key, { length, width, quantity: surfaceQuantity(length, width) })} />
+                    </td>
+                  </tr>
+                )}
+                {saleInvoice && l.line_type === 'service' && (
+                  <tr className="bg-[var(--bg-secondary)]/40">
+                    <td />
+                    <td colSpan={warehoused ? 11 : 10} className="px-1 pb-2">
+                      <EmployeeShareRow tenantId={tenantId} line={l} net={pv.lines[i]?.net ?? 0n} onChange={(patch) => setLine(l.key, patch)} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center justify-between border-t border-[var(--border-primary)] px-3 py-2 text-xs text-[var(--text-tertiary)]">
+          <Button type="button" variant="ghost" size="sm" iconStart={<Plus size={13} />} onClick={addLine}>افزودن ردیف</Button>
+          <span>Enter: خانه‌ی بعد · Ctrl+Delete: حذف ردیف · <b>Ctrl+S</b> یا F3: ذخیره · Esc: انصراف</span>
+        </div>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+        <div className="space-y-4">
+          <ChargesEditor kind="addition" title="اضافات" charges={charges} amounts={pv.charges} onChange={setCharges} />
+          <ChargesEditor kind="deduction" title="سایر کسورات" charges={charges} amounts={pv.charges} onChange={setCharges} />
+          <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات بر ارزش افزوده
+              </label>
+              {kind === 'sale' && taxEnabled && (
+                <label className="flex items-center gap-2 text-sm" title="فقط ورود به صف سامانه‌ی مودیان برای ارسال گروهی؛ ارسال فوری انجام نمی‌شود">
+                  <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
+                </label>
+              )}
+              <FormField label="پیوست" htmlFor="iv_file">
+                <div className="flex items-center gap-2 text-sm">
+                  <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
+                    <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
+                    <input id="iv_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc"
+                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۲۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
+                  </label>
+                  {(file || (existing?.attachment_name && !removeAttachment)) && (
+                    <button type="button" aria-label="برداشتن پیوست" onClick={() => { setFile(null); setRemoveAttachment(true); }}
+                      className="text-[var(--text-tertiary)] hover:text-[var(--danger)]"><X size={14} /></button>
+                  )}
+                </div>
+              </FormField>
+            </div>
+            <CustomFieldsInputs defs={cf.defs} vals={cf.vals} setVal={cf.setVal} />
+            <FormField label="توضیحات" htmlFor="iv_desc">
+              <textarea id="iv_desc" className="min-h-20 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-sm"
+                value={description} onChange={(e) => setDescription(e.target.value)} />
+            </FormField>
+          </section>
+        </div>
+
+        <aside className="space-y-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-4 text-sm">
+          {[
+            ['جمع کالا و خدمات', pv.gross], ['جمع تخفیف', pv.discount], ['جمع خالص ردیف‌ها', pv.linesNet],
+            ['جمع اضافات', pv.additions], ['جمع کسورات', pv.deductions], ['مالیات بر ارزش افزوده', pv.vat],
+          ].map(([t, v]) => (
+            <div key={t as string} className="flex justify-between"><span className="text-[var(--text-secondary)]">{t as string}</span><span className="tabular-nums">{fmt(v as bigint)}</span></div>
+          ))}
+          <div className="flex justify-between border-t border-[var(--border-primary)] pt-3 text-base font-bold">
+            <span>مبلغ نهایی {proforma ? 'پیش‌فاکتور' : 'فاکتور'}</span><span className="tabular-nums">{fmt(pv.final)}</span>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1 text-xs">
+            <Badge variant="default" size="sm">{lines.filter((l) => l.variant_id || l.service_id).length.toLocaleString('fa-IR')} ردیف</Badge>
+            {goodsLines.length > 0 && (goodsUnits.size === 1
+              ? <Badge variant="default" size="sm">جمع مقدار کالاها: {goodsQty.toLocaleString('fa-IR')} {[...goodsUnits][0]}</Badge>
+              : <Badge variant="default" size="sm">{goodsLines.length.toLocaleString('fa-IR')} ردیف کالا (واحدهای متفاوت)</Badge>)}
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
+            {canSettle && (kind === 'sale' || kind === 'purchase') && (
+              <Button type="button" variant="outline" loading={pending} onClick={() => save(true)}
+                title={kind === 'sale' ? 'ثبت فاکتور و رفتن به قبض دریافت' : 'ثبت فاکتور و رفتن به قبض پرداخت'}>ثبت و تسویه</Button>
+            )}
+            <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${kind}/${existing.id}` : `${base}?tab=${kind}`)}>انصراف</Button>
+          </div>
+        </aside>
+      </div>
+    </form>
+  );
+}

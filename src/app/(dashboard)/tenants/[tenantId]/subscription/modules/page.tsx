@@ -1,5 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { moduleCatalogAction, getMyEntitlementsAction } from '@/features/subscription/actions';
+import { moduleCatalogAction, moduleStatusAction } from '@/features/subscription/actions';
+import { hasPermission, loadPermissions } from '@/features/rbac/server/guard';
 import { ModuleStore } from '@/features/subscription/components/ModuleStore';
 
 export const metadata = { title: 'خرید ماژول' };
@@ -8,22 +9,21 @@ type Props = { params: Promise<{ tenantId: string }> };
 
 export default async function ModuleStorePage({ params }: Props) {
   const { tenantId } = await params;
-  const [catalogResult, entitlements] = await Promise.all([
+  const [catalogResult, status, perms] = await Promise.all([
     moduleCatalogAction(tenantId),
-    getMyEntitlementsAction(tenantId),
+    moduleStatusAction(tenantId),
+    loadPermissions(tenantId),
   ]);
-
-  const activeModules =
-    entitlements.status === 'success'
-      ? entitlements.data.filter((m) => m.enabled).map((m) => m.code)
-      : [];
+  // ماژول‌های فعال شرکت با پایان طرح فعلی هر کدام (تمدید از همان تاریخ)
+  const owned = status.status === 'success' ? status.data.modules ?? [] : [];
+  const canBuy = hasPermission(perms, 'subscription:buy');
 
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
       <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">خرید ماژول</h1>
       <p className="mb-6 mt-1 text-sm text-[var(--text-secondary)]">
-        فقط آنچه لازم دارید بخرید. پیش‌نیازهای هر ماژول خودکار اضافه می‌شوند.
+        فقط آنچه لازم دارید بخرید یا ماژول‌های فعال را پیش از پایان تمدید کنید. پیش‌نیازهای هر ماژول خودکار اضافه می‌شوند.
       </p>
 
       {catalogResult.status === 'error' ? (
@@ -35,7 +35,8 @@ export default async function ModuleStorePage({ params }: Props) {
           tenantId={tenantId}
           catalog={catalogResult.data.modules}
           periods={catalogResult.data.periods}
-          activeModules={activeModules}
+          owned={owned}
+          canBuy={canBuy}
         />
       )}
     </TenantModulePageContainer>

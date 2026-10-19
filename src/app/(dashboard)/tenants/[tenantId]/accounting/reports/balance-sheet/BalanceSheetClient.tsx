@@ -15,6 +15,7 @@ import type {
   FiscalYearAccounting, BalanceSheetReport, BSItem, Tenant, User,
 } from '@/types/api';
 import { BalanceSheetPrintView } from './BalanceSheetPrintView';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -71,7 +72,7 @@ export function BalanceSheetClient({
     }
 
     setPrintDateTime(formatDateTime(new Date()));
-    window.setTimeout(() => window.print(), 0);
+    window.dispatchEvent(new Event('rekar:print-request')); // قالب واحد چاپ
   };
 
   return (
@@ -94,11 +95,7 @@ export function BalanceSheetClient({
           </select>
         </ReportFilterField>
         <ReportFilterField label="به تاریخ" required htmlFor="bs_asof" className="w-32">
-          <Input
-            id="bs_asof" type="date" dir="ltr"
-            value={asOfDate}
-            onChange={(e) => setAsOfDate(e.target.value)}
-          />
+          <JalaliDateInput id="bs_asof" value={asOfDate} onChange={(isoDate) => setAsOfDate(isoDate)} />
         </ReportFilterField>
         <ReportFilterField label="وضعیت اسناد">
           <div className="h-8 flex items-center gap-2">

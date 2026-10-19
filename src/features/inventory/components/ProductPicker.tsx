@@ -12,7 +12,6 @@ type Props = {
   value: Product | null;
   onChange: (product: Product | null) => void;
   placeholder?: string;
-  excludeServices?: boolean;
   disabled?: boolean;
   /** حالت کم‌ارتفاع برای داخل ردیف‌های جدول فاکتور */
   compact?: boolean;
@@ -23,7 +22,7 @@ type Props = {
  *
  * مشابه AccountPicker در حسابداری.
  */
-export function ProductPicker({ tenantId, value, onChange, placeholder, excludeServices, disabled, compact }: Props) {
+export function ProductPicker({ tenantId, value, onChange, placeholder, disabled, compact }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [open, setOpen] = useState(false);
@@ -41,11 +40,7 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
       const result = await searchProductsAction(tenantId, query);
       if (cancelled) return;
       if (result.status === 'success') {
-        let items = result.data;
-        if (excludeServices) {
-          items = items.filter((p) => p.product_type !== 'service');
-        }
-        setResults(items);
+        setResults(result.data);
       }
       setLoading(false);
     }, 200);
@@ -54,7 +49,7 @@ export function ProductPicker({ tenantId, value, onChange, placeholder, excludeS
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open, tenantId, excludeServices]);
+  }, [query, open, tenantId]);
 
   // close on outside click
   useEffect(() => {

@@ -5,6 +5,7 @@ import { Filter, FileSpreadsheet, Printer } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { FiscalYearAccounting } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 export type ReportFilterValue = {
   fiscalYearId: string;
@@ -158,22 +159,10 @@ export function ReportFilterBar({
       {showDateRange && (
         <>
           <ReportFilterField label="از تاریخ" htmlFor="rf_from" className="w-32">
-            <Input
-              id="rf_from"
-              type="date"
-              dir="ltr"
-              value={value.fromDate}
-              onChange={(e) => onChange({ ...value, fromDate: e.target.value })}
-            />
+            <JalaliDateInput id="rf_from" value={value.fromDate} onChange={(isoDate) => onChange({ ...value, fromDate: isoDate })} />
           </ReportFilterField>
           <ReportFilterField label="تا تاریخ" htmlFor="rf_to" className="w-32">
-            <Input
-              id="rf_to"
-              type="date"
-              dir="ltr"
-              value={value.toDate}
-              onChange={(e) => onChange({ ...value, toDate: e.target.value })}
-            />
+            <JalaliDateInput id="rf_to" value={value.toDate} onChange={(isoDate) => onChange({ ...value, toDate: isoDate })} />
           </ReportFilterField>
         </>
       )}

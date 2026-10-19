@@ -44,6 +44,8 @@ export function AccountPicker({
   const [recents, setRecents] = useState<LedgerAccount[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LedgerAccount[]>([]);
+  // نتایج فعلی مال کدام متن‌اند — تا Enter وسط تأخیر جست‌وجو دیالوگ ساخت را اشتباهی باز نکند
+  const [resultsFor, setResultsFor] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
@@ -106,6 +108,7 @@ export function AccountPicker({
         const result = await searchAccountsAction(tenantId, toEn(query), postableOnly);
         if (result.status === 'success') {
           setResults(result.data);
+          setResultsFor(query);
           setHighlightedIndex(0);
         }
       });
@@ -160,6 +163,16 @@ export function AccountPicker({
       event.preventDefault();
       event.stopPropagation();
       handleSelect(results[highlightedIndex]);
+      return;
+    }
+
+    // جست‌وجو نتیجه نداشت: Enter دیالوگ ساخت معین را با همین متن باز می‌کند —
+    // بدون این، گزینه‌ی ساخت فقط با موس در دسترس بود.
+    if (event.key === 'Enter' && allowCreate && query.trim() && resultsFor === query && results.length === 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsOpen(false);
+      setCreateOpen(true);
       return;
     }
 
@@ -279,7 +292,8 @@ export function AccountPicker({
                   className="flex w-full items-center gap-2 border-t border-[var(--border-primary)] px-3 py-2.5 text-start text-sm text-[var(--color-brand-600)] hover:bg-[var(--bg-secondary)]"
                 >
                   <Plus size={14} />
-                  ساخت حساب «{query.trim()}»
+                  ساخت معین «{query.trim()}»
+                  {resultsFor === query && results.length === 0 && <kbd className="ms-auto rounded border border-[var(--border-primary)] px-1.5 text-[10px] text-[var(--text-tertiary)]">Enter</kbd>}
                 </button>
               )}
             </div>
@@ -313,7 +327,7 @@ export function AccountPicker({
 
           {/* لینک ساخت سرفصل جدید — در تب جدید تا سند فعلی از دست نرود */}
           <Link
-            href={`/tenants/${tenantId}/accounting/coa/new`}
+            href={`/tenants/${tenantId}/accounting/coa`}
             target="_blank"
             className="flex items-center gap-2 border-t border-[var(--border-primary)] px-3 py-2.5 text-xs font-medium text-[var(--brand-primary)] transition-colors hover:bg-[var(--interactive-hover)]"
           >

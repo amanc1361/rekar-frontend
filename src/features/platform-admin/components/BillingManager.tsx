@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { TrendingDown } from 'lucide-react';
-import { Alert } from '@/components/ui';
+import { Alert, Input } from '@/components/ui';
 import { SaveBar } from './SaveBar';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
@@ -26,8 +26,7 @@ const intOnly = (v: string) => v.replace(/\./g, '').replace(/^0+(?=\d)/, '');
 
 type ModuleDraft = {
   monthly: string;
-  lifetime: string;
-  support: string;
+  discount: string; // تخفیف ثابت ماژول (درصد)
   isCore: boolean;
   purchasable: boolean;
 };
@@ -35,8 +34,7 @@ type ModuleDraft = {
 function moduleDraft(m: ModulePrice): ModuleDraft {
   return {
     monthly: toToman(m.monthly_price ?? '0'),
-    lifetime: toToman(m.lifetime_price ?? ''),
-    support: toToman(m.annual_support_fee ?? ''),
+    discount: String(Number(m.discount_percent ?? '0')),
     isCore: m.is_core,
     purchasable: m.is_purchasable,
   };
@@ -46,8 +44,7 @@ function moduleDirty(d: ModuleDraft, m: ModulePrice) {
   const o = moduleDraft(m);
   return (
     d.monthly !== o.monthly ||
-    d.lifetime !== o.lifetime ||
-    d.support !== o.support ||
+    d.discount !== o.discount ||
     d.isCore !== o.isCore ||
     d.purchasable !== o.purchasable
   );
@@ -112,8 +109,7 @@ export function BillingManager({ modules: initialModules, periods: initialPeriod
         const d = moduleDrafts[m.code];
         const r = await updateModulePriceAction(m.code, {
           monthly_price: toRial(d.monthly) || '0',
-          lifetime_price: d.lifetime ? toRial(d.lifetime) : null,
-          annual_support_fee: d.support ? toRial(d.support) : null,
+          discount_percent: d.discount || '0',
           is_core: d.isCore,
           is_purchasable: d.purchasable,
         });
@@ -141,8 +137,7 @@ export function BillingManager({ modules: initialModules, periods: initialPeriod
           return {
             ...m,
             monthly_price: toRial(d.monthly) || '0',
-            lifetime_price: d.lifetime ? toRial(d.lifetime) : null,
-            annual_support_fee: d.support ? toRial(d.support) : null,
+            discount_percent: d.discount || '0',
             is_core: d.isCore,
             is_purchasable: d.purchasable,
           };
@@ -216,8 +211,7 @@ function ModulesTable({
             <tr>
               <th className="px-3 py-2.5 text-start font-medium">ماژول</th>
               <th className="px-3 py-2.5 text-start font-medium">ماهانه (تومان)</th>
-              <th className="px-3 py-2.5 text-start font-medium">دائمی (تومان)</th>
-              <th className="px-3 py-2.5 text-start font-medium">پشتیبانی سالانه</th>
+              <th className="px-3 py-2.5 text-start font-medium">تخفیف (٪)</th>
               <th className="px-3 py-2.5 text-center font-medium">هسته</th>
               <th className="px-3 py-2.5 text-center font-medium">فروختنی</th>
             </tr>
@@ -286,22 +280,18 @@ function ModuleRow({
         )}
       </td>
       <td className="px-3 py-2.5">
-        <div className="w-32">
-          <MoneyInput
-            value={draft.lifetime}
-            onChange={(v) => onPatch({ lifetime: intOnly(v) })}
-            placeholder="ندارد"
+        <div className="w-24">
+          <Input
+            type="text"
+            inputMode="decimal"
+            dir="ltr"
+            value={toFa(draft.discount)}
+            onChange={(e) => {
+              const v = toEn(e.target.value).replace(/[^0-9.]/g, '');
+              onPatch({ discount: v === '' ? '0' : String(Math.min(100, Number(v))) });
+            }}
             disabled={disabled}
-          />
-        </div>
-      </td>
-      <td className="px-3 py-2.5">
-        <div className="w-32">
-          <MoneyInput
-            value={draft.support}
-            onChange={(v) => onPatch({ support: intOnly(v) })}
-            placeholder="ندارد"
-            disabled={disabled}
+            aria-label="تخفیف ماژول (درصد)"
           />
         </div>
       </td>

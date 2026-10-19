@@ -1,7 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import Link from "next/link";
 import { getInventorySettingsAction } from "@/features/inventory/actions";
-import { listAccountsAction } from "@/features/accounting/actions";
 import { Alert } from "@/components/ui";
 import { SettingsClient } from "./SettingsClient";
 type Props = {
@@ -12,10 +11,7 @@ type Props = {
 export const metadata = { title: "تنظیمات حسابداری انبار" };
 export default async function InventorySettingsPage({ params }: Props) {
   const { tenantId } = await params;
-  const [settingsResult, accountsResult] = await Promise.all([
-    getInventorySettingsAction(tenantId),
-    listAccountsAction(tenantId, { postable: true, active: true }),
-  ]);
+  const settingsResult = await getInventorySettingsAction(tenantId);
   if (settingsResult.status === "error") {
     return (
       <TenantModulePageContainer>
@@ -39,9 +35,6 @@ export default async function InventorySettingsPage({ params }: Props) {
       <SettingsClient
         tenantId={tenantId}
         initialSettings={settingsResult.data}
-        accounts={
-          accountsResult.status === "success" ? accountsResult.data : []
-        }
       />{" "}
     </TenantModulePageContainer>
   );

@@ -4,10 +4,8 @@ import { useMemo, useState, useTransition } from 'react';
 import { Boxes, ChevronDown, ChevronLeft } from 'lucide-react';
 import { Alert, Input } from '@/components/ui';
 import { SaveBar } from './SaveBar';
-import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   setModuleActiveAction, setFeatureActiveAction,
-  setModulePriceAction, setFeaturePriceAction,
 } from '@/features/platform-admin/actions';
 import { toEn, toFa } from '@/lib/utils';
 import type { AdminModule, ModuleFeature } from '@/features/platform-admin/types';
@@ -18,39 +16,16 @@ type Props = {
 };
 
 /** وضعیت ویرایش‌شده‌ی یک ردیف (ماژول یا زیرمجموعه) */
-type Draft = {
-  toman: string;        // قیمت به تومان — رشته‌ی خام بدون جداکننده
-  disc: string;         // تخفیف٪
-  active: boolean;
-};
+type Draft = { active: boolean };
 
-const irrToToman = (irr: number) => String(Math.round(irr / 10));
-
-function draftOf(row: { price_irr: number; discount_percent: number; is_active: boolean }): Draft {
-  return { toman: irrToToman(row.price_irr), disc: String(row.discount_percent), active: row.is_active };
+function draftOf(row: { is_active: boolean }): Draft {
+  return { active: row.is_active };
 }
 
-function isDirty(d: Draft, row: { price_irr: number; discount_percent: number; is_active: boolean }) {
-  return (
-    Number(d.toman || 0) * 10 !== row.price_irr ||
-    Number(d.disc || 0) !== row.discount_percent ||
-    d.active !== row.is_active
-  );
+function isDirty(d: Draft, row: { is_active: boolean }) {
+  return d.active !== row.is_active;
 }
 
-/**
- * قیمت نهایی از روی مقادیر در حال ویرایش (بدون رفت‌وبرگشت به سرور).
- * مثل بک‌اند (FinalPriceAfterDiscount) به‌سمت پایین گِرد می‌شود.
- */
-function previewFinalToman(d: Draft): number {
-  const price = Number(d.toman || 0);
-  const disc = Math.min(100, Math.max(0, Number(d.disc || 0)));
-  if (disc <= 0) return price;
-  if (disc >= 100) return 0;
-  return Math.floor(price * (1 - disc / 100));
-}
-
-// سوییچ ساده
 function Toggle({
   checked, onChange, disabled,
 }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
@@ -68,59 +43,6 @@ function Toggle({
         style={{ insetInlineStart: checked ? '1.5rem' : '0.25rem' }}
       />
     </button>
-  );
-}
-
-/**
- * ویرایش قیمت (تومان) + تخفیف٪ — قیمت به ریال ذخیره می‌شود (تومان×۱۰).
- * مبلغ با جداکننده‌ی هزارگان نمایش داده می‌شود تا خطای تایپ کم شود.
- */
-function PriceEditor({
-  draft, dirty, disabled, onChange,
-}: {
-  draft: Draft;
-  dirty: boolean;
-  disabled?: boolean;
-  onChange: (patch: Partial<Draft>) => void;
-}) {
-  return (
-    <div className="flex items-end gap-2 flex-wrap">
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-[var(--text-tertiary)]">قیمت (تومان)</span>
-        <div className="w-36">
-          <MoneyInput
-            value={draft.toman}
-            onChange={(v) => onChange({ toman: v.replace(/\./g, '') })}
-            disabled={disabled}
-            className={dirty ? 'border-[var(--warning)]' : undefined}
-          />
-        </div>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-[var(--text-tertiary)]">تخفیف٪</span>
-        <div className="w-16">
-          <Input
-            type="text"
-            inputMode="numeric"
-            value={toFa(draft.disc)}
-            onChange={(e) => {
-              const cleaned = toEn(e.target.value).replace(/\D/g, '');
-              onChange({ disc: String(Math.min(100, Number(cleaned || 0))) });
-            }}
-            dir="ltr"
-            disabled={disabled}
-            className="text-center tabular-nums px-2"
-          />
-        </div>
-      </label>
-      <span className="text-xs text-[var(--text-tertiary)] pb-2.5 whitespace-nowrap">
-        نهایی:{' '}
-        <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
-          {toFa(previewFinalToman(draft).toLocaleString('en-US'))}
-        </span>{' '}
-        تومان
-      </span>
-    </div>
   );
 }
 
@@ -189,13 +111,6 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
           if (r.status === 'success') nextModules[i] = { ...nextModules[i], is_active: d.active };
           else errors.push(`وضعیت «${m.name}»: ${r.message}`);
         }
-        const priceIrr = Number(d.toman || 0) * 10;
-        const disc = Number(d.disc || 0);
-        if (priceIrr !== m.price_irr || disc !== m.discount_percent) {
-          const r = await setModulePriceAction(m.code, priceIrr, disc);
-          if (r.status === 'success') nextModules[i] = { ...nextModules[i], ...r.data };
-          else errors.push(`قیمت «${m.name}»: ${r.message}`);
-        }
       }
 
       for (const f of features) {
@@ -207,13 +122,6 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
           const r = await setFeatureActiveAction(f.id, d.active);
           if (r.status === 'success') nextFeatures[i] = { ...nextFeatures[i], is_active: d.active };
           else errors.push(`وضعیت «${f.name}»: ${r.message}`);
-        }
-        const priceIrr = Number(d.toman || 0) * 10;
-        const disc = Number(d.disc || 0);
-        if (priceIrr !== f.price_irr || disc !== f.discount_percent) {
-          const r = await setFeaturePriceAction(f.id, priceIrr, disc);
-          if (r.status === 'success') nextFeatures[i] = { ...nextFeatures[i], ...r.data };
-          else errors.push(`قیمت «${f.name}»: ${r.message}`);
         }
       }
 
@@ -317,16 +225,6 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                 />
               </div>
 
-              {/* ویرایش قیمت ماژول */}
-              <div className="flex justify-end px-4 pb-3 border-t border-dashed border-[var(--border-primary)] pt-3">
-                <PriceEditor
-                  draft={mDraft}
-                  dirty={mDirty}
-                  disabled={saving}
-                  onChange={(patch) => patchDraft(mKey, patch)}
-                />
-              </div>
-
               {/* زیرمجموعه‌ها */}
               {isOpen && feats.length > 0 && (
                 <div className="border-t border-[var(--border-primary)] bg-[var(--bg-tertiary)]">
@@ -356,15 +254,6 @@ export function GlobalModulesManager({ initialModules, initialFeatures }: Props)
                             checked={fDraft.active}
                             onChange={() => patchDraft(fKey, { active: !fDraft.active })}
                             disabled={saving || !mDraft.active}
-                          />
-                        </div>
-                        {/* ویرایش قیمت زیرمجموعه */}
-                        <div className="flex justify-end mt-2">
-                          <PriceEditor
-                            draft={fDraft}
-                            dirty={fDirty}
-                            disabled={saving}
-                            onChange={(patch) => patchDraft(fKey, patch)}
                           />
                         </div>
                       </div>

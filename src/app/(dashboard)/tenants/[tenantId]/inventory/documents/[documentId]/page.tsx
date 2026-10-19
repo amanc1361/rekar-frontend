@@ -1,54 +1,23 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import {
-  getDocumentAction,
-  listWarehousesAction,
-  listProductsAction,
-} from "@/features/inventory/actions";
-import { listFiscalYearsAction } from "@/features/accounting/actions";
-import { getTenantAction } from "@/features/tenant/actions";
-import { Alert } from "@/components/ui";
-import { DocumentDetail } from "./DocumentDetail";
-import { toFa } from "@/lib/utils";
-type Props = {
-  params: Promise<{
-    tenantId: string;
-    documentId: string;
-  }>;
-};
-export const metadata = { title: "جزئیات سند" };
-export default async function DocumentDetailPage({ params }: Props) {
+import { Alert } from '@/components/ui';
+import { getTransactionAction } from '@/features/inventory/transactions/actions';
+import { getTenantAction } from '@/features/tenant/actions';
+import { TransactionDetail } from '@/features/inventory/transactions/TransactionDetail';
+
+export const metadata = { title: 'سند انبار' };
+
+type Props = { params: Promise<{ tenantId: string; documentId: string }>; searchParams: Promise<{ finalize_error?: string }> };
+
+export default async function DocumentPage({ params, searchParams }: Props) {
   const { tenantId, documentId } = await params;
-  const [docResult, fyResult, whResult, productsResult, tenantR] = await Promise.all([
-    getDocumentAction(tenantId, documentId),
-    listFiscalYearsAction(tenantId),
-    listWarehousesAction(tenantId),
-    listProductsAction(tenantId, {}),
-    getTenantAction(tenantId),
-  ]);
-  if (docResult.status === "error") {
-    if (docResult.message?.includes("not found")) notFound();
-    return <Alert variant="danger">{docResult.message}</Alert>;
-  }
-  const tenant = tenantR.status === 'success' ? tenantR.data.tenant : null;
+  const { finalize_error } = await searchParams;
+  const [r, tenant] = await Promise.all([getTransactionAction(tenantId, documentId), getTenantAction(tenantId)]);
+  const companyName = tenant.status === 'success' ? tenant.data.tenant.name : '';
   return (
     <TenantModulePageContainer>
-      {" "}
-      <RouteBreadcrumbs
-        tenantId={tenantId}
-        labels={{ [documentId]: `سند #${toFa(docResult.data.document_number)}` }}
-      />{" "}
-      <DocumentDetail
-        tenantId={tenantId}
-        document={docResult.data}
-        fiscalYears={fyResult.status === "success" ? fyResult.data : []}
-        warehouses={whResult.status === "success" ? whResult.data : []}
-        products={
-          productsResult.status === "success" ? productsResult.data : []
-        }
-        tenant={tenant}
-      />{" "}
+      <div className="mb-6"><RouteBreadcrumbs tenantId={tenantId} /></div>
+      {r.status === 'error' ? <Alert variant="danger">{r.message}</Alert>
+        : <TransactionDetail key={r.data.status} tenantId={tenantId} tx={r.data} companyName={companyName} initialError={finalize_error ?? null} />}
     </TenantModulePageContainer>
   );
 }

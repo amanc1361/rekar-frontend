@@ -207,7 +207,7 @@ export function OnboardingWizard({ tenantId, tenantName }: Props) {
             <li className="flex items-center gap-2"><Check size={14} className="text-[var(--success)]" /> {result.ui_mode === 'simple' ? 'نمای ساده فعال شد' : 'نمای کامل فعال شد'}</li>
           </ul>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button onClick={() => { router.push(`/tenants/${tenantId}/sales/documents/new`); router.refresh(); }} size="lg">
+            <Button onClick={() => { router.push(`/tenants/${tenantId}/store/invoices/sale/new`); router.refresh(); }} size="lg">
               اولین فاکتور را بزنید
             </Button>
             <Button variant="secondary" onClick={() => { router.push(`/tenants/${tenantId}/inventory/products/new`); router.refresh(); }}>

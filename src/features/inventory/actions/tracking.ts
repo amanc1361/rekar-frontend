@@ -3,7 +3,7 @@
 import { getErrorMessage } from '@/lib/api';
 import { apiAuthed } from '@/lib/auth/session';
 import type { ActionResult } from '@/features/auth/types';
-import type { InventoryBatch, InventorySerial, SerialStatus, StockCount } from '@/types/api';
+import type { InventoryBatch, InventorySerial, SerialStatus } from '@/types/api';
 
 // ── بچ/سری ساخت و انقضا ──────────────────────────────────────
 
@@ -82,64 +82,8 @@ export async function updateSerialStatusAction(tenantId: string, id: string, sta
 
 // ── انبارگردانی ──────────────────────────────────────────────
 
-export async function listStockCountsAction(tenantId: string): Promise<ActionResult<StockCount[]>> {
-  try {
-    const data = await apiAuthed<StockCount[]>('/inventory/stock-counts', { tenantId });
-    return { status: 'success', data: data ?? [] };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
 
-export async function getStockCountAction(tenantId: string, id: string): Promise<ActionResult<StockCount>> {
-  try {
-    const data = await apiAuthed<StockCount>(`/inventory/stock-counts/${id}`, { tenantId });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
 
-export async function startStockCountAction(tenantId: string, warehouseId: string, description: string): Promise<ActionResult<StockCount>> {
-  try {
-    const data = await apiAuthed<StockCount>('/inventory/stock-counts', {
-      method: 'POST', tenantId, body: { warehouse_id: warehouseId, description },
-    });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
 
-export async function recordStockCountAction(tenantId: string, id: string, lines: { product_id: string; counted_quantity: string; note?: string }[]): Promise<ActionResult<StockCount>> {
-  try {
-    const data = await apiAuthed<StockCount>(`/inventory/stock-counts/${id}/record`, {
-      method: 'PUT', tenantId, body: { lines },
-    });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
 
-export async function finalizeStockCountAction(tenantId: string, id: string): Promise<ActionResult<StockCount>> {
-  try {
-    const data = await apiAuthed<StockCount>(`/inventory/stock-counts/${id}/finalize`, {
-      method: 'POST', tenantId,
-    });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}
 
-export async function cancelStockCountAction(tenantId: string, id: string): Promise<ActionResult<{ success: boolean }>> {
-  try {
-    const data = await apiAuthed<{ success: boolean }>(`/inventory/stock-counts/${id}/cancel`, {
-      method: 'POST', tenantId,
-    });
-    return { status: 'success', data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
-}

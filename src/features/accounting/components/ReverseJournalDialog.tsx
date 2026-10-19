@@ -9,6 +9,7 @@ import {
 import { toFa } from '@/lib/utils';
 import { reverseJournalAction } from '../actions';
 import type { JournalEntry } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -76,14 +77,7 @@ export function ReverseJournalDialog({ tenantId, source, onClose }: Props) {
           {error && <Alert variant="danger">{error}</Alert>}
 
           <FormField label="تاریخ سند معکوس" required htmlFor="rev_date">
-            <Input
-              id="rev_date"
-              type="date"
-              dir="ltr"
-              value={reversalDate}
-              onChange={(e) => setReversalDate(e.target.value)}
-              required
-            />
+            <JalaliDateInput id="rev_date" value={reversalDate} onChange={(isoDate) => setReversalDate(isoDate)} required />
           </FormField>
 
           <FormField label="علت برگشت" required htmlFor="rev_reason">

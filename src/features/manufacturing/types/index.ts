@@ -7,6 +7,11 @@ export type BOMItem = {
   component_name: string;
   quantity: string;
   unit: string;
+  /** واحد از واحدهای خود کالا (خالی = واحد اصلی) */
+  unit_id?: string | null;
+  /** ضریب تبدیل به واحد اصلی */
+  factor?: string;
+  base_unit?: string;
   wastage_percent: string;
   sort_order: number;
   notes: string;
@@ -34,6 +39,7 @@ export type CreateBOMItemInput = {
   component_product_id: string;
   quantity: string;
   unit: string;
+  unit_id?: string | null;
   wastage_percent?: string;
   sort_order?: number;
   notes?: string;
@@ -153,6 +159,7 @@ export type ProductionOrder = {
   wasted_quantity: string;
   source_warehouse_id: string | null;
   destination_warehouse_id: string | null;
+  cost_center_id?: string | null;
   source_warehouse_name: string;
   dest_warehouse_name: string;
   status: ProductionOrderStatus;
@@ -201,6 +208,10 @@ export type MaterialIssue = {
   status: MaterialIssueStatus;
   total_cost: string;
   journal_entry_id: string | null;
+  /** ثبت‌شده پیش از قواعد مالکیت بها (بهای دستی، بدون سند انبار) */
+  is_legacy?: boolean;
+  /** سند انبار متناظر (بهای واقعی را انبار تعیین کرده) */
+  inventory_transaction_id?: string | null;
   notes: string;
   posted_at: string | null;
   created_at: string;
@@ -211,6 +222,7 @@ export type CreateIssueItemInput = {
   product_id: string;
   quantity: string;
   unit: string;
+  unit_id?: string | null;
   unit_cost?: string;
   sort_order?: number;
   notes?: string;
@@ -245,6 +257,10 @@ export type ProductionReceipt = {
   total_cost: string;
   status: ProductionReceiptStatus;
   journal_entry_id: string | null;
+  /** ثبت‌شده پیش از قواعد مالکیت بها (بهای دستی، بدون سند انبار) */
+  is_legacy?: boolean;
+  /** سند انبار متناظر (بهای واقعی را انبار تعیین کرده) */
+  inventory_transaction_id?: string | null;
   notes: string;
   posted_at: string | null;
   created_at: string;
@@ -356,3 +372,37 @@ export type ProductionDashboard = {
   total_cost: string;
   active_orders: DashboardOrderRow[];
 };
+
+// ── برگشت مواد از تولید و ردیابی بها (مالکیت بها: انبار ← تولید ← حسابداری) ──
+export type MaterialReturnItem = {
+  id: string; issue_item_id: string; issue_no: string; product_code: string; product_name: string;
+  quantity: string; unit_cost: string; total_cost: string; notes: string;
+};
+export type MaterialReturn = {
+  id: string; return_no: string; return_date: string; warehouse_id: string; warehouse_name: string;
+  status: 'draft' | 'posted' | 'cancelled'; total_cost: string; inventory_number: number | null; notes: string;
+  items: MaterialReturnItem[];
+};
+export type ReturnableItem = {
+  issue_item_id: string; issue_no: string; warehouse_id: string; product_code: string; product_name: string;
+  issued: string; returned: string; remaining: string; unit_cost: string;
+};
+export type CreateReturnInput = {
+  production_order_id: string; return_date?: string; warehouse_id: string; notes?: string;
+  items: { issue_item_id: string; quantity: string; notes?: string }[];
+};
+export type CostTraceLine = {
+  kind: 'issue' | 'return'; document_no: string; date: string; product_code: string; product_name: string;
+  quantity: string; unit_cost: string; total_cost: string; inventory_transaction_id: string | null; inventory_number: number | null; legacy: boolean;
+};
+export type CostTrace = {
+  cost_status: 'open' | 'final'; material_cost: string; labor_cost: string; overhead_cost: string; total_cost: string;
+  allocated_cost: string; in_process_cost: string; lines: CostTraceLine[];
+};
+
+// باقی‌مانده‌ی نیاز مواد یک سفارش (پرکردن فرم حواله)
+export type RemainingMaterial = {
+  product_id: string; product_code: string; product_name: string; unit_id: string | null; unit: string;
+  required: string; issued: string; remaining: string;
+};
+export type LegacyConvertResult = { issues: number; receipts: number; skipped: string[] };

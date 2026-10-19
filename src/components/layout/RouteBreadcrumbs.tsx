@@ -14,11 +14,11 @@ type Crumb = {
   label: string;
 };
 
-const rootLabels: Record<string, string> = {
+export const rootLabels: Record<string, string> = {
   accounting: "حسابداری",
   inventory: "انبار",
-  sales: "فروش",
-  purchases: "خرید",
+  sales: "فروشگاه",
+  purchases: "فروشگاه", // خرید بخشی از فروشگاه است
   treasury: "خزانه‌داری",
   manufacturing: "تولید",
   payroll: "حقوق و دستمزد",
@@ -30,9 +30,13 @@ const rootLabels: Record<string, string> = {
   settings: "تنظیمات",
   "permission-matrix": "ماتریس دسترسی",
   notifications: "اعلان‌ها",
+  store: "فروشگاه",
+  storefront: "فروشگاه و صندوق",
+  "activity-log": "گزارش فعالیت",
+  tax: "سامانه مالیاتی",
 };
 
-const labelsBySection: Record<string, Record<string, string>> = {
+export const labelsBySection: Record<string, Record<string, string>> = {
   ticketing: {
     tickets: "تیکت‌ها",
     reports: "گزارش عملکرد",
@@ -58,6 +62,8 @@ const labelsBySection: Record<string, Record<string, string>> = {
     revaluations: "تجدید ارزیابی",
     reports: "گزارش‌های مالی",
     templates: "قالب‌های سند",
+    import: "بارگذاری از اکسل",
+    "posting-settings": "حساب‌های سند خودکار",
   },
   inventory: {
     categories: "دسته‌بندی کالاها",
@@ -67,6 +73,15 @@ const labelsBySection: Record<string, Record<string, string>> = {
     settings: "تنظیمات انبار",
     stock: "موجودی فعلی",
     warehouses: "انبارها",
+    alerts: "هشدارهای موجودی",
+    import: "ورود از اکسل",
+    setup: "تعاریف اولیه",
+    "stock-counts": "انبارگردانی",
+    "accounting-reports": "گزارش‌های حسابداری انبار",
+    "wa-stock-card": "کارت حسابداری موجودی کالا (میانگین موزون)",
+    "wa-kardex": "گردش مقدار و کاردکس کالاها (میانگین موزون)",
+    "fifo-stock-card": "کارت حسابداری موجودی کالا (FIFO)",
+    "fifo-kardex": "گردش مقدار و کاردکس کالاها (FIFO)",
   },
   sales: {
     agents: "ویزیتورها",
@@ -81,6 +96,7 @@ const labelsBySection: Record<string, Record<string, string>> = {
     reports: "گزارش‌های فروش",
     settings: "تنظیمات فروش",
     visits: "ویزیت‌ها",
+    dashboard: "پیشخوان فروش",
   },
   purchases: {
     suppliers: "تأمین‌کنندگان",
@@ -90,16 +106,23 @@ const labelsBySection: Record<string, Record<string, string>> = {
     settings: "تنظیمات خرید",
   },
   treasury: {
-    "cash-boxes": "صندوق‌ها",
-    "bank-accounts": "حساب‌های بانکی",
+    dashboard: "داشبورد خزانه‌داری",
+    accounts: "حساب‌های نقدی",
+    vouchers: "مدیریت قبض‌ها",
+    receipts: "قبض دریافت",
+    payments: "قبض پرداخت",
+    receipt: "قبض دریافت",
+    payment: "قبض پرداخت",
+    new: "جدید",
     cheques: "چک‌ها",
+    received: "چک‌های دریافتی",
+    issued: "چک‌های صادره",
+    "internal-transfers": "انتقال وجه داخلی",
+    reconciliation: "تطبیق بانکی",
+    reports: "گزارش‌ها",
     devices: "دستگاه‌ها",
     pos: "پایانه‌های فروش",
     settlements: "تسویه‌ها",
-    transactions: "تراکنش‌ها",
-    transfers: "انتقال داخلی",
-    reconciliation: "تطبیق بانکی",
-    settings: "تنظیمات خزانه‌داری",
   },
   manufacturing: {
     boms: "فرمول‌های ساخت",
@@ -123,21 +146,81 @@ const labelsBySection: Record<string, Record<string, string>> = {
   subscription: {
     payments: "پرداخت‌ها",
     callback: "نتیجه پرداخت",
+    modules: "خرید ماژول",
   },
   notifications: {
     rules: "قوانین اعلان",
   },
   settings: {
     backup: "پشتیبان‌گیری",
+    messaging: "پیامک و ایمیل",
   },
   "fixed-assets": {
     assets: "دارایی‌ها",
     categories: "گروه‌های دارایی",
-    depreciation: "دوره‌های استهلاک",
-    schedule: "برنامه استهلاک سالانه",
-    disposals: "واگذاری دارایی",
-    maintenance: "تعمیرات دارایی",
+    locations: "محل‌ها و تحویل‌گیرندگان",
+    depreciation: "استهلاک",
+    counts: "شمارش فیزیکی",
     reports: "گزارش‌های دارایی ثابت",
+  },
+  store: {
+    "print-templates": "قالب‌های چاپ",
+    parties: "طرف حساب‌ها",
+    services: "فهرست خدمات",
+    invoices: "مدیریت فاکتورها",
+    purchase: "فاکتور خرید",
+    sale: "فاکتور فروش",
+    proforma: "پیش‌فاکتور",
+    returns: "برگشت‌ها",
+    dashboard: "پیشخوان",
+    settings: "تنظیمات",
+    accounting: "حسابداری",
+    "purchase-return": "برگشت از خرید",
+    "sale-return": "برگشت از فروش",
+    "party-reports": "گزارش‌های طرف حساب",
+    "sales-reports": "گزارش‌های فروش",
+    "sale-invoices": "صورت فاکتورهای فروش",
+    suppliers: "صورت فروشندگان کالا",
+    "sold-products": "صورت کالاهای فروخته‌شده",
+    "sold-products-detail": "صورت کالاهای فروخته‌شده با جزئیات",
+    buyers: "صورت خریداران کالا",
+    "buyers-detail": "صورت خریداران کالا با جزئیات",
+    "services-performed": "صورت خدمات انجام‌شده",
+    "party-services": "صورت خدمات ارائه‌شده به یک شخص",
+    "employee-services": "خدمات انجام‌شده توسط کارکن",
+    "purchase-invoices": "صورت فاکتورهای خرید",
+    "purchased-products": "صورت کالاهای خریداری‌شده از اشخاص",
+    "purchased-products-detail": "صورت کالاهای خریداری‌شده با جزئیات",
+    "suppliers-detail": "صورت فروشندگان کالا با جزئیات",
+    "profit-summary": "سود/زیان کلی کالای فروش‌رفته",
+    "profit-detail": "سود/زیان موردی کالای فروش‌رفته",
+    "product-sales-volume": "میزان فروش کالا",
+    "service-recipients": "صورت دریافت‌کنندگان یک نوع خدمت",
+    "service-lines": "جزئیات خدمات",
+    debtors: "اشخاص بدهکار",
+    creditors: "اشخاص بستانکار",
+    zero: "اشخاص بی‌حساب",
+    ledger: "گردش حساب شخص",
+    statement: "صورت‌حساب شخص",
+    ranking: "رده‌بندی مشتریان",
+    "last-transactions": "آخرین معامله‌ی اشخاص",
+    performance: "عملکرد مشتریان",
+  },
+  storefront: {
+    "sales-report": "گزارش فروش صندوق",
+    products: "کالاهای فروشگاه",
+    pos: "صندوق فروش",
+    shifts: "گزارش شیفت‌ها",
+    orders: "سفارش‌ها",
+    "payment-gateways": "درگاه‌های پرداخت",
+    registers: "صندوق‌های فروشگاه",
+    shipping: "روش‌های ارسال",
+    stages: "مراحل کار",
+  },
+  tax: {
+    moadian: "سامانه مودیان مالیاتی",
+    settings: "تنظیمات سامانه مودیان",
+    "commercial-books": "گزارش دفاتر تجاری",
   },
 };
 
@@ -186,8 +269,33 @@ const reportLabelsBySection: Record<string, Record<string, string>> = {
   },
   "fixed-assets": {
     register: "دفتر دارایی‌ها",
-    aging: "تحلیل سنی",
-    disposals: "خلاصه واگذاری‌ها",
+    "by_category": "به تفکیک گروه",
+    "by_location": "به تفکیک محل",
+    "by_custodian": "به تفکیک تحویل‌گیرنده",
+    "by_cost_center": "به تفکیک مرکز هزینه",
+    "fully_depreciated": "کاملاً مستهلک‌شده",
+    cip: "در جریان تکمیل",
+    acquisitions: "خرید و تحصیل",
+    improvements: "افزایش بها",
+    transfers: "انتقال‌ها",
+    revaluations: "تجدید ارزیابی",
+    impairments: "کاهش ارزش",
+    sales: "فروش",
+    disposals: "اسقاط و خروج",
+    "gain_loss": "سود و زیان واگذاری",
+    "depreciation_period": "استهلاک دوره",
+    "asset_depreciation": "استهلاک هر دارایی",
+    "accumulated_depreciation": "استهلاک انباشته",
+    "count_variances": "مغایرت شمارش",
+    reconciliation: "تطبیق با حسابداری",
+  },
+  accounting: {
+    aging: "سن مطالبات و بدهی‌ها",
+    "floating-trial-balance": "تراز تفصیلی",
+  },
+  inventory: {
+    "goods-movement": "گردش کالا",
+    "reorder-suggestions": "پیشنهاد سفارش خرید",
   },
 };
 
@@ -241,10 +349,6 @@ function getNewLabel(previous: string, section: string) {
       return "مشتری جدید";
     case "suppliers":
       return "تأمین‌کننده جدید";
-    case "cash-boxes":
-      return "صندوق جدید";
-    case "bank-accounts":
-      return "حساب بانکی جدید";
     case "cheques":
       return "چک جدید";
     case "transactions":
@@ -299,10 +403,6 @@ function getDetailLabel(previous: string, section: string) {
       return "جزئیات مشتری";
     case "suppliers":
       return "جزئیات تأمین‌کننده";
-    case "cash-boxes":
-      return "جزئیات صندوق";
-    case "bank-accounts":
-      return "جزئیات حساب بانکی";
     case "cheques":
       return "جزئیات چک";
     case "reconciliation":

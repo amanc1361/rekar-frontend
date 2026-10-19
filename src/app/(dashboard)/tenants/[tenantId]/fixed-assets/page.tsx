@@ -1,112 +1,68 @@
 import Link from 'next/link';
-import { Building, Boxes, ClipboardList, LineChart, MinusCircle, Wrench, FileSpreadsheet } from 'lucide-react';
+import { Boxes, Building, Calculator, ClipboardCheck, FileBarChart, MapPin, Plus } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
-import { Card, CardContent } from '@/components/ui';
-import { getMyEntitlementsAction } from '@/features/subscription/actions';
-import { ModuleLocked } from '@/components/layout/ModuleLocked';
-import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
+import { Button, Card, CardContent } from '@/components/ui';
+import { runReportAction } from '@/features/fixedassets/actions';
+import { STATUS } from '@/features/fixedassets/components/labels';
+import { money } from '@/features/fixedassets/components/format';
+import { loadBase } from '@/features/fixedassets/server/load';
+import type { AssetStatus } from '@/features/fixedassets/types';
+import { toFa } from '@/lib/utils';
 
-type Props = { params: Promise<{ tenantId: string }> };
+export const metadata = { title: 'دارایی ثابت' };
 
-export const metadata = { title: 'دارایی‌های ثابت' };
-
-export default async function FixedAssetsHubPage({ params }: Props) {
+export default async function Page({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-
-  const entRes = await getMyEntitlementsAction(tenantId);
-  const gate = buildFeatureGate(entRes.status === 'success' ? entRes.data : null);
-
-  // ماژول خریداری نشده؟ به‌جای صفحه‌ی خالی، توضیح و راه خرید.
-  if (gate.loaded && !gate.isModuleEnabled('FA')) {
-    return (
-      <ModuleLocked
-        tenantId={tenantId}
-        moduleName="دارایی ثابت"
-        highlights={['ثبت اموال و طبقه‌بندی', 'محاسبه‌ی خودکار استهلاک', 'اسقاط و فروش دارایی']}
-      />
-    );
-  }
+  const base = await loadBase(tenantId);
+  const reg = base.can.reports ? await runReportAction(tenantId, 'register', { per_page: '1000' }) : null;
+  const rows = reg?.status === 'success' ? reg.data.data.rows : [];
+  const totals = reg?.status === 'success' ? reg.data.data.totals ?? {} : {};
+  const byStatus = rows.reduce<Record<string, number>>((m, r) => ({ ...m, [String(r.status)]: (m[String(r.status)] ?? 0) + 1 }), {});
+  const b = `/tenants/${tenantId}/fixed-assets`;
   const links = [
-    {
-      href: `/tenants/${tenantId}/fixed-assets/assets`,
-      icon: Building,
-      title: 'دارایی‌ها',
-      description: 'ثبت و مدیریت دارایی‌های ثابت، استهلاک، تعمیرات',
-      feat: 'fa.assets',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/categories`,
-      icon: Boxes,
-      title: 'گروه‌های دارایی',
-      description: 'تعریف گروه‌بندی‌های مالی و پیش‌فرض‌های استهلاک',
-      feat: 'fa.categories',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/depreciation`,
-      icon: ClipboardList,
-      title: 'دوره‌های استهلاک',
-      description: 'محاسبه و دائم‌سازی استهلاک ماهانه + صدور سند',
-      feat: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/schedule`,
-      icon: LineChart,
-      title: 'برنامه استهلاک سالانه',
-      description: 'پیش‌بینی استهلاک ۱۲ ماه آینده برای همه دارایی‌ها',
-      feat: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/disposals`,
-      icon: MinusCircle,
-      title: 'واگذاری دارایی',
-      description: 'فروش، اوراق، معدوم یا انتقال + صدور خودکار سود/زیان',
-      feat: 'fa.disposals',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/maintenance`,
-      icon: Wrench,
-      title: 'تعمیرات',
-      description: 'ثبت تعمیرات با گزینه capitalize برای تعمیرات سرمایه‌ای',
-      feat: 'fa.maintenance',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/reports`,
-      icon: FileSpreadsheet,
-      title: 'گزارش‌ها',
-      description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
-      feat: 'fa.reports',
-    },
-  ].filter((l) => gate.isFeatureEnabled(l.feat));
-
+    { href: `${b}/assets`, icon: Building, title: 'دارایی‌ها', d: 'کارت دارایی، تحصیل، انتقال، فروش و اسقاط' },
+    { href: `${b}/depreciation`, icon: Calculator, title: 'استهلاک', d: 'پیش‌نمایش و ثبت گروهی استهلاک دوره' },
+    { href: `${b}/categories`, icon: Boxes, title: 'گروه‌های دارایی', d: 'پیش‌فرض‌های عمر و روش استهلاک' },
+    { href: `${b}/locations`, icon: MapPin, title: 'محل‌ها و تحویل‌گیرندگان', d: 'محل استقرار و مسئول' },
+    { href: `${b}/counts`, icon: ClipboardCheck, title: 'شمارش فیزیکی', d: 'کنترل وجود و وضعیت اموال' },
+    { href: `${b}/reports`, icon: FileBarChart, title: 'گزارش‌ها', d: 'دفتر دارایی‌ها، استهلاک، واگذاری، تطبیق' },
+  ];
   return (
     <TenantModulePageContainer>
       <RouteBreadcrumbs tenantId={tenantId} />
-      <h1 className="text-2xl font-bold mt-1 mb-1">دارایی‌های ثابت</h1>
-      <p className="text-sm text-[var(--text-tertiary)] mb-6">
-        مدیریت دارایی‌های ثابت شرکت — ثبت، استهلاک، تعمیر، واگذاری
-      </p>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {links.map((l) => {
-          const Icon = l.icon;
-          return (
-            <Link key={l.href} href={l.href} className="block hover:opacity-90 transition-opacity">
-              <Card>
-                <CardContent className="p-5">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-secondary)] text-[var(--brand-primary)]">
-                      <Icon size={18} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold">{l.title}</h3>
-                      <p className="text-sm text-[var(--text-tertiary)] mt-1">{l.description}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+      <div className="mb-5 mt-1 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">دارایی ثابت</h1>
+          <p className="mt-1 text-sm text-[var(--text-tertiary)]">چرخه‌ی کامل دارایی از تحصیل تا واگذاری؛ آثار مالی از راه موتور ثبت حسابداری</p>
+        </div>
+        {base.can.create && <Link href={`${b}/assets/new`}><Button iconStart={<Plus size={14} />}>دارایی جدید</Button></Link>}
+      </div>
+      {reg?.status === 'success' && (
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[['تعداد دارایی‌ها', toFa(rows.length)], ...(base.can.costs ? [['بهای دفتری', money(totals.cost as string)],
+            ['استهلاک انباشته', money(totals.accumulated_depreciation as string)], ['ارزش دفتری', money(totals.net_book_value as string)]] : [])].map(([k, v]) => (
+            <Card key={k}><CardContent className="p-4"><p className="text-xs text-[var(--text-tertiary)]">{k}</p><p className="mt-1 text-xl font-semibold tabular-nums">{v}</p></CardContent></Card>
+          ))}
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="mb-5 flex flex-wrap gap-2 text-xs">
+          {(Object.keys(STATUS) as AssetStatus[]).filter((s) => byStatus[s]).map((s) => (
+            <Link key={s} href={`${b}/assets?status=${s}`} className="rounded-full border border-[var(--border-primary)] px-3 py-1 hover:bg-[var(--interactive-hover)]">
+              {STATUS[s].label}: {toFa(byStatus[s])}
             </Link>
-          );
-        })}
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href}>
+            <Card className="h-full transition-colors hover:border-[var(--border-focus)]"><CardContent className="flex items-start gap-3 p-4">
+              <l.icon size={20} className="mt-0.5 text-[var(--module-fixed-assets)]" />
+              <div><p className="font-medium">{l.title}</p><p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{l.d}</p></div>
+            </CardContent></Card>
+          </Link>
+        ))}
       </div>
     </TenantModulePageContainer>
   );

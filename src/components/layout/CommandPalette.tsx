@@ -31,19 +31,18 @@ function navCommands(tenantId: string): Nav[] {
     { id: 'nav-journal', label: 'اسناد حسابداری', icon: <BookOpen size={16} />, href: `${b}/accounting/journal`, group: 'رفتن به', keywords: 'سند روزنامه ثبت آرتیکل' },
     { id: 'nav-coa', label: 'دفتر حساب‌ها (کدینگ)', icon: <BookOpen size={16} />, href: `${b}/accounting/coa`, group: 'رفتن به', keywords: 'حساب کدینگ کل معین تفصیلی سرفصل' },
     { id: 'nav-acc-import', label: 'بارگذاری از Excel (حسابداری)', icon: <FileSpreadsheet size={16} />, href: `${b}/accounting/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل سرفصل سند طرف‌حساب مهاجرت' },
-    { id: 'nav-recon', label: 'مغایرت‌گیری بانکی', icon: <Landmark size={16} />, href: `${b}/accounting/bank-statements`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب بانک مغایرت' },
     { id: 'nav-treasury', label: 'خزانه‌داری', icon: <Wallet size={16} />, href: `${b}/treasury`, group: 'رفتن به', keywords: 'صندوق بانک نقد' },
-    { id: 'nav-tx', label: 'دریافت و پرداخت', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transactions`, group: 'رفتن به', keywords: 'تراکنش دریافت پرداخت خزانه' },
-    { id: 'nav-cashboxes', label: 'صندوق‌ها', icon: <Wallet size={16} />, href: `${b}/treasury/cash-boxes`, group: 'رفتن به', keywords: 'صندوق نقد' },
-    { id: 'nav-banks', label: 'حساب‌های بانکی', icon: <Landmark size={16} />, href: `${b}/treasury/bank-accounts`, group: 'رفتن به', keywords: 'بانک حساب' },
-    { id: 'nav-cheques', label: 'چک‌ها', icon: <FileCheck2 size={16} />, href: `${b}/treasury/cheques`, group: 'رفتن به', keywords: 'چک دریافتی پرداختی' },
-    { id: 'nav-cheque-cal', label: 'تقویم چک', icon: <Calendar size={16} />, href: `${b}/treasury/cheques/calendar`, group: 'رفتن به', keywords: 'چک سررسید تقویم' },
-    { id: 'nav-transfers', label: 'انتقال داخلی', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/transfers`, group: 'رفتن به', keywords: 'انتقال صندوق بانک' },
-    { id: 'nav-treas-recon', label: 'تطبیق بانکی', icon: <ClipboardCheck size={16} />, href: `${b}/treasury/reconciliation`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب' },
-    { id: 'nav-sales', label: 'فاکتورهای فروش', icon: <Receipt size={16} />, href: `${b}/sales/documents`, group: 'رفتن به', keywords: 'فروش فاکتور صورتحساب' },
-    { id: 'nav-customers', label: 'مشتریان', icon: <Users size={16} />, href: `${b}/sales/customers`, group: 'رفتن به', keywords: 'مشتری خریدار' },
-    { id: 'nav-purchases', label: 'فاکتورهای خرید', icon: <Receipt size={16} />, href: `${b}/purchases/documents`, group: 'رفتن به', keywords: 'خرید فاکتور' },
-    { id: 'nav-suppliers', label: 'تأمین‌کنندگان', icon: <Truck size={16} />, href: `${b}/purchases/suppliers`, group: 'رفتن به', keywords: 'تأمین‌کننده فروشنده' },
+    { id: 'nav-tr-receipt', label: 'قبض دریافت جدید', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/receipts/new`, group: 'رفتن به', keywords: 'دریافت وجه نقد کارتخوان حواله چک خزانه' },
+    { id: 'nav-tr-payment', label: 'قبض پرداخت جدید', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/payments/new`, group: 'رفتن به', keywords: 'پرداخت وجه بانک صندوق تنخواه چک خزانه' },
+    { id: 'nav-tr-vouchers', label: 'مدیریت قبض‌ها', icon: <FileCheck2 size={16} />, href: `${b}/treasury/vouchers`, group: 'رفتن به', keywords: 'قبض دریافت پرداخت' },
+    { id: 'nav-tr-accounts', label: 'حساب‌های نقدی', icon: <Landmark size={16} />, href: `${b}/treasury/accounts`, group: 'رفتن به', keywords: 'بانک صندوق تنخواه حساب' },
+    { id: 'nav-cheques', label: 'چک‌ها', icon: <FileCheck2 size={16} />, href: `${b}/treasury/cheques`, group: 'رفتن به', keywords: 'چک دریافتی صادره وصول برگشت' },
+    { id: 'nav-cheque-due', label: 'چک‌های سررسید', icon: <Calendar size={16} />, href: `${b}/treasury/reports/cheques-due`, group: 'رفتن به', keywords: 'چک سررسید تقویم پیامک' },
+    { id: 'nav-transfers', label: 'انتقال وجه داخلی', icon: <ArrowDownUp size={16} />, href: `${b}/treasury/internal-transfers`, group: 'رفتن به', keywords: 'انتقال صندوق بانک تنخواه' },
+    { id: 'nav-treas-recon', label: 'تطبیق بانکی', icon: <ClipboardCheck size={16} />, href: `${b}/treasury/reconciliation`, group: 'رفتن به', keywords: 'تطبیق صورت‌حساب مغایرت' },
+    { id: 'nav-party-turnover', label: 'گزارش گردش حساب شخص', icon: <Users size={16} />, href: `${b}/treasury/reports/party-turnover`, group: 'رفتن به', keywords: 'گردش حساب شخص تفصیلی مانده طرف حساب' },
+    { id: 'nav-sales', label: 'مدیریت فاکتورها', icon: <Receipt size={16} />, href: `${b}/store/invoices`, group: 'رفتن به', keywords: 'فروش خرید فاکتور صورتحساب' },
+    { id: 'nav-parties', label: 'طرف حساب‌ها', icon: <Users size={16} />, href: `${b}/store/parties`, group: 'رفتن به', keywords: 'طرف حساب مشتری خریدار فروشنده تأمین‌کننده بازاریاب کارکن' },
     { id: 'nav-products', label: 'کالاها', icon: <Package size={16} />, href: `${b}/inventory/products`, group: 'رفتن به', keywords: 'کالا محصول جنس' },
     { id: 'nav-stock', label: 'موجودی انبار', icon: <Boxes size={16} />, href: `${b}/inventory/stock`, group: 'رفتن به', keywords: 'موجودی انبار' },
     { id: 'nav-inv-import', label: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)', icon: <FileSpreadsheet size={16} />, href: `${b}/inventory/import`, group: 'رفتن به', keywords: 'بارگذاری اکسل کالا موجودی اولیه رسید حواله انبار' },
@@ -55,15 +54,13 @@ function navCommands(tenantId: string): Nav[] {
 // آیکن هر نوع نتیجه‌ی جستجو
 function hitIcon(type: string): React.ReactNode {
   switch (type) {
-    case 'customer': return <Users size={16} />;
-    case 'supplier': return <Truck size={16} />;
+    case 'party': return <Users size={16} />;
     case 'product': return <Package size={16} />;
     case 'account': return <BookOpen size={16} />;
     case 'sales_invoice': return <Receipt size={16} />;
     case 'purchase_invoice': return <Receipt size={16} />;
     case 'journal': return <FileText size={16} />;
-    case 'treasury_tx': return <ArrowDownUp size={16} />;
-    case 'cheque': return <FileCheck2 size={16} />;
+    case 'cheque_received': case 'cheque_issued': return <FileCheck2 size={16} />;
     default: return <FileText size={16} />;
   }
 }
@@ -72,15 +69,14 @@ function hitIcon(type: string): React.ReactNode {
 function hitMeta(tenantId: string, h: SearchHit): { group: string; href: string } {
   const b = `/tenants/${tenantId}`;
   switch (h.type) {
-    case 'customer': return { group: 'مشتریان', href: `${b}/sales/customers/${h.id}` };
-    case 'supplier': return { group: 'تأمین‌کنندگان', href: `${b}/purchases/suppliers/${h.id}` };
+    case 'party': return { group: 'طرف حساب‌ها', href: `${b}/store/parties/${h.id}` };
     case 'product': return { group: 'کالاها', href: `${b}/inventory/products/${h.id}` };
     case 'account': return { group: 'حساب‌ها (کدینگ)', href: `${b}/accounting/coa` };
-    case 'sales_invoice': return { group: 'فاکتورهای فروش', href: `${b}/sales/documents/${h.id}` };
-    case 'purchase_invoice': return { group: 'فاکتورهای خرید', href: `${b}/purchases/documents/${h.id}` };
+    case 'sales_invoice': return { group: 'فاکتورهای فروش', href: `${b}/store/invoices/sale/${h.id}` };
+    case 'purchase_invoice': return { group: 'فاکتورهای خرید', href: `${b}/store/invoices/purchase/${h.id}` };
     case 'journal': return { group: 'اسناد حسابداری', href: `${b}/accounting/journal/${h.id}` };
-    case 'treasury_tx': return { group: 'تراکنش‌های خزانه', href: `${b}/treasury/transactions/${h.id}/print` };
-    case 'cheque': return { group: 'چک‌ها', href: `${b}/treasury/cheques/${h.id}` };
+    case 'cheque_received': return { group: 'چک‌ها', href: `${b}/treasury/cheques/received/${h.id}` };
+    case 'cheque_issued': return { group: 'چک‌ها', href: `${b}/treasury/cheques/issued/${h.id}` };
     default: return { group: 'موارد دیگر', href: b };
   }
 }
@@ -226,7 +222,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="جستجوی مشتری، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
+              placeholder="جستجوی طرف حساب، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
               dir="rtl"
               style={{ outline: 'none', boxShadow: 'none' }}
               className="min-w-0 flex-1 bg-transparent text-start text-sm"

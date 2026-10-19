@@ -55,7 +55,9 @@ import {
   Wallet,
   Zap,
   type LucideIcon,
-} from 'lucide-react';
+  Workflow,
+  FolderCog,
+  Send, ArrowDownToLine, ArrowUpFromLine, Files, FileBarChart, Printer } from 'lucide-react';
 
 export type AppNavItem = {
   href: string;
@@ -66,6 +68,12 @@ export type AppNavItem = {
   moduleCode?: string; // کد ماژول برای فیلتر دسترسی
   featureCode?: string; // کد زیرمجموعه برای فیلتر دسترسی (entitlements)
   accentKey?: ModuleAccentKey;
+  /** گزینه‌ی غیرفعال (هنوز پیاده نشده): نمایش بدون پیوند با برچسب «به‌زودی» */
+  disabled?: boolean;
+  /** دسترسی لازم برای نمایش در منو (RBAC)؛ تا تأیید دسترسی پنهان می‌ماند */
+  perm?: string;
+  /** فقط مالک شرکت */
+  ownerOnly?: boolean;
 };
 
 export type AppNavSection = {
@@ -79,8 +87,8 @@ export type ModuleAccentKey =
   | 'accounting'
   | 'inventory'
   | 'sales'
-  | 'purchases'
   | 'treasury'
+  | 'tax'
   | 'manufacturing'
   | 'payroll'
   | 'fixed-assets'
@@ -99,9 +107,9 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
   home: { label: 'پیشخوان', icon: LayoutDashboard, color: 'var(--module-home)' },
   accounting: { label: 'حسابداری', icon: BookOpen, color: 'var(--module-accounting)' },
   inventory: { label: 'انبارداری', icon: Package, color: 'var(--module-inventory)' },
-  sales: { label: 'فروش', icon: Receipt, color: 'var(--module-sales)' },
-  purchases: { label: 'خرید', icon: ShoppingBag, color: 'var(--module-purchases)' },
+  sales: { label: 'فروشگاه', icon: Receipt, color: 'var(--module-sales)' },
   treasury: { label: 'خزانه‌داری', icon: Wallet, color: 'var(--module-treasury)' },
+  tax: { label: 'سامانه مالیاتی', icon: Landmark, color: 'var(--module-tax)' },
   manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
   payroll: { label: 'حقوق و دستمزد', icon: BadgeDollarSign, color: 'var(--module-payroll)' },
   'fixed-assets': { label: 'دارایی ثابت', icon: Building, color: 'var(--module-fixed-assets)' },
@@ -114,8 +122,9 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
 export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
   if (pathname.includes('/accounting')) return 'accounting';
   if (pathname.includes('/inventory')) return 'inventory';
+  if (pathname.includes('/tax/')) return 'tax';
   if (pathname.includes('/sales')) return 'sales';
-  if (pathname.includes('/purchases')) return 'purchases';
+  if (pathname.includes('/purchases')) return 'sales'; // خرید بخشی از فروشگاه است
   if (pathname.includes('/treasury')) return 'treasury';
   if (pathname.includes('/manufacturing')) return 'manufacturing';
   if (pathname.includes('/payroll')) return 'payroll';
@@ -149,6 +158,10 @@ export type HubSection = {
   variant?: 'default' | 'muted';
   moduleCode?: string; // کد ماژول برای فیلتر دسترسی (entitlements)
   featureCode?: string; // کد زیرمجموعه برای فیلتر دسترسی (entitlements)
+  perm?: string; // دسترسی لازم برای نمایش در صفحه‌ی ماژول (RBAC)
+  /** دسترسی لازم برای نمایش در منوی کناری؛ «a|b» = هرکدام */
+  navPerm?: string;
+  disabled?: boolean; // هنوز پیاده نشده (غیرفعال، بدون پیوند)
 };
 
 export const APP_BRAND = {
@@ -193,7 +206,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       ],
     },
     {
-      label: 'ماژول‌های کسب‌وکار',
+      label: '',
       kind: 'modules',
       items: [
         {
@@ -215,43 +228,33 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           moduleCode: 'INV',
           icon: Package,
           accentKey: 'inventory',
-          children: getInventoryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
+          children: getInventoryHubSections(tenantId).map(({ href, icon, title, featureCode, perm }) => ({
             href,
             icon,
             label: title,
             featureCode,
+            perm,
           })),
         },
         {
-          href: `/tenants/${tenantId}/sales`,
-          label: 'فروش',
+          href: `/tenants/${tenantId}/store/dashboard`,
+          label: 'فروشگاه',
           moduleCode: 'SAL',
           icon: Receipt,
           accentKey: 'sales',
-          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
+          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode, disabled, navPerm }) => ({
             href,
             icon,
             label: title,
             featureCode,
-          })),
-        },
-        {
-          href: `/tenants/${tenantId}/purchases`,
-          label: 'خرید',
-          moduleCode: 'SAL',
-          icon: ShoppingBag,
-          accentKey: 'purchases',
-          children: getPurchasesHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
-            href,
-            icon,
-            label: title,
-            featureCode,
+            disabled,
+            perm: navPerm,
           })),
         },
         {
           href: `/tenants/${tenantId}/treasury`,
           label: 'خزانه‌داری',
-          moduleCode: 'SAL',
+          moduleCode: 'TREASURY',
           icon: Wallet,
           accentKey: 'treasury',
           children: getTreasuryHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({
@@ -260,6 +263,14 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
             label: title,
             featureCode,
           })),
+        },
+        {
+          href: `/tenants/${tenantId}/tax/moadian`,
+          label: 'سامانه مالیاتی',
+          moduleCode: 'MOADIAN',
+          icon: Landmark,
+          accentKey: 'tax',
+          children: getTaxHubSections(tenantId).map(({ href, icon, title, featureCode }) => ({ href, icon, label: title, featureCode })),
         },
         {
           href: `/tenants/${tenantId}/manufacturing`,
@@ -327,15 +338,39 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               featureCode: 'sto.settings',
             },
             {
+              href: `/tenants/${tenantId}/storefront/products`,
+              icon: Package,
+              label: 'کالاهای فروشگاه',
+              featureCode: 'sto.orders',
+            },
+            {
               href: `/tenants/${tenantId}/storefront/orders`,
               icon: ClipboardList,
               label: 'سفارش‌ها',
               featureCode: 'sto.orders',
             },
             {
+              href: `/tenants/${tenantId}/storefront/pos`,
+              icon: Wallet,
+              label: 'صندوق فروش',
+              featureCode: 'sto.registers',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/shifts`,
+              icon: ClipboardList,
+              label: 'گزارش شیفت‌ها',
+              featureCode: 'sto.registers',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/sales-report`,
+              icon: TrendingUp,
+              label: 'گزارش فروش صندوق',
+              featureCode: 'sto.registers',
+            },
+            {
               href: `/tenants/${tenantId}/storefront/registers`,
               icon: Wallet,
-              label: 'صندوق‌های فروشگاه',
+              label: 'صندوق‌ها',
               featureCode: 'sto.registers',
             },
             {
@@ -361,30 +396,35 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         {
           href: `/tenants/${tenantId}/members`,
           label: 'اعضا',
+          perm: 'tenant:member:read',
           icon: Users,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/roles`,
           label: 'نقش‌ها',
+          perm: 'tenant:role:read',
           icon: Shield,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/activity-log`,
           label: 'گزارش فعالیت',
+          ownerOnly: true,
           icon: History,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/subscription`,
           label: 'اشتراک',
+          perm: 'subscription:read|subscription:buy',
           icon: CreditCard,
           accentKey: 'management',
         },
         {
           href: `/tenants/${tenantId}/settings`,
           label: 'تنظیمات',
+          perm: 'tenant:settings:read|tenant:settings:update',
           icon: Settings,
           accentKey: 'management',
         },
@@ -511,15 +551,8 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/sales`,
       icon: Receipt,
-      title: 'فروش',
-      description: 'مشتریان، فاکتورها، دریافت‌ها',
-      moduleCode: 'SAL',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases`,
-      icon: ShoppingBag,
-      title: 'خرید',
-      description: 'تأمین‌کنندگان، فاکتورهای خرید، پرداخت‌ها',
+      title: 'فروشگاه',
+      description: 'خرید، فروش، طرف حساب‌ها، دریافت و پرداخت',
       moduleCode: 'SAL',
     },
     {
@@ -596,72 +629,16 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
     {
       href: `/tenants/${tenantId}/accounting/dashboard`,
       icon: LayoutDashboard,
-      title: 'پیشخوان مدیریتی',
+      title: 'پیشخوان حسابداری',
       description: 'KPIs، نمودارها، هشدارها و دید کلی از وضعیت مالی',
       featureCode: 'acc.dashboard',
     },
     {
       href: `/tenants/${tenantId}/accounting/coa`,
       icon: BookOpen,
-      title: 'سرفصل های حسابداری',
+      title: 'سرفصل‌های حسابداری',
       description: 'مدیریت سرفصل‌های حسابداری به صورت درختی',
       featureCode: 'acc.coa',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/floating-subs`,
-      icon: Users,
-      title: 'تفصیلی شناور',
-      description: 'مشتریان، تأمین‌کنندگان، مراکز هزینه و ...',
-      featureCode: 'acc.floating_subs',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/cost-centers`,
-      icon: Building2,
-      title: 'مراکز هزینه',
-      description: 'مدیریت شعبه‌ها، بخش‌ها، تیم‌ها — ساختار درختی',
-      featureCode: 'acc.cost_centers',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/projects`,
-      icon: Briefcase,
-      title: 'پروژه‌ها',
-      description: 'مدیریت پروژه‌ها با بودجه، تاریخ، و گزارش به‌تفکیک',
-      featureCode: 'acc.projects',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/adjusting-entries`,
-      icon: CalendarClock,
-      title: 'تعدیلات پایان دوره',
-      description: 'پیش‌پرداخت، پیش‌دریافت، معوقات، ذخایر — صدور خودکار سند',
-      featureCode: 'acc.adjusting',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/currencies`,
-      icon: Coins,
-      title: 'ارزها و نرخ تبدیل',
-      description: 'مدیریت ارزها و ثبت نرخ روزانه',
-      featureCode: 'acc.currencies',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/fx`,
-      icon: Globe,
-      title: 'تجدید ارزیابی ارز',
-      description: 'محاسبه سود/زیان تسعیر ارز در پایان دوره',
-      featureCode: 'acc.fx',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/budgets`,
-      icon: Wallet,
-      title: 'بودجه‌بندی',
-      description: 'تعریف بودجه per حساب + گزارش انحراف از عملکرد واقعی',
-      featureCode: 'acc.budgets',
-    },
-    {
-      href: `/tenants/${tenantId}/accounting/bank-accounts`,
-      icon: Landmark,
-      title: 'حساب‌های بانکی + مغایرت‌گیری',
-      description: 'مدیریت حساب‌های بانک، بارگذاری صورتحساب و تطبیق با دفاتر',
-      featureCode: 'acc.bank',
     },
     {
       href: `/tenants/${tenantId}/accounting/journal`,
@@ -671,9 +648,16 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       featureCode: 'acc.journal',
     },
     {
+      href: `/tenants/${tenantId}/accounting/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های مالی',
+      description: 'تراز، دفاتر، ترازنامه، سود و زیان — با خروجی Excel',
+      featureCode: 'acc.reports',
+    },
+    {
       href: `/tenants/${tenantId}/accounting/templates`,
       icon: Sparkles,
-      title: 'قالب‌های سند',
+      title: 'قالب سند',
       description: 'قالب آماده برای ثبت سریع اسناد تکراری',
       featureCode: 'acc.templates',
     },
@@ -685,25 +669,46 @@ export function getAccountingHubSections(tenantId: string): HubSection[] {
       featureCode: 'acc.recurring',
     },
     {
-      href: `/tenants/${tenantId}/accounting/reports`,
-      icon: BarChart3,
-      title: 'گزارش‌های مالی',
-      description: 'تراز، دفاتر، ترازنامه، سود و زیان — با خروجی Excel',
-      featureCode: 'acc.reports',
+      href: `/tenants/${tenantId}/accounting/cost-centers`,
+      icon: Building2,
+      title: 'مراکز هزینه',
+      description: 'مدیریت شعبه‌ها، بخش‌ها، تیم‌ها — ساختار درختی',
+      featureCode: 'acc.cost_centers',
     },
     {
-      href: `/tenants/${tenantId}/accounting/fiscal-years`,
-      icon: Calendar,
-      title: 'دوره های مالی',
-      description: 'تعریف، ویرایش، بستن و بازکردن دوره های مالی',
-      featureCode: 'acc.fiscal_year',
+      href: `/tenants/${tenantId}/accounting/currencies`,
+      icon: Coins,
+      title: 'ارزها و نرخ تبدیل',
+      description: 'مدیریت ارزها و ثبت نرخ روزانه',
+      featureCode: 'acc.currencies',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/budgets`,
+      icon: Wallet,
+      title: 'بودجه‌بندی',
+      description: 'تعریف بودجه per حساب + گزارش انحراف از عملکرد واقعی',
+      featureCode: 'acc.budgets',
     },
     {
       href: `/tenants/${tenantId}/accounting/import`,
       icon: FileSpreadsheet,
-      title: 'بارگذاری از Excel',
+      title: 'بارگذاری از اکسل',
       description: 'وارد کردن سرفصل‌ها از خروجی Excel هر نرم‌افزاری (سپیدار، محک، هلو، راهکاران)',
       featureCode: 'acc.import',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/posting-settings`,
+      icon: Workflow,
+      title: 'حساب‌های سند خودکار',
+      featureCode: 'acc.posting',
+      description: 'حسابی که عملیات هر ماژول با آن سند حسابداری می‌زند — پیش‌فرض سامانه یا تنظیم شرکت',
+    },
+    {
+      href: `/tenants/${tenantId}/accounting/fiscal-years`,
+      icon: Calendar,
+      title: 'سال‌های مالی',
+      description: 'تعریف، ویرایش، بستن و بازکردن دوره های مالی',
+      featureCode: 'acc.fiscal_year',
     },
   ];
 }
@@ -716,32 +721,11 @@ export const INVENTORY_HUB_COPY = {
 export function getInventoryHubSections(tenantId: string): HubSection[] {
   return [
     {
-      href: `/tenants/${tenantId}/inventory/alerts`,
-      icon: AlertTriangle,
-      title: 'هشدارهای موجودی',
-      description: 'موجودی صفر، بحرانی، و کالاهایی که نیاز به سفارش مجدد دارند',
-      featureCode: 'inv.dashboard',
-    },
-    {
       href: `/tenants/${tenantId}/inventory/products`,
       icon: Package,
       title: 'کالاها',
       description: 'تعریف، ویرایش، دسته‌بندی کالاها و خدمات',
       featureCode: 'inv.products',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/categories`,
-      icon: FolderTree,
-      title: 'دسته‌بندی‌ها',
-      description: 'سازماندهی درختی کالاها',
-      featureCode: 'inv.categories',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/warehouses`,
-      icon: Warehouse,
-      title: 'انبارها',
-      description: 'مدیریت انبارها و انبار پیش‌فرض',
-      featureCode: 'inv.warehouses',
     },
     {
       href: `/tenants/${tenantId}/inventory/documents`,
@@ -751,11 +735,19 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       featureCode: 'inv.documents',
     },
     {
-      href: `/tenants/${tenantId}/inventory/stock`,
-      icon: ListChecks,
-      title: 'موجودی فعلی',
-      description: 'مشاهده موجودی همه کالاها در همه انبارها',
-      featureCode: 'inv.stock',
+      href: `/tenants/${tenantId}/inventory/reports`,
+      icon: BarChart3,
+      title: 'گزارش‌های انبار',
+      description: 'موجودی کالا، کاردکس، گردش کالا، نقطه سفارش و پیشنهاد سفارش (مقداری)',
+      featureCode: 'inv.reports',
+    },
+    {
+      href: `/tenants/${tenantId}/inventory/accounting-reports`,
+      icon: Wallet,
+      title: 'گزارش‌های حسابداری انبار',
+      description: 'کارت حسابداری و کاردکس کالا با فی و مبلغ — میانگین موزون و FIFO',
+      featureCode: 'inv.reports',
+      perm: 'inv:accounting_report:read',
     },
     {
       href: `/tenants/${tenantId}/inventory/stock-counts`,
@@ -765,39 +757,11 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       featureCode: 'inv.stock_counts',
     },
     {
-      href: `/tenants/${tenantId}/inventory/reports/kardex`,
-      icon: FileText,
-      title: 'کاردکس',
-      description: 'گردش یک کالا در یک انبار',
-      featureCode: 'inv.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/reports/goods-movement`,
-      icon: FileText,
-      title: 'گردش کالا',
-      description: 'خلاصه‌ی ورود و خروج همه‌ی کالاها در یک بازه',
-      featureCode: 'inv.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/reports/low-stock`,
-      icon: TrendingDown,
-      title: 'هشدار کمبود',
-      description: 'کالاهایی که به نقطه‌ی سفارش رسیده‌اند',
-      featureCode: 'inv.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/reports/reorder-suggestions`,
-      icon: ShoppingCart,
-      title: 'پیشنهاد سفارش خرید',
-      description: 'چه چیزی و چقدر سفارش بدهیم — بر اساس سرعت فروش واقعی',
-      featureCode: 'inv.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/inventory/reports/valuation`,
-      icon: TrendingUp,
-      title: 'ارزش موجودی',
-      description: 'ارزش‌گذاری موجودی به تفکیک انبار',
-      featureCode: 'inv.reports',
+      href: `/tenants/${tenantId}/inventory/setup`,
+      icon: FolderCog,
+      title: 'تعاریف اولیه',
+      featureCode: 'inv.setup',
+      description: 'انبارها، دسته‌بندی کالا، و بارگذاری از اکسل',
     },
     {
       href: `/tenants/${tenantId}/inventory/settings`,
@@ -806,19 +770,12 @@ export function getInventoryHubSections(tenantId: string): HubSection[] {
       description: 'حساب‌های پیش‌فرض برای اتصال خودکار سند به حسابداری',
       featureCode: 'inv.settings',
     },
-    {
-      href: `/tenants/${tenantId}/inventory/import`,
-      icon: FileSpreadsheet,
-      title: 'بارگذاری انبار (کالا، موجودی، رسید و حواله)',
-      description: 'تعریف کالاها، ثبت موجودی اولیه، و بارگذاری رسید/حواله از خروجی هر نرم‌افزار',
-      featureCode: 'inv.import',
-    },
   ];
 }
 
 export const SALES_HUB_COPY = {
-  title: 'فروش',
-  description: 'مدیریت مشتریان، فاکتور فروش، دریافت‌ها — با اتصال خودکار به انبار و حسابداری',
+  title: 'فروشگاه',
+  description: 'خرید، فروش، طرف حساب‌ها، دریافت و پرداخت — با اتصال خودکار به انبار و حسابداری',
   activeFiscalYearWarning: 'برای آمار فروش، یک دوره مالی فعال داشته باشید.',
   totalSales: 'فروش کل',
   invoice: 'فاکتور',
@@ -839,126 +796,36 @@ export const SALES_HUB_COPY = {
 
 export function getSalesHubSections(tenantId: string): HubSection[] {
   return [
-    { href: `/tenants/${tenantId}/sales/dashboard`, icon: TrendingUp, title: 'پیشخوان فروش', description: 'KPI ها، روند فروش، و گزارش‌های کلیدی در یک نگاه', featureCode: 'sal.dashboard' },
-    { href: `/tenants/${tenantId}/sales/customers`, icon: Users, title: 'مشتریان', description: 'مدیریت مشتریان، اطلاعات تماس، اعتبار', featureCode: 'sal.customers' },
-    { href: `/tenants/${tenantId}/sales/documents?type=quote`, icon: FileText, title: 'پیش‌فاکتورها', description: 'ارائه قیمت بدون اثر مالی یا انباری', featureCode: 'sal.quotes' },
-    { href: `/tenants/${tenantId}/sales/documents?type=order`, icon: ShoppingCart, title: 'سفارش‌های فروش', description: 'تعهد فروش بدون تحویل', featureCode: 'sal.orders' },
-    { href: `/tenants/${tenantId}/sales/documents?type=invoice`, icon: Receipt, title: 'فاکتورهای فروش', description: 'فاکتور دائم — کاهش موجودی + سند مالی', featureCode: 'sal.invoices' },
-    { href: `/tenants/${tenantId}/sales/payments`, icon: Wallet, title: 'دریافت‌ها', description: 'دریافت پرداختی از مشتریان', featureCode: 'sal.payments' },
-    { href: `/tenants/${tenantId}/sales/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیف', description: 'لیست‌های قیمت per مشتری و کوپن‌های تخفیف', featureCode: 'sal.pricing' },
-    { href: `/tenants/${tenantId}/sales/agents`, icon: Award, title: 'ویزیتور و کمیسیون', description: 'فروشنده، ویزیتور، بازاریاب با موتور کمیسیون قابل تنظیم', featureCode: 'sal.agents' },
-    { href: `/tenants/${tenantId}/sales/reports`, icon: BarChart3, title: 'گزارش‌ها', description: 'فروش ماهیانه، رتبه‌بندی، تحلیل سنی دریافتنی', featureCode: 'sal.reports' },
-    { href: `/tenants/${tenantId}/sales/settings`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های پیش‌فرض، نرخ مالیات، اتصال خودکار', featureCode: 'sal.settings' },
-  ];
-}
-
-export function getPurchasesHubSections(tenantId: string): HubSection[] {
-  return [
-    {
-      href: `/tenants/${tenantId}/purchases/suppliers`,
-      icon: Truck,
-      title: 'تأمین‌کنندگان',
-      description: 'مدیریت تأمین‌کنندگان، اطلاعات تماس و مانده پرداختنی',
-      featureCode: 'pur.suppliers',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/documents`,
-      icon: FileText,
-      title: 'اسناد خرید',
-      description: 'سفارش، فاکتور و برگشت از خرید',
-      featureCode: 'pur.invoices',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/payments`,
-      icon: Wallet,
-      title: 'پرداخت‌ها',
-      description: 'پرداخت به تأمین‌کنندگان',
-      featureCode: 'pur.payments',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/reports`,
-      icon: BarChart3,
-      title: 'گزارش‌ها',
-      description: 'گزارش‌های خرید، تأمین‌کنندگان و پرداختنی‌ها',
-      featureCode: 'pur.reports',
-    },
-    {
-      href: `/tenants/${tenantId}/purchases/settings`,
-      icon: Settings,
-      title: 'تنظیمات',
-      description: 'تنظیمات حسابداری و مالیات خرید',
-      featureCode: 'pur.settings',
-    },
+    { href: `/tenants/${tenantId}/store/dashboard`, icon: LayoutDashboard, title: 'پیشخوان', description: 'فروش و خرید امروز و ماه، پرفروش‌ها و آخرین فاکتورها', featureCode: 'sal.dashboard', perm: 'store:sale:read' },
+    { href: `/tenants/${tenantId}/store/invoices`, icon: Receipt, title: 'مدیریت فاکتورها', description: 'فاکتورهای خرید و فروش، پیش‌فاکتور و برگشتی‌ها', featureCode: 'sal.invoices', perm: 'store:sale:read' },
+    { href: `/tenants/${tenantId}/store/parties`, icon: Users, title: 'طرف حساب‌ها', description: 'خریدار / فروشنده، بازاریاب و کارکن', featureCode: 'sal.customers', perm: 'store:party:read' },
+    { href: `/tenants/${tenantId}/store/sales-reports`, icon: TrendingUp, title: 'گزارش‌های فروش', description: 'فروش، خرید، خدمات، خدمات کارکنان و سود/زیان کالای فروش‌رفته', featureCode: 'sal.reports', navPerm: 'store:sales_report:read|store:purchase_report:read|store:service_report:read|store:profit_report:read' },
+    { href: `/tenants/${tenantId}/store/party-reports`, icon: FileBarChart, title: 'گزارش‌های طرف حساب', description: 'بدهکاران، بستانکاران، گردش و صورت‌حساب شخص، عملکرد و رده‌بندی مشتریان', featureCode: 'sal.customers', perm: 'store:party:read' },
+    { href: `/tenants/${tenantId}/store/print-templates`, icon: Printer, title: 'قالب‌های چاپ', description: 'طراحی فاکتور و اسناد با لوگو، رنگ، ستون‌ها و بلوک‌های دلخواه', featureCode: 'sal.invoices', perm: 'store:print_template:manage' },
+    { href: `/tenants/${tenantId}/store/services`, icon: Wrench, title: 'فهرست خدمات', description: 'خدمات قابل خرید و فروش (بدون موجودی انبار)', featureCode: 'sal.services', perm: 'store:service:read' },
+    { href: `/tenants/${tenantId}/store/pricing`, icon: Tags, title: 'قیمت‌گذاری و تخفیفات دوره‌ای', description: 'به‌زودی', featureCode: 'sal.pricing', disabled: true },
+    { href: `/tenants/${tenantId}/store/visitors`, icon: Award, title: 'ویزیتور', description: 'به‌زودی', featureCode: 'sal.agents', disabled: true },
+    { href: `/tenants/${tenantId}/store/settings/accounting`, icon: Settings, title: 'تنظیمات حسابداری', description: 'حساب‌های سند خودکار اسناد فروشگاه', featureCode: 'sal.settings', perm: 'acc:posting:read' },
   ];
 }
 
 export function getTreasuryHubSections(tenantId: string): HubSection[] {
+  const b = `/tenants/${tenantId}/treasury`;
   return [
-    {
-      href: `/tenants/${tenantId}/treasury/cash-boxes`,
-      icon: Wallet,
-      title: 'صندوق‌ها',
-      description: 'مدیریت صندوق‌های نقدی',
-      featureCode: 'tre.cashbox',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/bank-accounts`,
-      icon: Landmark,
-      title: 'حساب‌های بانکی',
-      description: 'مدیریت بانک‌ها و حساب‌های بانکی',
-      featureCode: 'tre.bank',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/cheques`,
-      icon: FileSignature,
-      title: 'مدیریت چک',
-      description: 'چک‌های دریافتی و پرداختی، عملیات وصول و برگشت، ظهرنویسی',
-      featureCode: 'tre.cheques',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/cheques/calendar`,
-      icon: CalendarClock,
-      title: 'تقویم سررسید چک',
-      description: 'نمای تقویمی چک‌ها بر اساس تاریخ سررسید',
-      featureCode: 'tre.cheques',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/pos`,
-      icon: CreditCard,
-      title: 'دستگاه‌های POS',
-      description: 'مدیریت کارت‌خوان‌ها، تراکنش‌های روزانه و تسویه با بانک',
-      featureCode: 'tre.pos',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/transactions`,
-      icon: ArrowDownUp,
-      title: 'تراکنش‌ها',
-      description: 'دریافت‌ها و پرداخت‌های خزانه',
-      featureCode: 'tre.transactions',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/transfers`,
-      icon: ArrowLeftRight,
-      title: 'انتقال داخلی',
-      description: 'انتقال بین صندوق و بانک',
-      featureCode: 'tre.transfers',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/reconciliation`,
-      icon: FileText,
-      title: 'تطبیق بانکی',
-      description: 'تطبیق صورت‌حساب بانکی',
-      featureCode: 'tre.reconcile',
-    },
-    {
-      href: `/tenants/${tenantId}/treasury/settings`,
-      icon: Settings,
-      title: 'تنظیمات',
-      description: 'حساب‌های پیش‌فرض خزانه‌داری',
-      featureCode: 'tre.settings',
-    },
+    { href: `${b}/dashboard`, icon: LayoutDashboard, title: 'داشبورد خزانه‌داری', description: 'مانده‌ی حساب‌های نقدی، چک‌های نزدیک سررسید و تطبیق‌های باز', featureCode: 'tre.dashboard' },
+    { href: `${b}/receipts/new`, icon: ArrowDownToLine, title: 'قبض دریافت', description: 'دریافت نقدی، کارت‌خوان، حواله و چک — ترکیبی', featureCode: 'tre.receipts' },
+    { href: `${b}/payments/new`, icon: ArrowUpFromLine, title: 'قبض پرداخت', description: 'پرداخت بانکی، نقدی، تنخواه، صدور و خرج چک — ترکیبی', featureCode: 'tre.payments' },
+    { href: `${b}/vouchers`, icon: Files, title: 'مدیریت قبض‌ها', description: 'جست‌وجو، مشاهده، چاپ و ابطال قبض‌ها', featureCode: 'tre.vouchers' },
+    { href: `${b}/cheques?tab=issued`, icon: FileSignature, title: 'چک‌های صادره', description: 'وصول و برگشت چک‌های صادره', featureCode: 'tre.cheques' },
+    { href: `${b}/cheques?tab=received`, icon: FileSignature, title: 'چک‌های وارده', description: 'واگذاری، وصول، برگشت و پیامک سررسید', featureCode: 'tre.cheques' },
+    { href: `${b}/reports/cheques-status`, icon: ClipboardList, title: 'مدیریت چک‌ها', description: 'وضعیت جاری و سررسید همه‌ی چک‌ها', featureCode: 'tre.cheques' },
+    { href: `${b}/reports`, icon: FileBarChart, title: 'گزارش‌های خزانه‌داری', description: 'گزارش‌های چک، قبض، انتقال، گردش و نقدینگی', featureCode: 'tre.reports' },
+    { href: `${b}/internal-transfers`, icon: ArrowLeftRight, title: 'انتقال وجه داخلی', description: 'جابه‌جایی وجه بین حساب‌های نقدی شرکت', featureCode: 'tre.transfers' },
+    { href: `${b}/accounts`, icon: Landmark, title: 'حساب‌های نقدی', description: 'حساب‌های بانکی، صندوق‌ها و تنخواه‌ها با مانده از دفتر', featureCode: 'tre.accounts' },
+    { href: `${b}/reconciliation`, icon: ClipboardCheck, title: 'تطبیق بانکی', description: 'تطبیق صورتحساب بانک با دفتر و مغایرت‌ها', featureCode: 'tre.reconcile' },
   ];
 }
+
 
 export function getManufacturingHubSections(tenantId: string): HubSection[] {
   return [
@@ -1084,55 +951,12 @@ export function getPayrollHubSections(tenantId: string): HubSection[] {
 
 export function getFixedAssetsHubSections(tenantId: string): HubSection[] {
   return [
-    {
-      href: `/tenants/${tenantId}/fixed-assets/assets`,
-      icon: Building,
-      title: 'دارایی‌ها',
-      description: 'ثبت، استهلاک، تعمیر و واگذاری دارایی‌ها',
-      featureCode: 'fa.assets',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/categories`,
-      icon: Boxes,
-      title: 'گروه‌های دارایی',
-      description: 'دسته‌بندی و پیش‌فرض‌های استهلاک',
-      featureCode: 'fa.categories',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/depreciation`,
-      icon: ClipboardList,
-      title: 'دوره‌های استهلاک',
-      description: 'محاسبه و دائم‌سازی استهلاک ماهانه',
-      featureCode: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/schedule`,
-      icon: LineChart,
-      title: 'برنامه استهلاک سالانه',
-      description: 'پیش‌بینی استهلاک ۱۲ ماه آینده',
-      featureCode: 'fa.depreciation',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/disposals`,
-      icon: MinusCircle,
-      title: 'واگذاری دارایی',
-      description: 'فروش، اوراق، معدوم یا انتقال',
-      featureCode: 'fa.disposals',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/maintenance`,
-      icon: Wrench,
-      title: 'تعمیرات',
-      description: 'ثبت تعمیرات و نگه‌داری',
-      featureCode: 'fa.maintenance',
-    },
-    {
-      href: `/tenants/${tenantId}/fixed-assets/reports`,
-      icon: FileSpreadsheet,
-      title: 'گزارش‌ها',
-      description: 'دفتر دارایی‌ها، تحلیل سنی، خلاصه واگذاری‌ها',
-      featureCode: 'fa.reports',
-    },
+    { href: `/tenants/${tenantId}/fixed-assets/assets`, icon: Building, title: 'دارایی‌ها', description: 'کارت دارایی، تحصیل، انتقال، تجدید ارزیابی، فروش و اسقاط', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/categories`, icon: Boxes, title: 'گروه‌های دارایی', description: 'پیش‌فرض‌های عمر و روش استهلاک', featureCode: 'fa.categories' },
+    { href: `/tenants/${tenantId}/fixed-assets/locations`, icon: Boxes, title: 'محل‌ها و تحویل‌گیرندگان', description: 'محل استقرار و مسئول دارایی‌ها', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/depreciation`, icon: ClipboardList, title: 'استهلاک', description: 'پیش‌نمایش، ثبت گروهی و ابطال', featureCode: 'fa.depreciation' },
+    { href: `/tenants/${tenantId}/fixed-assets/counts`, icon: ClipboardList, title: 'شمارش فیزیکی', description: 'کنترل وجود و وضعیت اموال', featureCode: 'fa.assets' },
+    { href: `/tenants/${tenantId}/fixed-assets/reports`, icon: FileSpreadsheet, title: 'گزارش‌ها', description: 'دفتر دارایی‌ها، استهلاک، واگذاری و تطبیق با حسابداری', featureCode: 'fa.reports' },
   ];
 }
 
@@ -1187,7 +1011,7 @@ export const LANDING_FEATURES = [
   {
     icon: Zap,
     title: 'دسترسی تحت وب',
-    description: 'بدون نصب نرم‌افزار، از مرورگر وارد شوید و روی دستگاه‌های مختلف ادامه دهید.',
+    description: 'بدون نصب نرم‌افزار، با دسترسی به اینترنت و از طریق مرورگر.',
   },
   {
     icon: BarChart3,
@@ -1330,7 +1154,7 @@ export const ABOUT_PAGE_COPY = {
     { title: 'شفافیت و ردپذیری', description: 'هر عملیات مهم ثبت می‌شود تا بدانید چه کسی، چه زمانی، چه تغییری داده است.' },
     { title: 'دقت حسابداری', description: 'سند تراز، شماره‌گذاری بدون فاصله و چرخه‌ی پیش‌نویس تا قطعی، مثل یک دفتر حسابداری واقعی.' },
     { title: 'سادگی در کار روزانه', description: 'هر صفحه باید مسیر تصمیم بعدی را روشن کند؛ بدون شلوغی و اصطلاحات اضافه.' },
-    { title: 'بهبود پیوسته', description: 'ریکار با بازخورد کاربرانش رشد می‌کند و امکانات تازه بدون هزینه‌ی نصب به دست شما می‌رسد.' },
+    { title: 'بهبود پیوسته', description: 'ریکار با بازخورد کاربرانش رشد می‌کند و امکانات جدید بدون هزینه‌ی نصب به دست شما می‌رسد.' },
   ],
 
   philosophy: 'نرم‌افزار مالی باید کمک‌کار باشد، نه پیچیده و وقت‌گیر.',
@@ -1400,5 +1224,17 @@ export function getTicketingHubSections(tenantId: string): HubSection[] {
       description: 'واحدها، دسته‌بندی‌ها و سیاست‌های SLA',
       featureCode: 'tkt.settings',
     },
+  ];
+}
+
+/**
+ * ماژول «سامانه مالیاتی» — محل همه‌ی امکانات مالیاتی؛ امروز سامانه مودیان، تنظیمات آن و گزارش دفاتر تجاری.
+ * بخش‌های آینده (قالب دفاتر، دفاتر قانونی، …) فقط با افزودن ردیف به همین فهرست اضافه می‌شوند.
+ */
+export function getTaxHubSections(tenantId: string): HubSection[] {
+  return [
+    { href: `/tenants/${tenantId}/tax/moadian`, icon: Send, title: 'سامانه مودیان مالیاتی', description: 'جمع‌آوری، کنترل، انتخاب، ارسال و پیگیری صورتحساب‌ها', featureCode: 'tax.moadian', perm: 'moadian:submit:read' },
+    { href: `/tenants/${tenantId}/tax/commercial-books`, icon: BookOpen, title: 'گزارش دفاتر تجاری', description: 'دفتر روزنامه در بازه‌ی تاریخ با خروجی Excel قالب اداره‌ی مالیات', featureCode: 'tax.commercial_books', perm: 'tax:books:read' },
+    { href: `/tenants/${tenantId}/tax/moadian/settings`, icon: Settings, title: 'تنظیمات سامانه مودیان', description: 'شناسه‌ی حافظه‌ی مالیاتی، کد اقتصادی و کلید اتصال', featureCode: 'tax.settings', perm: 'moadian:config:read' },
   ];
 }

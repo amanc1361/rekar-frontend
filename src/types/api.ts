@@ -133,6 +133,8 @@ export type CreateMemberInput = {
   phone?: string;
   email?: string;
   password: string;
+  /** نقش(های) کاربر — اجباری */
+  role_ids: string[];
 };
 
 // ── RBAC types ───────────────────────────────────────────────────
@@ -171,7 +173,9 @@ export type MemberRoles = {
 
 export type AccountType =
   | 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
-  | 'contra_asset' | 'contra_revenue';
+  | 'contra_asset' | 'contra_revenue'
+  | 'control'      // گروه ۸ — حساب‌های کنترلی
+  | 'memorandum';  // گروه ۹ — حساب‌های انتظامی
 
 export type AccountNature = 'debit' | 'credit';
 
@@ -186,7 +190,12 @@ export type LedgerAccount = {
   level: number;
   path: string;
   is_postable: boolean;
+  /** فقط گروه‌ها — ثابت و غیرقابل تغییر */
   is_system: boolean;
+  /** فقط کل: ۱ بدون ماهیت، ۲ مانده بدهکار، ۳ مانده بستانکار */
+  atr: 1 | 2 | 3 | null;
+  /** ساخته‌ی برنامه — به کاربر نشان داده نمی‌شود؛ پیش از ویرایش/حذف هشدار */
+  rsv: boolean;
   is_active: boolean;
   required_dimensions: string[];
   allowed_dimensions: string[];
@@ -224,13 +233,34 @@ export type JournalSource =
   | 'manual' | 'auto' | 'aggregated' | 'copy'
   | 'reversal' | 'closing' | 'opening' | 'event';
 
-export type LineDimension = {
-  dimension_type_id: string;
-  dimension_type_code: string;
-  floating_sub_id: string;
-  floating_sub_code: string;
-  floating_sub_name: string;
+/** تفصیلی یک ردیف سند. کد کامل = «کد معین ردیف-کد تفصیلی». */
+export type LineTafsili = {
+  id: string;
+  type_id: number;
+  code: string; // هفت رقم
+  name: string;
 };
+
+/** سرفصل تفصیلی (سطح چهارم کدینگ) */
+export type Tafsili = {
+  id: string;
+  type_id: number;
+  type_name: string;
+  moen_id: string | null; // فقط برای تفصیلی وابسته (type_id = 0)
+  moen_code: string;
+  moen_name: string;
+  code: string;
+  name: string;
+  rsv: boolean; // ساخته‌ی برنامه — ویرایش/حذف نیازمند هشدار
+  is_active: boolean;
+  created_at: string;
+};
+
+export type TafsiliType = { id: number; name: string };
+
+/** کد کامل تفصیلی در بافت یک معین */
+export const fullTafsiliCode = (moenCode: string, tafsiliCode: string) =>
+  moenCode ? `${moenCode}-${tafsiliCode}` : tafsiliCode;
 
 export type JournalLine = {
   id: string;
@@ -242,7 +272,7 @@ export type JournalLine = {
   currency_code: string;
   fc_amount: string;
   exchange_rate: string;
-  dimensions: LineDimension[];
+  tafsilis: LineTafsili[];
 };
 
 export type JournalEntry = {
@@ -270,6 +300,15 @@ export type JournalEntry = {
   // soft delete
   deleted_at?: string | null;
   deleted_by?: string | null;
+  /** فقط برای سند خودکار موتور ثبت سند؛ ویرایش و حذف آن در حسابداری فقط با تأیید صریح کاربر */
+  posting_source?: {
+    document_type_title: string;
+    module: string;
+    document_type: string;
+    document_id: string;
+    document_number: string;
+    revision?: number;
+  };
   delete_reason?: string;
 };
 
@@ -301,13 +340,9 @@ export type TemplateLine = {
   side: 'debit' | 'credit';
   amount_expr: string;
   description_expr: string;
-  dimension_defaults: TemplateDimension[];
+  tafsili_codes: string[]; // کد تفصیلی‌های پیش‌فرض
 };
 
-export type TemplateDimension = {
-  dimension_type_code: string;
-  floating_sub_code: string;
-};
 
 export type TemplateVariable = {
   key: string;
@@ -585,8 +620,10 @@ export type AccountBrowseNode = {
 // Inventory Module Types
 // ════════════════════════════════════════════════════════════
 
-export type ProductType = 'goods' | 'service' | 'raw_material' | 'semi_finished' | 'finished_goods';
-export type ValuationMethod = 'fifo' | 'weighted_average' | 'moving_average';
+/** نُه نوع موجودی انبار. خدمات در انبار تعریف نمی‌شوند (بعداً در ماژول فروشگاه) */
+export type ProductType =
+  | 'goods' | 'finished_goods' | 'semi_finished' | 'raw_material' | 'supplies'
+  | 'spare_parts' | 'consigned_out' | 'consigned_in' | 'other_inventory';
 
 export type ProductCategory = {
   id: string;
@@ -611,14 +648,11 @@ export type Product = {
   description: string;
   product_type: ProductType;
   base_unit: string;
-  valuation_method: ValuationMethod;
   track_stock: boolean;
   tracking_mode: 'none' | 'batch' | 'serial';
-  min_stock_level: string;
   max_stock_level: string | null;
   reorder_point: string | null;
   barcode: string;
-  sku: string;
   image_url: string;
   tax_rate: string;
   inventory_account_id: string | null;
@@ -654,6 +688,8 @@ export type Warehouse = {
   name: string;
   description: string;
   address: string;
+  keeper_name: string;
+  phone: string;
   is_default: boolean;
   is_active: boolean;
   created_at: string;
@@ -687,42 +723,23 @@ export type InventorySerial = {
 };
 
 // ── انبارگردانی ──────────────────────────────────────────────
-export type StockCountStatus = 'draft' | 'counting' | 'completed' | 'cancelled';
 
-export type StockCountLine = {
-  id: string;
-  product_id: string;
-  product_name: string;
-  product_code: string;
-  system_quantity: string;
-  counted_quantity: string | null;
-  variance: string;
-  unit_cost: string;
-  note: string;
-};
 
-export type StockCount = {
-  id: string;
-  warehouse_id: string;
-  count_number: string;
-  count_date: string;
-  status: StockCountStatus;
-  description: string;
-  created_at: string;
-  lines?: StockCountLine[];
-};
 
 export type StockBalance = {
+  variant_id: string;
   product_id: string;
   product_code: string;
   product_name: string;
+  /** برچسب گونه («مشکی / M»)؛ کالای ساده خالی */
+  variant_label?: string;
   base_unit: string;
   warehouse_id: string;
   warehouse_name: string;
   quantity: string;
-  avg_cost: string;
-  total_value: string;
-  min_stock_level: string;
+  /** فقط برای کاربر با مجوز حسابداری؛ برای بقیه در پاسخ سرور نیست */
+  avg_cost?: string;
+  total_value?: string;
   reorder_point: string | null;
 };
 
@@ -741,7 +758,11 @@ export type InvDocStatus = 'draft' | 'confirmed' | 'voided';
 export type DocumentLine = {
   id: string;
   line_no: number;
-  product_id: string;
+  variant_id: string;
+  /** از view گونه (فقط خواندنی) */
+  product_code?: string;
+  product_name?: string;
+  base_unit?: string;
   quantity: string;
   unit_cost: string;
   total_cost: string;
@@ -774,14 +795,14 @@ export type StockMovement = {
   document_id: string;
   movement_type: string;
   movement_date: string;
-  product_id: string;
+  variant_id: string;
   warehouse_id: string;
   quantity: string;
-  unit_cost: string;
-  total_cost: string;
+  unit_cost?: string;
+  total_cost?: string;
   balance_after_qty: string;
-  balance_after_value: string;
-  avg_cost_after: string;
+  balance_after_value?: string;
+  avg_cost_after?: string;
   created_at: string;
 };
 
@@ -789,16 +810,7 @@ export type StockMovement = {
 
 export type InventorySettings = {
   tenant_id: string;
-  default_inventory_account_id: string | null;
-  default_cogs_account_id: string | null;
-  default_revenue_account_id: string | null;
-  default_purchase_payable_account_id: string | null;
-  default_sales_receivable_account_id: string | null;
-  default_cash_account_id: string | null;
-  default_inventory_gain_account_id: string | null;
-  default_inventory_loss_account_id: string | null;
-  auto_post_journal: boolean;
-  require_counterparty: boolean;
+  /** حساب‌ها را قالب‌های موتور ثبت تعیین می‌کنند (نه تنظیمات انبار) */
   allow_negative_stock: boolean;
   updated_at: string;
 };
@@ -1287,48 +1299,7 @@ export type SupplierStatement = {
 
 // ── Treasury ──────────────────────────────────────────────────
 
-export type CashBox = {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  currency_code: string;
-  ledger_account_id?: string | null;
-  custodian_name: string;
-  location: string;
-  is_active: boolean;
-  is_default: boolean;
-  balance?: string;
-  created_at: string;
-  updated_at: string;
-};
-
 export type BankAccountType = 'current' | 'savings' | 'loan' | 'other';
-
-export type BankAccount = {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  bank_name: string;
-  branch_name: string;
-  branch_code: string;
-  account_number: string;
-  iban: string;
-  card_number: string;
-  swift_code: string;
-  account_type: BankAccountType;
-  currency_code: string;
-  ledger_account_id?: string | null;
-  holder_name: string;
-  opening_balance: string;
-  is_active: boolean;
-  is_default: boolean;
-  notes: string;
-  balance?: string;
-  created_at: string;
-  updated_at: string;
-};
 
 export type ChequeDirection = 'received' | 'issued';
 
@@ -1483,61 +1454,6 @@ export type MoadianConfig = {
   base_url: string;
   is_active: boolean;
   cached_token_valid: boolean;
-};
-
-// گزارش فصلی (ماده ۱۶۹ مکرر)
-export type MoadianSeasonalRow = {
-  name: string;
-  national_id: string;
-  tax_id: string;
-  economic_code: string;
-  is_legal: boolean;
-  invoice_count: number;
-  total_amount: string;
-  tax_amount: string;
-  grand_total: string;
-};
-
-export type MoadianSeasonalTotals = {
-  invoice_count: number;
-  total_amount: string;
-  tax_amount: string;
-  grand_total: string;
-};
-
-export type MoadianSeasonalReport = {
-  tenant_id: string;
-  year: number;
-  quarter: number;
-  from_date: string;
-  to_date: string;
-  sales: MoadianSeasonalRow[] | null;
-  purchases: MoadianSeasonalRow[] | null;
-  sales_total: MoadianSeasonalTotals;
-  purchases_total: MoadianSeasonalTotals;
-};
-
-// اظهارنامه ارزش افزوده
-export type MoadianVATSide = {
-  invoice_count: number;
-  taxable_base: string;
-  exempt_base: string;
-  total_base: string;
-  vat_amount: string;
-};
-
-export type MoadianVATReturn = {
-  tenant_id: string;
-  year: number;
-  quarter: number;
-  from_date: string;
-  to_date: string;
-  sales: MoadianVATSide;
-  purchases: MoadianVATSide;
-  output_vat: string;
-  input_vat: string;
-  payable: string;
-  is_refund: boolean;
 };
 
 export type MoadianSubmissionStatus =
@@ -2034,8 +1950,8 @@ export type AgingRow = {
 };
 
 export type FloatingTBReport = {
-  dimension_type_id: string;
-  dimension_type_name: string;
+  tafsili_type: number | null;
+  tafsili_type_name: string;
   account_id: string | null;
   account_code: string;
   account_name: string;
@@ -2128,7 +2044,7 @@ export type StageHistoryEntry = { id: string; stage_id: string | null; stage_nam
 
 // ── پیشنهاد سفارش خرید ───────────────────────────────────────────
 export type ReorderSuggestion = {
-  product_id: string;
+  variant_id: string;
   product_code: string;
   product_name: string;
   base_unit: string;
@@ -2139,8 +2055,8 @@ export type ReorderSuggestion = {
   suggested_qty: string;
   supplier_id: string | null;
   supplier_name: string;
-  last_price: string;
-  estimated_amount: string;
+  last_price?: string;
+  estimated_amount?: string;
   urgency: 'critical' | 'warning' | 'normal';
 };
 

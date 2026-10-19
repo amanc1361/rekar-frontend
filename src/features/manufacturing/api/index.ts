@@ -6,6 +6,7 @@ import type {
   ProductionReceipt, CreateReceiptInput,
   ProductionOrderCost, ManufacturingSettings, ExplodedBOM, ProductionVariance,
   MaterialAvailability, ProductionDashboard,
+  MaterialReturn, ReturnableItem, CreateReturnInput, CostTrace, RemainingMaterial, LegacyConvertResult,
 } from '../types';
 
 // ── BOMs ─────────────────────────────────────────────────────────
@@ -74,6 +75,7 @@ export function createOrderApi(
     planned_quantity: string;
     source_warehouse_id?: string;
     destination_warehouse_id?: string;
+    cost_center_id?: string;
     planned_start_date?: string;
     planned_end_date?: string;
     fiscal_year_id?: string;
@@ -294,4 +296,31 @@ export function manufacturingDashboardApi(accessToken: string, tenantId: string)
 
 export function orderVarianceApi(accessToken: string, tenantId: string, orderId: string) {
   return apiFetch<ProductionVariance>(`/manufacturing/orders/${orderId}/variance`, { accessToken, tenantId });
+}
+
+// ── برگشت مواد از تولید و ردیابی بها ────────────────────────────
+export function listReturnsApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<MaterialReturn[]>(`/manufacturing/orders/${orderId}/returns`, { accessToken, tenantId });
+}
+export function returnableApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<ReturnableItem[]>(`/manufacturing/orders/${orderId}/returnable`, { accessToken, tenantId });
+}
+export function costTraceApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<CostTrace>(`/manufacturing/orders/${orderId}/cost-trace`, { accessToken, tenantId });
+}
+export function createReturnApi(accessToken: string, tenantId: string, input: CreateReturnInput) {
+  return apiFetch<{ id: string }>('/manufacturing/returns', { accessToken, tenantId, method: 'POST', body: input });
+}
+export function returnOpApi(accessToken: string, tenantId: string, id: string, op: 'post' | 'cancel') {
+  return apiFetch<{ status: string }>(`/manufacturing/returns/${id}/${op}`, { accessToken, tenantId, method: 'POST' });
+}
+export function deleteReturnApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<{ status: string }>(`/manufacturing/returns/${id}`, { accessToken, tenantId, method: 'DELETE' });
+}
+
+export function remainingMaterialsApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<RemainingMaterial[]>(`/manufacturing/orders/${orderId}/remaining-materials`, { accessToken, tenantId });
+}
+export function convertLegacyApi(accessToken: string, tenantId: string, orderId: string) {
+  return apiFetch<LegacyConvertResult>(`/manufacturing/orders/${orderId}/legacy-convert`, { accessToken, tenantId, method: 'POST' });
 }

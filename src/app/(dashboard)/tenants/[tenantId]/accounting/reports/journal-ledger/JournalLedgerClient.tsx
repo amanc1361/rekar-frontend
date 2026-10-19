@@ -7,6 +7,7 @@ import { journalLedgerAction } from '@/features/accounting/actions';
 import { formatNumber, toFa } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, JLRow, Tenant, User } from '@/types/api';
+import { JournalLedgerPrintView } from './JournalLedgerPrintView';
 
 type Props = {
   tenantId: string;
@@ -22,7 +23,7 @@ const statusLabels: Record<string, { label: string; variant: 'success' | 'warnin
   voided: { label: 'لغوشده', variant: 'danger' },
 };
 
-export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
+export function JournalLedgerClient({ tenantId, fiscalYears, tenant, user }: Props) {
   const [filter, setFilter] = useState<ReportFilterValue>(() => defaultReportFilter(fiscalYears));
 
   const [pending, startTransition] = useTransition();
@@ -51,31 +52,13 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
     });
   };
 
-  // چاپ به‌صورت PDFِ تولیدشده روی سرور (Headless Chrome).
-  // مرورگرِ مشتری هیچ DOM/کار چاپی نمی‌سازد؛ فقط یک فایل PDF باز می‌شود که
-  // نمایشگرِ PDF آن را lazy مدیریت می‌کند — پس در هر حجمی هنگ نمی‌کند.
+  // چاپ روی قالب واحد (PrintSheet) از همان اسناد نمایش‌داده‌شده (صفحه هم همه را رندر می‌کند)
   const print = () => {
-    const f = appliedFilter ?? filter;
-    if (!f.fiscalYearId) {
-      setError('ابتدا سال مالی را انتخاب کنید.');
+    if (!entries) {
+      setError('ابتدا گزارش را نمایش دهید، سپس چاپ کنید.');
       return;
     }
-    const fy = fiscalYears.find((y) => y.id === f.fiscalYearId);
-    const params = new URLSearchParams();
-    params.set('tenantId', tenantId);
-    params.set('fiscal_year_id', f.fiscalYearId);
-    if (f.fromDate) params.set('from_date', f.fromDate);
-    if (f.toDate) params.set('to_date', f.toDate);
-    params.set('include_non_final', String(f.includeNonFinal));
-    params.set('include_final', String(f.includeFinal));
-    const company = tenant?.legal_name || tenant?.name;
-    if (company) params.set('company', company);
-    const period =
-      f.fromDate && f.toDate
-        ? `از ${formatIsoJalali(f.fromDate)} تا ${formatIsoJalali(f.toDate)}`
-        : fy?.name ?? '';
-    if (period) params.set('period', period);
-    window.open(`/api/accounting/reports/journal-ledger/print-pdf?${params.toString()}`, '_blank');
+    window.dispatchEvent(new Event('rekar:print-request'));
   };
 
   return (
@@ -91,6 +74,9 @@ export function JournalLedgerClient({ tenantId, fiscalYears, tenant }: Props) {
       />
 
       {error && <Alert variant="danger">{error}</Alert>}
+      {entries && appliedFilter && (
+        <JournalLedgerPrintView entries={entries} filter={appliedFilter} fiscalYears={fiscalYears} tenant={tenant} user={user} />
+      )}
 
       {entries && (
         <>

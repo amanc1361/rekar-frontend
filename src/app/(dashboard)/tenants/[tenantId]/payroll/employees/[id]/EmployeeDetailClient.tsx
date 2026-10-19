@@ -18,6 +18,7 @@ import {
 import type {
   Employee, Department, Position, EmployeeGender, MaritalStatus,
 } from '@/features/payroll/types';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -186,7 +187,7 @@ export function EmployeeDetailClient({ tenantId, employee, departments, position
       <div className="w-full md:w-96 rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-4 space-y-3">
         <h3 className="font-semibold text-sm">ثبت پایان همکاری</h3>
         <FormField label="تاریخ پایان همکاری" required>
-          <Input type="date" value={termDate} onChange={(e) => setTermDate(e.target.value)} dir="ltr" required />
+          <JalaliDateInput value={termDate} onChange={(isoDate) => setTermDate(isoDate)} required />
         </FormField>
         <FormField label="دلیل">
           <Input value={termReason} onChange={(e) => setTermReason(e.target.value)} placeholder="استعفا / اخراج / ..." />
@@ -225,7 +226,7 @@ export function EmployeeDetailClient({ tenantId, employee, departments, position
           <Input value={fatherName} onChange={(e) => setFatherName(e.target.value)} />
         </FormField>
         <FormField label="تاریخ تولد">
-          <Input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} dir="ltr" />
+          <JalaliDateInput value={birthDate} onChange={(isoDate) => setBirthDate(isoDate)} />
         </FormField>
         <FormField label="جنسیت">
           <select

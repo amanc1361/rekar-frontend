@@ -1,0 +1,59 @@
+'use server';
+
+import { getErrorMessage } from '@/lib/api';
+import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
+import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
+import type { ActionResult } from '@/features/auth/types';
+import type { BatchResult, MoadianSettings, Submission, TestResult } from './types';
+
+const B = '/tax/moadian';
+
+async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { status: 'success', data: await fn() };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
+  }
+}
+
+export async function listSubmissionsAction(tenantId: string, params: ListParams): Promise<ListPage<Submission> | { error: string }> {
+  try {
+    const r = await apiAuthedWithMeta<Submission[]>(`${B}/submissions?${listQueryString(params)}`, { tenantId });
+    return { items: r.data, total: r.meta?.total ?? r.data.length };
+  } catch (e) {
+    return { error: getErrorMessage(e) };
+  }
+}
+export async function getSubmissionAction(tenantId: string, id: string) {
+  return run(() => apiAuthed<Submission>(`${B}/submissions/${id}`, { tenantId }));
+}
+/** ارسال فقط موارد انتخاب‌شده (اعتبارسنجی و نتیجه برای هر سند) */
+export async function sendSubmissionsAction(tenantId: string, ids: string[]) {
+  return run(() => apiAuthed<BatchResult[]>(`${B}/submissions/send`, { tenantId, method: 'POST', body: { ids } }));
+}
+export async function inquireSubmissionsAction(tenantId: string, ids: string[]) {
+  return run(() => apiAuthed<BatchResult[]>(`${B}/submissions/inquire`, { tenantId, method: 'POST', body: { ids } }));
+}
+export async function itemCodesAction(tenantId: string) {
+  return run(() => apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId }));
+}
+export async function setItemCodeAction(tenantId: string, itemType: string, itemId: string, code: string) {
+  return run(() => apiAuthed<unknown>(`${B}/item-codes`, { tenantId, method: 'PUT', body: { item_type: itemType, item_id: itemId, code } }));
+}
+export async function getMoadianSettingsAction(tenantId: string) {
+  return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId }));
+}
+/** کلید خصوصی فقط در ارسال؛ پاسخ هرگز کلید را برنمی‌گرداند */
+export async function saveMoadianSettingsAction(tenantId: string, body: { memory_id: string; economic_code: string; private_key_pem: string; certificate_pem: string; is_active: boolean }) {
+  return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId, method: 'PUT', body }));
+}
+export async function testMoadianConnectionAction(tenantId: string) {
+  return run(() => apiAuthed<TestResult>(`${B}/settings/test`, { tenantId, method: 'POST' }));
+}
+export async function unitCodesAction(tenantId: string) {
+  return run(() => apiAuthed<Record<string, string>>(`${B}/unit-codes`, { tenantId }));
+}
+/** کد واحد اندازه‌گیری سامانه (mu) برای نام واحد — جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی */
+export async function setUnitCodeAction(tenantId: string, unitName: string, code: string) {
+  return run(() => apiAuthed<unknown>(`${B}/unit-codes`, { tenantId, method: 'PUT', body: { unit_name: unitName, code } }));
+}

@@ -1,5 +1,6 @@
+import { loadPermissions } from '@/features/rbac/server/guard';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import {
   getTenantAction, listMembersAction,
@@ -13,6 +14,9 @@ import {
 } from '@/features/rbac/actions';
 import { Alert } from '@/components/ui';
 import { MemberDetailClient } from './MemberDetailClient';
+import { MemberAdminActions } from './MemberAdminActions';
+import { currentUserId } from '@/features/rbac/server/currentUser';
+import { visiblePermissions } from '@/features/rbac/server/visiblePermissions';
 
 type Props = {
   params: Promise<{ tenantId: string; memberId: string }>;
@@ -23,6 +27,7 @@ export const metadata = { title: 'جزئیات عضو' };
 export default async function MemberDetailPage({ params }: Props) {
   const { tenantId, memberId } = await params;
 
+  const [perms, me] = await Promise.all([loadPermissions(tenantId), currentUserId()]);
   const [tenantResult, membersResult, rolesResult, permsResult, memberRolesResult, overridesResult, effectiveResult] = await Promise.all([
     getTenantAction(tenantId),
     listMembersAction(tenantId),
@@ -41,10 +46,11 @@ export default async function MemberDetailPage({ params }: Props) {
   }
 
   const member = membersResult.data.find((m) => m.id === memberId);
-  if (!member) notFound();
+  // عضو حذف‌شده (مثلاً پس از حذف از همین صفحه) ← فهرست اعضا
+  if (!member) redirect(`/tenants/${tenantId}/members`);
 
   return (
-    <div className="max-w-6xl mx-auto py-6 px-4">
+    <div className="mx-auto w-full max-w-[1800px] py-6 px-4 sm:px-6">
       <nav className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] mb-4">
         <Link href={`/tenants/${tenantId}`} className="hover:text-[var(--text-primary)]">
           {tenantResult.data.tenant.name}
@@ -55,14 +61,17 @@ export default async function MemberDetailPage({ params }: Props) {
         <span className="text-[var(--text-secondary)]">{member.full_name}</span>
       </nav>
 
+      {!member.is_owner && member.user_id !== me && (perms.isOwner || perms.permissions.has('tenant:member:remove')) && (
+        <div className="mb-4"><MemberAdminActions tenantId={tenantId} memberId={memberId} name={member.full_name} isActive={member.is_active} canTransfer={perms.isOwner} /></div>
+      )}
       <MemberDetailClient
         tenantId={tenantId}
         memberId={memberId}
         member={member}
-        isOwnerOfTenant={tenantResult.data.is_owner}
+        isOwnerOfTenant={perms.isOwner || perms.permissions.has('tenant:role:assign') || perms.permissions.has('tenant:permission:manage')}
         roles={rolesResult.status === 'success' ? rolesResult.data : []}
         memberRoleIds={memberRolesResult.status === 'success' ? memberRolesResult.data.roles.map((r) => r.id) : []}
-        permissions={permsResult.status === 'success' ? permsResult.data : []}
+        permissions={permsResult.status === 'success' ? await visiblePermissions(tenantId, permsResult.data) : []}
         overrides={overridesResult.status === 'success' ? overridesResult.data : []}
         effectivePermissions={effectiveResult.status === 'success' ? effectiveResult.data.permissions : []}
       />

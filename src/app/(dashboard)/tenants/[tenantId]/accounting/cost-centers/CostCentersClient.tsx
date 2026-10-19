@@ -1,431 +1,167 @@
 'use client';
 
-import { confirmAction } from '@/components/ui/ConfirmDialog';
-
-
-import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { Factory, Pencil, Plus, Trash2, Wrench, Building2, X } from 'lucide-react';
+import { Alert, Badge, Button, FormField, Input, Textarea } from '@/components/ui';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
 import {
-  Plus, Edit, Trash2, X, Save, Building2, Users,
-  Briefcase, Cog, Factory, MoreHorizontal,
-} from 'lucide-react';
-import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
-import { formatNumber, toFa } from '@/lib/utils';
-import {
-  createCostCenterAction, updateCostCenterAction, deleteCostCenterAction,
+  createCostCenterAction,
+  deleteCostCenterAction,
+  updateCostCenterAction,
 } from '@/features/accounting/actions';
 import type { CostCenter, CostCenterType } from '@/features/accounting/api';
 
-type Props = {
-  tenantId: string;
-  initial: CostCenter[];
-};
+const fa = (s: string) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
-const CENTER_TYPE_LABELS: Record<CostCenterType, { label: string; icon: typeof Building2; color: string }> = {
-  branch:       { label: 'شعبه',      icon: Building2,    color: 'text-[var(--info,#1e40af)]' },
-  department:   { label: 'بخش',       icon: Briefcase,    color: 'text-[var(--text-primary)]' },
-  team:         { label: 'تیم',       icon: Users,        color: 'text-[var(--success,#15803d)]' },
-  machine:      { label: 'تجهیز',     icon: Cog,          color: 'text-[var(--warning,#92400e)]' },
-  product_line: { label: 'خط تولید',  icon: Factory,      color: 'text-purple-600' },
-  other:        { label: 'سایر',      icon: MoreHorizontal, color: 'text-[var(--text-tertiary)]' },
-};
+/** سه نوع مرکز هزینه و نوع تفصیلی متناظرشان */
+const TYPES: { type: CostCenterType; label: string; tafsili: string; icon: typeof Factory }[] = [
+  { type: 'production', label: 'مراکز هزینه‌ی تولیدی', tafsili: '۳۲', icon: Factory },
+  { type: 'non_production', label: 'مراکز هزینه‌ی غیرتولیدی', tafsili: '۳۱', icon: Building2 },
+  { type: 'service', label: 'مراکز هزینه‌ی خدماتی', tafsili: '۳۳', icon: Wrench },
+];
+const TYPE_LABEL: Record<CostCenterType, string> = { production: 'تولیدی', non_production: 'غیرتولیدی', service: 'خدماتی' };
 
+type Props = { tenantId: string; initial: CostCenter[] };
+
+/**
+ * مراکز هزینه — سه نوع؛ هر مرکز هنگام ساخت یک تفصیلی نوع‌دار می‌گیرد
+ * (غیرتولیدی ۳۱، تولیدی ۳۲، خدماتی ۳۳) که در سند حسابداری با آن ثبت می‌شود.
+ */
 export function CostCentersClient({ tenantId, initial }: Props) {
   const router = useRouter();
-  const [items, setItems] = useState(initial);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [addingParent, setAddingParent] = useState<string | null | undefined>(undefined);
+  const [editing, setEditing] = useState<CostCenter | { new: CostCenterType } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [, start] = useTransition();
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!await confirmAction(`مرکز هزینه "${name}" حذف شود؟`)) return;
-    setError(null);
-    startTransition(async () => {
-      const r = await deleteCostCenterAction(tenantId, id);
-      if (r.status === 'error') {
-        setError(r.message);
-        return;
-      }
-      setItems((cur) => cur.filter((x) => x.id !== id));
-      router.refresh();
+  const remove = (c: CostCenter) =>
+    start(async () => {
+      if (!(await confirmAction(`مرکز هزینه‌ی «${c.name}» و تفصیلی آن (${fa(c.code)}) حذف شوند؟`, { danger: true, confirmLabel: 'حذف' }))) return;
+      const r = await deleteCostCenterAction(tenantId, c.id);
+      if (r.status === 'error') setError(r.message);
+      else router.refresh();
     });
-  };
-
-  const handleSaved = (cc: CostCenter, isNew: boolean) => {
-    if (isNew) {
-      setItems((cur) => [...cur, cc].sort((a, b) => a.path.localeCompare(b.path)));
-    } else {
-      setItems((cur) => cur.map((x) => (x.id === cc.id ? cc : x)));
-    }
-    setEditingId(null);
-    setAddingParent(undefined);
-    router.refresh();
-  };
-
-  // ساخت ساختار درختی
-  const tree = buildTree(items);
 
   return (
-    <div className="space-y-4 mt-1">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            مراکز هزینه
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            مدیریت شعبه‌ها، بخش‌ها، تیم‌ها و سایر مراکز هزینه
-          </p>
-        </div>
-        <Button
-          variant="primary"
-          iconStart={<Plus size={14} />}
-          onClick={() => setAddingParent(null)}
-        >
-          مرکز جدید
-        </Button>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">مراکز هزینه</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          هر مرکز هزینه هنگام ساخت یک تفصیلی از نوع خودش می‌گیرد و در اسناد حسابداری با همان ثبت می‌شود.
+        </p>
       </div>
-
       {error && <Alert variant="danger">{error}</Alert>}
-
-      {addingParent !== undefined && (
-        <Card>
-          <CardContent className="p-4">
-            <CostCenterForm
-              tenantId={tenantId}
-              parentId={addingParent}
-              allCenters={items}
-              onCancel={() => setAddingParent(undefined)}
-              onSaved={(cc) => handleSaved(cc, true)}
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {items.length === 0 && addingParent === undefined ? (
-        <Card>
-          <CardContent className="p-12 text-center">
-            <Building2 size={36} className="mx-auto text-[var(--text-tertiary)] mb-3" />
-            <h3 className="font-semibold text-[var(--text-primary)] mb-1">مرکز هزینه‌ای وجود ندارد</h3>
-            <p className="text-sm text-[var(--text-secondary)] mb-4">
-              برای شروع، اولین مرکز هزینه را اضافه کنید
-            </p>
-            <Button variant="primary" iconStart={<Plus size={14} />} onClick={() => setAddingParent(null)}>
-              ساخت مرکز هزینه
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-                <tr>
-                  <th className="px-4 py-2 text-start">کد / نام</th>
-                  <th className="px-4 py-2 text-start w-28">نوع</th>
-                  <th className="px-4 py-2 text-end w-40">بودجه سالانه</th>
-                  <th className="px-4 py-2 text-start">آدرس</th>
-                  <th className="px-4 py-2 text-start w-20">وضعیت</th>
-                  <th className="px-4 py-2 text-end w-32"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {renderTree(tree, 0, {
-                  editingId, items, tenantId, pending,
-                  onEdit: setEditingId,
-                  onAddChild: setAddingParent,
-                  onDelete: handleDelete,
-                  onCancel: () => setEditingId(null),
-                  onSaved: (cc) => handleSaved(cc, false),
-                })}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+      <div className="grid gap-5 lg:grid-cols-3">
+        {TYPES.map((t) => {
+          const items = initial.filter((c) => c.center_type === t.type);
+          return (
+            <section key={t.type} className="overflow-hidden rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-primary)] px-4 py-3">
+                <div>
+                  <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><t.icon size={16} /> {t.label}</h2>
+                  <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">تفصیلی نوع {t.tafsili}</p>
+                </div>
+                <Button type="button" variant="ghost" size="sm" iconStart={<Plus size={14} />} onClick={() => setEditing({ new: t.type })}>
+                  جدید
+                </Button>
+              </div>
+              {items.length === 0 ? (
+                <p className="px-4 py-6 text-center text-sm text-[var(--text-tertiary)]">مرکزی تعریف نشده</p>
+              ) : (
+                <ul>
+                  {items.map((c) => (
+                    <li key={c.id} className={`group flex items-center gap-3 border-b border-[var(--border-primary)] px-4 py-2.5 last:border-0 ${c.is_active ? '' : 'opacity-50'}`}>
+                      <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{fa(c.code)}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">{c.name}</div>
+                        {c.description && <div className="truncate text-xs text-[var(--text-tertiary)]">{c.description}</div>}
+                      </div>
+                      {!c.is_active && <Badge variant="default">غیرفعال</Badge>}
+                      <div className="flex shrink-0 gap-0.5 opacity-40 group-hover:opacity-100">
+                        <button type="button" aria-label="ویرایش" onClick={() => setEditing(c)}
+                          className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"><Pencil size={14} /></button>
+                        {!c.in_use && (
+                          <button type="button" aria-label="حذف" onClick={() => remove(c)}
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {editing && (
+        <CostCenterDialog
+          tenantId={tenantId}
+          center={'id' in editing ? editing : null}
+          defaultType={'new' in editing ? editing.new : editing.center_type}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); router.refresh(); }}
+        />
       )}
     </div>
   );
 }
 
-// ── helpers ──────────────────────────────────────────────────────
-
-type TreeNode = CostCenter & { children: TreeNode[] };
-
-function buildTree(items: CostCenter[]): TreeNode[] {
-  const map = new Map<string, TreeNode>();
-  items.forEach((it) => map.set(it.id, { ...it, children: [] }));
-  const roots: TreeNode[] = [];
-  map.forEach((node) => {
-    if (node.parent_id && map.has(node.parent_id)) {
-      map.get(node.parent_id)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  });
-  // sort
-  const sortNodes = (nodes: TreeNode[]) => {
-    nodes.sort((a, b) => a.code.localeCompare(b.code));
-    nodes.forEach((n) => sortNodes(n.children));
-  };
-  sortNodes(roots);
-  return roots;
-}
-
-type RenderCtx = {
-  editingId: string | null;
-  items: CostCenter[];
-  tenantId: string;
-  pending: boolean;
-  onEdit: (id: string) => void;
-  onAddChild: (parentId: string) => void;
-  onDelete: (id: string, name: string) => void;
-  onCancel: () => void;
-  onSaved: (cc: CostCenter) => void;
-};
-
-function renderTree(nodes: TreeNode[], depth: number, ctx: RenderCtx): React.ReactElement[] {
-  const rows: React.ReactElement[] = [];
-  for (const node of nodes) {
-    if (ctx.editingId === node.id) {
-      rows.push(
-        <tr key={node.id} className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)]/30">
-          <td colSpan={6} className="p-3">
-            <CostCenterForm
-              tenantId={ctx.tenantId}
-              existing={node}
-              parentId={node.parent_id || null}
-              allCenters={ctx.items}
-              onCancel={ctx.onCancel}
-              onSaved={ctx.onSaved}
-            />
-          </td>
-        </tr>
-      );
-    } else {
-      rows.push(<CostCenterRow key={node.id} node={node} depth={depth} ctx={ctx} />);
-    }
-    if (node.children.length > 0) {
-      rows.push(...renderTree(node.children, depth + 1, ctx));
-    }
-  }
-  return rows;
-}
-
-function CostCenterRow({ node, depth, ctx }: { node: TreeNode; depth: number; ctx: RenderCtx }) {
-  const meta = CENTER_TYPE_LABELS[node.center_type] || CENTER_TYPE_LABELS.other;
-  const Icon = meta.icon;
-  return (
-    <tr className="border-t border-[var(--border-primary)] hover:bg-[var(--bg-secondary)]/50">
-      <td className="px-4 py-2.5">
-        <div className="flex items-center gap-2" style={{ paddingInlineStart: `${depth * 16}px` }}>
-          {depth > 0 && <span className="text-[var(--text-tertiary)]">└</span>}
-          <Icon size={14} className={meta.color} />
-          <span className="font-mono text-xs text-[var(--text-tertiary)] tabular-nums">{node.code}</span>
-          <span className="font-medium">{node.name}</span>
-        </div>
-      </td>
-      <td className="px-4 py-2.5">
-        <span className={`text-xs font-semibold ${meta.color}`}>{meta.label}</span>
-      </td>
-      <td className="px-4 py-2.5 text-end tabular-nums">{formatNumber(node.annual_budget)}</td>
-      <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">{node.address || '—'}</td>
-      <td className="px-4 py-2.5">
-        {node.is_active ? (
-          <Badge variant="success">فعال</Badge>
-        ) : (
-          <Badge variant="default">غیرفعال</Badge>
-        )}
-      </td>
-      <td className="px-4 py-2.5">
-        <div className="flex items-center justify-end gap-1">
-          <button
-            type="button" title="افزودن زیرمرکز"
-            onClick={() => ctx.onAddChild(node.id)}
-            disabled={ctx.pending}
-            className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
-          >
-            <Plus size={13} />
-          </button>
-          <button
-            type="button" title="ویرایش"
-            onClick={() => ctx.onEdit(node.id)}
-            disabled={ctx.pending}
-            className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--interactive-hover)]"
-          >
-            <Edit size={13} />
-          </button>
-          <button
-            type="button" title="حذف"
-            onClick={() => ctx.onDelete(node.id, node.name)}
-            disabled={ctx.pending}
-            className="w-7 h-7 flex items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--interactive-hover)]"
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-// ── Form ────────────────────────────────────────────────────────
-
-function CostCenterForm({
-  tenantId, existing, parentId, allCenters, onCancel, onSaved,
-}: {
-  tenantId: string;
-  existing?: CostCenter;
-  parentId?: string | null;
-  allCenters: CostCenter[];
-  onCancel: () => void;
-  onSaved: (cc: CostCenter) => void;
+function CostCenterDialog({ tenantId, center, defaultType, onClose, onSaved }: {
+  tenantId: string; center: CostCenter | null; defaultType: CostCenterType; onClose: () => void; onSaved: () => void;
 }) {
-  const [code, setCode] = useState(existing?.code || '');
-  const [name, setName] = useState(existing?.name || '');
-  const [description, setDescription] = useState(existing?.description || '');
-  const [centerType, setCenterType] = useState<CostCenterType>(existing?.center_type || 'department');
-  const [annualBudget, setAnnualBudget] = useState(existing?.annual_budget || '0');
-  const [address, setAddress] = useState(existing?.address || '');
-  const [notes, setNotes] = useState(existing?.notes || '');
-  const [isActive, setIsActive] = useState(existing?.is_active ?? true);
-  const [selectedParent, setSelectedParent] = useState<string | null>(parentId ?? existing?.parent_id ?? null);
+  const [name, setName] = useState(center?.name ?? '');
+  const [type, setType] = useState<CostCenterType>(center?.center_type ?? defaultType);
+  const [description, setDescription] = useState(center?.description ?? '');
+  const [active, setActive] = useState(center?.is_active ?? true);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, start] = useTransition();
+  const typeLocked = !!center?.in_use;
 
-  const isEditing = !!existing;
-
-  const handleSubmit = () => {
-    if (!name.trim()) {
-      setError('نام الزامی است');
-      return;
-    }
-    setError(null);
-    startTransition(async () => {
-      const req = {
-        name, description, parent_id: selectedParent,
-        center_type: centerType, annual_budget: annualBudget,
-        address, notes,
-      };
-      const r = isEditing
-        ? await updateCostCenterAction(tenantId, existing!.id, { ...req, is_active: isActive })
-        : await createCostCenterAction(tenantId, { ...req, code: code || undefined });
-      if (r.status === 'error') {
-        setError(r.message);
-        return;
-      }
-      onSaved(r.data);
+  const save = () =>
+    start(async () => {
+      setError(null);
+      const body = { name, center_type: type, description, is_active: active };
+      const r = center ? await updateCostCenterAction(tenantId, center.id, body) : await createCostCenterAction(tenantId, body);
+      if (r.status === 'error') setError(r.message);
+      else onSaved();
     });
-  };
-
-  // parents valid: غیر از خود + فرزندان
-  const availableParents = allCenters.filter((c) =>
-    !existing || (c.id !== existing.id && !c.path.startsWith(existing.path + '/'))
-  );
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {!isEditing && (
-          <div>
-            <label className="block text-xs text-[var(--text-tertiary)] mb-1">کد (خودکار اگر خالی)</label>
-            <input
-              type="text" value={code} onChange={(e) => setCode(e.target.value)}
-              disabled={pending}
-              className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-              placeholder="مثلاً CC-001"
-            />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={onClose}>
+      <div className="w-full max-w-md rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-xl" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-5 py-4">
+          <h2 className="text-base font-semibold">{center ? `ویرایش «${center.name}»` : 'مرکز هزینه‌ی جدید'}</h2>
+          <button type="button" onClick={onClose} aria-label="بستن" className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"><X size={18} /></button>
+        </div>
+        <div className="space-y-4 p-5">
+          {error && <Alert variant="danger">{error}</Alert>}
+          <FormField label="نوع" required hint={typeLocked ? 'تفصیلی این مرکز در سند آمده؛ نوع قابل تغییر نیست' : center ? 'با تغییر نوع، تفصیلی کد جدید همان نوع را می‌گیرد' : undefined}>
+            <div className="grid grid-cols-3 gap-1 rounded-md bg-[var(--bg-secondary)] p-1">
+              {TYPES.map((t) => (
+                <button key={t.type} type="button" disabled={typeLocked} onClick={() => setType(t.type)}
+                  className={`h-9 rounded text-sm disabled:cursor-not-allowed ${type === t.type ? 'bg-[var(--bg-primary)] font-medium shadow-sm' : 'text-[var(--text-secondary)]'}`}>
+                  {TYPE_LABEL[t.type]}
+                </button>
+              ))}
+            </div>
+          </FormField>
+          <FormField label="نام" required htmlFor="cc_name">
+            <Input id="cc_name" value={name} onChange={(e) => setName(e.target.value)} autoFocus onKeyDown={(e) => e.key === 'Enter' && save()} />
+          </FormField>
+          <FormField label="توضیحات" htmlFor="cc_desc">
+            <Textarea id="cc_desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </FormField>
+          {center && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> فعال
+            </label>
+          )}
+          {center && <p className="text-xs text-[var(--text-tertiary)]">کد تفصیلی: <span className="font-mono">{fa(center.code)}</span></p>}
+          <div className="flex justify-end gap-2 border-t border-[var(--border-primary)] pt-4">
+            <Button type="button" variant="ghost" onClick={onClose}>انصراف</Button>
+            <Button type="button" variant="primary" loading={pending} disabled={!name.trim()} onClick={save}>ذخیره</Button>
           </div>
-        )}
-        <div className={isEditing ? 'md:col-span-2' : ''}>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">
-            نام <span className="text-[var(--danger)]">*</span>
-          </label>
-          <input
-            type="text" value={name} onChange={(e) => setName(e.target.value)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-            placeholder="مثلاً دفتر مرکزی تهران"
-          />
         </div>
-        <div>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">نوع</label>
-          <select
-            value={centerType} onChange={(e) => setCenterType(e.target.value as CostCenterType)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-          >
-            {Object.entries(CENTER_TYPE_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>{v.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">مرکز والد</label>
-          <select
-            value={selectedParent || ''}
-            onChange={(e) => setSelectedParent(e.target.value || null)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-          >
-            <option value="">— ریشه —</option>
-            {availableParents.map((p) => (
-              <option key={p.id} value={p.id}>
-                {'  '.repeat(p.level)}{p.code} - {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">بودجه سالانه</label>
-          <input
-            type="text" value={annualBudget} onChange={(e) => setAnnualBudget(e.target.value)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm tabular-nums"
-            placeholder="0"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-tertiary)] mb-1">آدرس</label>
-          <input
-            type="text" value={address} onChange={(e) => setAddress(e.target.value)}
-            disabled={pending}
-            className="w-full h-9 px-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-xs text-[var(--text-tertiary)] mb-1">یادداشت</label>
-        <textarea
-          value={notes} onChange={(e) => setNotes(e.target.value)}
-          disabled={pending} rows={2}
-          className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm resize-none"
-        />
-      </div>
-
-      {isEditing && (
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)}
-            disabled={pending}
-            className="w-4 h-4"
-          />
-          فعال
-        </label>
-      )}
-
-      {error && <Alert variant="danger">{error}</Alert>}
-
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel} disabled={pending} iconStart={<X size={14} />}>
-          انصراف
-        </Button>
-        <Button variant="primary" onClick={handleSubmit} loading={pending} iconStart={<Save size={14} />}>
-          {isEditing ? 'ذخیره تغییرات' : 'ساخت مرکز'}
-        </Button>
       </div>
     </div>
   );

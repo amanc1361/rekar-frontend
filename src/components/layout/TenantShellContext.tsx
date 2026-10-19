@@ -1,5 +1,6 @@
 'use client';
 
+import { setPrintContext } from '@/components/print/sheet/PrintSheet';
 import {
   createContext, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
@@ -61,6 +62,8 @@ export function TenantShellSync({ tenant }: { tenant: ShellTenant }) {
 
   useEffect(() => {
     setTenant(tenant);
+    // سربرگ همه‌ی چاپ‌ها: نام رسمی شرکت و لوگو
+    setPrintContext({ company: { name: tenant.legalName || tenant.name, logo: tenant.logoUrl } });
     return () => setTenant(null);
   }, [setTenant, tenant]);
 

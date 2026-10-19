@@ -1,5 +1,6 @@
 "use client";
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { JournalAttachments } from "@/features/accounting/components/JournalAttachments";
 import { RouteBreadcrumbs } from "@/components/layout";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -27,12 +28,14 @@ import {
   deleteJournalAction,
   listFiscalYearsAction,
 } from "@/features/accounting/actions";
+import { autoVoucherWarning, confirmAutoVoucher, isAutoVoucher, sourceDocumentHref } from "@/features/accounting/components/autoVoucher";
 import { AccountingPageContainer } from "@/features/accounting/components/AccountingPageContainer";
 import { CopyJournalDialog } from "@/features/accounting/components/CopyJournalDialog";
 import { ReverseJournalDialog } from "@/features/accounting/components/ReverseJournalDialog";
 import { SoftDeleteJournalDialog } from "@/features/accounting/components/SoftDeleteJournalDialog";
 import { formatJalali, isoToJalali } from "@/lib/utils/jalali";
 import type { JournalEntry, FiscalYearAccounting, LedgerAccount, Tenant } from "@/types/api";
+import { fullTafsiliCode } from "@/types/api";
 import { JournalVoucherPrintView } from "./JournalVoucherPrintView";
 type JournalLineWithAccount = JournalEntry["lines"][number] & {
   account_code?: string;
@@ -45,6 +48,8 @@ type Props = {
   initialFiscalYears: FiscalYearAccounting[];
   accountsById: Record<string, LedgerAccount>;
   fromReport?: string | null;
+  /** تازه از فرم ذخیره شده — پیام وضعیت ذخیره */
+  justSaved?: boolean;
 };
 const statusLabels: Record<
   string,
@@ -77,7 +82,7 @@ function getAccountLabel(
 }
 
 export function JournalDetailClient({
-  tenantId, entry, tenant = null, accountsById, fromReport = null,
+  tenantId, entry, tenant = null, accountsById, fromReport = null, justSaved = false,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -101,6 +106,9 @@ export function JournalDetailClient({
     fromReport === "account-browse"
       ? `/tenants/${tenantId}/accounting/reports/account-browse/${entry.id}`
       : undefined;
+  // سند خودکار موتور ثبت سند: ویرایش، حذف و ابطال فقط پس از هشدار و تأیید
+  const isAuto = isAutoVoucher(entry);
+  const sourceHref = sourceDocumentHref(tenantId, entry);
   const editHref = `/tenants/${tenantId}/accounting/journal/${entry.id}/edit${
     fromReport ? `?fromReport=${encodeURIComponent(fromReport)}` : ""
   }`;
@@ -121,11 +129,10 @@ export function JournalDetailClient({
     action: "promote" | "post" | "downgrade" | "delete" | "void",
   ) => {
     setError(null);
-    if (
-      action === "delete" &&
-      !await confirmAction("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟")
-    )
-      return;
+    if (action === "delete") {
+      const ok = isAuto ? await confirmAutoVoucher(entry, "حذف") : await confirmAction("این سند پیش‌نویس حذف خواهد شد. مطمئنید؟");
+      if (!ok) return;
+    }
     if (action === "void" && !voidReason.trim()) {
       setError("لطفاً علت ابطال را وارد کنید");
       return;
@@ -139,9 +146,9 @@ export function JournalDetailClient({
       } else if (action === "downgrade") {
         result = await downgradeToDraftAction(tenantId, entry.id);
       } else if (action === "delete") {
-        result = await deleteJournalAction(tenantId, entry.id);
+        result = await deleteJournalAction(tenantId, entry.id, isAuto);
       } else {
-        result = await voidJournalAction(tenantId, entry.id, voidReason.trim());
+        result = await voidJournalAction(tenantId, entry.id, voidReason.trim(), isAuto);
       }
       if (result.status === "error") {
         setError(result.message ?? "خطا");
@@ -157,100 +164,7 @@ export function JournalDetailClient({
   };
   return (
     <>
-    <style>{`
-      .journal-detail-print { display: none; }
-      @media print {
-        body * { visibility: hidden !important; }
-        .journal-detail-print, .journal-detail-print * { visibility: visible !important; }
-        @page { size: A4; margin: 0; }
-        body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .journal-detail-print {
-          --ink: #1f2937; --ink2: #4b5563; --ink3: #9ca3af; --line: #e5e7eb;
-          --line2: #f3f4f6; --accent: #2451a8; --soft: #f7f9fc;
-          --debit: #2451a8; --credit: #15803d; --stamp: #b04135;
-          display: block !important; position: absolute; inset: 0; background: #fff;
-          color: var(--ink); direction: rtl; font-family: Vazirmatn, Tahoma, Arial, sans-serif;
-        }
-        .voucher-sheet {
-          width: 210mm; height: 297mm; margin: 0; padding: 14mm 12mm 12mm;
-          display: grid;
-          grid-template-rows: auto auto 1fr auto auto;
-          background: #fff;
-          page-break-after: always; break-after: page;
-          box-sizing: border-box; overflow: hidden;
-        }
-        .voucher-sheet:last-child { page-break-after: auto; break-after: auto; }
-
-        .voucher-head { grid-row: 1; }
-        .voucher-top-extras { grid-row: 2; }
-        .voucher-body { grid-row: 3; min-height: 0; overflow: hidden; padding-top: 14px; padding-bottom: 16px; position: relative; z-index: 1; }
-        .voucher-bottom-block { grid-row: 4; padding-top: 14px; position: relative; z-index: 2; background: #fff; }
-        .voucher-foot-wrap { grid-row: 5; }
-        .voucher-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-        .voucher-brand { display: flex; align-items: center; gap: 12px; }
-        .voucher-logo { width: 44px; height: 44px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 900; }
-        .voucher-brand-name { font-size: 18px; font-weight: 800; color: var(--ink); }
-        .voucher-brand-sub { font-size: 10.5px; color: var(--ink); margin-top: 3px; font-weight: 500; }
-        .voucher-title { text-align: center; padding: 4px 18px; }
-        .voucher-title h1 { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.1; margin: 0; }
-        .voucher-title .page-of { display: block; font-size: 11px; font-weight: 600; color: var(--ink3); margin-top: 4px; }
-        .voucher-corner { justify-self: end; text-align: center; direction: ltr; font-feature-settings: "tnum"; min-width: 68px; }
-        .voucher-corner .lbl { font-size: 10px; color: var(--ink); font-weight: 600; }
-        .voucher-corner .val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 3px; }
-        .voucher-meta { display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 16px; }
-        .voucher-meta-cell { padding: 8px 14px; border-left: 1px solid var(--line); }
-        .voucher-meta-cell:last-child { border-left: none; padding-left: 0; }
-        .voucher-meta-cell:first-child { padding-right: 0; }
-        .voucher-meta-cell .k { font-size: 10.5px; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
-        .voucher-meta-cell .v { font-size: 13px; font-weight: 700; color: var(--ink); }
-        .voucher-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #15803d; }
-        .voucher-narration { margin-top: 14px; padding: 10px 0; display: flex; gap: 10px; align-items: baseline; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-        .voucher-narration .k { font-size: 11px; color: var(--ink); font-weight: 700; flex-shrink: 0; }
-        .voucher-narration .v { font-size: 12.5px; color: var(--ink); line-height: 1.7; }
-        .voucher-entries { width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid var(--ink2); table-layout: fixed; }
-        .voucher-entries tr { page-break-inside: avoid; break-inside: avoid; }
-        .voucher-entries th { background: var(--soft); color: var(--ink2); font-weight: 700; font-size: 11px; padding: 9px 8px; text-align: center; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); border-left: 1px solid var(--line); white-space: nowrap; }
-        .voucher-entries th:first-child { padding-left: 2px; padding-right: 2px; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; min-width: 34px; }
-        .voucher-entries td { padding: 6px 8px; border-bottom: 1px solid var(--line2); border-left: 1px solid var(--line); vertical-align: middle; color: var(--ink); }
-        .voucher-entries th:last-child, .voucher-entries td:last-child { border-left: none; }
-        .voucher-entries tbody tr:last-child td { border-bottom: 1px solid var(--ink2); }
-        .voucher-entries .num { text-align: center; color: var(--ink3); font-weight: 600; width: 38px; white-space: nowrap; padding-left: 3px; padding-right: 3px; }
-        .voucher-entries .code { text-align: center; color: var(--ink2); width: 70px; font-weight: 600; font-feature-settings: "tnum"; }
-        .voucher-entries .acc { font-weight: 700; width: 26%; }
-        .voucher-entries .sub-acc { font-size: 10.5px; color: var(--ink3); font-weight: 500; margin-top: 2px; }
-        .voucher-entries .desc { color: var(--ink2); font-size: 11.5px; }
-        .voucher-entries .amt { text-align: left; direction: ltr; font-weight: 700; width: 90px; padding-left: 12px; font-feature-settings: "tnum"; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
-        .voucher-entries .amt.d { color: var(--debit); }
-        .voucher-entries .amt.c { color: var(--credit); }
-        .voucher-entries .amt.zero { color: var(--ink3); font-weight: 400; text-align: center; direction: rtl; padding-left: 3px; padding-right: 3px; }
-
-        /* سطرهای ویژه: نقل از قبل، جمع صفحه، نقل به بعد، جمع کل */
-        .voucher-entries .carry-from td { background: #fff7ed; border-top: 1px solid var(--ink2); border-bottom: 1px dashed var(--line); padding: 8px 8px; font-weight: 700; font-size: 11.5px; color: var(--ink); }
-        .voucher-entries .carry-from .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
-        .voucher-entries .page-subtotal td { background: var(--soft); border-top: 1px dashed var(--ink2); padding: 8px 8px; font-weight: 700; font-size: 11.5px; color: var(--ink2); }
-        .voucher-entries .page-subtotal .lbl { text-align: right; padding-right: 12px; }
-        .voucher-entries .carry-to td { background: #f0f9ff; border-top: 1px dashed var(--line); border-bottom: 1px solid var(--ink2); padding: 8px 8px; font-weight: 800; font-size: 12px; color: var(--ink); }
-        .voucher-entries .carry-to .lbl { text-align: right; padding-right: 12px; color: var(--ink2); }
-        .voucher-entries .grand-total td { background: var(--soft); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 11px 8px; font-weight: 800; font-size: 13px; }
-        .voucher-entries .grand-total .amt { padding-left: 6px; padding-right: 6px; font-size: 12px; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
-        .voucher-entries .grand-total .lbl { text-align: right; padding-right: 12px; }
-        .voucher-final-total { margin-top: 0; margin-bottom: 8px; }
-
-        .voucher-words { margin-top: 14px; display: flex; gap: 12px; align-items: baseline; padding: 8px 0; }
-        .voucher-words .k { font-size: 11px; font-weight: 700; color: var(--ink); flex-shrink: 0; }
-        .voucher-words .v { font-size: 13.5px; font-weight: 700; color: var(--ink); padding: 4px 14px; border: 1px dashed var(--ink2); border-radius: 6px; flex: 1; }
-        .voucher-bottom-block .voucher-words { margin-top: 0; margin-bottom: 10px; }
-        .voucher-signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 14px; break-inside: avoid; page-break-inside: avoid; }
-        .voucher-sig { text-align: center; position: relative; }
-        .voucher-sig .role { font-size: 11px; color: var(--ink2); font-weight: 700; margin-bottom: 50px; }
-        .voucher-sig .name { font-size: 11px; color: var(--ink2); font-weight: 600; margin-bottom: 4px; min-height: 14px; }
-        .voucher-sig .line { border-top: 1px solid var(--ink2); padding-top: 6px; font-size: 10.5px; color: var(--ink); font-weight: 500; }
-        .voucher-foot { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--ink); font-weight: 500; }
-        .voucher-foot .left { display: flex; gap: 14px; }
-        .voucher-foot b { color: var(--ink2); font-weight: 700; }
-        .voucher-cont-note { margin-top: 10px; margin-bottom: 12px; font-size: 11px; color: var(--ink3); font-weight: 700; text-align: center; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; }
-      }
-    `}</style>
+    {/* چاپ سند: قالب واحد (PrintSheet) — بدون CSS چاپ اختصاصی */}
     <AccountingPageContainer>
       <RouteBreadcrumbs
         tenantId={tenantId}
@@ -286,6 +200,11 @@ export function JournalDetailClient({
           {(entry.status === "draft" || entry.status === "temp") && (
             <Link
               href={editHref}
+              onClick={async (ev) => {
+                if (!isAuto) return;
+                ev.preventDefault();
+                if (await confirmAutoVoucher(entry, "ویرایش")) router.push(editHref);
+              }}
             >
               <Button
                 variant="outline"
@@ -354,6 +273,7 @@ export function JournalDetailClient({
                 ارتقا به موقت
               </Button>
 
+              {(
               <Button
                 variant="ghost"
                 size="sm"
@@ -363,6 +283,7 @@ export function JournalDetailClient({
               >
                 حذف
               </Button>
+              )}
             </>
           )}
 
@@ -395,7 +316,7 @@ export function JournalDetailClient({
               variant="ghost"
               size="sm"
               iconStart={<X size={14} />}
-              onClick={() => setShowVoidDialog(true)}
+              onClick={async () => { if (await confirmAutoVoucher(entry, "ابطال")) setShowVoidDialog(true); }}
               disabled={pending}
             >
               ابطال
@@ -403,6 +324,24 @@ export function JournalDetailClient({
           )}
         </div>
       </div>
+
+      {entry.posting_source && (
+        <Alert variant="info" className="mb-4">
+          سند خودکار — ساخته‌شده از «{entry.posting_source.document_type_title}»
+          {entry.posting_source.document_number ? ` شماره ${entry.posting_source.document_number}` : ''}
+          {entry.posting_source.module ? ` (ماژول ${entry.posting_source.module})` : ''}.
+          {' '}{autoVoucherWarning('ویرایش/حذف')} اصلاح مدرک مبدأ، این سند را دوباره ثبت می‌کند.
+          {sourceHref && <>{' '}<Link href={sourceHref} className="font-medium underline">مشاهده‌ی مدرک مبدأ</Link></>}
+        </Alert>
+      )}
+
+      {justSaved && (entry.status === 'temp' || entry.status === 'draft') && (
+        <Alert variant={entry.status === 'temp' ? 'success' : 'warning'} className="mb-4">
+          {entry.status === 'temp'
+            ? 'سند ذخیره شد و چون تراز است، به‌صورت موقت ثبت شد.'
+            : 'سند به‌صورت پیش‌نویس ذخیره شد، چون تراز نیست. پس از تراز کردن، با ذخیره‌ی دوباره موقت می‌شود.'}
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="danger" className="mb-4">
@@ -541,14 +480,18 @@ export function JournalDetailClient({
                     </span>
                   </p>
 
-                  {line.dimensions.length > 0 && (
+                  {(line.tafsilis ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {line.dimensions.map((d) => (
+                      {line.tafsilis.map((t) => (
                         <span
-                          key={`${d.dimension_type_id}-${d.floating_sub_id}`}
+                          key={t.id}
+                          title={t.name}
                           className="text-xs px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
                         >
-                          {d.floating_sub_name}
+                          <span className="font-mono tabular-nums">
+                            {toFa(fullTafsiliCode(accountLabel.code ?? '', t.code))}
+                          </span>{' '}
+                          {t.name}
                         </span>
                       ))}
                     </div>
@@ -590,6 +533,11 @@ export function JournalDetailClient({
             </tr>
           </tfoot>
         </table>
+      </div>
+
+      {/* پیوست‌ها: مشاهده و دانلود همیشه؛ افزودن و حذف فقط در پیش‌نویس و موقت */}
+      <div className="mt-4">
+        <JournalAttachments tenantId={tenantId} entryId={entry.id} />
       </div>
 
       {showCopyDialog && (
@@ -641,7 +589,7 @@ export function JournalDetailClient({
         </Alert>
       )}
     </AccountingPageContainer>
-    <section className="journal-detail-print" aria-hidden="true">
+    <section aria-hidden="true">
       <JournalVoucherPrintView
         entry={entry}
         tenant={tenant}

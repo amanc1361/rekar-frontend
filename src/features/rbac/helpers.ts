@@ -9,7 +9,6 @@ export const MODULE_LABELS: Record<string, string> = {
   SAL: 'فروش',
   PRD: 'تولید',
   PAY: 'حقوق و دستمزد',
-  CSH: 'صندوق',
   TICKET: 'پشتیبانی و تیکت',
 };
 
@@ -88,6 +87,9 @@ export const SYSTEM_ROLE_LABELS: Record<string, string> = {
   accountant: 'حسابدار',
   viewer: 'مشاهده‌گر',
   member: 'عضو',
+  warehouse_keeper: 'انباردار',
+  seller: 'فروشنده',
+  cashier: 'صندوق‌دار',
 };
 
 /**

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { expandTemplateAction } from '../actions';
 import { MoneyInput } from './MoneyInput';
 import type { EntryTemplate, FiscalYearAccounting } from '@/types/api';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 
 type Props = {
   tenantId: string;
@@ -103,7 +104,7 @@ export function ExpandTemplateDialog({ tenantId, template, fiscalYears, onClose 
           </FormField>
 
           <FormField label="تاریخ سند" required htmlFor="exp_date">
-            <Input id="exp_date" type="date" dir="ltr" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} required />
+            <JalaliDateInput id="exp_date" value={entryDate} onChange={(isoDate) => setEntryDate(isoDate)} required />
           </FormField>
 
           {/* Variables */}
@@ -122,13 +123,7 @@ export function ExpandTemplateDialog({ tenantId, template, fiscalYears, onClose 
                       onChange={(val) => setValues({ ...values, [v.key]: val })}
                     />
                   ) : v.type === 'date' ? (
-                    <Input
-                      id={`var_${v.key}`}
-                      type="date"
-                      dir="ltr"
-                      value={values[v.key] ?? ''}
-                      onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
-                    />
+                    <JalaliDateInput id={`var_${v.key}`} value={values[v.key] ?? ''} onChange={(isoDate) => setValues({ ...values, [v.key]: isoDate })} />
                   ) : (
                     <Input
                       id={`var_${v.key}`}

@@ -1,261 +1,63 @@
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiFetchWithMeta } from '@/lib/api';
 import type {
-  AssetCategory, CreateCategoryInput, UpdateCategoryInput,
-  Asset, CreateAssetInput, UpdateAssetInput, AssetStatus, ListResult,
+  Category, CategoryInput, Location, Custodian, DetailOption, Asset, AssetInput, AssetHistory, Attachment,
+  DepreciationPreview, DepreciationRun, DepreciationLine, Count, Report, ReportInfo,
 } from '../types';
 
-// ── Categories ───────────────────────────────────────────────────
+type A = { accessToken: string; tenantId: string };
+const o = (a: A) => ({ accessToken: a.accessToken, tenantId: a.tenantId });
 
-export function listCategoriesApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { only_active?: boolean; search?: string },
-) {
-  const q: Record<string, string | undefined> = {};
-  if (query?.only_active) q.only_active = 'true';
-  if (query?.search) q.search = query.search;
-  return apiFetch<AssetCategory[]>('/fixed-assets/categories', { accessToken, tenantId, query: q });
-}
+export const listCategoriesApi = (a: A) => apiFetch<Category[]>('/fixed-assets/categories', o(a));
+export const createCategoryApi = (a: A, body: CategoryInput) => apiFetch<Category>('/fixed-assets/categories', { ...o(a), method: 'POST', body });
+export const updateCategoryApi = (a: A, id: string, body: CategoryInput) => apiFetch<Category>(`/fixed-assets/categories/${id}`, { ...o(a), method: 'PUT', body });
+export const deleteCategoryApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/categories/${id}`, { ...o(a), method: 'DELETE' });
+export const seedCategoriesApi = (a: A) => apiFetch<{ created: number }>('/fixed-assets/categories/defaults', { ...o(a), method: 'POST' });
 
-export function getCategoryApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<AssetCategory>(`/fixed-assets/categories/${id}`, { accessToken, tenantId });
-}
+export const listLocationsApi = (a: A) => apiFetch<Location[]>('/fixed-assets/locations', o(a));
+export const saveLocationApi = (a: A, id: string | null, body: object) =>
+  apiFetch<{ id: string }>(id ? `/fixed-assets/locations/${id}` : '/fixed-assets/locations', { ...o(a), method: id ? 'PUT' : 'POST', body });
+export const deleteLocationApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/locations/${id}`, { ...o(a), method: 'DELETE' });
+export const listCustodiansApi = (a: A) => apiFetch<Custodian[]>('/fixed-assets/custodians', o(a));
+export const saveCustodianApi = (a: A, id: string | null, body: object) =>
+  apiFetch<{ id: string }>(id ? `/fixed-assets/custodians/${id}` : '/fixed-assets/custodians', { ...o(a), method: id ? 'PUT' : 'POST', body });
+export const deleteCustodianApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/custodians/${id}`, { ...o(a), method: 'DELETE' });
+export const searchDetailsApi = (a: A, kind: 'person' | 'cost_center', q: string) =>
+  apiFetch<DetailOption[]>('/fixed-assets/details', { ...o(a), query: { kind, q } });
 
-export function createCategoryApi(accessToken: string, tenantId: string, input: CreateCategoryInput) {
-  return apiFetch<AssetCategory>('/fixed-assets/categories', {
-    accessToken, tenantId, method: 'POST', body: input,
+export const listAssetsApi = (a: A, query: Record<string, string>) => apiFetchWithMeta<Asset[]>('/fixed-assets/assets', { ...o(a), query });
+export const getAssetApi = (a: A, id: string) => apiFetch<Asset>(`/fixed-assets/assets/${id}`, o(a));
+export const assetHistoryApi = (a: A, id: string) => apiFetch<AssetHistory>(`/fixed-assets/assets/${id}/history`, o(a));
+export const createAssetApi = (a: A, body: AssetInput) => apiFetch<Asset>('/fixed-assets/assets', { ...o(a), method: 'POST', body });
+export const updateAssetApi = (a: A, id: string, body: AssetInput) => apiFetch<Asset>(`/fixed-assets/assets/${id}`, { ...o(a), method: 'PUT', body });
+export const deleteAssetApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/assets/${id}`, { ...o(a), method: 'DELETE' });
+export type AssetOp = 'acquire' | 'opening' | 'add-cost' | 'capitalize' | 'transfer' | 'revalue' | 'impair' | 'sell' | 'dispose';
+export const assetOpApi = (a: A, id: string, op: AssetOp, body: object) => apiFetch<Asset>(`/fixed-assets/assets/${id}/${op}`, { ...o(a), method: 'POST', body });
+
+export const listAttachmentsApi = (a: A, id: string) => apiFetch<Attachment[]>(`/fixed-assets/assets/${id}/attachments`, o(a));
+export const deleteAttachmentApi = (a: A, id: string, att: string) => apiFetch<void>(`/fixed-assets/assets/${id}/attachments/${att}`, { ...o(a), method: 'DELETE' });
+export async function uploadAttachmentApi(a: A, id: string, form: FormData): Promise<Attachment> {
+  const API_URL = process.env.NEXT_PUBLIC_API_LOCAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
+  const res = await fetch(`${API_URL}/fixed-assets/assets/${id}/attachments`, {
+    method: 'POST', headers: { Authorization: `Bearer ${a.accessToken}`, 'X-Tenant-ID': a.tenantId }, body: form,
   });
+  let payload: { success: boolean; data?: Attachment; error?: { message: string } };
+  try { payload = await res.json(); } catch { throw new Error('پاسخ نامعتبر از سرور'); }
+  if (!payload.success) throw new Error(payload.error?.message ?? 'خطا در بارگذاری فایل');
+  return payload.data as Attachment;
 }
 
-export function updateCategoryApi(accessToken: string, tenantId: string, id: string, input: UpdateCategoryInput) {
-  return apiFetch<AssetCategory>(`/fixed-assets/categories/${id}`, {
-    accessToken, tenantId, method: 'PUT', body: input,
-  });
-}
+export const listRunsApi = (a: A) => apiFetch<DepreciationRun[]>('/fixed-assets/depreciation/runs', o(a));
+export const getRunApi = (a: A, id: string) => apiFetch<{ run: DepreciationRun; lines: DepreciationLine[] }>(`/fixed-assets/depreciation/runs/${id}`, o(a));
+export const previewDepreciationApi = (a: A, body: object) => apiFetch<DepreciationPreview>('/fixed-assets/depreciation/preview', { ...o(a), method: 'POST', body });
+export const postDepreciationApi = (a: A, body: object) => apiFetch<DepreciationRun>('/fixed-assets/depreciation/runs', { ...o(a), method: 'POST', body });
+export const cancelRunApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/depreciation/runs/${id}/cancel`, { ...o(a), method: 'POST' });
 
-export function deleteCategoryApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ deleted: boolean }>(`/fixed-assets/categories/${id}`, {
-    accessToken, tenantId, method: 'DELETE',
-  });
-}
+export const listCountsApi = (a: A) => apiFetch<Count[]>('/fixed-assets/counts', o(a));
+export const getCountApi = (a: A, id: string) => apiFetch<Count>(`/fixed-assets/counts/${id}`, o(a));
+export const createCountApi = (a: A, body: object) => apiFetch<Count>('/fixed-assets/counts', { ...o(a), method: 'POST', body });
+export const updateCountLineApi = (a: A, id: string, line: string, body: object) =>
+  apiFetch<void>(`/fixed-assets/counts/${id}/lines/${line}`, { ...o(a), method: 'PUT', body });
+export const closeCountApi = (a: A, id: string) => apiFetch<void>(`/fixed-assets/counts/${id}/close`, { ...o(a), method: 'POST' });
 
-export function seedDefaultCategoriesApi(accessToken: string, tenantId: string) {
-  return apiFetch<{ created: number }>('/fixed-assets/categories/seed-defaults', {
-    accessToken, tenantId, method: 'POST',
-  });
-}
-
-// ── Assets ───────────────────────────────────────────────────────
-
-export function listAssetsApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { category_id?: string; status?: AssetStatus; search?: string; page?: number; per_page?: number },
-) {
-  const q: Record<string, string | number | undefined> = {};
-  if (query?.category_id) q.category_id = query.category_id;
-  if (query?.status) q.status = query.status;
-  if (query?.search) q.search = query.search;
-  if (query?.page) q.page = query.page;
-  if (query?.per_page) q.per_page = query.per_page;
-  return apiFetch<ListResult<Asset>>('/fixed-assets/assets', { accessToken, tenantId, query: q });
-}
-
-export function getAssetApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<Asset>(`/fixed-assets/assets/${id}`, { accessToken, tenantId });
-}
-
-export function createAssetApi(accessToken: string, tenantId: string, input: CreateAssetInput) {
-  return apiFetch<Asset>('/fixed-assets/assets', {
-    accessToken, tenantId, method: 'POST', body: input,
-  });
-}
-
-export function updateAssetApi(accessToken: string, tenantId: string, id: string, input: UpdateAssetInput) {
-  return apiFetch<Asset>(`/fixed-assets/assets/${id}`, {
-    accessToken, tenantId, method: 'PUT', body: input,
-  });
-}
-
-export function changeAssetStatusApi(accessToken: string, tenantId: string, id: string, status: AssetStatus) {
-  return apiFetch<{ status: string }>(`/fixed-assets/assets/${id}/status`, {
-    accessToken, tenantId, method: 'POST', body: { status },
-  });
-}
-
-export function deleteAssetApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ deleted: boolean }>(`/fixed-assets/assets/${id}`, {
-    accessToken, tenantId, method: 'DELETE',
-  });
-}
-
-// ── Depreciation Periods ─────────────────────────────────────────
-
-import type {
-  DepreciationPeriod, CreateDepPeriodInput, DepreciationLine,
-  BatchCalcResult, AssetSchedule, DepreciationPeriodStatus,
-} from '../types';
-
-export function listDepPeriodsApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { year?: number; status?: DepreciationPeriodStatus; page?: number; per_page?: number },
-) {
-  const q: Record<string, string | number | undefined> = {};
-  if (query?.year) q.year = query.year;
-  if (query?.status) q.status = query.status;
-  if (query?.page) q.page = query.page;
-  if (query?.per_page) q.per_page = query.per_page;
-  return apiFetch<ListResult<DepreciationPeriod>>('/fixed-assets/dep-periods', { accessToken, tenantId, query: q });
-}
-
-export function getDepPeriodApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<DepreciationPeriod>(`/fixed-assets/dep-periods/${id}`, { accessToken, tenantId });
-}
-
-export function createDepPeriodApi(accessToken: string, tenantId: string, input: CreateDepPeriodInput) {
-  return apiFetch<DepreciationPeriod>('/fixed-assets/dep-periods', {
-    accessToken, tenantId, method: 'POST', body: input,
-  });
-}
-
-export function deleteDepPeriodApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ deleted: boolean }>(`/fixed-assets/dep-periods/${id}`, {
-    accessToken, tenantId, method: 'DELETE',
-  });
-}
-
-export function batchCalculateApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<BatchCalcResult>(`/fixed-assets/dep-periods/${id}/calculate`, {
-    accessToken, tenantId, method: 'POST',
-  });
-}
-
-export function finalizeDepPeriodApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ status: string }>(`/fixed-assets/dep-periods/${id}/finalize`, {
-    accessToken, tenantId, method: 'POST',
-  });
-}
-
-export function reopenDepPeriodApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ status: string }>(`/fixed-assets/dep-periods/${id}/reopen`, {
-    accessToken, tenantId, method: 'POST',
-  });
-}
-
-export function listDepLinesApi(accessToken: string, tenantId: string, periodId: string) {
-  return apiFetch<DepreciationLine[]>(`/fixed-assets/dep-periods/${periodId}/lines`, {
-    accessToken, tenantId,
-  });
-}
-
-export function listAssetDepHistoryApi(accessToken: string, tenantId: string, assetId: string) {
-  return apiFetch<DepreciationLine[]>(`/fixed-assets/assets/${assetId}/dep-history`, {
-    accessToken, tenantId,
-  });
-}
-
-export function annualScheduleApi(accessToken: string, tenantId: string, months?: number) {
-  const q: Record<string, number | undefined> = {};
-  if (months) q.months = months;
-  return apiFetch<AssetSchedule[]>('/fixed-assets/schedule', { accessToken, tenantId, query: q });
-}
-
-// ── Disposals ────────────────────────────────────────────────────
-
-import type {
-  Disposal, CreateDisposalInput, DisposalType,
-  Maintenance, CreateMaintenanceInput, MaintenanceType,
-  AssetRegisterRow, AssetAgingBucket, DisposalSummaryResult,
-  AssetStatus as _AssetStatus,
-} from '../types';
-
-export function listDisposalsApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { asset_id?: string; type?: DisposalType; page?: number; per_page?: number },
-) {
-  const q: Record<string, string | number | undefined> = {};
-  if (query?.asset_id) q.asset_id = query.asset_id;
-  if (query?.type) q.type = query.type;
-  if (query?.page) q.page = query.page;
-  if (query?.per_page) q.per_page = query.per_page;
-  return apiFetch<ListResult<Disposal>>('/fixed-assets/disposals', { accessToken, tenantId, query: q });
-}
-
-export function getDisposalApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<Disposal>(`/fixed-assets/disposals/${id}`, { accessToken, tenantId });
-}
-
-export function createDisposalApi(accessToken: string, tenantId: string, input: CreateDisposalInput) {
-  return apiFetch<Disposal>('/fixed-assets/disposals', {
-    accessToken, tenantId, method: 'POST', body: input,
-  });
-}
-
-export function listAssetDisposalsApi(accessToken: string, tenantId: string, assetId: string) {
-  return apiFetch<Disposal[]>(`/fixed-assets/assets/${assetId}/disposals`, { accessToken, tenantId });
-}
-
-// ── Maintenance ──────────────────────────────────────────────────
-
-export function listMaintenanceApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { asset_id?: string; type?: MaintenanceType; page?: number; per_page?: number },
-) {
-  const q: Record<string, string | number | undefined> = {};
-  if (query?.asset_id) q.asset_id = query.asset_id;
-  if (query?.type) q.type = query.type;
-  if (query?.page) q.page = query.page;
-  if (query?.per_page) q.per_page = query.per_page;
-  return apiFetch<ListResult<Maintenance>>('/fixed-assets/maintenance', { accessToken, tenantId, query: q });
-}
-
-export function getMaintenanceApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<Maintenance>(`/fixed-assets/maintenance/${id}`, { accessToken, tenantId });
-}
-
-export function createMaintenanceApi(accessToken: string, tenantId: string, input: CreateMaintenanceInput) {
-  return apiFetch<Maintenance>('/fixed-assets/maintenance', {
-    accessToken, tenantId, method: 'POST', body: input,
-  });
-}
-
-export function deleteMaintenanceApi(accessToken: string, tenantId: string, id: string) {
-  return apiFetch<{ deleted: boolean }>(`/fixed-assets/maintenance/${id}`, {
-    accessToken, tenantId, method: 'DELETE',
-  });
-}
-
-export function listAssetMaintenanceApi(accessToken: string, tenantId: string, assetId: string) {
-  return apiFetch<Maintenance[]>(`/fixed-assets/assets/${assetId}/maintenance`, { accessToken, tenantId });
-}
-
-// ── Reports ──────────────────────────────────────────────────────
-
-export function reportAssetRegisterApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { category_id?: string; status?: _AssetStatus },
-) {
-  const q: Record<string, string | undefined> = {};
-  if (query?.category_id) q.category_id = query.category_id;
-  if (query?.status) q.status = query.status;
-  return apiFetch<AssetRegisterRow[]>('/fixed-assets/reports/asset-register', { accessToken, tenantId, query: q });
-}
-
-export function reportAssetAgingApi(accessToken: string, tenantId: string) {
-  return apiFetch<AssetAgingBucket[]>('/fixed-assets/reports/asset-aging', { accessToken, tenantId });
-}
-
-export function reportDisposalSummaryApi(
-  accessToken: string,
-  tenantId: string,
-  query?: { start_date?: string; end_date?: string },
-) {
-  const q: Record<string, string | undefined> = {};
-  if (query?.start_date) q.start_date = query.start_date;
-  if (query?.end_date) q.end_date = query.end_date;
-  return apiFetch<DisposalSummaryResult>('/fixed-assets/reports/disposal-summary', { accessToken, tenantId, query: q });
-}
+export const reportCatalogApi = (a: A) => apiFetch<ReportInfo[]>('/fixed-assets/reports', o(a));
+export const runReportApi = (a: A, name: string, query: Record<string, string>) => apiFetchWithMeta<Report>(`/fixed-assets/reports/${name}`, { ...o(a), query });

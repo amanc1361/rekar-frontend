@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { FormSection } from '@/components/layout';
 import {
-  createWarehouseAction, updateWarehouseAction, deleteWarehouseAction,
+  createWarehouseAction, updateWarehouseAction, deleteWarehouseAction, nextWarehouseCodeAction,
   setDefaultWarehouseAction,
 } from '@/features/inventory/actions';
 import type { Warehouse } from '@/types/api';
@@ -80,6 +80,8 @@ export function WarehousesClient({ tenantId, initialList }: Props) {
               <tr className="border-b border-[var(--border-primary)]">
                 <th className="px-3 py-2 text-start w-20">کد</th>
                 <th className="px-3 py-2 text-start">نام</th>
+                <th className="px-3 py-2 text-start">انباردار</th>
+                <th className="px-3 py-2 text-start">تلفن</th>
                 <th className="px-3 py-2 text-start">آدرس</th>
                 <th className="px-3 py-2 w-24">وضعیت</th>
                 <th className="px-3 py-2 w-44"></th>
@@ -119,14 +121,21 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
+  const [keeperName, setKeeperName] = useState('');
+  const [phone, setPhone] = useState('');
   const [isDefault, setIsDefault] = useState(isFirst);
+
+  // کد خودکار قابل تغییر: پیشنهاد سرور (بزرگ‌ترین کد عددی + ۱)
+  useEffect(() => {
+    nextWarehouseCodeAction(tenantId).then((c) => setCode((cur) => cur || c));
+  }, [tenantId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
       const result = await createWarehouseAction(tenantId, {
-        code, name, description, address, is_default: isDefault,
+        code: code.trim(), name, description, address, keeper_name: keeperName, phone, is_default: isDefault,
       });
       if (result.status === 'success') {
         onCreated();
@@ -146,10 +155,16 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="کد انبار" required htmlFor="wh_code">
-              <Input id="wh_code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="WH001" required />
+              <Input id="wh_code" value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" />
             </FormField>
-            <FormField label="نام" required htmlFor="wh_name">
+            <FormField label="نام انبار" required htmlFor="wh_name">
               <Input id="wh_name" value={name} onChange={(e) => setName(e.target.value)} placeholder="انبار مرکزی" required />
+            </FormField>
+            <FormField label="انباردار" htmlFor="wh_keeper" hint="نام مسئول انبار">
+              <Input id="wh_keeper" value={keeperName} onChange={(e) => setKeeperName(e.target.value)} />
+            </FormField>
+            <FormField label="تلفن" htmlFor="wh_phone">
+              <Input id="wh_phone" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
             </FormField>
           </div>
 
@@ -216,6 +231,8 @@ function ReadWarehouseRow({ wh, tenantId, onEdit, onError }: {
           </Badge>
         )}
       </td>
+      <td className="px-3 py-2 text-[var(--text-secondary)]">{wh.keeper_name || '—'}</td>
+      <td className="px-3 py-2 text-[var(--text-secondary)]" dir="ltr">{wh.phone || '—'}</td>
       <td className="px-3 py-2 text-[var(--text-secondary)] truncate max-w-xs">{wh.address || '—'}</td>
       <td className="px-3 py-2">
         {!wh.is_active && <Badge variant="warning">غیرفعال</Badge>}
@@ -254,20 +271,23 @@ function EditWarehouseRow({ wh, tenantId, onCancel, onSaved }: {
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState(wh.code);
   const [name, setName] = useState(wh.name);
+  const [keeperName, setKeeperName] = useState(wh.keeper_name ?? '');
+  const [phone, setPhone] = useState(wh.phone ?? '');
   const [description, setDescription] = useState(wh.description);
   const [address, setAddress] = useState(wh.address);
   const [isActive, setIsActive] = useState(wh.is_active);
 
   const handleSave = () => {
     setError(null);
-    if (!name.trim()) {
-      setError('نام الزامی است');
+    if (!name.trim() || !code.trim()) {
+      setError('کد و نام الزامی‌اند');
       return;
     }
     startTransition(async () => {
       const result = await updateWarehouseAction(tenantId, wh.id, {
-        name: name.trim(), description, address, is_active: isActive,
+        code: code.trim(), name: name.trim(), description, address, keeper_name: keeperName, phone, is_active: isActive,
       });
       if (result.status === 'success') onSaved();
       else setError(result.message ?? 'خطا');
@@ -276,10 +296,18 @@ function EditWarehouseRow({ wh, tenantId, onCancel, onSaved }: {
 
   return (
     <tr className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-      <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--text-tertiary)]">{wh.code}</td>
       <td className="px-3 py-2">
-        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-9" />
+        <Input value={code} onChange={(e) => setCode(e.target.value)} className="h-9 w-20" dir="ltr" aria-label="کد انبار" />
+      </td>
+      <td className="px-3 py-2">
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-9" aria-label="نام انبار" />
         {error && <p className="mt-1 text-xs text-[var(--danger)]">{error}</p>}
+      </td>
+      <td className="px-3 py-2">
+        <Input value={keeperName} onChange={(e) => setKeeperName(e.target.value)} className="h-9" aria-label="انباردار" />
+      </td>
+      <td className="px-3 py-2">
+        <Input value={phone} onChange={(e) => setPhone(e.target.value)} className="h-9" dir="ltr" aria-label="تلفن" />
       </td>
       <td className="px-3 py-2">
         <Input value={address} onChange={(e) => setAddress(e.target.value)} className="h-9" />
