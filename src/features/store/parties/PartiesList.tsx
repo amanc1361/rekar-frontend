@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { FileSpreadsheet, Plus, Search } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { listPartiesAction } from './actions';
 import type { Party, PartyType } from './types';
@@ -53,6 +53,7 @@ export function PartiesList({ tenantId }: { tenantId: string }) {
             </button>
           ))}
         </div>
+        <Link href={`${base}/import`}><Button type="button" variant="secondary" iconStart={<FileSpreadsheet size={15} />}>ورود مشتریان از اکسل</Button></Link>
         <Link href={`${base}/new`}><Button type="button" variant="primary" iconStart={<Plus size={15} />}>طرف حساب جدید</Button></Link>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}

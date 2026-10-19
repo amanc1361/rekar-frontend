@@ -48,3 +48,14 @@ it.each([false, true])('sends product options and invalidates the preview (null 
   expect(final.disabled).toBe(true);
   expect(screen.queryByText('ابزار/پیچ')).toBeNull();
 });
+
+it('shows automatic accounting prerequisites for customer import', async () => {
+  vi.mocked(importKindsAction).mockResolvedValue({ status: 'success', data: [{
+    key: 'customers', title: 'مشتریان', description: 'ورود مشتریان', module: 'store',
+    fields: [{ key: 'name', title: 'نام مشتری', required: true }],
+  }] });
+  render(<ImportWizard tenantId="tenant" module="store" />);
+  await screen.findByText('پیش‌نیازهای خودکار ورود مشتریان');
+  expect(screen.getByText(/تفصیلی حسابداری «خریدار\/فروشنده» ساخته/)).toBeTruthy();
+  expect(importKindsAction).toHaveBeenCalledWith('tenant', 'store');
+});

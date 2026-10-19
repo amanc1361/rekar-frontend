@@ -11,7 +11,7 @@ const fa = (n: number) => n.toLocaleString('fa-IR');
 const selectCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
 
 /**
- * ورود از اکسل (مشترک حسابداری و انبار): نوع ← فایل ← برگه و نگاشت ستون‌ها ←
+ * ورود از اکسل (مشترک حسابداری، انبار و فروشگاه): نوع ← فایل ← برگه و نگاشت ستون‌ها ←
  * بررسی بدون ثبت (همه‌ی خطاها با ردیف) ← ورود نهایی. ورود نهایی فقط پس از یک
  * بررسی بی‌خطا با همان فایل، برگه، نگاشت و گزینه‌ها فعال است؛ سرور هم دوباره
  * همه چیز را اعتبارسنجی می‌کند و در صورت هر خطا هیچ چیز ثبت نمی‌شود.
@@ -121,6 +121,12 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
               <p className="text-xs text-[var(--text-tertiary)]">گروه‌بندی خالی، گروه قبلی را پاک نمی‌کند. برای اصلاح گروه‌بندی فقط کد کالا، گروه و زیرگروه کافی است؛ سایر مشخصات تغییر نمی‌کنند.</p>
             </fieldset>
           )}
+          {kindKey === 'customers' && (
+            <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 text-sm">
+              <p className="font-semibold">پیش‌نیازهای خودکار ورود مشتریان</p>
+              <p className="mt-1 text-xs text-[var(--text-tertiary)]">برای هر مشتری، تفصیلی حسابداری «خریدار/فروشنده» ساخته و همان لحظه به مشتری متصل می‌شود. اگر کد مشتری خالی باشد، کد بعدی نیز خودکار تولید می‌شود.</p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" iconStart={<Download size={14} />} disabled={pending} onClick={downloadTemplate}>دریافت فایل نمونه</Button>
             <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-4 text-sm hover:bg-[var(--bg-secondary)]">
@@ -219,6 +225,11 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
                 </div>
               )}
             </div>
+          )}
+          {kindKey === 'customers' && result.errors.length === 0 && (
+            <p className="text-sm">{result.dry_run
+              ? `${fa(Number(result.info?.valid_customers ?? 0))} مشتری و تفصیلی متصل قابل ساخت است.`
+              : `${fa(Number(result.info?.accounting_details ?? result.created))} تفصیلی حسابداری ساخته و به مشتریان متصل شد.`}</p>
           )}
           {result.errors.length > 0 && (
             <div className="max-h-96 overflow-y-auto">

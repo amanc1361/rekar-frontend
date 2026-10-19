@@ -1,6 +1,6 @@
 /** ورود از اکسل — مطابق API یکپارچه‌ی /imports */
 
-export type ImportModule = 'accounting' | 'inventory';
+export type ImportModule = 'accounting' | 'inventory' | 'store';
 
 export type ImportField = { key: string; title: string; required: boolean; help?: string; example?: string };
 
