@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  forwardRef,
   useMemo,
   useRef,
   useState,
@@ -14,8 +13,10 @@ import {
   Building,
   Check,
   Factory,
+  FileText,
   Globe,
   Package,
+  Plus,
   Receipt,
   Search,
   ShoppingBag,
@@ -26,7 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { PublicCatalogModule } from '@/features/marketing/publicCatalog';
-import { cn } from '@/lib/utils';
+import styles from './PublicExperience.module.css';
 import { toPersianDigits } from '@/lib/utils/jalali';
 
 type ModuleShowcaseItem = {
@@ -194,7 +195,7 @@ function ModuleShowcaseContent({ items }: { items: readonly ModuleShowcaseItem[]
   const selectAt = (index: number) => {
     const normalized = (index + items.length) % items.length;
     setActiveId(items[normalized].id);
-    tabRefs.current[normalized]?.focus();
+    tabRefs.current[normalized]?.focus({ preventScroll: true });
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -214,85 +215,62 @@ function ModuleShowcaseContent({ items }: { items: readonly ModuleShowcaseItem[]
   };
 
   return (
-    <section id="modules" className="border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-24">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">
-          <h2 className="max-w-3xl text-3xl font-black leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] md:text-4xl">
-            هر ماژول، بخشی از یک جریان مالی واحد
-          </h2>
-          <p className="max-w-xl text-sm leading-7 text-[var(--text-secondary)] md:text-base md:leading-8">
-            ماژول را انتخاب کنید تا ساختار واقعی محیط کار و ابزارهایی را که در اختیار شما می‌گذارد ببینید.
-          </p>
+    <section id="modules" className={styles.modules}>
+      <div className={styles.shell}>
+        <div className={styles.sectionIntro}>
+          <h2 className={styles.sectionTitle}>ماژول‌های هماهنگ، برای یک جریان مالی واحد.</h2>
+          <p>از ابزار موردنیازتان شروع کنید. محیط کار و امکانات هر ماژول را اینجا بررسی کنید.</p>
         </div>
-
-        <div className="mt-10 overflow-hidden border-y border-[var(--border-secondary)] bg-[var(--bg-elevated)] sm:rounded-xl sm:border">
-          <div className="grid min-w-0 grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
-            <div
-              role="tablist"
-              aria-label="ماژول‌های ریکار"
-              className="flex gap-1 overflow-x-auto border-b border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 lg:block lg:space-y-1 lg:overflow-visible lg:border-b-0 lg:border-l lg:p-3"
-            >
-              {items.map((module, index) => (
-                <ModuleTab
+        <div className={styles.moduleStage}>
+          <div role="tablist" aria-label="ماژول‌های ریکار" className={styles.moduleTabs}>
+            {items.map((module, index) => {
+              const Icon = module.icon;
+              const active = module.id === activeModule.id;
+              return (
+                <button
                   key={module.id}
-                  ref={(node) => {
-                    tabRefs.current[index] = node;
-                  }}
-                  module={module}
-                  isActive={module.id === activeModule.id}
+                  ref={(node) => { tabRefs.current[index] = node; }}
+                  type="button"
+                  role="tab"
+                  id={`landing-module-tab-${module.id}`}
+                  aria-selected={active}
+                  aria-controls="landing-module-panel"
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setActiveId(module.id)}
                   onKeyDown={handleKeyDown}
-                />
-              ))}
-            </div>
-
-            <div
-              key={activeModule.id}
-              id={`landing-module-panel-${activeModule.id}`}
-              role="tabpanel"
-              aria-labelledby={`landing-module-tab-${activeModule.id}`}
-              className="landing-module-enter min-w-0 p-4 sm:p-6 lg:p-8"
-            >
-              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-                <div>
-                  <p className="text-xs font-semibold text-[var(--color-brand-600)]">
-                    ماژول {activeModule.title}
-                  </p>
-                  <h3 className="mt-2 text-2xl font-black text-[var(--text-primary)] md:text-3xl">
-                    {activeModule.title}
-                  </h3>
-                  <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
-                    {activeModule.description}
-                  </p>
+                  className={styles.moduleTab}
+                >
+                  <Icon size={17} aria-hidden="true" />{module.title}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            id="landing-module-panel"
+            role="tabpanel"
+            tabIndex={0}
+            aria-labelledby={`landing-module-tab-${activeModule.id}`}
+            className={styles.modulePanel}
+          >
+            <div className={styles.moduleNarrative}>
+              <h3>{activeModule.title}</h3>
+              <p>{activeModule.description}</p>
+              {activeModule.price && (
+                <div className={styles.modulePrice}>
+                  <span>قیمت فعلی کاتالوگ</span><strong>{activeModule.price}</strong>
                 </div>
-                {activeModule.price && (
-                  <p className="border-r-2 border-[var(--color-brand-500)] pe-3 text-xs leading-6 text-[var(--text-tertiary)] lg:max-w-44">
-                    قیمت فعلی کاتالوگ
-                    <strong className="block text-sm text-[var(--text-primary)]">{activeModule.price}</strong>
-                  </p>
-                )}
-              </div>
-
-              <ProductWorkspace module={activeModule} />
-
-              <div className="mt-5 border-t border-[var(--border-primary)] pt-5">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">امکانات ثبت‌شده برای این ماژول</p>
-                {activeModule.capabilities.length > 0 ? (
-                  <ul className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {activeModule.capabilities.map((capability) => (
-                      <li key={capability} className="flex items-start gap-2 text-xs leading-6 text-[var(--text-secondary)]">
-                        <Check size={14} className="mt-1 shrink-0 text-[var(--color-brand-600)]" aria-hidden="true" />
-                        {capability}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs leading-6 text-[var(--text-tertiary)]">
-                    جزئیات امکانات این ماژول در کاتالوگ عمومی درج نشده است.
-                  </p>
-                )}
-              </div>
+              )}
+              {activeModule.capabilities.length > 0 ? (
+                <ul className={styles.capabilityList} aria-label={`امکانات ${activeModule.title}`}>
+                  {activeModule.capabilities.map((capability) => (
+                    <li key={capability}><Check size={14} aria-hidden="true" /><span>{capability}</span></li>
+                  ))}
+                </ul>
+              ) : (
+                <p>جزئیات امکانات این ماژول در کاتالوگ عمومی درج نشده است.</p>
+              )}
             </div>
+            <ProductWorkspace module={activeModule} />
           </div>
         </div>
       </div>
@@ -306,109 +284,29 @@ function ProductWorkspace({ module }: { module: ModuleShowcaseItem }) {
     action: 'عملیات جدید',
     columns: ['عنوان', 'شرح', 'وضعیت', 'عملیات'],
   };
-  const Icon = module.icon;
 
   return (
-    <div className="mt-7 overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-primary)] shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-primary)] px-4 py-3.5">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[color-mix(in_oklch,var(--color-brand-500)_10%,var(--bg-secondary))] text-[var(--color-brand-600)]">
-            <Icon size={16} aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-bold text-[var(--text-primary)]">{config.title}</p>
-            <p className="mt-0.5 text-[9px] text-[var(--text-tertiary)]">نمای نزدیک از ساختار محیط محصول</p>
-          </div>
+    <figure className={styles.workspace}>
+      <div className={styles.workspaceSurface}>
+        <div className={styles.workspaceHeading}>
+          <h4>{config.title}</h4>
         </div>
-        <span className="rounded-md bg-[var(--color-brand-600)] px-3 py-2 text-[10px] font-semibold text-white">
-          {config.action}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] px-3 py-2.5">
-        <span className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2.5 text-[10px] text-[var(--text-quaternary)] sm:max-w-64">
-          <Search size={13} aria-hidden="true" />
-          جست‌وجو در فهرست
-        </span>
-        <span className="flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2.5 text-[10px] text-[var(--text-secondary)]">
-          <SlidersHorizontal size={12} aria-hidden="true" />
-          فیلترها
-        </span>
-      </div>
-
-      <div className="overflow-x-auto">
-        <div className="min-w-[36rem]">
-          <div
-            className="grid border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-2.5 text-[9px] font-semibold text-[var(--text-secondary)]"
-            style={{ gridTemplateColumns: `repeat(${config.columns.length}, minmax(0, 1fr))` }}
-          >
-            {config.columns.map((column) => (
-              <span key={column}>{column}</span>
-            ))}
-          </div>
-          {[0, 1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="grid min-h-11 items-center border-b border-[var(--border-primary)] px-4 last:border-b-0"
-              style={{ gridTemplateColumns: `repeat(${config.columns.length}, minmax(0, 1fr))` }}
-            >
-              {config.columns.map((column, columnIndex) => (
-                <span
-                  key={column}
-                  className={cn(
-                    'h-2 rounded-full bg-[var(--bg-tertiary)]',
-                    columnIndex === 0 ? (row % 2 === 0 ? 'w-3/4' : 'w-1/2') : 'w-2/5'
-                  )}
-                />
-              ))}
-            </div>
-          ))}
+        <div className={styles.workspaceTools}>
+          <span><Search size={14} aria-hidden="true" />جست‌وجو در فهرست</span>
+          <span><SlidersHorizontal size={14} aria-hidden="true" />فیلترها</span>
+        </div>
+        <div className={styles.workspaceColumns}>
+          {config.columns.map((column) => <span key={column}>{column}</span>)}
+        </div>
+        <div className={styles.workspaceEmpty}>
+          <FileText size={26} aria-hidden="true" />
+          <p>اطلاعات و اسناد {module.title} در این محیط ثبت و پیگیری می‌شوند.</p>
+          <span className={styles.workspaceAction}>{config.action}<Plus size={14} aria-hidden="true" /></span>
         </div>
       </div>
-    </div>
+      <figcaption className={styles.workspaceCaption}>
+        نمای ساختار محیط {module.title}؛ اطلاعات هر شرکت پس از ورود به حساب، در فضای اختصاصی آن نمایش داده می‌شود.
+      </figcaption>
+    </figure>
   );
 }
-
-const ModuleTab = forwardRef<
-  HTMLButtonElement,
-  {
-    module: ModuleShowcaseItem;
-    isActive: boolean;
-    onClick: () => void;
-    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  }
->(function ModuleTab({ module, isActive, onClick, onKeyDown }, ref) {
-  const Icon = module.icon;
-
-  return (
-    <button
-      ref={ref}
-      id={`landing-module-tab-${module.id}`}
-      type="button"
-      role="tab"
-      tabIndex={isActive ? 0 : -1}
-      aria-selected={isActive}
-      aria-controls={`landing-module-panel-${module.id}`}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      className={cn(
-        'group flex min-w-40 shrink-0 items-center gap-2.5 rounded-lg border-r-2 px-3 py-3 text-start transition-colors lg:w-full lg:min-w-0',
-        isActive
-          ? 'border-[var(--color-brand-500)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm'
-          : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]'
-      )}
-    >
-      <span
-        className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
-          isActive
-            ? 'bg-[color-mix(in_oklch,var(--color-brand-500)_11%,var(--bg-secondary))] text-[var(--color-brand-600)]'
-            : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)]'
-        )}
-      >
-        <Icon size={16} aria-hidden="true" />
-      </span>
-      <span className="whitespace-nowrap text-sm font-semibold">{module.title}</span>
-    </button>
-  );
-});

@@ -7,6 +7,7 @@ import { Button, FormField, Alert } from '@/components/ui';
 import { PhoneInput } from './PhoneInput';
 import { PasswordInput } from './PasswordInput';
 import { loginAction, initialFormState } from '../actions';
+import styles from '@/components/marketing/PublicExperience.module.css';
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, initialFormState);
@@ -19,41 +20,44 @@ export function LoginForm() {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-5" noValidate aria-busy={pending}>
+    <form action={action} className={styles.loginForm} noValidate aria-busy={pending}>
       <FormField
         label="شماره موبایل"
         required
         htmlFor="phone"
-        error={state.fieldErrors?.phone}
       >
         <PhoneInput
           id="phone"
           name="phone"
           autoFocus
           error={!!state.fieldErrors?.phone}
+          aria-describedby={state.fieldErrors?.phone ? 'login-phone-error' : undefined}
           required
         />
+        {state.fieldErrors?.phone && <p id="login-phone-error" role="alert" className="text-xs text-[var(--danger)]">{state.fieldErrors.phone}</p>}
       </FormField>
 
       <FormField
         label="رمز عبور"
         required
         htmlFor="password"
-        error={state.fieldErrors?.password}
       >
         <PasswordInput
           id="password"
           name="password"
           autoComplete="current-password"
           error={!!state.fieldErrors?.password}
+          toggleTabIndex={0}
+          aria-describedby={state.fieldErrors?.password ? 'login-password-error' : undefined}
           required
         />
+        {state.fieldErrors?.password && <p id="login-password-error" role="alert" className="text-xs text-[var(--danger)]">{state.fieldErrors.password}</p>}
       </FormField>
 
       <div className="-mt-1 flex items-center justify-end">
         <Link
           href="/forgot-password"
-          className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className={styles.forgotLink}
         >
           فراموشی رمز عبور
         </Link>
@@ -67,11 +71,11 @@ export function LoginForm() {
         {pending ? 'در حال ورود...' : 'ورود'}
       </Button>
 
-      <p className="border-t border-[var(--border-primary)] pt-4 text-center text-sm text-[var(--text-secondary)]">
+      <p className={styles.registerPrompt}>
         <span>حساب ندارید؟</span>
         <Link
           href="/register"
-          className="ms-1 font-medium text-[var(--text-primary)] hover:underline"
+          className="hover:underline"
         >
           ثبت‌نام کنید
         </Link>

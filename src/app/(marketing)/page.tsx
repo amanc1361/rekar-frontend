@@ -20,6 +20,7 @@ import {
 import { PricingCalculator } from '@/features/marketing/components/PricingCalculator';
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
+import styles from '@/components/marketing/PublicExperience.module.css';
 
 const TRUST_ITEMS = [
   { label: 'چندشرکتی', icon: Building2 },
@@ -45,7 +46,7 @@ export default async function LandingPage() {
   const catalog = await fetchPublicCatalog();
 
   return (
-    <>
+    <div className={styles.experience}>
       <HeroSection />
       <TrustStrip />
       <FeaturesSection />
@@ -58,7 +59,7 @@ export default async function LandingPage() {
       />
       <LandingFAQ />
       <FinalCTA />
-    </>
+    </div>
   );
 }
 
@@ -164,39 +165,21 @@ function mapCatalogPlans(
 
 function HeroSection() {
   return (
-    <section className="overflow-hidden border-b border-[var(--border-primary)]">
-      <div className="mx-auto max-w-[1240px] px-4 pb-12 pt-14 sm:px-6 sm:pt-18 lg:pb-16 lg:pt-20">
-        <div className="grid min-w-0 grid-cols-1 items-end gap-7 lg:grid-cols-12 lg:gap-10">
-          <h1 className="min-w-0 text-[2.5rem] font-black leading-[1.22] tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl lg:col-span-7 lg:text-[3.45rem]">
-            از ثبت فروش تا گزارش مالی،
-            <span className="block text-[var(--color-brand-600)]">یک مسیر روشن.</span>
-          </h1>
-
-          <div className="lg:col-span-5 lg:pb-1">
-            <p className="max-w-xl text-base leading-8 text-[var(--text-secondary)] sm:text-lg">
-              ریکار حسابداری، فروش، انبار و خزانه‌داری را در یک فضای ابری به هم متصل می‌کند؛ تا اطلاعات یک‌بار ثبت شود و اثر آن قابل پیگیری بماند.
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="/register" className="sm:min-w-44">
-                <Button size="lg" className="w-full" iconEnd={<ArrowLeft size={17} />}>
-                  {LANDING_PAGE_COPY.primaryAction}
-                </Button>
-              </Link>
-              <Link
-                href="#modules"
-                className="inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-secondary)] underline-offset-8 transition-colors hover:text-[var(--text-primary)]"
-              >
-                دیدن ماژول‌ها
-              </Link>
-            </div>
-            <p className="mt-4 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
-              <CheckCircle2 size={14} className="text-[var(--success)]" aria-hidden="true" />
-              {LANDING_PAGE_COPY.trialNote}
-            </p>
+    <section className={styles.hero}>
+      <div className={styles.shell}>
+        <h1 className={styles.heroTitle}>حسابداری و عملیات کسب‌وکار، در یک محیط هماهنگ.</h1>
+        <div className={styles.heroIntro}>
+          <p>از فاکتور فروش و گردش انبار تا دریافت و سند حسابداری؛ ریکار ارتباط عملیات روزانه را در یک فضای ابری حفظ می‌کند.</p>
+          <div className={styles.actions}>
+            <Link href="/register" className={styles.primaryLink}>{LANDING_PAGE_COPY.primaryAction}<ArrowLeft size={17} aria-hidden="true" /></Link>
+            <Link href="#modules" className={styles.secondaryLink}>آشنایی با ماژول‌ها</Link>
           </div>
         </div>
-
         <LandingProductPreview />
+        <div className={styles.heroFoot}>
+          <p className={styles.trial}><CheckCircle2 size={15} aria-hidden="true" />{LANDING_PAGE_COPY.trialNote}</p>
+          <Link href="#features">برای تیم مالی، مدیران و صاحبان کسب‌وکار<ArrowLeft size={15} aria-hidden="true" /></Link>
+        </div>
       </div>
     </section>
   );
@@ -204,13 +187,12 @@ function HeroSection() {
 
 function TrustStrip() {
   return (
-    <section className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 md:divide-x md:divide-x-reverse md:divide-[var(--border-primary)]">
+    <section className={styles.trust}>
+      <div className={styles.shell}>
+        <div className={styles.trustItems}>
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div
               key={label}
-              className="flex items-center justify-center gap-2.5 border-b border-[var(--border-primary)] px-3 py-4 text-xs font-medium text-[var(--text-secondary)] odd:border-l md:border-0 md:odd:border-l-0"
             >
               <Icon size={15} className="text-[var(--color-brand-600)]" aria-hidden="true" />
               <span>{label}</span>
@@ -224,28 +206,25 @@ function TrustStrip() {
 
 function FeaturesSection() {
   return (
-    <section id="features" className="py-20 md:py-24">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="text-3xl font-black leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] md:text-4xl">
+    <section id="features" className={styles.features}>
+      <div className={styles.shell}>
+        <div className={styles.sectionIntro}>
+          <h2 className={styles.sectionTitle}>
             ابزارهای دقیق، برای کار مالیِ روزمره
           </h2>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-[var(--text-secondary)] md:text-base md:leading-8">
+          <p>
             ساختار ریکار کمک می‌کند تیم شما بدون پراکندگی بین فایل‌ها و نرم‌افزارهای جدا، کنترل لازم را روی عملیات و دسترسی‌ها داشته باشد.
           </p>
         </div>
 
-        <div className="border-t border-[var(--border-secondary)]">
+        <div className={styles.featureList}>
           {LANDING_FEATURES.map(({ title, description, icon: Icon }) => (
             <article
               key={title}
-              className="grid gap-3 border-b border-[var(--border-secondary)] py-6 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6"
+              className={styles.featureRow}
             >
-              <h3 className="flex items-center gap-3 text-base font-bold text-[var(--text-primary)]">
-                <Icon size={18} className="shrink-0 text-[var(--color-brand-600)]" aria-hidden="true" />
-                {title}
-              </h3>
-              <p className="text-sm leading-7 text-[var(--text-secondary)]">{description}</p>
+              <Icon size={21} aria-hidden="true" />
+              <div><h3>{title}</h3><p>{description}</p></div>
             </article>
           ))}
         </div>
@@ -446,35 +425,20 @@ function PricingCard({
 
 function FinalCTA() {
   return (
-    <section className="bg-[var(--color-brand-700)] text-white">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-8 px-4 py-14 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <section className={styles.closing}>
+      <div className={`${styles.shell} ${styles.closingInner}`}>
         <div>
-          <p className="flex items-center gap-2 text-xs font-medium text-white/70">
-            <ClipboardCheck size={15} aria-hidden="true" />
-            آماده برای شروع حسابداری منظم
-          </p>
-          <h2 className="mt-3 text-3xl font-black leading-tight tracking-tight md:text-4xl">
+          <h2>
             {LANDING_PAGE_COPY.ctaTitle}
           </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 md:text-base">
+          <p>
             {LANDING_PAGE_COPY.ctaDescription}
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-          <Link href="/register" className="min-w-48">
-            <Button
-              size="lg"
-              fullWidth
-              className="!bg-white !text-[var(--color-brand-700)] hover:!bg-white/90"
-              iconEnd={<ArrowLeft size={16} />}
-            >
-              {LANDING_PAGE_COPY.ctaAction}
-            </Button>
-          </Link>
-          <Link href="/login" className="text-center text-sm font-medium text-white/75 underline underline-offset-4 hover:text-white">
-            قبلاً حساب ساخته‌اید؟ ورود
-          </Link>
+        <div className={styles.actions}>
+          <Link href="/register" className={styles.primaryLink}>{LANDING_PAGE_COPY.ctaAction}<ArrowLeft size={16} aria-hidden="true" /></Link>
+          <Link href="/login" className={styles.secondaryLink}>ورود به حساب</Link>
         </div>
       </div>
     </section>
