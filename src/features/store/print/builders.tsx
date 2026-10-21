@@ -33,11 +33,11 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
   return {
     title: KIND[kind].title, number: inv.invoice_number, date: inv.invoice_date, meta,
     party: partyOf(KIND[kind].party, inv.party_name, inv.party_code, party),
-    columns: lineColumns<InvoiceLine>((l) => (l.length && l.width ? `ابعاد ${fa(l.length, 4)} × ${fa(l.width, 4)}` : '')),
+    columns: lineColumns<InvoiceLine>((l) => (l.length && l.width ? `ابعاد ${fa(l.length, 4)} در ${fa(l.width, 4)}، ${fa(l.piece_count ?? '1')} عدد` : '')),
     rows: inv.lines ?? [],
     rowText: (l) => `${l.item_name} ${l.description}`,
     rowAmount: (l) => n(l.net_amount) + n(l.vat_amount),
-    receiptLines: (inv.lines ?? []).map((l) => ({ name: l.item_name, qtyText: `${l.length && l.width ? `${fa(l.length, 4)} × ${fa(l.width, 4)} = ` : ''}${fa(l.quantity, 4)} ${l.unit_name}`, price: n(l.unit_price), amount: n(l.net_amount), discount: n(l.discount_amount) })),
+    receiptLines: (inv.lines ?? []).map((l) => ({ name: l.item_name, qtyText: `${l.length && l.width ? `${fa(l.length, 4)} × ${fa(l.width, 4)} × ${fa(l.piece_count ?? '1')} عدد = ` : ''}${fa(l.quantity, 4)} ${l.unit_name}`, price: n(l.unit_price), amount: n(l.net_amount), discount: n(l.discount_amount) })),
     totals: [
       { k: 'جمع کالا و خدمات', v: fa(inv.gross_total) }, { k: 'تخفیف', v: fa(inv.line_discount_total) }, { k: 'مالیات و عوارض ارزش افزوده', v: fa(inv.vat_total) },
       { k: 'اضافات', v: fa(inv.additions_total) }, { k: 'کسورات', v: fa(inv.deductions_total) }, { k: 'مبلغ نهایی فاکتور', v: fa(final), strong: true },

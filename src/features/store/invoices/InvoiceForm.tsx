@@ -8,7 +8,7 @@ import { Alert, Badge, Button, FormField, Input, SearchableSelect, type Searchab
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { EmployeeShareRow } from './EmployeeShareRow';
-import { SurfaceDimensions, surfaceQuantity } from './SurfaceDimensions';
+import { SurfaceDimensions, surfaceQuantity, normalizeSurfaceNumber } from './SurfaceDimensions';
 import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { listPartiesAction } from '@/features/store/parties/actions';
 import { listServicesAction } from '@/features/store/services/actions';
@@ -40,7 +40,7 @@ const num = (v: string) => Number((v || '0').replace(/,/g, ''));
 function emptyLine(type: LineType, warehouseId: string | null): FormLine {
   return {
     key: key(), line_type: type, variant_id: null, warehouse_id: type === 'goods' ? warehouseId : null, unit_id: null, service_id: null,
-    quantity: '1', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
+    length: null, width: null, piece_count: '1', quantity: '1', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
     item_label: '', item_code: '', unit_name: '', units: [], vat_rate: '0',
     performed_by_party_id: null, employee_share_type: '', employee_share_percent: '', employee_share_amount: '', performer_label: '',
   };
@@ -52,7 +52,7 @@ function fromInvoice(inv: Invoice): FormLine[] {
     quantity: l.quantity, unit_price: l.unit_price, discount_mode: 'amount', discount_percent: l.discount_percent, discount_amount: l.discount_amount,
     description: l.description, item_label: l.item_name, item_code: l.item_code, unit_name: l.unit_name,
     units: l.unit_id ? [{ id: l.unit_id, name: l.unit_name, factor: '1', group: l.unit_group }] : [], vat_rate: l.vat_rate,
-    length: l.length ?? null, width: l.width ?? null,
+    length: l.length ?? null, width: l.width ?? null, piece_count: l.piece_count ?? '1',
     performed_by_party_id: l.employee_share?.performed_by_party_id ?? null, employee_share_type: l.employee_share?.employee_share_type ?? '',
     employee_share_percent: l.employee_share?.employee_share_percent ?? '', employee_share_amount: l.employee_share?.employee_share_type === 'fixed_amount' ? l.employee_share.employee_share_amount : '',
     performer_label: l.employee_share ? `${l.employee_share.performed_by_code} — ${l.employee_share.performed_by_name}` : '',
@@ -171,7 +171,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if (!g) return setLine(l.key, { variant_id: null, item_label: '', unit_id: null, units: [] });
     if (g.tracking_type !== 'none') return setError(`کالای «${g.name}» ردیابی بچ/سریال دارد؛ فعلاً با سند انبار ثبت کنید`);
     const next = lineFromGoods(g, l.warehouse_id ?? defaultWh);
-    // کالای سطحی: مقدار فقط از طول × عرض (ابعاد تازه)
+    // کالای سطحی: مقدار فقط از طول × عرض × تعداد (ابعاد تازه)
     const quantity = saleInvoice && isSurface(next) ? '' : l.quantity;
     setLine(l.key, { ...next, key: l.key, quantity, unit_price: l.unit_price || next.unit_price, description: l.description });
   };
@@ -253,7 +253,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     for (const [i, l] of lines.entries()) {
       if (!l.variant_id && !l.service_id) continue;
       if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
-      if (surface(l) && !(num(l.length ?? '') > 0 && num(l.width ?? '') > 0)) return `ردیف ${i + 1}: طول و عرض را وارد کنید (واحد سطحی)`;
+      if (surface(l) && !surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1')) return `ردیف ${i + 1}: طول و عرض مثبت و تعداد صحیح بزرگ‌تر از صفر را وارد کنید (واحد سطحی)`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
     if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
@@ -278,7 +278,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           : { performed_by_party_id: null, employee_share_type: '', employee_share_percent: '0', employee_share_amount: '0' }),
         warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
         // ابعاد فقط ردیف سطحی فاکتور فروش (سرور مقدار را دوباره از طول × عرض حساب می‌کند)
-        length: surf ? l.length : null, width: surf ? l.width : null,
+        length: surf ? normalizeSurfaceNumber(l.length ?? '') : null, width: surf ? normalizeSurfaceNumber(l.width ?? '') : null, piece_count: surf ? normalizeSurfaceNumber(l.piece_count ?? '1') : null,
       })),
       charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
       ...(proforma ? { valid_until: validUntil }
@@ -415,7 +415,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   </td>}
                   <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={col(3)}>
                     {surface(l)
-                      ? <span className="flex h-9 items-center justify-end rounded-md bg-[var(--bg-secondary)] px-2 text-sm tabular-nums" title="طول × عرض" aria-label="مقدار (طول × عرض)">
+                      ? <span className="flex h-9 items-center justify-end rounded-md bg-[var(--bg-secondary)] px-2 text-sm tabular-nums" title="طول × عرض × تعداد" aria-label="متراژ کل (طول × عرض × تعداد)">
                           {l.quantity ? num(l.quantity).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) : '—'}</span>
                       : <Input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-label="مقدار" className="h-9" />}
                   </td>
@@ -427,7 +427,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                             const toSurface = saleInvoice && u?.group === 'area';
                             // به سطحی: مقدار از ابعاد؛ به غیرسطحی: ابعاد پاک (اثری بر محاسبه ندارد) و مقدار قابل ویرایش
                             setLine(l.key, { unit_id: e.target.value, unit_name: u?.name ?? '',
-                              ...(toSurface ? { quantity: surfaceQuantity(l.length ?? '', l.width ?? '') } : { length: null, width: null }) });
+                              ...(toSurface ? { quantity: surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1') } : { length: null, width: null, piece_count: null }) });
                           }}>
                           {l.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                         </select>
@@ -459,7 +459,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     <td />
                     <td colSpan={warehoused ? 11 : 10} className="px-1 pb-2">
                       <SurfaceDimensions line={l} unitName={l.unit_name}
-                        onChange={(length, width) => setLine(l.key, { length, width, quantity: surfaceQuantity(length, width) })} />
+                        onChange={(length, width, piece_count) => setLine(l.key, { length, width, piece_count, quantity: surfaceQuantity(length, width, piece_count) })} />
                     </td>
                   </tr>
                 )}

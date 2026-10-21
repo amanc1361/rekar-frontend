@@ -30,8 +30,8 @@ export type InvoiceLine = {
   /** فقط ردیف خدمت فاکتور فروش: کارکن انجام‌دهنده و سهم ثبت‌شده */
   employee_share?: { performed_by_party_id: string; performed_by_code: string; performed_by_name: string; employee_share_type: '' | EmployeeShareType;
     employee_share_percent: string | null; employee_share_amount: string } | null;
-  /** فقط فاکتور فروش: گروه واحد ردیف کالا (area = سطحی) و ابعاد ردیف سطحی (مقدار = طول × عرض) */
-  unit_group?: string; length?: string | null; width?: string | null;
+  /** فقط فاکتور فروش: گروه واحد ردیف کالا (area = سطحی) و ابعاد ردیف سطحی (مقدار = طول × عرض × تعداد) */
+  unit_group?: string; length?: string | null; width?: string | null; piece_count?: string | null;
 };
 
 export type EmployeeShareType = 'percentage' | 'fixed_amount';
@@ -63,7 +63,7 @@ export type LineInput = {
   /** فقط ردیف خدمت فاکتور فروش */
   performed_by_party_id?: string | null; employee_share_type?: '' | EmployeeShareType; employee_share_percent?: string; employee_share_amount?: string;
   /** فقط ردیف کالای فاکتور فروش با واحد سطحی */
-  length?: string | null; width?: string | null;
+  length?: string | null; width?: string | null; piece_count?: string | null;
 };
 
 export type ChargeInput = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };

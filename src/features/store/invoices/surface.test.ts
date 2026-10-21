@@ -4,6 +4,12 @@ import type { Invoice, InvoiceLine } from './types';
 import { surfaceQuantity } from './SurfaceDimensions';
 
 describe('surfaceQuantity — مقدار = طول × عرض (دقت ۴ رقم، بدون Floating Point)', () => {
+  it('پنج بنر یک در دو، ده مترمربع', () => expect(surfaceQuantity('1', '2', '5')).toBe('10'));
+  it('تعداد با ارقام فارسی', () => expect(surfaceQuantity('۱', '۲', '۵')).toBe('10'));
+  it('گرد کردن پس از ضرب تعداد', () => expect(surfaceQuantity('1.25', '0.333', '5')).toBe('2.0813'));
+  it('تعداد باید صحیح و مثبت باشد', () => {
+    for (const count of ['', '0', '-1', '1.5', 'abc']) expect(surfaceQuantity('1', '2', count)).toBe('');
+  });
   it('مترمربع اعشاری', () => expect(surfaceQuantity('2.4', '1.2')).toBe('2.88'));
   it('سانتی‌مترمربع صحیح', () => expect(surfaceQuantity('120', '80')).toBe('9600'));
   it('گرد کردن نیم به بالا مثل سرور', () => expect(surfaceQuantity('1.25', '0.333')).toBe('0.4163'));
@@ -41,9 +47,11 @@ describe('چاپ فاکتور — ستون‌های رسمی؛ ابعاد ردی
     expect(doc('sale', [line({})]).columns.reduce((s, c) => s + c.width, 0)).toBe(100);
   });
   it('ردیف سطحی: ابعاد زیر شرح کالا و در فیش «طول × عرض = مقدار»', () => {
-    const d = doc('sale', [line({ length: '2.4', width: '1.2' }), line({ line_no: 2, unit_name: 'عدد', quantity: '3' })]);
+    const d = doc('sale', [line({ length: '1', width: '2', piece_count: '5', quantity: '10' }), line({ line_no: 2, unit_name: 'عدد', quantity: '3' })]);
     const desc = d.columns[2];
-    expect(text(desc.render(d.rows[0], 0))).toContain('ابعاد');
+    expect(text(desc.render(d.rows[0], 0))).toContain('ابعاد ۱ در ۲، ۵ عدد');
+    expect(d.receiptLines[0].qtyText).toContain('۵ عدد');
+    expect(d.receiptLines[0].qtyText).toContain('۱۰');
     expect(text(desc.render(d.rows[1], 1))).not.toContain('ابعاد');
     expect(d.receiptLines[0].qtyText).toContain('×');
   });
