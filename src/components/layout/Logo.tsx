@@ -25,7 +25,15 @@ export function Logo({ size = 'md', href = '/', className }: LogoProps) {
           alt=""
           fill
           sizes="40px"
-          className="object-contain"
+          className="brand-logo-light object-contain"
+          priority={size === 'lg'}
+        />
+        <Image
+          src={APP_BRAND.logoDarkSrc}
+          alt=""
+          fill
+          sizes="40px"
+          className="brand-logo-dark object-contain"
           priority={size === 'lg'}
         />
       </div>

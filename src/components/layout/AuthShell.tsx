@@ -58,7 +58,7 @@ export function AuthShell({ title, subtitle, eyebrow, children, footer }: AuthSh
         aria-hidden="true"
       />
 
-      <header className="relative mx-auto flex h-[4.5rem] w-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
+      <header className="relative mx-auto flex h-[4.5rem] w-full max-w-[1240px] items-center justify-between px-4 sm:px-6">
         <Logo size="md" />
         <ThemeToggle />
       </header>

@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Building2,
   Cloud,
-  Compass,
   Eye,
   FileCheck2,
   Fingerprint,
@@ -17,7 +16,6 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { LandingSectionHeading } from '@/components/marketing/LandingSectionHeading';
 import { Button } from '@/components/ui';
 import { ABOUT_PAGE_COPY, COMPANY_IDENTITY, COMPANY_NAME_EN } from '@/constants/app';
 
@@ -46,30 +44,25 @@ const IDENTITY_ROWS = [
 export default function AboutUsPage() {
   return (
     <div className="overflow-hidden">
-      {/* ── معرفی ── */}
       <section className="relative border-b border-[var(--border-primary)]">
         <div
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_82%_18%,color-mix(in_oklch,var(--color-brand-500)_14%,transparent),transparent_34%),linear-gradient(to_bottom,color-mix(in_oklch,var(--bg-secondary)_72%,transparent),transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_82%_18%,color-mix(in_oklch,var(--color-brand-500)_11%,transparent),transparent_34%),linear-gradient(to_bottom,color-mix(in_oklch,var(--bg-secondary)_68%,transparent),transparent)]"
           aria-hidden="true"
         />
-        <div className="mx-auto grid max-w-[1240px] gap-12 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <div className="max-w-3xl">
-            <p className="inline-flex rounded-full border border-[var(--color-brand-500)]/20 bg-[var(--color-brand-500)]/8 px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-600)]">
-              {ABOUT_PAGE_COPY.eyebrow}
-            </p>
-            <h1 className="mt-6 text-4xl font-black leading-[1.3] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+        <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:px-6 md:py-18 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:gap-16">
+          <div>
+            <span className="mb-5 block h-1 w-12 rounded-full bg-[var(--color-brand-500)]" aria-hidden="true" />
+            <h1 className="max-w-3xl text-4xl font-black leading-[1.3] tracking-[-0.025em] text-[var(--text-primary)] sm:text-5xl">
               ریکار، محصول گروه نرم‌افزاری{' '}
-              <bdi dir="ltr" className="text-[var(--color-brand-600)]">{COMPANY_NAME_EN}</bdi>
+              <bdi dir="ltr" className="inline-block whitespace-nowrap text-[var(--color-brand-600)]">{COMPANY_NAME_EN}</bdi>
             </h1>
-            <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--text-secondary)] md:text-lg md:leading-9">
+            <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--text-secondary)]">
               {ABOUT_PAGE_COPY.description}
             </p>
           </div>
 
-          {/* کارت هویت */}
-          <div className="relative mx-auto w-full max-w-md lg:mx-0">
-            <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-[var(--color-brand-500)]/8 blur-2xl" aria-hidden="true" />
-            <div className="rounded-[1.75rem] border border-[var(--border-primary)] bg-[var(--bg-elevated)]/95 p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.5)] backdrop-blur sm:p-8">
+          <div className="w-full border-y border-[var(--border-primary)] py-6 lg:border-y-0 lg:border-s lg:py-2 lg:ps-10">
+            <div>
               <div className="flex items-center gap-4">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-brand-600)] text-lg font-black text-white" aria-hidden="true">
                   DI
@@ -92,18 +85,18 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      {/* ── ما که هستیم ── */}
-      <section className="py-20 md:py-24">
-        <div className="mx-auto grid max-w-[1240px] gap-10 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-          <LandingSectionHeading
-            eyebrow={ABOUT_PAGE_COPY.storyEyebrow}
-            title={ABOUT_PAGE_COPY.storyTitle}
-            align="start"
-          />
+      <section className="py-16 md:py-20">
+        <div className="mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
+          <div>
+            <p className="text-xs font-semibold text-[var(--color-brand-600)]">{ABOUT_PAGE_COPY.storyEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-black leading-[1.4] tracking-[-0.02em] text-[var(--text-primary)] md:text-4xl">
+              {ABOUT_PAGE_COPY.storyTitle}
+            </h2>
+          </div>
           <div className="space-y-5 text-base leading-8 text-[var(--text-secondary)]">
             {ABOUT_PAGE_COPY.story.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
-            <figure className="relative mt-8 rounded-2xl border-s-4 border-[var(--color-brand-500)] bg-[var(--bg-secondary)] p-6">
-              <Quote size={22} className="absolute -top-3 start-5 rounded-md bg-[var(--bg-primary)] p-0.5 text-[var(--color-brand-500)]" aria-hidden="true" />
+            <figure className="relative mt-8 border-s-4 border-[var(--color-brand-500)] bg-[var(--bg-secondary)] px-6 py-5">
+              <Quote size={22} className="absolute -top-3 start-5 bg-[var(--bg-primary)] p-0.5 text-[var(--color-brand-500)]" aria-hidden="true" />
               <blockquote className="text-lg font-bold leading-8 text-[var(--text-primary)]">
                 {ABOUT_PAGE_COPY.philosophy}
               </blockquote>
@@ -115,19 +108,25 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      {/* ── ریکار چطور کار می‌کند ── */}
-      <section className="border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-20 md:py-24">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-          <LandingSectionHeading eyebrow="مدل ارائه" title={ABOUT_PAGE_COPY.modelTitle} />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="border-y border-[var(--border-primary)] bg-[var(--bg-secondary)] py-16 md:py-20">
+        <div className="mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+          <div>
+            <h2 className="text-3xl font-black leading-[1.35] tracking-[-0.02em] text-[var(--text-primary)] md:text-4xl">
+              {ABOUT_PAGE_COPY.modelTitle}
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-[var(--text-secondary)]">
+              ساختار ریکار برای استفاده‌ی روزمره، رشد تدریجی و مدیریت دقیق چند کسب‌وکار طراحی شده است.
+            </p>
+          </div>
+          <div className="grid border-t border-[var(--border-primary)] sm:grid-cols-2">
             {ABOUT_PAGE_COPY.model.map((item, i) => {
               const Icon = MODEL_ICONS[i] ?? Cloud;
               return (
-                <article key={item.title} className="rounded-3xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-6 shadow-sm">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]">
+                <article key={item.title} className="border-b border-[var(--border-primary)] py-6 sm:px-6 sm:odd:border-e sm:odd:pe-0 sm:even:ps-0">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]">
                     <Icon size={21} />
                   </span>
-                  <h3 className="mt-5 font-bold text-[var(--text-primary)]">{item.title}</h3>
+                  <h3 className="mt-4 font-bold text-[var(--text-primary)]">{item.title}</h3>
                   <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">{item.description}</p>
                 </article>
               );
@@ -136,30 +135,32 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      {/* ── چشم‌انداز و مأموریت ── */}
-      <section className="py-20 md:py-24">
-        <div className="mx-auto grid max-w-[1240px] gap-5 px-4 sm:px-6 md:grid-cols-2">
-          <VisionCard icon={Eye} title={ABOUT_PAGE_COPY.visionTitle} text={ABOUT_PAGE_COPY.vision} />
-          <VisionCard icon={Target} title={ABOUT_PAGE_COPY.missionTitle} text={ABOUT_PAGE_COPY.mission} />
+      <section className="py-16 md:py-20">
+        <div className="mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 md:grid-cols-2 md:gap-0">
+          <VisionItem icon={Eye} title={ABOUT_PAGE_COPY.visionTitle} text={ABOUT_PAGE_COPY.vision} />
+          <VisionItem icon={Target} title={ABOUT_PAGE_COPY.missionTitle} text={ABOUT_PAGE_COPY.mission} divider />
         </div>
       </section>
 
-      {/* ── ارزش‌ها ── */}
-      <section className="border-t border-[var(--border-primary)] py-20 md:py-24">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-          <LandingSectionHeading eyebrow="ارزش‌ها" title={ABOUT_PAGE_COPY.principlesTitle} />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="border-t border-[var(--border-primary)] py-16 md:py-20">
+        <div className="mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+          <div>
+            <h2 className="text-3xl font-black leading-[1.35] tracking-[-0.02em] text-[var(--text-primary)] md:text-4xl">
+              {ABOUT_PAGE_COPY.principlesTitle}
+            </h2>
+          </div>
+          <div className="grid border-t border-[var(--border-primary)] sm:grid-cols-2">
             {ABOUT_PAGE_COPY.principles.map((item, i) => {
               const Icon = VALUE_ICONS[i] ?? ShieldCheck;
               return (
                 <article
                   key={item.title}
-                  className="group rounded-3xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-500)]/30 hover:shadow-lg"
+                  className="border-b border-[var(--border-primary)] py-5 sm:px-6 sm:odd:border-e sm:odd:pe-0 sm:even:ps-0"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]">
-                    <Icon size={21} />
-                  </span>
-                  <h3 className="mt-5 font-bold text-[var(--text-primary)]">{item.title}</h3>
+                  <div className="flex items-center gap-3">
+                    <Icon size={18} className="text-[var(--color-brand-600)]" aria-hidden="true" />
+                    <h3 className="font-bold text-[var(--text-primary)]">{item.title}</h3>
+                  </div>
                   <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">{item.description}</p>
                 </article>
               );
@@ -168,7 +169,6 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      {/* ── اطلاعات گروه — فقط وقتی اطلاعات واقعی وارد شده باشد ── */}
       {IDENTITY_ROWS.length > 0 && (
         <section className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] py-16">
           <div className="mx-auto max-w-[900px] px-4 sm:px-6">
@@ -186,26 +186,23 @@ export default function AboutUsPage() {
         </section>
       )}
 
-      {/* ── دعوت ── */}
-      <section className="px-4 py-20 sm:px-6 md:py-28">
-        <div className="relative mx-auto max-w-[1120px] overflow-hidden rounded-[2rem] bg-[var(--color-brand-700)] px-6 py-12 text-center shadow-[0_30px_80px_-45px_rgba(37,99,235,0.75)] sm:px-10 md:py-16">
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.16),transparent_30%),radial-gradient(circle_at_88%_85%,rgba(255,255,255,0.1),transparent_28%)]"
-            aria-hidden="true"
-          />
-          <div className="relative mx-auto max-w-2xl">
-            <h2 className="text-2xl font-black text-white md:text-4xl">{ABOUT_PAGE_COPY.closingTitle}</h2>
-            <p className="mt-4 text-sm leading-7 text-white/75 md:text-base">{ABOUT_PAGE_COPY.closingDescription}</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/register">
-                <Button variant="secondary" size="lg" iconEnd={<ArrowLeft size={17} />}>شروع رایگان</Button>
-              </Link>
-              <Link href="/contact-us">
-                <Button variant="outline" size="lg" iconStart={<Users size={17} />} className="border-white/40 text-white hover:bg-white/10">
-                  تماس با ما
-                </Button>
-              </Link>
-            </div>
+      <section className="bg-[var(--color-brand-700)] text-white">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-14 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h2 className="text-3xl font-black tracking-tight md:text-4xl">{ABOUT_PAGE_COPY.closingTitle}</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 md:text-base">{ABOUT_PAGE_COPY.closingDescription}</p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/register" className="min-w-44">
+              <Button size="lg" fullWidth className="!bg-white !text-[var(--color-brand-700)] hover:!bg-white/90" iconEnd={<ArrowLeft size={17} />}>
+                شروع رایگان
+              </Button>
+            </Link>
+            <Link href="/contact-us" className="min-w-40">
+              <Button variant="outline" size="lg" fullWidth iconStart={<Users size={17} />} className="border-white/40 text-white hover:bg-white/10">
+                تماس با ما
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
@@ -222,15 +219,24 @@ function IdentityRow({ label, value, ltr }: { label: string; value: string; ltr?
   );
 }
 
-function VisionCard({ icon: Icon, title, text }: { icon: typeof Compass; title: string; text: string }) {
+function VisionItem({
+  icon: Icon,
+  title,
+  text,
+  divider = false,
+}: {
+  icon: typeof Eye;
+  title: string;
+  text: string;
+  divider?: boolean;
+}) {
   return (
-    <article className="relative overflow-hidden rounded-3xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-7 shadow-sm sm:p-9">
-      <span className="absolute -end-8 -top-8 h-28 w-28 rounded-full bg-[var(--color-brand-500)]/6" aria-hidden="true" />
-      <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]">
+    <article className={`py-2 md:px-10 ${divider ? 'md:border-s md:border-[var(--border-primary)]' : ''}`}>
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-brand-500)]/10 text-[var(--color-brand-600)]">
         <Icon size={22} />
       </span>
-      <h2 className="relative mt-6 text-xl font-bold text-[var(--text-primary)]">{title}</h2>
-      <p className="relative mt-3 text-base leading-8 text-[var(--text-secondary)]">{text}</p>
+      <h2 className="mt-5 text-xl font-bold text-[var(--text-primary)]">{title}</h2>
+      <p className="mt-3 text-base leading-8 text-[var(--text-secondary)]">{text}</p>
     </article>
   );
 }

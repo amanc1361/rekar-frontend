@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { LANDING_FAQ_ITEMS } from '@/constants/app';
 import { cn } from '@/lib/utils';
-import { toPersianDigits } from '@/lib/utils/jalali';
 import { LandingSectionHeading } from './LandingSectionHeading';
 
 export function LandingFAQ() {
@@ -13,23 +12,17 @@ export function LandingFAQ() {
   return (
     <section
       id="faq"
-      className="relative overflow-hidden border-t border-[var(--border-primary)] py-24 md:py-32"
+      className="border-t border-[var(--border-primary)] py-20 md:py-24"
     >
-      <div
-        className="pointer-events-none absolute -right-32 top-20 h-80 w-80 rounded-full border border-[var(--color-brand-500)]/10"
-        aria-hidden="true"
-      />
-      <div className="relative mx-auto grid max-w-[1240px] gap-12 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
         <div>
           <LandingSectionHeading
-            eyebrow="پرسش‌های متداول"
             title="پاسخ کوتاه به سوال‌های شروع کار"
             description="پیش از ساخت حساب، پاسخ پرتکرارترین پرسش‌ها درباره شروع کار با ریکار را اینجا ببینید."
             align="start"
           />
         </div>
-
-        <div className="space-y-3">
+        <div className="border-t border-[var(--border-secondary)]">
           {LANDING_FAQ_ITEMS.map((item, index) => {
             const isOpen = index === openIndex;
             const panelId = `landing-faq-panel-${index}`;
@@ -37,37 +30,22 @@ export function LandingFAQ() {
             return (
               <div
                 key={item.question}
-                className={cn(
-                  'overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] shadow-sm transition-all',
-                  isOpen
-                    ? 'border-[var(--color-brand-500)]/35 shadow-md'
-                    : 'border-[var(--border-primary)] hover:border-[var(--border-secondary)]'
-                )}
+                className="border-b border-[var(--border-secondary)]"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                  className="flex w-full items-center gap-4 px-5 py-5 text-start sm:px-6"
+                  className="group flex w-full items-center gap-4 py-5 text-start sm:py-6"
                 >
-                  <span
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums',
-                      isOpen
-                        ? 'bg-[var(--color-brand-600)] text-white'
-                        : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)]'
-                    )}
-                  >
-                    {toPersianDigits(index + 1)}
-                  </span>
-                  <span className="flex-1 font-semibold text-[var(--text-primary)]">
+                  <span className="flex-1 text-sm font-semibold text-[var(--text-primary)] sm:text-base">
                     {item.question}
                   </span>
                   <ChevronDown
                     size={18}
                     className={cn(
-                      'shrink-0 text-[var(--text-tertiary)] transition-transform',
+                      'shrink-0 text-[var(--text-tertiary)] transition-transform duration-200 group-hover:text-[var(--text-primary)]',
                       isOpen && 'rotate-180 text-[var(--color-brand-500)]'
                     )}
                   />
@@ -80,7 +58,7 @@ export function LandingFAQ() {
                   )}
                 >
                   <div className="overflow-hidden">
-                    <p className="border-t border-[var(--border-primary)] px-5 pb-5 pt-4 text-sm leading-7 text-[var(--text-secondary)] sm:px-[4.5rem]">
+                    <p className="max-w-2xl pb-6 pe-10 text-sm leading-7 text-[var(--text-secondary)]">
                       {item.answer}
                     </p>
                   </div>

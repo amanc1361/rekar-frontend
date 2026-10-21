@@ -167,7 +167,8 @@ export type HubSection = {
 export const APP_BRAND = {
   name: 'ریکار',
   mark: 'ر',
-  logoSrc: '/images/logo_reekar.png',
+  logoSrc: '/brand/logo-mark-128.png',
+  logoDarkSrc: '/brand/logo-mark-white-512.png',
   tagline: 'حسابداری حرفه‌ای',
 } as const;
 

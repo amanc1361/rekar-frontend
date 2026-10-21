@@ -278,6 +278,18 @@
   color-scheme: dark;
 }
 
+.brand-logo-dark {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo-light {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo-dark {
+  display: block;
+}
+
 /* Base */
 * {
   border-color: var(--border-primary);
@@ -476,6 +488,22 @@ input:-webkit-autofill:active {
 
 .animate-in {
   animation: fade-in-up 0.3s ease-out;
+}
+
+/* Module explorer: one restrained transition tied to an explicit user action. */
+@keyframes landing-module-change {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-module-enter {
+  animation: landing-module-change 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Pulse for loading states */

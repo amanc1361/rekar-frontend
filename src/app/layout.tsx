@@ -9,6 +9,7 @@ import { ConfirmDialogHost } from '@/components/ui/ConfirmDialog';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://rekar.ir'),
   title: {
     default: APP_METADATA.title.default,
     template: APP_METADATA.title.template,
@@ -21,15 +22,37 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'ریکار',
   },
-  // favicon.ico و آیکن‌های ریشه‌ی public در revert «add otp» ناخواسته حذف
-  // شده بودند؛ تب مرورگر آیکن پیش‌فرض نشان می‌داد.
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
-      { url: '/icons/rekar-icon-light-32.png', type: 'image/png', sizes: '32x32' },
-      { url: '/icons/rekar-icon-light-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48 64x64' },
+      { url: '/favicon-16.png', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48.png', type: 'image/png', sizes: '48x48' },
+      { url: '/favicon-64.png', type: 'image/png', sizes: '64x64' },
+      { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
     ],
     apple: '/icons/apple-touch-icon.png',
+    shortcut: '/favicon.ico',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'fa_IR',
+    title: APP_METADATA.title.default,
+    description: APP_METADATA.description,
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'ریکار — نرم‌افزار حسابداری ابری',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: APP_METADATA.title.default,
+    description: APP_METADATA.description,
+    images: ['/og-image.png'],
   },
 };
 

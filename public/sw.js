@@ -2,7 +2,7 @@
 // استراتژی محافظه‌کارانه: درخواست‌های ناوبری و API همیشه از شبکه (network-first)
 // تا داده‌ی حسابداری هرگز کهنه نمایش داده نشود؛ فقط دارایی‌های ثابت کش می‌شوند.
 
-const CACHE = 'rekar-static-v1';
+const CACHE = 'rekar-static-v2';
 const STATIC_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',

@@ -16,7 +16,7 @@ export default async function MarketingLayout({
   const user = await getCurrentUser();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-primary)]">
+    <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[var(--bg-primary)]">
       <header className="sticky top-0 z-40 border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/88 shadow-sm backdrop-blur-xl">
         <nav className="mx-auto flex h-[4.5rem] max-w-[1240px] items-center justify-between px-4 sm:px-6">
           <Logo size="md" />
@@ -51,7 +51,7 @@ export default async function MarketingLayout({
         </nav>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="min-w-0 flex-1">{children}</main>
 
       <footer className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-10 sm:px-6">
         <div className="mx-auto grid max-w-[1240px] items-center gap-8 text-sm text-[var(--text-tertiary)] sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr]">
