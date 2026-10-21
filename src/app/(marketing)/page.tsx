@@ -164,19 +164,21 @@ function mapCatalogPlans(
 
 function HeroSection() {
   return (
-    <section className="overflow-hidden border-b border-[var(--border-primary)]">
-      <div className="mx-auto max-w-[1240px] px-4 pb-12 pt-14 sm:px-6 sm:pt-18 lg:pb-16 lg:pt-20">
-        <div className="grid min-w-0 grid-cols-1 items-end gap-7 lg:grid-cols-12 lg:gap-10">
-          <h1 className="min-w-0 text-[2.5rem] font-black leading-[1.22] tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl lg:col-span-7 lg:text-[3.45rem]">
-            از ثبت فروش تا گزارش مالی،
-            <span className="block text-[var(--color-brand-600)]">یک مسیر روشن.</span>
-          </h1>
+    <section className="overflow-hidden border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
+      <div className="mx-auto max-w-[1240px] px-4 pb-10 pt-14 sm:px-6 sm:pt-18 lg:pb-12 lg:pt-20">
+        <div className="grid min-w-0 grid-cols-1 gap-7 lg:grid-cols-12 lg:items-end lg:gap-12">
+          <div className="relative pe-5 sm:pe-7 lg:col-span-8">
+            <span className="absolute inset-y-1 right-0 w-1 bg-[var(--color-brand-600)]" aria-hidden="true" />
+            <h1 className="max-w-[51rem] text-balance text-[2.3rem] font-bold leading-[1.32] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.8rem] lg:text-[3.25rem]">
+              هر عملیات، یک‌بار ثبت می‌شود و تا گزارش مالی قابل پیگیری می‌ماند.
+            </h1>
+          </div>
 
-          <div className="lg:col-span-5 lg:pb-1">
-            <p className="max-w-xl text-base leading-8 text-[var(--text-secondary)] sm:text-lg">
-              ریکار حسابداری، فروش، انبار و خزانه‌داری را در یک فضای ابری به هم متصل می‌کند؛ تا اطلاعات یک‌بار ثبت شود و اثر آن قابل پیگیری بماند.
+          <div className="lg:col-span-4 lg:pb-1">
+            <p className="max-w-xl text-base leading-8 text-[var(--text-secondary)]">
+              ریکار فروش، انبار، حسابداری و خزانه‌داری را در یک محیط ابری به هم متصل می‌کند؛ تا تیم شما به‌جای تکرار اطلاعات، ادامه‌ی همان جریان را ببیند.
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
               <Link href="/register" className="sm:min-w-44">
                 <Button size="lg" className="w-full" iconEnd={<ArrowLeft size={17} />}>
                   {LANDING_PAGE_COPY.primaryAction}
@@ -186,10 +188,10 @@ function HeroSection() {
                 href="#modules"
                 className="inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-secondary)] underline-offset-8 transition-colors hover:text-[var(--text-primary)]"
               >
-                دیدن ماژول‌ها
+                دیدن محیط ماژول‌ها
               </Link>
             </div>
-            <p className="mt-4 flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
+            <p className="mt-4 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
               <CheckCircle2 size={14} className="text-[var(--success)]" aria-hidden="true" />
               {LANDING_PAGE_COPY.trialNote}
             </p>
@@ -204,13 +206,16 @@ function HeroSection() {
 
 function TrustStrip() {
   return (
-    <section className="border-b border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 md:divide-x md:divide-x-reverse md:divide-[var(--border-primary)]">
+    <section className="border-b border-[var(--border-primary)] bg-[var(--bg-primary)]">
+      <div className="mx-auto flex max-w-[1240px] flex-col px-4 sm:px-6 lg:flex-row lg:items-center">
+        <p className="border-b border-[var(--border-primary)] py-4 text-xs font-bold text-[var(--text-primary)] lg:w-56 lg:border-b-0 lg:border-l lg:pe-5">
+          برای کنترل روزمره‌ی کسب‌وکار
+        </p>
+        <div className="grid flex-1 grid-cols-2 sm:grid-cols-4">
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div
               key={label}
-              className="flex items-center justify-center gap-2.5 border-b border-[var(--border-primary)] px-3 py-4 text-xs font-medium text-[var(--text-secondary)] odd:border-l md:border-0 md:odd:border-l-0"
+              className="flex min-h-14 items-center gap-2.5 border-l border-[var(--border-primary)] px-3 py-3 text-xs font-medium text-[var(--text-secondary)] last:border-l-0 sm:justify-center sm:last:border-l"
             >
               <Icon size={15} className="text-[var(--color-brand-600)]" aria-hidden="true" />
               <span>{label}</span>
@@ -224,28 +229,30 @@ function TrustStrip() {
 
 function FeaturesSection() {
   return (
-    <section id="features" className="py-20 md:py-24">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="text-3xl font-black leading-[1.35] tracking-[-0.025em] text-[var(--text-primary)] md:text-4xl">
-            ابزارهای دقیق، برای کار مالیِ روزمره
+    <section id="features" className="py-18 md:py-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+        <div className="grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-12">
+          <h2 className="max-w-3xl text-balance text-3xl font-bold leading-[1.4] tracking-[-0.025em] text-[var(--text-primary)] md:text-4xl lg:col-span-7">
+            ابزارهای مالی وقتی دقیق‌ترند که از هم جدا نباشند.
           </h2>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-[var(--text-secondary)] md:text-base md:leading-8">
-            ساختار ریکار کمک می‌کند تیم شما بدون پراکندگی بین فایل‌ها و نرم‌افزارهای جدا، کنترل لازم را روی عملیات و دسترسی‌ها داشته باشد.
+          <p className="max-w-xl text-sm leading-7 text-[var(--text-secondary)] md:text-base md:leading-8 lg:col-span-5">
+            ساختار ریکار کمک می‌کند عملیات، دسترسی‌ها و گزارش‌ها در یک محیط هماهنگ بمانند؛ بدون پراکندگی بین فایل‌ها و نرم‌افزارهای جدا.
           </p>
         </div>
 
-        <div className="border-t border-[var(--border-secondary)]">
+        <div className="mt-10 border-t border-[var(--border-secondary)]">
           {LANDING_FEATURES.map(({ title, description, icon: Icon }) => (
             <article
               key={title}
-              className="grid gap-3 border-b border-[var(--border-secondary)] py-6 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6"
+              className="grid gap-3 border-b border-[var(--border-secondary)] py-5 sm:grid-cols-12 sm:items-center sm:gap-6 sm:py-6"
             >
-              <h3 className="flex items-center gap-3 text-base font-bold text-[var(--text-primary)]">
-                <Icon size={18} className="shrink-0 text-[var(--color-brand-600)]" aria-hidden="true" />
-                {title}
-              </h3>
-              <p className="text-sm leading-7 text-[var(--text-secondary)]">{description}</p>
+              <div className="flex items-center gap-4 sm:col-span-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-primary)] bg-[var(--bg-secondary)] text-[var(--color-brand-600)]">
+                  <Icon size={17} aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">{title}</h3>
+              </div>
+              <p className="text-sm leading-7 text-[var(--text-secondary)] sm:col-span-8">{description}</p>
             </article>
           ))}
         </div>

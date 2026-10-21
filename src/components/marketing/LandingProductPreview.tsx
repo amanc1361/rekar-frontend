@@ -1,59 +1,60 @@
+import Image from 'next/image';
 import {
+  ArrowLeft,
   BookOpen,
   Check,
   ChevronLeft,
-  Landmark,
+  FileCheck2,
   Package,
+  Plus,
   Receipt,
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
-import Image from 'next/image';
 
-const modules: readonly {
-  title: string;
-  detail: string;
-  icon: LucideIcon;
-  active?: boolean;
-}[] = [
-  { title: 'فروش', detail: 'فاکتور و مشتری', icon: Receipt, active: true },
-  { title: 'انبار', detail: 'موجودی و کاردکس', icon: Package },
-  { title: 'خزانه‌داری', detail: 'دریافت و پرداخت', icon: WalletCards },
-  { title: 'حسابداری', detail: 'اسناد و گزارش‌ها', icon: BookOpen },
-];
-
-const results: readonly {
+const connectedResults: readonly {
   title: string;
   detail: string;
   icon: LucideIcon;
 }[] = [
   {
-    title: 'حواله‌ی انبار',
-    detail: 'اثر کالا در گردش موجودی',
+    title: 'گردش کالا در انبار',
+    detail: 'اثر کالای فاکتور در اسناد و کاردکس انبار قابل پیگیری است.',
     icon: Package,
   },
   {
-    title: 'سند حسابداری',
-    detail: 'اثر مالیِ قابل پیگیری',
+    title: 'سند حسابداری مرتبط',
+    detail: 'ثبت مالی از سند مبنا جدا نمی‌شود و ارتباط آن باقی می‌ماند.',
     icon: BookOpen,
   },
   {
-    title: 'ثبت دریافت',
-    detail: 'ادامه‌ی کار در خزانه‌داری',
+    title: 'ادامه در خزانه‌داری',
+    detail: 'دریافت و تسویه در همان جریان عملیاتی دنبال می‌شود.',
     icon: WalletCards,
   },
 ];
 
+const flowModules: readonly {
+  title: string;
+  icon: LucideIcon;
+}[] = [
+  { title: 'فروش', icon: Receipt },
+  { title: 'انبار', icon: Package },
+  { title: 'حسابداری', icon: BookOpen },
+  { title: 'خزانه‌داری', icon: WalletCards },
+];
+
 export function LandingProductPreview() {
   return (
-    <div className="mt-10 min-w-0 overflow-hidden border-y border-[var(--border-secondary)] bg-[var(--bg-elevated)] shadow-[0_24px_70px_-48px_var(--color-brand-700)] sm:rounded-xl sm:border">
-      <div className="flex min-h-14 items-center justify-between border-b border-[var(--border-primary)] px-4 sm:px-5">
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg">
+    <div className="mt-10 min-w-0 overflow-hidden border-y border-[var(--border-secondary)] border-t-[var(--color-brand-600)] bg-[var(--bg-elevated)] shadow-[0_32px_85px_-58px_var(--color-brand-800)] sm:rounded-xl sm:border sm:border-t-2">
+      <div className="flex min-h-14 items-center justify-between gap-4 border-b border-[var(--border-primary)] px-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md">
             <Image
               src="/brand/logo-mark-128.png"
               alt=""
               fill
+              priority
               sizes="32px"
               className="brand-logo-light object-contain"
             />
@@ -61,122 +62,113 @@ export function LandingProductPreview() {
               src="/brand/logo-mark-white-512.png"
               alt=""
               fill
+              priority
               sizes="32px"
               className="brand-logo-dark object-contain"
             />
           </span>
-          <div>
-            <p className="text-xs font-bold text-[var(--text-primary)]">محیط کار ریکار</p>
-            <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">شرکت و دوره مالی فعال</p>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-[var(--text-primary)]">محیط یکپارچه ریکار</p>
+            <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+              نمونه‌ای از ارتباط عملیات فروش با بخش‌های مالی
+            </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--success)]">
-          <Check size={13} aria-hidden="true" />
-          جریان متصل عملیات
+        <span className="hidden items-center gap-1.5 text-xs font-medium text-[var(--success)] sm:inline-flex">
+          <Check size={14} aria-hidden="true" />
+          یک ثبت، ادامه‌ای قابل پیگیری
         </span>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-[11.5rem_minmax(0,1fr)_16rem]">
-        <nav
-          aria-label="نمونه ماژول‌های ریکار"
-          className="flex min-w-0 gap-1 overflow-x-auto border-b border-[var(--border-primary)] bg-[var(--bg-secondary)] p-2 lg:block lg:space-y-1 lg:overflow-visible lg:border-b-0 lg:border-l lg:p-3"
-        >
-          {modules.map(({ title, detail, icon: Icon, active }) => (
-            <div
-              key={title}
-              className={`flex min-w-36 items-center gap-2.5 rounded-lg px-3 py-2.5 lg:min-w-0 ${
-                active
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm ring-1 ring-[var(--border-primary)]'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <Icon
-                size={16}
-                className={active ? 'text-[var(--color-brand-600)]' : 'text-[var(--text-tertiary)]'}
-                aria-hidden="true"
-              />
-              <span className="min-w-0">
-                <span className="block text-xs font-semibold">{title}</span>
-                <span className="mt-0.5 hidden truncate text-[9px] text-[var(--text-tertiary)] lg:block">
-                  {detail}
-                </span>
-              </span>
-            </div>
-          ))}
-        </nav>
-
-        <div className="min-w-0 p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-primary)] pb-4">
+      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.68fr)]">
+        <div className="min-w-0 p-4 sm:p-6 lg:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-primary)] pb-5">
             <div>
-              <p className="text-[10px] font-medium text-[var(--text-tertiary)]">فروش / فاکتورها</p>
-              <h2 className="mt-1 text-base font-bold text-[var(--text-primary)]">ثبت فاکتور فروش</h2>
+              <p className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+                فروش / فاکتورهای فروش
+                <span className="h-1 w-1 rounded-full bg-[var(--border-strong)]" aria-hidden="true" />
+                <span>پیش‌نویس</span>
+              </p>
+              <h2 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">ثبت فاکتور فروش</h2>
             </div>
-            <span className="rounded-lg bg-[var(--color-brand-600)] px-3 py-2 text-[11px] font-semibold text-white">
+            <span className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--color-brand-600)] px-4 text-xs font-semibold text-white">
               ثبت فاکتور
+              <ArrowLeft size={14} aria-hidden="true" />
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3">
+          <div className="grid gap-3 py-5 sm:grid-cols-3">
             {['مشتری', 'انبار پیش‌فرض', 'تاریخ فاکتور'].map((label) => (
               <div key={label}>
-                <p className="mb-1.5 text-[10px] text-[var(--text-tertiary)]">{label}</p>
-                <div className="flex h-9 items-center justify-between rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2.5 text-[10px] text-[var(--text-quaternary)]">
+                <p className="mb-2 text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+                <div className="flex h-10 items-center justify-between rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-xs text-[var(--text-secondary)]">
                   <span>انتخاب کنید</span>
-                  <ChevronLeft size={12} aria-hidden="true" />
+                  <ChevronLeft size={13} aria-hidden="true" />
                 </div>
               </div>
             ))}
           </div>
 
           <div className="overflow-hidden rounded-lg border border-[var(--border-primary)]">
-            <div className="grid grid-cols-[minmax(7rem,1.7fr)_minmax(4.5rem,1fr)_3.5rem_4.5rem] bg-[var(--bg-secondary)] px-3 py-2 text-[9px] font-semibold text-[var(--text-secondary)] sm:grid-cols-[2fr_1fr_.7fr_1fr_1fr]">
-              <span>کالا / خدمت</span>
+            <div className="grid grid-cols-[minmax(8rem,1.8fr)_minmax(5rem,1fr)_4rem] bg-[var(--bg-secondary)] px-3 py-2.5 text-[11px] font-semibold text-[var(--text-secondary)] sm:grid-cols-[2fr_1fr_.75fr_1fr]">
+              <span>کالا یا خدمت</span>
               <span>انبار</span>
               <span>مقدار</span>
-              <span>واحد</span>
-              <span className="hidden sm:block">خالص</span>
+              <span className="hidden sm:block">مبلغ</span>
             </div>
-            {[0, 1, 2].map((row) => (
-              <div
-                key={row}
-                className="grid min-h-10 grid-cols-[minmax(7rem,1.7fr)_minmax(4.5rem,1fr)_3.5rem_4.5rem] items-center border-t border-[var(--border-primary)] px-3 sm:grid-cols-[2fr_1fr_.7fr_1fr_1fr]"
-              >
-                <span className={`h-2 rounded-full bg-[var(--bg-tertiary)] ${row === 1 ? 'w-3/5' : 'w-4/5'}`} />
-                <span className="h-2 w-2/3 rounded-full bg-[var(--bg-tertiary)]" />
-                <span className="text-[10px] text-[var(--text-quaternary)]">—</span>
-                <span className="h-2 w-1/2 rounded-full bg-[var(--bg-tertiary)]" />
-                <span className="hidden text-[10px] text-[var(--text-quaternary)] sm:block">—</span>
-              </div>
-            ))}
+            <div className="flex min-h-32 flex-col items-center justify-center border-t border-[var(--border-primary)] px-4 py-5 text-center">
+              <FileCheck2 size={19} className="text-[var(--color-brand-500)]" aria-hidden="true" />
+              <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">اقلام فاکتور در همین سند ثبت می‌شوند</p>
+              <p className="mt-1 text-[11px] leading-5 text-[var(--text-secondary)]">
+                کالا یا خدمت را انتخاب کنید تا ادامه‌ی گردش مالی از همین‌جا شکل بگیرد.
+              </p>
+              <span className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-elevated)] px-3 text-[11px] font-semibold text-[var(--text-primary)]">
+                <Plus size={13} aria-hidden="true" />
+                افزودن کالا یا خدمت
+              </span>
+            </div>
           </div>
         </div>
 
-        <aside className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] p-5 lg:border-r lg:border-t-0">
-          <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
-            <Landmark size={15} className="text-[var(--color-brand-600)]" aria-hidden="true" />
-            اثر همین عملیات
-          </div>
-          <p className="mt-2 text-[10px] leading-5 text-[var(--text-tertiary)]">
-            جزئیات مرتبط بدون جدا شدن از سند مبنا قابل پیگیری می‌ماند.
+        <aside className="border-t border-[var(--border-primary)] bg-[color-mix(in_oklch,var(--color-brand-500)_4%,var(--bg-secondary))] p-5 sm:p-6 lg:border-r lg:border-t-0 lg:p-7">
+          <p className="text-sm font-bold text-[var(--text-primary)]">اثر همین ثبت در ریکار</p>
+          <p className="mt-2 text-xs leading-6 text-[var(--text-secondary)]">
+            هر بخش ادامه‌ی همان عملیات است؛ بدون ثبت دوباره یا گم شدن ارتباط سندها.
           </p>
 
-          <div className="mt-4">
-            {results.map(({ title, detail, icon: Icon }, index) => (
-              <div key={title} className="relative flex gap-3 pb-5 last:pb-0">
-                {index < results.length - 1 && (
-                  <span className="absolute right-[0.9375rem] top-7 h-[calc(100%-1.25rem)] w-px bg-[var(--border-secondary)]" />
+          <div className="mt-6">
+            {connectedResults.map(({ title, detail, icon: Icon }, index) => (
+              <div key={title} className="relative flex gap-3.5 pb-6 last:pb-0">
+                {index < connectedResults.length - 1 && (
+                  <span className="absolute right-[1.0625rem] top-8 h-[calc(100%-1.5rem)] w-px bg-[var(--border-secondary)]" />
                 )}
-                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-secondary)] bg-[var(--bg-elevated)] text-[var(--color-brand-600)]">
-                  <Icon size={14} aria-hidden="true" />
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-secondary)] bg-[var(--bg-elevated)] text-[var(--color-brand-600)]">
+                  <Icon size={16} aria-hidden="true" />
                 </span>
                 <span className="pt-0.5">
-                  <span className="block text-[11px] font-semibold text-[var(--text-primary)]">{title}</span>
-                  <span className="mt-0.5 block text-[9px] leading-4 text-[var(--text-tertiary)]">{detail}</span>
+                  <span className="block text-xs font-bold text-[var(--text-primary)]">{title}</span>
+                  <span className="mt-1 block text-[11px] leading-5 text-[var(--text-secondary)]">{detail}</span>
                 </span>
               </div>
             ))}
           </div>
         </aside>
+      </div>
+
+      <div className="overflow-x-auto border-t border-[var(--border-primary)] bg-[var(--bg-primary)] px-4 py-3 sm:px-6">
+        <div className="flex min-w-max items-center gap-5" aria-label="جریان متصل ماژول‌های ریکار">
+          {flowModules.map(({ title, icon: Icon }, index) => (
+            <div key={title} className="flex items-center gap-5">
+              <span className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                <Icon size={15} className="text-[var(--color-brand-600)]" aria-hidden="true" />
+                {title}
+              </span>
+              {index < flowModules.length - 1 && (
+                <ArrowLeft size={14} className="text-[var(--border-strong)]" aria-hidden="true" />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
