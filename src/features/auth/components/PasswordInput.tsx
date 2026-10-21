@@ -6,10 +6,11 @@ import { forwardRef, useState, type InputHTMLAttributes } from 'react';
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   error?: boolean;
+  toggleTabIndex?: 0 | -1;
 };
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(function PasswordInput(
-  { error, ...rest },
+  { error, toggleTabIndex = -1, ...rest },
   ref
 ) {
   const [visible, setVisible] = useState(false);
@@ -28,8 +29,10 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-        tabIndex={-1}
+        className={toggleTabIndex === 0
+          ? 'absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors'
+          : 'absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors'}
+        tabIndex={toggleTabIndex}
         aria-label={visible ? 'مخفی کردن رمز' : 'نمایش رمز'}
         aria-pressed={visible}
       >

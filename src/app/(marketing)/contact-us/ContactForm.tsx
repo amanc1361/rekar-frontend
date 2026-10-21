@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { CheckCircle2, Send } from 'lucide-react';
+import { CheckCircle2, Info, Send } from 'lucide-react';
 import { Alert, Button, FormField, Input, Textarea } from '@/components/ui';
 import { submitContactAction } from '@/features/contact/actions';
 import { CONTACT_PAGE_COPY } from '@/constants/app';
+import styles from '@/components/marketing/PublicExperience.module.css';
 
 export function ContactForm() {
   const [pending, startTransition] = useTransition();
@@ -14,6 +15,7 @@ export function ContactForm() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const missingContact = result?.type === 'error' && !phone.trim() && !email.trim();
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +44,7 @@ export function ContactForm() {
   if (result?.type === 'success') {
     return (
       <div
-        className="flex min-h-[28rem] flex-col items-center justify-center gap-4 rounded-2xl bg-[var(--success-bg)]/45 px-5 py-10 text-center"
+        className="flex min-h-[25rem] flex-col items-center justify-center gap-4 rounded-lg bg-[var(--success-bg)]/45 px-5 py-10 text-center"
         role="status"
         aria-live="polite"
       >
@@ -98,8 +100,10 @@ export function ContactForm() {
             onChange={(e) => setPhone(e.target.value)}
             dir="ltr"
             type="tel"
-            inputMode="numeric"
+            inputMode="tel"
             autoComplete="tel"
+            aria-describedby="contact-method-hint"
+            aria-invalid={missingContact || undefined}
           />
         </FormField>
         <FormField label="ایمیل" htmlFor="contact_email">
@@ -110,23 +114,25 @@ export function ContactForm() {
             dir="ltr"
             type="email"
             autoComplete="email"
+            aria-describedby="contact-method-hint"
+            aria-invalid={missingContact || undefined}
           />
         </FormField>
       </div>
 
+      <p id="contact-method-hint" className={styles.formHint}>
+        <Info size={15} aria-hidden="true" />لطفاً حداقل یکی از موارد ایمیل یا شماره تماس را وارد کنید.
+      </p>
+
       <Textarea
         id="contact_message"
         label={CONTACT_PAGE_COPY.fields.message}
-        rows={7}
+        rows={5}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         required
-        className="resize-none"
+        className="resize-y"
       />
-
-      <p className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-3 text-xs leading-6 text-[var(--text-tertiary)]">
-        لطفاً حداقل یکی از موارد ایمیل یا شماره تماس را وارد کنید.
-      </p>
 
       {result?.type === 'error' && (
         <div aria-live="assertive">
@@ -134,15 +140,17 @@ export function ContactForm() {
         </div>
       )}
 
-      <Button
+      <div className={styles.formSubmit}>
+        <Button
         type="submit"
         size="lg"
-        fullWidth
         loading={pending}
         iconStart={<Send size={15} />}
       >
         {CONTACT_PAGE_COPY.submit}
-      </Button>
+        </Button>
+        <p>اطلاعات تماس برای پاسخ به همین درخواست استفاده می‌شود.</p>
+      </div>
     </form>
   );
 }
