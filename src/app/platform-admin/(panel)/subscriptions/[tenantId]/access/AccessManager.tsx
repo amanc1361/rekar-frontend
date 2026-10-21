@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
-import { setTenantOverrideAction, clearTenantOverrideAction } from '@/features/platform-admin/actions';
+import { setTenantOverrideAction, clearTenantOverrideAction, getTenantEntitlementsAction } from '@/features/platform-admin/actions';
 import type { EffectiveModule } from '@/features/platform-admin/types';
 
 type Props = {
@@ -11,21 +11,22 @@ type Props = {
 };
 
 const SOURCE_LABEL: Record<string, string> = {
-  plan: 'طبق پلن',
+  plan: 'طبق اشتراک',
   override: 'تنظیم دستی',
-  default_off: 'خارج پلن',
+  default_off: 'بدون اشتراک',
   global_off: 'غیرفعال سراسری',
   core: 'پایه (رایگان)',
 };
 
 // سوییچ ساده‌ی روشن/خاموش (دکمه‌ی native، نه فرم‌سوییچ)
 function Switch({
-  on, onChange, disabled,
-}: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  on, onChange, disabled, label,
+}: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
   return (
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}
@@ -47,62 +48,42 @@ function Switch({
 
 export function AccessManager({ tenantId, initial }: Props) {
   const [modules, setModules] = useState<EffectiveModule[]>(initial);
+  useEffect(() => { setModules(initial); }, [initial]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [pending, startTransition] = useTransition();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
+
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = (mutate: (mods: EffectiveModule[]) => EffectiveModule[]) => {
-    setModules((prev) => mutate(structuredClone(prev)));
+  const reload = async () => {
+    const fresh = await getTenantEntitlementsAction(tenantId);
+    if (fresh.status === 'success') setModules(fresh.data);
+    else setError(fresh.message);
   };
 
   const toggleModule = (code: string, next: boolean) => {
-    setBusyKey(code);
     setError(null);
     startTransition(async () => {
       const r = await setTenantOverrideAction(tenantId, code, next);
-      if (r.status === 'error') { setError(r.message); setBusyKey(null); return; }
-      refresh((mods) => {
-        const m = mods.find((x) => x.code === code);
-        if (m) {
-          m.enabled = next;
-          m.source = 'override';
-          // اگر ماژول خاموش شد، زیرمجموعه‌ها هم در نمایش خاموش می‌شوند
-          if (!next) m.features.forEach((f) => { f.enabled = false; if (f.source !== 'global_off') f.source = 'default_off'; });
-          else m.features.forEach((f) => { if (f.source !== 'override' && f.source !== 'global_off') f.enabled = true; });
-        }
-        return mods;
-      });
-      setBusyKey(null);
+      if (r.status === 'error') { setError(r.message); return; }
+      await reload();
     });
   };
 
   const toggleFeature = (moduleCode: string, featureCode: string, next: boolean) => {
-    setBusyKey(featureCode);
     setError(null);
     startTransition(async () => {
       const r = await setTenantOverrideAction(tenantId, moduleCode, next, featureCode);
-      if (r.status === 'error') { setError(r.message); setBusyKey(null); return; }
-      refresh((mods) => {
-        const f = mods.find((x) => x.code === moduleCode)?.features.find((y) => y.feature_code === featureCode);
-        if (f) { f.enabled = next; f.source = 'override'; }
-        return mods;
-      });
-      setBusyKey(null);
+      if (r.status === 'error') { setError(r.message); return; }
+      await reload();
     });
   };
 
   const resetModule = (code: string) => {
-    setBusyKey(code);
     setError(null);
     startTransition(async () => {
       const r = await clearTenantOverrideAction(tenantId, code);
-      if (r.status === 'error') { setError(r.message); setBusyKey(null); return; }
-      // بازخوانی کامل از سرور برای دیدن وضعیت طبق پلن
-      const { getTenantEntitlementsAction } = await import('@/features/platform-admin/actions');
-      const fresh = await getTenantEntitlementsAction(tenantId);
-      if (fresh.status === 'success') setModules(fresh.data);
-      setBusyKey(null);
+      if (r.status === 'error') { setError(r.message); return; }
+      await reload();
     });
   };
 
@@ -123,7 +104,8 @@ export function AccessManager({ tenantId, initial }: Props) {
               {/* خاموشِ سراسری از پنل «کنترل سراسری ماژول‌ها» می‌آید و override تک‌شرکتی نمی‌تواند روشنش کند */}
               <Switch
                 on={m.enabled}
-                disabled={m.source === 'global_off' || (pending && busyKey === m.code)}
+                label={m.name}
+                disabled={m.source === 'global_off' || pending}
                 onChange={(v) => toggleModule(m.code, v)}
               />
               <div className="flex-1 min-w-0">
@@ -141,7 +123,7 @@ export function AccessManager({ tenantId, initial }: Props) {
                   onClick={() => resetModule(m.code)}
                   disabled={pending}
                   className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1"
-                  title="بازگشت به تنظیم پلن"
+                  title="بازگشت به تنظیم اشتراک"
                 >
                   <RotateCcw size={13} /> پیش‌فرض
                 </button>
@@ -164,7 +146,8 @@ export function AccessManager({ tenantId, initial }: Props) {
                   <div key={f.feature_code} className="flex items-center gap-3 py-2">
                     <Switch
                       on={f.enabled}
-                      disabled={!m.enabled || f.source === 'global_off' || (pending && busyKey === f.feature_code)}
+                      label={f.name}
+                      disabled={!m.enabled || f.source === 'global_off' || pending}
                       onChange={(v) => toggleFeature(m.code, f.feature_code, v)}
                     />
                     <div className="flex-1 min-w-0">

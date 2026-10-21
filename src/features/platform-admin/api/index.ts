@@ -203,16 +203,16 @@ export const adminSetTenantActiveApi = (token: string, tenantId: string, isActiv
   });
 
 // ── Manual subscription management ──
-export const adminManualSubscriptionApi = (token: string, tenantId: string, planId: string, durationDays: number) =>
+export const adminManualSubscriptionApi = (token: string, tenantId: string, expiresOn: string, moduleCodes?: string[]) =>
   adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/subscription`, token, {
     method: 'POST',
-    body: { plan_id: planId, duration_days: durationDays },
+    body: { expires_on: expiresOn, module_codes: moduleCodes },
   });
 
-export const adminCancelSubscriptionApi = (token: string, tenantId: string, reason: string) =>
+export const adminCancelSubscriptionApi = (token: string, tenantId: string, reason: string, moduleCodes?: string[]) =>
   adminFetch<{ ok: boolean }>(`/platform-admin/tenants/${tenantId}/subscription/cancel`, token, {
     method: 'POST',
-    body: { reason },
+    body: { reason, module_codes: moduleCodes },
   });
 
 // ── حذف دائم داده‌های شرکت ──
@@ -283,3 +283,6 @@ export type ZarinpalSettings = { merchant_id: string; is_sandbox: boolean; callb
 export const adminZarinpalApi = (token: string) => adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token);
 export const adminSaveZarinpalApi = (token: string, input: { merchant_id: string; is_sandbox: boolean }) =>
   adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token, { method: 'PUT', body: input });
+
+export const adminModuleSubscriptionsApi = (token: string, tenantId: string) =>
+  adminFetch<import('../types').ModuleSubscription[]>(`/platform-admin/tenants/${tenantId}/subscription`, token);

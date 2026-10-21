@@ -1,131 +1,95 @@
 'use client';
 
-import { confirmAction } from '@/components/ui/ConfirmDialog';
-
-
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { CreditCard, Check, XCircle } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
 import { Alert, Button } from '@/components/ui';
-import { manualSubscriptionAction, cancelSubscriptionAction } from '@/features/platform-admin/actions';
-import type { PlanItem } from '@/features/platform-admin/types';
-import { toFa } from '@/lib/utils';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { formatDate } from '@/lib/utils';
+import { moduleSubscriptionsAction, manualSubscriptionAction, cancelSubscriptionAction } from '../actions';
+import type { ModuleSubscription } from '../types';
 
-type Props = {
-  tenantId: string;
-  plans: PlanItem[];
-  currentStatus: string;
-};
+// Expiry is an exclusive instant; display the last covered day in Tehran, including old midday expiries.
+export function subscriptionLastDay(expiry: string | null): string {
+  if (!expiry) return '';
+  const date = new Date(new Date(expiry).getTime() - 1);
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const value = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
 
-const DURATION_PRESETS = [
-  { label: '۱ ماه', days: 30 },
-  { label: '۳ ماه', days: 90 },
-  { label: '۶ ماه', days: 180 },
-  { label: '۱ سال', days: 365 },
-];
-
-export function SubscriptionManager({ tenantId, plans, currentStatus }: Props) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [planId, setPlanId] = useState(plans[0]?.id ?? '');
-  const [duration, setDuration] = useState(365);
+export function SubscriptionManager({ tenantId, refreshKey = 0, onChanged, onLoaded }: {
+  tenantId: string; refreshKey?: number; onChanged?: () => void; onLoaded?: (items: ModuleSubscription[]) => void;
+}) {
+  const [items, setItems] = useState<ModuleSubscription[]>([]);
+  const [dates, setDates] = useState<Record<string, string>>({});
+  const [endDate, setEndDate] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [version, setVersion] = useState(0);
+  const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  async function activate() {
-    if (!planId) {
-      setMsg({ type: 'error', text: 'یک پلن انتخاب کنید' });
-      return;
-    }
-    const plan = plans.find((p) => p.id === planId);
-    if (!await confirmAction(`اشتراک پلن «${plan?.name}» برای ${toFa(duration)} روز فعال/تمدید شود؟`)) return;
-    setMsg(null);
-    startTransition(async () => {
-      const r = await manualSubscriptionAction(tenantId, planId, duration);
-      if (r.status === 'success') {
-        setMsg({ type: 'success', text: 'اشتراک با موفقیت فعال/تمدید شد' });
-        router.refresh();
-      } else {
-        setMsg({ type: 'error', text: r.message });
-      }
+  useEffect(() => {
+    let alive = true;
+    setLoaded(false);
+    setLoadError(false);
+    moduleSubscriptionsAction(tenantId).then((r) => {
+      if (!alive) return;
+      if (r.status === 'error') { setLoadError(true); setMsg({ type: 'error', text: r.message }); return; }
+      setItems(r.data);
+      onLoaded?.(r.data);
+      setDates(Object.fromEntries(r.data.map((m) => [m.module_code, subscriptionLastDay(m.expires_at)])));
+      setLoaded(true);
     });
-  }
+    return () => { alive = false; };
+  }, [tenantId, refreshKey, version, onLoaded]);
 
-  function cancel() {
-    const reason = prompt('دلیل لغو اشتراک:');
-    if (reason === null) return;
-    setMsg(null);
-    startTransition(async () => {
-      const r = await cancelSubscriptionAction(tenantId, reason || 'لغو توسط مدیر');
-      if (r.status === 'success') {
-        setMsg({ type: 'success', text: 'اشتراک لغو شد' });
-        router.refresh();
-      } else {
-        setMsg({ type: 'error', text: r.message });
-      }
-    });
+  const editable = items.filter((m) => m.is_active && !m.cancelled_at);
+  const finish = (r: { status: string; message?: string }, text: string) => {
+    if (r.status !== 'success') { setMsg({ type: 'error', text: r.message ?? 'خطا' }); return; }
+    setMsg({ type: 'success', text });
+    setVersion((v) => v + 1);
+    onChanged?.();
+  };
+  async function save(date: string, code?: string) {
+    if (!date) { setMsg({ type: 'error', text: 'تاریخ پایان را انتخاب کنید' }); return; }
+    const target = code ? items.find((m) => m.module_code === code)?.module_name : 'تمام اشتراک‌های قابل تغییر این شرکت';
+    if (!await confirmAction(`تاریخ پایان ${target} به ${formatDate(date)} تغییر کند؟ این تاریخ می‌تواند مدت اعتبار را افزایش یا کاهش دهد.`)) return;
+    start(async () => finish(await manualSubscriptionAction(tenantId, date, code ? [code] : undefined), 'تاریخ پایان ذخیره شد؛ تنظیمات دسترسی حفظ شدند'));
+  }
+  async function cancel(code?: string) {
+    const target = code ? items.find((m) => m.module_code === code)?.module_name : 'تمام اشتراک‌های این شرکت';
+    if (!await confirmAction(`${target} لغو شود؟ برای فعال‌سازی دوباره باید ماژول‌ها را اعطا کنید.`)) return;
+    start(async () => finish(await cancelSubscriptionAction(tenantId, 'لغو توسط مدیر پلتفرم', code ? [code] : undefined), 'اشتراک لغو شد'));
   }
 
   return (
-    <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">
-      <div className="flex items-center gap-2 mb-4">
-        <CreditCard size={18} className="text-[var(--color-brand-500)]" />
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">مدیریت دستی اشتراک</h2>
-      </div>
-      <p className="text-sm text-[var(--text-tertiary)] mb-4">
-        برای زمانی که مشتری به‌صورت تلفنی یا حضوری پرداخت کرده — فعال‌سازی، تمدید یا تغییر پلن.
-        اگر اشتراک فعال باشد، مدت جدید از تاریخ انقضای فعلی اضافه می‌شود.
-      </p>
-
+    <section className="space-y-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">
+      <h2 className="text-sm font-semibold">تمدید، کاهش مدت و لغو اشتراک</h2>
+      <p className="text-sm text-[var(--text-secondary)]">تاریخ انتخابی تا پایان همان روز معتبر است. تغییر تاریخ فقط روی اشتراک‌های موجود اعمال می‌شود و تنظیمات ماژول‌ها و زیرمجموعه‌ها را حفظ می‌کند.</p>
       {msg && <Alert variant={msg.type === 'success' ? 'success' : 'danger'}>{msg.text}</Alert>}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-        <div>
-          <label className="block text-sm font-medium mb-1.5">پلن</label>
-          <select
-            value={planId}
-            onChange={(e) => setPlanId(e.target.value)}
-            className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-2 text-sm h-11"
-          >
-            {plans.length === 0 && <option value="">پلنی تعریف نشده</option>}
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} — {toFa(Math.round(p.final_price / 10).toLocaleString('en-US'))} تومان
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1.5">مدت</label>
-          <div className="flex gap-1.5">
-            {DURATION_PRESETS.map((d) => (
-              <button
-                key={d.days}
-                type="button"
-                onClick={() => setDuration(d.days)}
-                className={
-                  duration === d.days
-                    ? 'flex-1 rounded-md px-2 py-2 text-sm bg-[var(--color-brand-500)] text-white'
-                    : 'flex-1 rounded-md px-2 py-2 text-sm border border-[var(--border-primary)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                }
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2 mt-5">
-        <Button onClick={activate} disabled={pending || !planId} iconStart={<Check size={16} />}>
-          فعال‌سازی / تمدید
-        </Button>
-        {currentStatus !== 'cancelled' && (
-          <Button onClick={cancel} variant="ghost" disabled={pending} iconStart={<XCircle size={16} />}>
-            لغو اشتراک
-          </Button>
-        )}
-      </div>
-    </div>
+      {loadError ? <Button onClick={() => setVersion((v) => v + 1)}>تلاش دوباره</Button> : !loaded ? <p className="text-sm">در حال دریافت وضعیت اشتراک…</p> : <>
+        {editable.length > 0 && <div className="flex flex-wrap items-end gap-3 rounded-lg bg-[var(--bg-secondary)] p-3">
+          <div className="w-56"><label htmlFor="company-subscription-end" className="mb-1 block text-xs">پایان اشتراک‌های موجود شرکت</label>
+            <JalaliDateInput id="company-subscription-end" value={endDate} onChange={setEndDate} disabled={pending} /></div>
+          <Button disabled={pending || !endDate} onClick={() => save(endDate)}>ذخیره تاریخ شرکت</Button>
+          <Button variant="ghost" disabled={pending} onClick={() => cancel()}>لغو همه اشتراک‌ها</Button>
+        </div>}
+        {items.length === 0 && <p className="text-sm">اشتراکی ثبت نشده است. ماژول‌های موردنیاز را در بخش اعطای ماژول انتخاب کنید.</p>}
+        <div className="space-y-3">{items.map((m) => {
+          const canEdit = m.is_active && !m.cancelled_at;
+          const status = !canEdit ? 'لغوشده / غیرفعال' : m.expires_at && new Date(m.expires_at).getTime() <= Date.now() ? 'منقضی' : m.is_trial ? 'آزمایشی' : 'فعال';
+          return <div key={m.module_code} className="flex flex-wrap items-end gap-3 border-b border-[var(--border-primary)] pb-3">
+            <div className="min-w-36 flex-1"><p className="text-sm font-medium">{m.module_name}</p><p className="text-xs text-[var(--text-secondary)]">{status} · پایان: {m.expires_at ? formatDate(subscriptionLastDay(m.expires_at)) : 'بدون انقضا'}</p></div>
+            {canEdit && <>
+              <div className="w-48"><label htmlFor={`subscription-end-${m.module_code}`} className="mb-1 block text-xs">تاریخ پایان {m.module_name}</label>
+                <JalaliDateInput id={`subscription-end-${m.module_code}`} value={dates[m.module_code] ?? ''} onChange={(v) => setDates((d) => ({ ...d, [m.module_code]: v }))} disabled={pending} /></div>
+              <Button disabled={pending || !dates[m.module_code]} onClick={() => save(dates[m.module_code], m.module_code)}>ذخیره تاریخ</Button>
+              <Button variant="ghost" disabled={pending} onClick={() => cancel(m.module_code)}>لغو اشتراک ماژول</Button>
+            </>}
+          </div>;
+        })}</div>
+      </>}
+    </section>
   );
 }

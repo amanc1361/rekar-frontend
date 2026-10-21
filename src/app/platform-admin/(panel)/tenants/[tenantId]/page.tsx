@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ModuleGrantPanel } from '@/features/platform-admin/components/ModuleGrantPanel';
+import { SubscriptionWorkspace } from '@/features/platform-admin/components/SubscriptionWorkspace';
 import { ArrowRight, Building2, User, Package, FileText, Users as UsersIcon } from 'lucide-react';
 import { getAdminTenantDetailAction } from '@/features/platform-admin/actions';
 import { Alert } from '@/components/ui';
@@ -95,7 +95,7 @@ export default async function AdminTenantDetailPage({ params }: Props) {
 
       {/* اعطای ماژول — وقتی مشتری تماس می‌گیرد و واریز می‌کند */}
       <div id="modules" className="scroll-mt-4" />
-      <ModuleGrantPanel tenantId={t.id} />
+      <SubscriptionWorkspace tenantId={t.id} />
 
       {/* دسترسی‌های موردی (روشن/خاموش کردن زیرمجموعه‌ها) */}
       <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">

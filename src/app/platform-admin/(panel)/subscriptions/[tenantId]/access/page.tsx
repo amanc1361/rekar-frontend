@@ -1,6 +1,6 @@
 import { getTenantEntitlementsAction } from '@/features/platform-admin/actions';
 import { AccessManager } from './AccessManager';
-import { ModuleGrantPanel } from '@/features/platform-admin/components/ModuleGrantPanel';
+import { SubscriptionWorkspace } from '@/features/platform-admin/components/SubscriptionWorkspace';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 
@@ -26,7 +26,7 @@ export default async function TenantAccessPage({ params }: Props) {
       </p>
 
       <div className="mb-6">
-        <ModuleGrantPanel tenantId={tenantId} />
+        <SubscriptionWorkspace tenantId={tenantId} />
       </div>
 
       {result.status === 'error' ? (

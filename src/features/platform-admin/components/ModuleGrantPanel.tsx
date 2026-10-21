@@ -95,9 +95,10 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
     <div className="space-y-4 rounded-xl border border-[var(--border-primary)] p-4">
       <div className="flex items-center gap-2">
         <ShoppingCart size={16} className="text-[var(--color-brand-600)]" />
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">اعطای ماژول</h2>
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">اعطای اشتراک ماژول جدید</h2>
       </div>
 
+      <p className="text-xs text-[var(--text-secondary)]">برای تمدید یا کاهش مدت ماژول‌های موجود، تاریخ پایان را در بخش بالا تغییر دهید.</p>
       {/* انتخاب ماژول */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {modules.filter((m) => m.is_purchasable).map((m) => {
@@ -109,7 +110,9 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
               key={m.code}
               type="button"
               onClick={() => toggle(m.code)}
-              className={`rounded-lg border p-2.5 text-start transition-colors ${
+              disabled={has || pending}
+              title={has ? 'تاریخ اشتراک این ماژول را در بخش بالا تغییر دهید' : undefined}
+              className={`rounded-lg border p-2.5 text-start transition-colors disabled:opacity-60 ${
                 picked
                   ? 'border-[var(--color-brand-600)] bg-[var(--color-brand-500)]/5'
                   : auto

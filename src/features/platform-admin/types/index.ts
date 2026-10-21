@@ -243,3 +243,8 @@ export type BillingQuote = {
   monthly_equivalent: string;
   discount_percent: string;
 };
+
+export type ModuleSubscription = {
+  module_code: string; module_name: string; expires_at: string | null;
+  is_active: boolean; is_trial: boolean; cancelled_at: string | null;
+};

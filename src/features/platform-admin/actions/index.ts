@@ -335,21 +335,21 @@ export async function setAdminTenantActiveAction(tenantId: string, isActive: boo
   }
 }
 
-export async function manualSubscriptionAction(tenantId: string, planId: string, durationDays: number): Promise<R<{ ok: boolean }>> {
+export async function manualSubscriptionAction(tenantId: string, expiresOn: string, moduleCodes?: string[]): Promise<R<{ ok: boolean }>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
-    return { status: 'success', data: await adminManualSubscriptionApi(token, tenantId, planId, durationDays) };
+    return { status: 'success', data: await adminManualSubscriptionApi(token, tenantId, expiresOn, moduleCodes) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
 }
 
-export async function cancelSubscriptionAction(tenantId: string, reason: string): Promise<R<{ ok: boolean }>> {
+export async function cancelSubscriptionAction(tenantId: string, reason: string, moduleCodes?: string[]): Promise<R<{ ok: boolean }>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
-    return { status: 'success', data: await adminCancelSubscriptionApi(token, tenantId, reason) };
+    return { status: 'success', data: await adminCancelSubscriptionApi(token, tenantId, reason, moduleCodes) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
@@ -496,4 +496,13 @@ export async function saveZarinpalSettingsAction(input: { merchant_id: string; i
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
+}
+
+export async function moduleSubscriptionsAction(tenantId: string): Promise<R<import('../types').ModuleSubscription[]>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    const { adminModuleSubscriptionsApi } = await import('../api');
+    return { status: 'success', data: await adminModuleSubscriptionsApi(token, tenantId) };
+  } catch (e) { return { status: 'error', message: e instanceof Error ? e.message : 'خطا' }; }
 }
