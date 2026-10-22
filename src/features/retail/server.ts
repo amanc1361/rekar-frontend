@@ -4,12 +4,11 @@ import { notFound, redirect } from 'next/navigation';
 import { requireVerifiedUser } from '@/lib/auth/session';
 import { loadPermissions } from '@/features/rbac/server/guard';
 import { getMyEntitlementsAction, moduleStatusAction } from '@/features/subscription/actions';
-import { canUseRetail, canUseRetailArea, canRunRetailOperation, retailPilotEnabled, type RetailArea, type RetailOperation } from './access';
+import { canUseRetail, canUseRetailArea, canRunRetailOperation, type RetailArea, type RetailOperation } from './access';
 
 export const loadRetailContext = cache(async (tenantId: string) => {
   const user = await requireVerifiedUser();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId)) notFound();
-  if (!retailPilotEnabled(tenantId, process.env.REKAR_RETAIL_TENANT_IDS)) notFound();
   const [permissions, entitlements, status] = await Promise.all([
     loadPermissions(tenantId), getMyEntitlementsAction(tenantId), moduleStatusAction(tenantId),
   ]);

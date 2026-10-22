@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canRunRetailOperation, canUseRetail, canUseRetailArea, retailPilotEnabled, type RetailAccess } from './access';
+import { canRunRetailOperation, canUseRetail, canUseRetailArea, type RetailAccess } from './access';
 const access = (over: Partial<RetailAccess> = {}): RetailAccess => ({
   isOwner: false, permissions: new Set(['store:pos:sell']), activeSubscriptions: 1,
   modules: [{ code: 'STOREFRONT', name: 'صندوق', enabled: true, source: 'plan', features: [] }], ...over,
 });
 
-describe('isolated retail rollout', () => {
-  it('requires an explicit tenant allowlist; empty settings and wildcard cannot launch it for everyone', () => {
-    expect(retailPilotEnabled('tenant-a', undefined)).toBe(false);
-    expect(retailPilotEnabled('tenant-a', '')).toBe(false);
-    expect(retailPilotEnabled('tenant-a', '*')).toBe(false);
-    expect(retailPilotEnabled('tenant-a', 'TENANT-A, tenant-b ')).toBe(true);
-    expect(retailPilotEnabled('tenant-c', 'tenant-a,tenant-b')).toBe(false);
-  });
+describe('retail subscription access', () => {
   it('denies unavailable or expired subscription state even to owners', () => {
     expect(canUseRetail(access({ modules: [] }))).toBe(false);
     expect(canUseRetailArea(access({ activeSubscriptions: 0, isOwner: true }), 'sales')).toBe(false);

@@ -48,11 +48,6 @@ export function canRunRetailOperation(access: RetailAccess, operation: RetailOpe
   return access.isOwner || access.permissions.has('*') || rule.permissions.every((permission) => access.permissions.has(permission));
 }
 
-export function retailPilotEnabled(tenantId: string, configuration: string | undefined): boolean {
-  // Explicit tenant allowlist only: an empty value never enables a rollout for everyone.
-  return (configuration ?? '').split(',').map((id) => id.trim().toLowerCase()).filter(Boolean).includes(tenantId.toLowerCase());
-}
-
 export function canUseRetail(access: RetailAccess): boolean {
   return access.activeSubscriptions > 0 && access.modules.some((m) => m.enabled && ['SAL', 'STOREFRONT'].includes(m.code));
 }

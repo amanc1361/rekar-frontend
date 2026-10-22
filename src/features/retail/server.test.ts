@@ -8,18 +8,15 @@ vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NOT_FOUND
 import { loadRetailContext, requireRetailArea } from './server';
 const id = '11111111-1111-4111-8111-111111111111';
 beforeEach(() => {
-  vi.stubEnv('REKAR_RETAIL_TENANT_IDS', id);
   mocks.user.mockResolvedValue({ id: 'user-a', is_verified: true, full_name: 'فروشنده' });
   mocks.permissions.mockResolvedValue({ isOwner: false, permissions: new Set(['store:pos:sell']), tenantDetails: { tenant: { id, name: 'فروشگاه', is_active: true } } });
   mocks.entitlements.mockResolvedValue({ status: 'success', data: [{ code: 'STOREFRONT', name: '', enabled: true, source: 'plan', features: [] }] });
   mocks.status.mockResolvedValue({ status: 'success', data: { active_modules: 1 } });
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+afterEach(() => { vi.clearAllMocks(); });
 describe('retail server boundary', () => {
-  it('does not load company data outside the explicit pilot rollout', async () => {
-    vi.stubEnv('REKAR_RETAIL_TENANT_IDS', '');
-    await expect(loadRetailContext(id)).rejects.toThrow('NOT_FOUND');
-    expect(mocks.permissions).not.toHaveBeenCalled();
+  it('allows a subscribed company without a server-side allowlist', async () => {
+    await expect(loadRetailContext(id)).resolves.toHaveProperty('tenant.id', id);
   });
   it('rejects a user who is not a member even if a tenant ID is known', async () => {
     mocks.permissions.mockResolvedValue({ tenantDetails: null, permissions: new Set(), isOwner: false });
