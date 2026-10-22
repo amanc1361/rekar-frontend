@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CheckCircle2, Circle, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowLeft, Printer } from 'lucide-react';
 import { loadRetailContext } from '@/features/retail/server';
 import { canUseRetailArea, retailBase } from '@/features/retail/access';
 import { RetailPageHeader } from '@/features/retail/RetailPageHeader';
@@ -37,6 +37,7 @@ export default async function Page({ params }: { params: Promise<{ tenantId: str
         {step.href && <Link href={step.href} className="mt-3 inline-flex items-center gap-1 text-sm text-emerald-700 underline">{step.external ? 'بررسی در محیط کامل' : 'بررسی و تنظیم'}<ArrowLeft size={14} /></Link>}
       </div></section>)}
       {canUseRetailArea(access, 'sales') && <Link href={`${base}/sales`} className="mt-3 inline-flex rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white">رفتن به صفحه فروش</Link>}
+      {canUseRetailArea(access, 'registers') && <Link href={`${base}/setup/hardware`} className="ms-3 mt-3 inline-flex items-center gap-2 rounded-lg border border-[var(--border-primary)] px-5 py-3 font-bold"><Printer size={17} />آزمون بارکدخوان، چاپگر و ترازو</Link>}
     </div>
   </>;
 }
