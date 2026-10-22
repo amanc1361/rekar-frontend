@@ -12,7 +12,7 @@ export const RETAIL_AREAS = {
   reports: { label: 'گزارش دخل', path: 'reports', module: 'STOREFRONT', permissions: ['store:pos:report'] },
   accounts: { label: 'حساب‌های دریافت', path: 'accounts', module: 'TREASURY', permissions: ['treasury:read'] },
   products: { label: 'کالا و قیمت', path: 'products', module: 'INV', permissions: ['inv:product:read'] },
-  customers: { label: 'مشتریان', path: 'customers', module: 'SAL', permissions: ['store:party:read'], feature: 'sal.customers' },
+  customers: { label: 'طرف حساب‌ها', path: 'customers', module: 'SAL', permissions: ['store:party:read'], feature: 'sal.customers' },
   inventory: { label: 'موجودی اولیه و رسیدها', path: 'inventory', module: 'INV', permissions: ['inv:document:read'] },
   purchases: { label: 'خرید کالا', path: 'purchases', module: 'SAL', permissions: ['store:purchase:read'], feature: 'sal.invoices' },
   receipts: { label: 'دریافت پول', path: 'receipts', module: 'TREASURY', permissions: ['treasury:read'] },

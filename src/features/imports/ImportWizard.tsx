@@ -123,8 +123,8 @@ export function ImportWizard({ tenantId, module }: { tenantId: string; module: I
           )}
           {kindKey === 'customers' && (
             <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 text-sm">
-              <p className="font-semibold">پیش‌نیازهای خودکار ورود مشتریان</p>
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">برای هر مشتری، تفصیلی حسابداری «خریدار/فروشنده» ساخته و همان لحظه به مشتری متصل می‌شود. اگر کد مشتری خالی باشد، کد بعدی نیز خودکار تولید می‌شود.</p>
+              <p className="font-semibold">پیش‌نیازهای خودکار ورود طرف حساب‌ها</p>
+              <p className="mt-1 text-xs text-[var(--text-tertiary)]">برای هر ردیف، تفصیلی متناسب با نوع طرف حساب ساخته و همان لحظه متصل می‌شود. کد خالی خودکار تولید می‌شود و برای بدهکار یا بستانکار، سند مانده قبلی در ابتدای دوره مالی باز ثبت می‌شود.</p>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">

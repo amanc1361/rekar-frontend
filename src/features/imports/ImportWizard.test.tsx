@@ -55,7 +55,8 @@ it('shows automatic accounting prerequisites for customer import', async () => {
     fields: [{ key: 'name', title: 'نام مشتری', required: true }],
   }] });
   render(<ImportWizard tenantId="tenant" module="store" />);
-  await screen.findByText('پیش‌نیازهای خودکار ورود مشتریان');
-  expect(screen.getByText(/تفصیلی حسابداری «خریدار\/فروشنده» ساخته/)).toBeTruthy();
+  await screen.findByText('پیش‌نیازهای خودکار ورود طرف حساب‌ها');
+  expect(screen.getByText(/تفصیلی متناسب با نوع طرف حساب ساخته/)).toBeTruthy();
+  expect(screen.getByText(/سند مانده قبلی در ابتدای دوره مالی باز ثبت می‌شود/)).toBeTruthy();
   expect(importKindsAction).toHaveBeenCalledWith('tenant', 'store');
 });

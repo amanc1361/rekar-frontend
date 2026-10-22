@@ -4,7 +4,7 @@ import { loadRetailContext } from '@/features/retail/server';
 import { canUseRetailArea, retailBase } from '@/features/retail/access';
 import { RetailPageHeader } from '@/features/retail/RetailPageHeader';
 import { listRegistersAction } from '@/features/pos/actions';
-import { getActiveFiscalYearAction } from '@/features/accounting/actions';
+import { getRetailFiscalYearAction } from '@/features/retail/fiscal-year';
 import { listWarehousesAction } from '@/features/inventory/actions/warehouses';
 import { listPriceListsAction } from '@/features/inventory/catalog/actions';
 import { listAccountsAction } from '@/features/treasury/core/actions';
@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ tenantId: str
   const { access } = await loadRetailContext(tenantId);
   if (!access.isOwner && !canUseRetailArea(access, 'registers')) return <Alert variant="info">آماده‌سازی فروشگاه را مدیر انجام می‌دهد. برای تعریف صندوق و حساب دریافت با مدیر تماس بگیرید.</Alert>;
   const [fy, wh, prices, accounts, registers] = await Promise.all([
-    getActiveFiscalYearAction(tenantId), listWarehousesAction(tenantId), listPriceListsAction(tenantId),
+    getRetailFiscalYearAction(tenantId), listWarehousesAction(tenantId), listPriceListsAction(tenantId),
     canUseRetailArea(access, 'accounts') ? listAccountsAction(tenantId, undefined, true) : null,
     canUseRetailArea(access, 'registers') ? listRegistersAction(tenantId) : null,
   ]);
