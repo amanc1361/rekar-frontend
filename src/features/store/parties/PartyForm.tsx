@@ -1,5 +1,8 @@
 'use client';
 
+import { useRetailWorkspace, useStorePath } from '@/features/store/workspace';
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
+
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Save, Trash2 } from 'lucide-react';
@@ -37,6 +40,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * کاربری زودتر نشان داده می‌شوند. Enter فرم را ارسال نمی‌کند.
  */
 export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string; existing?: Party; fiscalYear: FiscalYearAccounting | null }) {
+  const storePath = useStorePath(tenantId);
+  const retail = useRetailWorkspace();
+  const { can } = usePermissions();
   const router = useRouter();
   const [f, setF] = useState<PartyInput>(existing
     ? { ...empty, ...existing, opening_amount: existing.opening_status === 'none' ? '' : existing.opening_amount }
@@ -47,7 +53,7 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof PartyInput>(k: K, v: PartyInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const base = `/tenants/${tenantId}/store/parties`;
+  const base = storePath(`parties`);
   const buyerSeller = f.party_type === 'buyer_seller';
 
   useEffect(() => {
@@ -131,7 +137,7 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
             </label>
           ))}
         </div>
-        <p className="text-xs text-[var(--text-tertiary)]">با ذخیره، تفصیلی حسابداری همین نوع برای طرف حساب ساخته می‌شود{existing ? ` (کد ${existing.accounting_detail_code})` : ''}.</p>
+        <p className="text-xs text-[var(--text-tertiary)]">{retail ? 'با ذخیره، حساب مرتبط با این مشتری یا فروشنده نیز خودکار آماده می‌شود.' : <>با ذخیره، تفصیلی حسابداری همین نوع برای طرف حساب ساخته می‌شود{existing ? ` (کد ${existing.accounting_detail_code})` : ''}.</>}</p>
       </section>
 
       <Section title="اطلاعات تماس">
@@ -227,10 +233,10 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
 
       <div className="flex justify-between gap-2">
         <div>
-          {existing && (
+          {existing && can('store:party:delete') && (
             <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} disabled={pending}
               onClick={async () => {
-                if (!await confirmAction(`طرف حساب «${existing.name}» و تفصیلی حسابداری‌اش حذف شود؟`, { danger: true })) return;
+                if (!await confirmAction(retail ? `مشتری یا فروشنده «${existing.name}» و حساب مرتبط با او حذف شود؟` : `طرف حساب «${existing.name}» و تفصیلی حسابداری‌اش حذف شود؟`, { danger: true })) return;
                 start(async () => {
                   const r = await deletePartyAction(tenantId, existing.id);
                   if (r.status === 'error') return setError(r.message);

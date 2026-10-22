@@ -1,5 +1,8 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useTransition } from 'react';
@@ -18,6 +21,11 @@ const iconBtn = 'flex h-7 w-7 items-center justify-center rounded-md text-[var(-
 
 /** فهرست برگشت‌ها: جست‌وجو (شماره‌ی برگشت، شماره‌ی فاکتور اصلی، نام/کد طرف حساب)، فیلتر، صفحه‌بندی سمت سرور */
 export function ReturnsList({ kind, tenantId }: { kind: ReturnKind; tenantId: string }) {
+  const storePath = useStorePath(tenantId);
+  const { can } = usePermissions();
+  const canCreate = can(`store:${kind}:create`);
+  const canUpdate = can(`store:${kind}:update`);
+  const canDelete = can(`store:${kind}:delete`);
   const router = useRouter();
   const K = RETURN_KIND[kind];
   const [q, setQ] = useState('');
@@ -27,7 +35,7 @@ export function ReturnsList({ kind, tenantId }: { kind: ReturnKind; tenantId: st
   const [pending, start] = useTransition();
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   const fetchPage = useCallback((p: ListParams) => listReturnsAction(kind, tenantId, p), [kind, tenantId]);
-  const base = `/tenants/${tenantId}/store/returns/${K.segment}`;
+  const base = storePath(`returns/${K.segment}`);
 
   const remove = async (r: Return) => {
     if (!await confirmAction(`${K.title} شماره ${r.return_number.toLocaleString('fa-IR')} همراه ${K.stockDoc} و سند حسابداری‌اش حذف شود؟`, { danger: true })) return;
@@ -53,9 +61,9 @@ export function ReturnsList({ kind, tenantId }: { kind: ReturnKind; tenantId: st
       render: (r) => (
         <div className="flex items-center gap-0.5">
           <Link href={`${base}/${r.id}`} className={iconBtn} title="مشاهده" aria-label="مشاهده"><Eye size={14} /></Link>
-          <Link href={`${base}/${r.id}/edit`} className={iconBtn} title="ویرایش" aria-label="ویرایش"><Pencil size={14} /></Link>
+          {canUpdate && <Link href={`${base}/${r.id}/edit`} className={iconBtn} title="ویرایش" aria-label="ویرایش"><Pencil size={14} /></Link>}
           <Link href={`${base}/${r.id}/print`} className={iconBtn} title="چاپ" aria-label="چاپ"><Printer size={14} /></Link>
-          <button type="button" className={`${iconBtn} hover:text-[var(--danger)]`} title="حذف" aria-label="حذف" disabled={pending} onClick={() => remove(r)}><Trash2 size={14} /></button>
+          {canDelete && <button type="button" className={`${iconBtn} hover:text-[var(--danger)]`} title="حذف" aria-label="حذف" disabled={pending} onClick={() => remove(r)}><Trash2 size={14} /></button>}
         </div>
       ) },
   ];
@@ -72,7 +80,7 @@ export function ReturnsList({ kind, tenantId }: { kind: ReturnKind; tenantId: st
               <input className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] ps-9 pe-3 text-sm" value={q}
                 onChange={(e) => setQ(e.target.value)} placeholder="شماره برگشت، شماره فاکتور، نام یا کد طرف حساب" aria-label="جست‌وجو" />
             </div>
-            <Button type="button" variant="primary" size="sm" iconStart={<Plus size={14} />} onClick={() => router.push(`${base}/new`)}>جدید</Button>
+            {canCreate && <Button type="button" variant="primary" size="sm" iconStart={<Plus size={14} />} onClick={() => router.push(`${base}/new`)}>جدید</Button>}
           </div>
         } />
     </div>

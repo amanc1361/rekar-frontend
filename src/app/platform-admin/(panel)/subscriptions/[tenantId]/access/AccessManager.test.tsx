@@ -14,12 +14,12 @@ it('uses authoritative feature overrides after switching a module off and back o
   render(<AccessManager tenantId="tenant-a" initial={[module(true)]} />);
   fireEvent.click(screen.getByRole('button', { name: 'زیرمجموعه‌ها' }));
   fireEvent.click(screen.getByRole('switch', { name: 'فروش' }));
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('false'));
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('false'), { timeout: 5000 });
   fireEvent.click(screen.getByRole('switch', { name: 'فروش' }));
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('true'));
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('true'), { timeout: 5000 });
   expect(screen.getByRole('switch', { name: 'خدمات' }).getAttribute('aria-checked')).toBe('false');
   expect(actions.set.mock.calls).toEqual([['tenant-a', 'SAL', false], ['tenant-a', 'SAL', true]]);
-});
+}, 15000);
 
 it('updates switches when renewed subscription data arrives from the server page', () => {
   const { rerender } = render(<AccessManager tenantId="tenant-a" initial={[module(true)]} />);

@@ -17,18 +17,18 @@ import type { Register, ShiftReport } from './types';
 const fa = (v: string | number | null | undefined) => Number(v || 0).toLocaleString('fa-IR');
 const KEY = 'rekar.pos.register';
 
-export function PosApp({ tenantId, registers, company, userName, canManage }: {
-  tenantId: string; registers: Register[]; company: PrintCompany | null; userName: string; canManage: boolean;
+export function PosApp({ tenantId, registers, company, userName, canManage, registersHref, storageKey = KEY }: {
+  tenantId: string; registers: Register[]; company: PrintCompany | null; userName: string; canManage: boolean; registersHref?: string; storageKey?: string;
 }) {
   const router = useRouter();
   const active = registers.filter((r) => r.is_active);
   const [regId, setRegId] = useState<string | null>(null);
   useEffect(() => {
     let saved: string | null = null;
-    try { saved = localStorage.getItem(KEY); } catch { /* */ }
+    try { saved = localStorage.getItem(storageKey); } catch { /* */ }
     setRegId(active.find((r) => r.id === saved)?.id ?? (active.length === 1 ? active[0].id : null));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const choose = (id: string | null) => { setRegId(id); try { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); } catch { /* */ } };
+  const choose = (id: string | null) => { setRegId(id); try { if (id) localStorage.setItem(storageKey, id); else localStorage.removeItem(storageKey); } catch { /* */ } };
   const reg = active.find((r) => r.id === regId) ?? null;
   const [closing, setClosing] = useState(false);
   const [closed, setClosed] = useState<ShiftReport | null>(null);
@@ -38,7 +38,7 @@ export function PosApp({ tenantId, registers, company, userName, canManage }: {
       <Card><CardContent className="flex flex-col items-center gap-3 p-10 text-center">
         <Store size={32} className="text-[var(--text-tertiary)]" />
         <p>هنوز صندوقی تعریف نشده است.</p>
-        {canManage ? <Link href={`/tenants/${tenantId}/storefront/registers`}><Button>تعریف صندوق</Button></Link>
+        {canManage ? <Link href={registersHref ?? `/tenants/${tenantId}/storefront/registers`}><Button>تعریف صندوق</Button></Link>
           : <p className="text-sm text-[var(--text-tertiary)]">از مدیر بخواهید صندوق را تعریف کند.</p>}
       </CardContent></Card>
     );
@@ -141,7 +141,10 @@ export function ZSummary({ r }: { r: ShiftReport }) {
       <div className="my-1 border-t border-dashed border-[var(--border-primary)]" />
       {row('نقد', r.cash)}{row('کارت', r.card)}{row('نسیه', r.credit)}
       <div className="my-1 border-t border-dashed border-[var(--border-primary)]" />
-      {row('موجودی اول شیفت', r.shift.opening_float)}{Number(r.refunds) > 0 && row(`استرداد برگشت‌ها (${Number(r.returns_count).toLocaleString('fa-IR')})`, r.refunds)}{row('نقد مورد انتظار در کشو', r.expected_cash)}
+      {row('موجودی اول شیفت', r.shift.opening_float)}{Number(r.refunds) > 0 && row(`استرداد برگشت‌ها (${Number(r.returns_count).toLocaleString('fa-IR')})`, r.refunds)}
+      {Number(r.cash_movements_in) > 0 && row('دریافت نقد مرتبط با شیفت', r.cash_movements_in!)}
+      {Number(r.cash_movements_out) > 0 && row('پرداخت نقد مرتبط با شیفت', r.cash_movements_out!)}
+      {row('نقد مورد انتظار در کشو', r.expected_cash)}
       {r.shift.counted_cash !== null && row('نقد شمارش‌شده', r.shift.counted_cash)}
       {r.difference !== null && <div className="flex justify-between"><span>{Number(r.difference) < 0 ? 'کسری' : Number(r.difference) > 0 ? 'اضافه' : 'تطابق'}</span>
         <b className={Number(r.difference) < 0 ? 'text-[var(--danger)]' : ''}>{fa(Math.abs(Number(r.difference)))}</b></div>}

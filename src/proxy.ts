@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED_PATTERN = /^\/(dashboard|tenants|profile)/;
+const PROTECTED_PATTERN = /^\/(dashboard|tenants|profile|retail)/;
 
 const ACCESS_COOKIE = 'rekar_access';
 const REFRESH_COOKIE = 'rekar_refresh';

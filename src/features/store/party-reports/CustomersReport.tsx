@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { FormField } from '@/components/ui';
@@ -25,6 +27,7 @@ function monthStart() {
 
 /** عملکرد مشتریان؛ با ranking همان داده با معیار رتبه‌بندی و ستون رتبه (یک Query مشترک در سرور) */
 export function CustomersReport({ tenantId, ranking }: { tenantId: string; ranking: boolean }) {
+  const storePath = useStorePath(tenantId);
   const [range, setRange] = useState({ from: monthStart(), to: todayIsoDate() });
   const [party, setParty] = useState<string | null>(null);
   const [criterion, setCriterion] = useState('net_sales');
@@ -41,7 +44,7 @@ export function CustomersReport({ tenantId, ranking }: { tenantId: string; ranki
   const columns: ServerColumn<CustomerRow>[] = [
     ...(ranking ? [{ key: 'rank', header: 'رتبه', sortable: false, filterable: false, render: (r: CustomerRow) => <b>{r.rank.toLocaleString('fa-IR')}</b>, value: (r: CustomerRow) => r.rank }] : []),
     { key: 'code', header: 'کد', kind: 'text', value: (r) => r.code },
-    { key: 'name', header: 'نام مشتری', kind: 'text', render: (r) => <Link className="font-medium hover:underline" href={`/tenants/${tenantId}/store/parties/${r.party_id}`}>{r.name}</Link>, value: (r) => r.name },
+    { key: 'name', header: 'نام مشتری', kind: 'text', render: (r) => <Link className="font-medium hover:underline" href={storePath(`parties/${r.party_id}`)}>{r.name}</Link>, value: (r) => r.name },
     num('invoice_count', 'تعداد فاکتور', false), num('purchase_days', 'روزهای خرید', false),
     num('sales', 'فروش'), { ...num('return_count', 'تعداد برگشت', false), sortable: false, filterable: false }, num('returns', 'برگشت از فروش'), num('net_sales', 'فروش خالص'),
     num('avg_invoice', 'میانگین هر فاکتور'), num('gross_profit', 'سود ناخالص'),

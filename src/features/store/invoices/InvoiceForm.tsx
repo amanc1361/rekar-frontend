@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath, useRetailWorkspace } from '@/features/store/workspace';
+
 import { useRouter } from 'next/navigation';
 import { CustomFieldsInputs, useCustomFields } from '@/features/customfields/components';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, Fragment } from 'react';
@@ -81,6 +83,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   /** «ثبت و تسویه»: پس از ثبت، رفتن به قبض دریافت (فروش) یا پرداخت (خرید) خزانه با طرف حساب و مبلغ آماده؛ قبض به فاکتور وابسته نمی‌شود */
   canSettle?: boolean;
 }) {
+  const storePath = useStorePath(tenantId);
+  const retail = useRetailWorkspace();
+  const [advanced, setAdvanced] = useState(!retail || !!existing || !!copyFrom);
   const router = useRouter();
   // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
   const sale = kind !== 'purchase';
@@ -97,6 +102,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const inFY = (d: string) => !!fiscalYear && d >= fiscalYear.start_date && d <= fiscalYear.end_date;
   const [requestId] = useState(() => crypto.randomUUID()); // ارسال تکراری ← همان فاکتور
   const [date, setDate] = useState(existing?.invoice_date.slice(0, 10) ?? (proforma || inFY(today) ? today : fiscalYear?.start_date ?? today));
+  const [dueDate, setDueDate] = useState(existing?.due_date?.slice(0, 10) ?? '');
   const [validUntil, setValidUntil] = useState(existing?.valid_until?.slice(0, 10) ?? '');
   const [supplierNo, setSupplierNo] = useState(existing?.supplier_invoice_number ?? '');
   const [defaultWh, setDefaultWh] = useState<string | null>(!warehoused ? null : sale ? (source?.default_warehouse_id ?? fallbackWh) : fallbackWh);
@@ -126,7 +132,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const serviceCache = useRef(new Map<string, { code: string; description: string; unit: string; unit_price: string }>());
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const base = `/tenants/${tenantId}/store/invoices`;
+  const base = storePath(`invoices`);
 
   // طرف حساب: جست‌وجوی سمت سرور و اطلاعات کاربردی (مانده از Accounting)
   const searchParties = useCallback((q: string) => {
@@ -245,7 +251,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (!validUntil) return 'تاریخ اعتبار پیش‌فاکتور را وارد کنید';
       if (validUntil < date) return 'تاریخ اعتبار نمی‌تواند پیش از تاریخ پیش‌فاکتور باشد';
     } else {
-      if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
+      if (!fiscalYear || fiscalYear.status !== 'open') return retail ? 'فروشگاه برای ثبت در این تاریخ آماده نیست؛ از مدیر بخواهید سال کاری باز را فعال کند.' : 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
       if (!inFY(date)) return `تاریخ فاکتور در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
     }
     if (!partyId) return 'طرف حساب را انتخاب کنید';
@@ -257,6 +263,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
     if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
+    if (!proforma && dueDate && dueDate < date) return 'تاریخ سررسید نمی‌تواند قبل از تاریخ فاکتور باشد';
     if (pv.final < 0n) return 'جمع کسورات از مبلغ فاکتور بیشتر است';
     return null;
   };
@@ -266,7 +273,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if (ce) return setError(ce);
     setError(null);
     const body: InvoiceInput = {
-      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date,
+      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date, due_date: proforma ? undefined : dueDate,
       party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
       lines: lines.filter((l) => l.variant_id || l.service_id).map((fl) => ({ fl, surf: surface(fl) })).map(({ fl: { key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }, surf }) => ({
         ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
@@ -302,7 +309,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if (settle && (kind === 'sale' || kind === 'purchase')) {
       const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
         note: `تسویه‌ی فاکتور ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.data.invoice_number}` });
-      router.push(`/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
+      router.push(retail ? `/retail/${tenantId}/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}` : `/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
       return;
     }
     router.push(`${base}/${kind}/${id}`);
@@ -332,6 +339,11 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             <JalaliDateInput id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
           </FormField>
         )}
+        {!proforma && (
+          <FormField label="تاریخ سررسید" htmlFor="iv_due" hint="برای فروش یا خرید نسیه؛ اختیاری">
+            <JalaliDateInput id="iv_due" value={dueDate} onChange={setDueDate} min={date} error={!!dueDate && dueDate < date} />
+          </FormField>
+        )}
         {proforma ? null : sale
           ? <FormField label="انبار پیش‌فرض ردیف‌های جدید" htmlFor="iv_wh">
               <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
@@ -351,8 +363,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           </div>
         </FormField>
         <div className="md:col-span-2">
-          <FormField label={`طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
-            <SearchableSelect id="iv_party" aria-label="طرف حساب" placeholder="جست‌وجوی نام یا کد طرف حساب" options={partyOptions} value={partyId}
+          <FormField label={retail ? KIND[kind].party : `طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
+            <SearchableSelect id="iv_party" aria-label="طرف حساب" placeholder={retail ? "نام یا شماره مشتری / فروشنده" : "جست‌وجوی نام یا کد طرف حساب"} options={partyOptions} value={partyId}
               selectedLabel={partyLabel} onSearch={searchParties} onChange={(id, o) => { setPartyId(id); setPartyLabel(o?.name ?? ''); }} />
           </FormField>
         </div>
@@ -378,12 +390,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         </section>
       )}
 
+      {retail && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> جزئیات بیشتر: تخفیف، انبار هر ردیف، هزینه‌ها و پیوست</label>}
       <section className="rounded-xl border border-[var(--border-primary)]">
         <div className="overflow-x-auto" onKeyDown={onGridKeyDown}>
-          <table className="w-full min-w-[1100px] text-sm">
+          <table className={`w-full text-sm ${advanced ? "min-w-[1100px]" : "min-w-[700px]"}`}>
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
               <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
-                <th key={i} className="px-2 py-2 text-start font-medium">{h}</th>))}</tr>
+                <th key={i} className={`${!advanced && ['انبار', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف'].includes(h) ? "hidden" : ""} px-2 py-2 text-start font-medium`}>{h}</th>))}</tr>
             </thead>
             <tbody>
               {lines.map((l, i) => (
@@ -406,7 +419,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
                         && <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">موجودی این انبار: {stock[`${l.variant_id}|${l.warehouse_id}`].toLocaleString('fa-IR')} {l.units.find((u) => num(u.factor) === 1)?.name ?? l.unit_name}</p>}
                   </td>
-                  {warehoused && <td className="w-36 px-1 py-1" data-grid-row={i} data-grid-col={2}>
+                  {warehoused && <td className={`w-36 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={2}>
                     {l.line_type === 'goods'
                       ? <select className={cellCls} value={l.warehouse_id ?? ''} onChange={(e) => setLine(l.key, { warehouse_id: e.target.value || null })} aria-label="انبار">
                           <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -436,16 +449,16 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
                     <MoneyInput value={l.unit_price} onChange={(v) => setLine(l.key, { unit_price: v })} className="h-9" />
                   </td>
-                  <td className="w-20 px-1 py-1" data-grid-row={i} data-grid-col={col(6)}>
+                  <td className={`w-20 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(6)}>
                     <Input inputMode="decimal" dir="ltr" aria-label="درصد تخفیف" className="h-9"
                       value={l.discount_mode === 'percent' ? l.discount_percent : pv.lines[i]?.discountPercent === '0' ? '' : pv.lines[i]?.discountPercent}
                       onChange={(e) => setLine(l.key, { discount_mode: 'percent', discount_percent: e.target.value })} />
                   </td>
-                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(7)}>
+                  <td className={`w-32 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(7)}>
                     <MoneyInput className="h-9" value={l.discount_mode === 'amount' ? l.discount_amount : (pv.lines[i]?.discountAmount ?? 0n).toString()}
                       onChange={(v) => setLine(l.key, { discount_mode: 'amount', discount_amount: v })} />
                   </td>
-                  <td className="w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(8)}>
+                  <td className={`w-44 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
                   <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>
@@ -483,7 +496,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-4">
+        <div className={advanced ? "space-y-4" : "hidden"}>
           <ChargesEditor kind="addition" title="اضافات" charges={charges} amounts={pv.charges} onChange={setCharges} />
           <ChargesEditor kind="deduction" title="سایر کسورات" charges={charges} amounts={pv.charges} onChange={setCharges} />
           <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
@@ -538,7 +551,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
             {canSettle && (kind === 'sale' || kind === 'purchase') && (
               <Button type="button" variant="outline" loading={pending} onClick={() => save(true)}
-                title={kind === 'sale' ? 'ثبت فاکتور و رفتن به قبض دریافت' : 'ثبت فاکتور و رفتن به قبض پرداخت'}>ثبت و تسویه</Button>
+                title={kind === 'sale' ? 'ثبت فاکتور و رفتن به قبض دریافت' : 'ثبت فاکتور و رفتن به قبض پرداخت'}>{retail ? (kind === 'sale' ? 'ثبت و دریافت پول' : 'ثبت و پرداخت پول') : 'ثبت و تسویه'}</Button>
             )}
             <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${kind}/${existing.id}` : `${base}?tab=${kind}`)}>انصراف</Button>
           </div>

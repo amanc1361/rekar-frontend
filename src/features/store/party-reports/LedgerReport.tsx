@@ -1,5 +1,8 @@
 'use client';
 
+import { useRetailWorkspace } from '@/features/store/workspace';
+import { retailSourceHref } from '@/features/retail/source-path';
+
 import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import { FileSpreadsheet, Printer, RefreshCw } from 'lucide-react';
@@ -18,6 +21,7 @@ const monthAgo = () => { const d = new Date(); d.setDate(d.getDate() - 30); retu
 
 /** گردش حساب شخص — گزارش داخلی و تحلیلی: همه‌ی گردش تفصیلی شخص در دفتر، با منبع هر ردیف و Drill-down */
 export function LedgerReport({ tenantId, initialParty, company }: { tenantId: string; initialParty?: string; company: string }) {
+  const retail = useRetailWorkspace();
   const [party, setParty] = useState<string | null>(initialParty ?? null);
   const [f, setF] = useState({ from: monthAgo(), to: todayIsoDate(), source_module: '', document_type: '', side: '', document_number: '', reference: '' });
   const [page, setPage] = useState(1);
@@ -88,7 +92,7 @@ export function LedgerReport({ tenantId, initialParty, company }: { tenantId: st
           <div className="overflow-x-auto rounded-lg border border-[var(--border-primary)]">
             <table className="w-full text-sm">
               <thead className="bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
-                <tr>{['ردیف', 'تاریخ', 'شماره سند', 'نوع / منبع', 'شماره مبنا', 'شرح', 'بدهکار', 'بستانکار', 'مانده', 'تشخیص'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>
+                <tr>{['ردیف', 'تاریخ', 'شماره سند', 'نوع / منبع', 'شماره مبنا', 'شرح', retail ? 'افزایش بدهی شخص' : 'بدهکار', retail ? 'کاهش بدهی شخص' : 'بستانکار', 'مانده', 'تشخیص'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && <tr><td colSpan={10} className="px-3 py-6 text-center text-[var(--text-tertiary)]">در بازه‌ی انتخاب‌شده موردی یافت نشد.</td></tr>}
@@ -96,9 +100,9 @@ export function LedgerReport({ tenantId, initialParty, company }: { tenantId: st
                   <tr key={`${r.entry_id}-${i}`} className="border-t border-[var(--border-primary)]">
                     <td className="px-3 py-2">{((page - 1) * PAGE + i + 1).toLocaleString('fa-IR')}</td>
                     <td className="px-3 py-2">{formatDate(r.entry_date)}</td>
-                    <td className="px-3 py-2"><Link className="hover:underline" href={`/tenants/${tenantId}/accounting/journal/${r.entry_id}`}>{r.document_number.toLocaleString('fa-IR')}</Link>
+                    <td className="px-3 py-2">{retail ? r.document_number.toLocaleString('fa-IR') : <Link className="hover:underline" href={`/tenants/${tenantId}/accounting/journal/${r.entry_id}`}>{r.document_number.toLocaleString('fa-IR')}</Link>}
                       {r.status === 'temp' && <span className="ms-1 text-xs text-[var(--text-tertiary)]">(موقت)</span>}</td>
-                    <td className="px-3 py-2"><Link className="hover:underline" href={sourceHref(tenantId, r.source_module, r.source_document_type, r.source_document_id, r.entry_id)}>{operationLabel(r)}</Link></td>
+                    <td className="px-3 py-2"><>{retail ? (retailSourceHref(tenantId, r.source_module, r.source_document_type, r.source_document_id) ? <Link className="hover:underline" href={retailSourceHref(tenantId, r.source_module, r.source_document_type, r.source_document_id)!}>{operationLabel(r)}</Link> : operationLabel(r)) : <Link className="hover:underline" href={sourceHref(tenantId, r.source_module, r.source_document_type, r.source_document_id, r.entry_id)}>{operationLabel(r)}</Link>}</></td>
                     <td className="px-3 py-2">{r.reference}</td>
                     <td className="px-3 py-2">{r.description}</td>
                     <td className="px-3 py-2 text-end">{Number(r.debit) ? money(r.debit) : ''}</td>

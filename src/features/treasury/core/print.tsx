@@ -40,6 +40,7 @@ export function VoucherPrint({ v, companyName }: { v: Voucher; companyName: stri
       ]} note={v.description ? <><b>شرح:</b> {v.description}</> : undefined} />}
       totalLabel="جمع قبض"
       after={<>
+        {!!v.allocations?.length && <div className="ps-box"><b>بابت:</b> {v.allocations.map((a) => `فاکتور ${a.invoice_kind === 'sale' ? 'فروش' : 'خرید'} ${sheetNum(a.invoice_number)}، ${sheetMoney(a.amount)} ریال`).join(' | ')}</div>}
         <div className="ps-box"><b>مبلغ به حروف:</b> {amountToPersianWords(n(v.total_amount))}</div>
         <SheetSignatures labels={receipt ? ['پرداخت‌کننده', 'دریافت‌کننده (صندوق)', 'تأییدکننده'] : ['دریافت‌کننده', 'پرداخت‌کننده (صندوق)', 'تأییدکننده']} />
       </>} />

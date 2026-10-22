@@ -3,7 +3,7 @@
 import { apiAuthed } from '@/lib/auth/session';
 import { getErrorMessage } from '@/lib/api';
 import type { GoodsItem, LineInput } from '@/features/store/invoices/types';
-import type { CheckoutResult, Hold, Quote, Register, RegisterInput, Shift, ShiftReport, ShiftSale } from './types';
+import type { CashMovementShift, CheckoutResult, Hold, Quote, Register, RegisterInput, Shift, ShiftReport, ShiftSale } from './types';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
 async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
@@ -15,6 +15,7 @@ async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
 }
 
 export const listRegistersAction = async (tenantId: string) => run(() => apiAuthed<Register[]>('/pos/registers', { tenantId }));
+export const cashMovementShiftsAction = async (tenantId: string) => run(() => apiAuthed<CashMovementShift[]>('/pos/cash-movement-shifts', { tenantId }));
 export const saveRegisterAction = async (tenantId: string, id: string | null, body: RegisterInput) =>
   run(() => apiAuthed<Register>(id ? `/pos/registers/${id}` : '/pos/registers', { tenantId, method: id ? 'PUT' : 'POST', body }));
 export const registerShiftsAction = async (tenantId: string, registerId: string) =>

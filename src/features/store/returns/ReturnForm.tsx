@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath, useRetailWorkspace } from '@/features/store/workspace';
+
 import { useRouter } from 'next/navigation';
 import { CustomFieldsInputs, useCustomFields } from '@/features/customfields/components';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -31,6 +33,8 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
   /** گزینه‌ی «ارسال به سامانه مودیان» فقط با ماژول سامانه مالیاتی */
   taxEnabled?: boolean;
 }) {
+  const storePath = useStorePath(tenantId);
+  const retail = useRetailWorkspace();
   const router = useRouter();
   const K = RETURN_KIND[kind];
   const today = new Date().toISOString().slice(0, 10);
@@ -52,7 +56,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const seq = useRef(0);
-  const base = `/tenants/${tenantId}/store/returns/${K.segment}`;
+  const base = storePath(`returns/${K.segment}`);
 
   // فاکتور اصلی: جست‌وجوی سمت سرور (شماره، نام یا کد طرف حساب) با تأخیر کوتاه و بدون پاسخ کهنه
   const searchInvoices = useCallback((q: string) => {
@@ -95,7 +99,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
   const lineIndex = new Map(picked.map((l, i) => [l.original_line_id, i]));
 
   const clientError = (): string | null => {
-    if (!fiscalYear || fiscalYear.status !== 'open') return 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
+    if (!fiscalYear || fiscalYear.status !== 'open') return retail ? 'فروشگاه برای ثبت در این تاریخ آماده نیست؛ از مدیر بخواهید سال کاری باز را فعال کند.' : 'دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه انتخاب کنید.';
     if (!inFY(date)) return `تاریخ برگشت در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
     if (!invoiceId || !orig) return `${K.invoice} اصلی را انتخاب کنید`;
     if (!orig.has_returnable_goods) return 'این فاکتور فاقد کالای قابل برگشت است.';
@@ -246,7 +250,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
           <div className="flex justify-between border-t border-[var(--border-primary)] pt-3 text-base font-bold"><span>مبلغ نهایی برگشت</span><span className="tabular-nums">{fmt(pv.final)}</span></div>
           <div className="flex gap-2 pt-2">
             <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
-            <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${existing.id}` : `/tenants/${tenantId}/store/invoices?tab=${K.segment}`)}>انصراف</Button>
+            <Button type="button" variant="ghost" onClick={() => router.push(existing ? `${base}/${existing.id}` : storePath(`invoices?tab=${K.segment}`))}>انصراف</Button>
           </div>
         </aside>
       </div>

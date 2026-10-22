@@ -33,7 +33,8 @@ export type LineInput = {
   method: Method; cash_account_id?: string | null; amount: string; reference?: string; line_date?: string; description?: string;
   cheque?: ChequeInput; cheque_id?: string | null;
 };
-export type VoucherInput = { client_request_id?: string; voucher_date: string; party_id: string; description: string; lines: LineInput[] };
+export type InvoiceAllocationInput = { invoice_id: string; amount: string };
+export type VoucherInput = { client_request_id?: string; voucher_date: string; party_id: string; description: string; lines: LineInput[]; allocations?: InvoiceAllocationInput[]; register_shift_id?: string };
 
 export type VoucherLine = {
   line_no: number; method: Method; cash_account_id: string | null; account_title: string; cheque_id: string | null; cheque_number: string;
@@ -43,6 +44,8 @@ export type Voucher = {
   id: string; kind: VoucherKind; voucher_number: number; voucher_date: string; party_id: string; party_code: string; party_name: string;
   total_amount: string; description: string; status: 'posted' | 'cancelled'; journal_voucher_id: string | null; journal_number: number | null;
   journal_status: string; methods: string; version: number; created_at: string; cancelled_at: string | null; cancel_reason: string; lines?: VoucherLine[];
+  register_shift_id?: string; register_name?: string; shift_cash_amount?: string;
+  allocations?: { invoice_id: string; invoice_kind: 'sale' | 'purchase'; invoice_number: number; amount: string }[];
 };
 
 export type ChequeDirection = 'received' | 'issued';

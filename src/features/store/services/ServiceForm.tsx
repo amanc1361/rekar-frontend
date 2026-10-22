@@ -1,5 +1,8 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
+
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState, useTransition } from 'react';
 import { Save, Trash2 } from 'lucide-react';
@@ -14,6 +17,8 @@ import type { Service, ServiceInput } from './types';
  * با پیشنهاد از واحدهای قبلی)، وضعیت. backend منبع حقیقت قواعد است.
  */
 export function ServiceForm({ tenantId, existing }: { tenantId: string; existing?: Service }) {
+  const storePath = useStorePath(tenantId);
+  const { can } = usePermissions();
   const router = useRouter();
   const unitsListId = useId();
   const [f, setF] = useState<ServiceInput>({
@@ -27,7 +32,7 @@ export function ServiceForm({ tenantId, existing }: { tenantId: string; existing
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof ServiceInput>(k: K, v: ServiceInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const base = `/tenants/${tenantId}/store/services`;
+  const base = storePath(`services`);
 
   useEffect(() => {
     listServiceUnitsAction(tenantId).then((r) => r.status === 'success' && setUnits(r.data));
@@ -91,7 +96,7 @@ export function ServiceForm({ tenantId, existing }: { tenantId: string; existing
         </div>
       </section>
       <div className="flex justify-between gap-2">
-        <div>{existing && <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} disabled={pending} onClick={remove}>حذف</Button>}</div>
+        <div>{existing && can('store:service:delete') && <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} disabled={pending} onClick={remove}>حذف</Button>}</div>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={() => router.push(base)}>انصراف</Button>
           <Button type="submit" variant="primary" iconStart={<Save size={15} />} loading={pending}>ذخیره</Button>

@@ -15,6 +15,10 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
 }
 
 const B = '/store/parties';
+const refresh = (tenantId: string) => {
+  revalidatePath(`/tenants/${tenantId}/store/parties`);
+  revalidatePath(`/retail/${tenantId}/customers`);
+};
 
 export async function listPartiesAction(tenantId: string, f: { type?: PartyType | ''; q?: string; page?: number; perPage?: number } = {}) {
   return run(async () => {
@@ -33,17 +37,17 @@ export async function getPartyAction(tenantId: string, id: string) {
 }
 export async function createPartyAction(tenantId: string, body: PartyInput) {
   const r = await run(() => apiAuthed<Party>(B, { tenantId, method: 'POST', body }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/parties`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }
 export async function updatePartyAction(tenantId: string, id: string, body: PartyInput) {
   const r = await run(() => apiAuthed<Party>(`${B}/${id}`, { tenantId, method: 'PUT', body }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/parties`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }
 export async function deletePartyAction(tenantId: string, id: string) {
   const r = await run(() => apiAuthed<unknown>(`${B}/${id}`, { tenantId, method: 'DELETE' }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/parties`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }
 // جغرافیا: استان بر اساس کشور، شهر بر اساس استان (نه یکجا)

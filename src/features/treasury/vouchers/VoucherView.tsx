@@ -44,6 +44,7 @@ export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tena
       </div>
       {v.status === 'cancelled' && <Alert variant="warning">این قبض در {formatDate(v.cancelled_at ?? '')} ابطال شده است: {v.cancel_reason}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
+      {!!v.allocations?.length && <Alert variant={v.status === 'posted' ? 'success' : 'warning'}>{v.status === 'posted' ? 'تخصیص قبض:' : 'تخصیص‌های این قبض با ابطال آزاد شده‌اند:'} {v.allocations.map((a) => <Link key={a.invoice_id} className="ms-2 underline" href={`/tenants/${tenantId}/store/invoices/${a.invoice_kind}/${a.invoice_id}`}>فاکتور {a.invoice_number.toLocaleString('fa-IR')}، {money(a.amount)} ریال</Link>)}</Alert>}
 
       <div className="rounded-lg border border-[var(--border-primary)] p-5 print:border-0 print:p-0">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-primary)] pb-3">

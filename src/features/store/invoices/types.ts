@@ -41,10 +41,11 @@ export type InvoiceCharge = { kind: ChargeKind; description: string; calc_type: 
 export type StockDoc = { transaction_id: string; number: number; warehouse_name: string; cost?: string };
 
 export type Invoice = {
-  id: string; fiscal_year_id: string; invoice_number: number; invoice_date: string;
+  id: string; fiscal_year_id: string; invoice_number: number; invoice_date: string; due_date?: string | null;
   party_id: string; party_code: string; party_name: string; settlement_type: Settlement; vat_enabled: boolean; description: string;
   gross_total: string; line_discount_total: string; lines_net_total: string; additions_total: string; deductions_total: string;
   vat_total: string; final_amount: string; line_count: number; goods_line_count: number;
+  returned_amount: string; allocated_amount: string; outstanding_amount: string; payment_status: 'unpaid' | 'partial' | 'paid' | 'returned';
   attachment_name: string; attachment_size: number; created_at: string;
   lines?: InvoiceLine[]; charges?: InvoiceCharge[];
   voucher?: { id: string; document_number: number; status: string } | null;
@@ -69,7 +70,7 @@ export type LineInput = {
 export type ChargeInput = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };
 
 export type InvoiceInput = {
-  client_request_id?: string; fiscal_year_id: string; invoice_date: string; party_id: string;
+  client_request_id?: string; fiscal_year_id: string; invoice_date: string; due_date?: string; party_id: string;
   settlement_type: Settlement; vat_enabled: boolean; description: string; lines: LineInput[]; charges: ChargeInput[];
   supplier_invoice_number?: string;                                  // خرید
   default_warehouse_id?: string | null; send_to_taxpayer_system?: boolean; // فروش

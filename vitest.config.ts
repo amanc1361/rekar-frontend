@@ -3,6 +3,6 @@ import path from 'node:path';
 
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
-  resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  resolve: { alias: { '@': path.resolve(__dirname, 'src'), 'server-only': path.resolve(__dirname, 'node_modules/next/dist/compiled/server-only/empty.js') } },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
 });

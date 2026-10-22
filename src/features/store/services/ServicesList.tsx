@@ -1,5 +1,8 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
+
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
@@ -16,12 +19,14 @@ const money = (v: string) => Number(v).toLocaleString('fa-IR');
 
 /** فهرست خدمات: وضعیت (همه/فعال/غیرفعال)، جست‌وجو روی کد و شرح، صفحه‌بندی سمت سرور */
 export function ServicesList({ tenantId }: { tenantId: string }) {
+  const storePath = useStorePath(tenantId);
+  const { can } = usePermissions();
   const [status, setStatus] = useState<ServiceStatusFilter>('');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   const fetchPage = useCallback((p: ListParams) => listServicesAction(tenantId, p), [tenantId]);
-  const base = `/tenants/${tenantId}/store/services`;
+  const base = storePath(`services`);
 
   const columns: ServerColumn<Service>[] = [
     {
@@ -65,7 +70,7 @@ export function ServicesList({ tenantId }: { tenantId: string }) {
               </button>
             ))}
           </div>
-          <Link href={`${base}/new`}><Button type="button" variant="primary" size="sm" iconStart={<Plus size={14} />}>خدمت جدید</Button></Link>
+          {can('store:service:create') && <Link href={`${base}/new`}><Button type="button" variant="primary" size="sm" iconStart={<Plus size={14} />}>خدمت جدید</Button></Link>}
         </div>
       }
     />

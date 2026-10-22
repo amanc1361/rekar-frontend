@@ -16,6 +16,10 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
 }
 
 const B = '/store/services';
+const refresh = (tenantId: string) => {
+  revalidatePath(`/tenants/${tenantId}/store/services`);
+  revalidatePath(`/retail/${tenantId}/services`);
+};
 
 /** فهرست با پروتکل مشترک ServerDataTable؛ extra: status، q */
 export async function listServicesAction(tenantId: string, params: ListParams): Promise<ListPage<Service> | { error: string }> {
@@ -39,16 +43,16 @@ export async function nextServiceCodeAction(tenantId: string) {
 }
 export async function createServiceAction(tenantId: string, body: ServiceInput) {
   const r = await run(() => apiAuthed<Service>(B, { tenantId, method: 'POST', body }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/services`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }
 export async function updateServiceAction(tenantId: string, id: string, body: ServiceInput) {
   const r = await run(() => apiAuthed<Service>(`${B}/${id}`, { tenantId, method: 'PUT', body }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/services`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }
 export async function deleteServiceAction(tenantId: string, id: string) {
   const r = await run(() => apiAuthed<unknown>(`${B}/${id}`, { tenantId, method: 'DELETE' }));
-  if (r.status === 'success') revalidatePath(`/tenants/${tenantId}/store/services`);
+  if (r.status === 'success') refresh(tenantId);
   return r;
 }

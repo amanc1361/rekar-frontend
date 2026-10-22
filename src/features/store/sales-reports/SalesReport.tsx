@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
@@ -64,6 +66,7 @@ function monthStart() {
 export function SalesReport({ tenantId, meta, company, initial, warehouses, categories }: {
   tenantId: string; meta: ReportMeta; company: string; initial: Record<string, string>; warehouses: Opt[]; categories: Opt[];
 }) {
+  const storePath = useStorePath(tenantId);
   const [draft, setDraft] = useState<Record<string, string>>(() => ({ from: initial.from || monthStart(), to: initial.to || todayIsoDate(), ...initial }));
   const [applied, setApplied] = useState<Record<string, string> | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -88,7 +91,7 @@ export function SalesReport({ tenantId, meta, company, initial, warehouses, cate
     render: (r: Row) => {
       const v = r[c.key];
       if (c.key === 'invoice_number' && r.invoice_id) {
-        return <Link className="hover:underline" href={`/tenants/${tenantId}/store/invoices/${purchase ? 'purchase' : 'sale'}/${r.invoice_id}`}>{num(v)}</Link>;
+        return <Link className="hover:underline" href={storePath(`invoices/${purchase ? 'purchase' : 'sale'}/${r.invoice_id}`)}>{num(v)}</Link>;
       }
       if (c.kind === 'number') return <span className="tabular-nums">{fmtNum(c.key, v)}</span>;
       if (c.kind === 'date') return v ? formatDate(String(v)) : '—';
@@ -101,7 +104,7 @@ export function SalesReport({ tenantId, meta, company, initial, warehouses, cate
       const d = drill(r);
       if (!d) return null;
       const q = new URLSearchParams({ ...d[1], from: applied?.from ?? '', to: applied?.to ?? '' });
-      return <Link className="text-xs text-[var(--color-brand-600,#4f46e5)] hover:underline" href={`/tenants/${tenantId}/store/sales-reports/${d[0]}?${q}`}>جزئیات</Link>;
+      return <Link className="text-xs text-[var(--color-brand-600,#4f46e5)] hover:underline" href={storePath(`sales-reports/${d[0]}?${q}`)}>جزئیات</Link>;
     } });
   }
   const summary = [`بازه: ${formatDate(applied?.from ?? draft.from)} تا ${formatDate(applied?.to ?? draft.to)}`,

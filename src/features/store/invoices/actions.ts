@@ -18,7 +18,10 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
     return { status: 'error', message: getErrorMessage(e) };
   }
 }
-const refresh = (tenantId: string) => revalidatePath(`/tenants/${tenantId}/store/invoices`);
+const refresh = (tenantId: string) => {
+  revalidatePath(`/tenants/${tenantId}/store/invoices`);
+  revalidatePath(`/retail/${tenantId}/invoices`);
+};
 
 export async function listInvoicesAction(kind: InvoiceKind, tenantId: string, params: ListParams): Promise<ListPage<Invoice> | { error: string }> {
   try {

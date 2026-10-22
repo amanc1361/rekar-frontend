@@ -5,7 +5,7 @@ import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { BalanceRow, BalanceTotals, CustomerRow, CustomerTotals, LastRow, Ledger, Nature } from './types';
+import type { AgingReportData, BalanceRow, BalanceTotals, CustomerRow, CustomerTotals, LastRow, Ledger, Nature } from './types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 const B = '/store/party-reports';
@@ -32,6 +32,13 @@ export async function lastTransactionsAction(tenantId: string, p: ListParams): P
     return { items: r.data, total: r.meta?.total ?? r.data.length };
   } catch (e) {
     return { error: getErrorMessage(e) };
+  }
+}
+export async function agingAction(tenantId: string, direction: 'receivable' | 'payable'): Promise<ActionResult<AgingReportData>> {
+  try {
+    return { status: 'success', data: await apiAuthed<AgingReportData>(`${B}/aging/${direction}`, { tenantId }) };
+  } catch (e) {
+    return { status: 'error', message: getErrorMessage(e) };
   }
 }
 export async function ledgerAction(tenantId: string, partyId: string, query: Record<string, string>): Promise<ActionResult<Ledger>> {

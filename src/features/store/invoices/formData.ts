@@ -4,10 +4,11 @@ import { invoiceMetaAction } from './actions';
 import type { InvoiceKind } from './types';
 import { getMyEntitlementsAction } from '@/features/subscription/actions';
 import { buildFeatureGate } from '@/features/subscription/lib/entitlements';
+import { getRetailFiscalYearAction } from '@/features/retail/fiscal-year';
 
 /** داده‌ی مشترک فرم فاکتور (ثبت، ویرایش، کپی) — دوره مالی فعال همان انتخاب سوییچر */
-export async function loadInvoiceFormData(kind: InvoiceKind, tenantId: string) {
-  const [fy, wh, meta, ent] = await Promise.all([getActiveFiscalYearAction(tenantId), listWarehousesAction(tenantId), invoiceMetaAction(kind, tenantId),
+export async function loadInvoiceFormData(kind: InvoiceKind, tenantId: string, retail = false) {
+  const [fy, wh, meta, ent] = await Promise.all([(retail ? getRetailFiscalYearAction : getActiveFiscalYearAction)(tenantId), listWarehousesAction(tenantId), invoiceMetaAction(kind, tenantId),
     getMyEntitlementsAction(tenantId)]);
   return {
     fiscalYear: fy.status === 'success' ? fy.data : null,

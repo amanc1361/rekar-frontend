@@ -14,6 +14,7 @@ export function InvoiceDocument({ kind, inv }: { kind: InvoiceKind; inv: Invoice
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-4">
         {[
           ['شماره', inv.invoice_number.toLocaleString('fa-IR')], ['تاریخ', formatDate(inv.invoice_date)],
+          ...(kind === 'proforma' ? [] : [['سررسید', inv.due_date ? formatDate(inv.due_date) : 'تعیین نشده']]),
           kind === 'purchase' ? ['شماره فاکتور فروشنده', inv.supplier_invoice_number || '—']
             : kind === 'proforma' ? ['معتبر تا', formatDate(inv.valid_until ?? '')]
             : ['سامانه مودیان', inv.send_to_taxpayer_system ? TAX_STATUS_LABEL[inv.tax_status || 'ready'] : 'ارسال نمی‌شود'],

@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+
 // قالب‌ساز بلوکی: تنظیمات در ستون کناری، پیش‌نمایش زندهٔ چندصفحه‌ای (همان موتور و صفحه‌بندی چاپ) در وسط.
 // کاربر فقط «چه چیزی، با چه برچسب و ظاهری» را تعیین می‌کند؛ صفحه‌بندی، انتقال جمع‌ها و جای بلوک‌ها با موتور چاپ است.
 
@@ -31,6 +33,7 @@ const HEAD_SWATCHES = ['#e8ebef', '#dbe7ff', '#d1fae5', '#ede9fe', '#fee2e2', '#
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function TemplateEditor({ tenantId, template, company, real, canEdit }: Props) {
+  const storePath = useStorePath(tenantId);
   const router = useRouter();
   const [name, setName] = useState(template.name);
   const [cfg, setCfg] = useState<TemplateConfig>(() => normalizeConfig(template.config));
@@ -142,7 +145,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
         <div className="ms-auto flex items-center gap-2">
           {dirty && <span className="text-xs text-[var(--warning)]">تغییرات ذخیره نشده</span>}
           {msg && <span className={`text-xs ${msg.ok ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>{msg.text}</span>}
-          <Link href={`/tenants/${tenantId}/store/print-templates`}><Button size="sm" variant="ghost">بازگشت</Button></Link>
+          <Link href={storePath(`print-templates`)}><Button size="sm" variant="ghost">بازگشت</Button></Link>
           {canEdit && <Button size="sm" onClick={save} loading={busy} disabled={!dirty || !name.trim()} iconStart={<Save size={14} />} title="Ctrl+S">ذخیره</Button>}
         </div>
       </div>

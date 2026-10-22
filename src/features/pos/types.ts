@@ -16,7 +16,9 @@ export type ShiftReport = {
   expected_cash: string; difference: string | null;
   /** برگشت‌های شیفت و استرداد نقدی آن‌ها (از نقد مورد انتظار کم شده) */
   returns_count: number; refunds: string;
+  cash_movements_in?: string; cash_movements_out?: string;
 };
+export type CashMovementShift = { id: string; register_id: string; register_name: string; cash_account_id: string; opened_at: string; movement_date: string };
 export type ShiftSale = { id: string; invoice_id: string | null; invoice_number: number | null; total: string; cash: string; card: string; credit: string; status: string; created_at: string };
 export type Quote = { gross: string; discount: string; deductions: string; vat: string; final: string };
 export type CheckoutResult = { sale_id: string; invoice_id: string; invoice_number: number; receipt_id: string | null; total: string; cash: string; card: string; credit: string; change: string };

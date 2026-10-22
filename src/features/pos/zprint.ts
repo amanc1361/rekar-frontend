@@ -23,7 +23,10 @@ export function printZReport(r: ShiftReport, company: string) {
     <div class="dash"></div>
     ${row('نقد', fa(r.cash))}${row('کارت', fa(r.card))}${row('نسیه', fa(r.credit))}${row('باقی‌مانده‌ی داده‌شده', fa(r.change))}${Number(r.refunds) > 0 ? row(`استرداد برگشت‌ها (${fa(r.returns_count)})`, fa(r.refunds)) : ''}
     <div class="dash"></div>
-    ${row('موجودی اول شیفت', fa(r.shift.opening_float))}${row('نقد مورد انتظار', fa(r.expected_cash))}
+    ${row('موجودی اول شیفت', fa(r.shift.opening_float))}
+    ${Number(r.cash_movements_in) > 0 ? row('دریافت نقد مرتبط با شیفت', fa(r.cash_movements_in)) : ''}
+    ${Number(r.cash_movements_out) > 0 ? row('پرداخت نقد مرتبط با شیفت', fa(r.cash_movements_out)) : ''}
+    ${row('نقد مورد انتظار', fa(r.expected_cash))}
     ${r.shift.counted_cash !== null ? row('نقد شمارش‌شده', fa(r.shift.counted_cash)) : ''}${diff}
     ${r.shift.note ? `<div class="dash"></div><div>${r.shift.note.replace(/</g, '&lt;')}</div>` : ''}
     <div class="dash"></div><div class="c">امضای صندوقدار ............ امضای مدیر ............</div>

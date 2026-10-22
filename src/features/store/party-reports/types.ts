@@ -22,6 +22,11 @@ export type LastRow = {
   party_id: string; code: string; name: string; party_type: PartyType; last_date: string | null; last_kind: string; source_module: string;
   source_document_type: string; source_document_id: string; document_number: string; entry_id: string | null; amount: string | null;
 };
+export type AgingBucket = 'no_due'|'future'|'due_today'|'overdue_1_30'|'overdue_31_60'|'overdue_61_90'|'overdue_over_90';
+export type AgingRow = { invoice_id:string; invoice_number:number; invoice_date:string; due_date:string|null; party_id:string; party_code:string; party_name:string;
+  final_amount:string; returned_amount:string; allocated_amount:string; outstanding_amount:string; days_overdue:number|null; bucket:AgingBucket };
+export type AgingTotals = { count:number; outstanding_amount:string; no_due:string; future:string; due_today:string; overdue_1_30:string; overdue_31_60:string; overdue_61_90:string; overdue_over_90:string };
+export type AgingReportData = { as_of:string; direction:'receivable'|'payable'; rows:AgingRow[]; totals:AgingTotals };
 
 /** نوع / منبع ردیف دفتر — همان قاعده‌ی سرور: عنوان سند خودکار، ابطال، افتتاحیه/اختتامیه، سند خودکار بی‌نوع، دستی */
 const MODULE: Record<string, string> = { STORE: 'فروشگاه', TREASURY: 'خزانه‌داری', INVENTORY: 'انبار', SALES: 'فروش', PAYROLL: 'حقوق', FA: 'دارایی ثابت', PRD: 'تولید' };

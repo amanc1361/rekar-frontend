@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorePath } from '@/features/store/workspace';
+
 // فهرست قالب‌های چاپ: به تفکیک نوع سند و کاغذ؛ پیش‌فرض، ویرایش، کپی، حذف؛ ساخت قالب جدید از گالری قالب‌های آماده
 
 import { useMemo, useState, useTransition } from 'react';
@@ -15,6 +17,7 @@ import { normalizeConfig, PRESETS } from './presets';
 import { DOC_TYPES, PAPERS, type DocType, type Paper, type PrintTemplate } from './types';
 
 export function TemplatesManager({ tenantId, templates, canEdit }: { tenantId: string; templates: PrintTemplate[]; canEdit: boolean }) {
+  const storePath = useStorePath(tenantId);
   const router = useRouter();
   const [docType, setDocType] = useState<DocType>('sale');
   const [creating, setCreating] = useState(false);
@@ -68,13 +71,13 @@ export function TemplatesManager({ tenantId, templates, canEdit }: { tenantId: s
                 <Card key={t.id} className={t.is_default ? 'border-[var(--success)]' : ''}><CardContent className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <Link href={`/tenants/${tenantId}/store/print-templates/${t.id}`} className="font-semibold hover:underline">{t.name}</Link>
+                      <Link href={storePath(`print-templates/${t.id}`)} className="font-semibold hover:underline">{t.name}</Link>
                       <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">آخرین تغییر: {formatDate(t.updated_at)}</p>
                     </div>
                     {t.is_default ? <Badge size="sm" variant="success">پیش‌فرض چاپ</Badge> : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Link href={`/tenants/${tenantId}/store/print-templates/${t.id}`}><Button size="sm" variant="outline" iconStart={<Pencil size={13} />}>{canEdit ? 'طراحی' : 'مشاهده'}</Button></Link>
+                    <Link href={storePath(`print-templates/${t.id}`)}><Button size="sm" variant="outline" iconStart={<Pencil size={13} />}>{canEdit ? 'طراحی' : 'مشاهده'}</Button></Link>
                     {canEdit && !t.is_default && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setDefaultTemplateAction(tenantId, t.id))} iconStart={<Star size={13} />}>پیش‌فرض کن</Button>}
                     {canEdit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => duplicate(t)} iconStart={<Copy size={13} />}>کپی</Button>}
                     {canEdit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => remove(t)} iconStart={<Trash2 size={13} />}>حذف</Button>}
@@ -92,6 +95,7 @@ export function TemplatesManager({ tenantId, templates, canEdit }: { tenantId: s
 }
 
 function CreateDialog({ tenantId, docType: initial, onClose }: { tenantId: string; docType: DocType; onClose: () => void }) {
+  const storePath = useStorePath(tenantId);
   const router = useRouter();
   const [docType, setDocType] = useState<DocType>(initial);
   const [paper, setPaper] = useState<Paper>('a4');
@@ -105,7 +109,7 @@ function CreateDialog({ tenantId, docType: initial, onClose }: { tenantId: strin
     const pr = PRESETS.find((p) => p.key === preset)!;
     const r = await createTemplateAction(tenantId, { doc_type: docType, paper, name: name.trim() || pr.name, config: pr.build() });
     if (r.status === 'error') return setError(r.message);
-    router.push(`/tenants/${tenantId}/store/print-templates/${r.data.id}`);
+    router.push(storePath(`print-templates/${r.data.id}`));
   });
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-16" role="dialog" aria-modal="true" aria-label="قالب جدید">
