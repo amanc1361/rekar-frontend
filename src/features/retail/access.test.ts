@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { canRunRetailOperation, canUseRetail, canUseRetailArea, type RetailAccess } from './access';
+const retailModule = { code: 'RETAIL', name: 'نسخه فروشگاهی', enabled: true, source: 'plan' as const, features: [] };
 const access = (over: Partial<RetailAccess> = {}): RetailAccess => ({
-  isOwner: false, permissions: new Set(['store:pos:sell']), activeSubscriptions: 1,
-  modules: [{ code: 'STOREFRONT', name: 'صندوق', enabled: true, source: 'plan', features: [] }], ...over,
+  isOwner: false,
+  permissions: new Set(['store:pos:sell']),
+  activeSubscriptions: 1,
+  ...over,
+  modules: over.modules
+    ? (over.modules.some((module) => module.code === 'RETAIL') ? over.modules : [retailModule, ...over.modules])
+    : [retailModule, { code: 'STOREFRONT', name: 'صندوق', enabled: true, source: 'plan', features: [] }],
 });
 
 describe('retail subscription access', () => {
   it('denies unavailable or expired subscription state even to owners', () => {
-    expect(canUseRetail(access({ modules: [] }))).toBe(false);
+    expect(canUseRetail({ ...access(), modules: [{ code: 'SAL', name: '', enabled: true, source: 'plan', features: [] }] })).toBe(false);
+    expect(canUseRetail({ ...access(), modules: [] })).toBe(false);
     expect(canUseRetailArea(access({ activeSubscriptions: 0, isOwner: true }), 'sales')).toBe(false);
-    expect(canUseRetailArea(access({ modules: [{ code: 'STOREFRONT', name: '', enabled: false, source: 'global_off', features: [] }], isOwner: true }), 'sales')).toBe(false);
+    expect(canUseRetailArea(access({ modules: [{ code: 'RETAIL', name: '', enabled: false, source: 'global_off', features: [] }], isOwner: true }), 'sales')).toBe(false);
   });
   it('cashier can sell and view allowed shifts but cannot manage registers, accounts or reports', () => {
     expect(canUseRetailArea(access(), 'sales')).toBe(true);
@@ -20,7 +27,7 @@ describe('retail subscription access', () => {
     expect(canUseRetailArea(access({ permissions: new Set(['acc:journal:create']) }), 'sales')).toBe(false);
   });
   it('explicit module feature restrictions remain effective for owners', () => {
-    const owner = access({ isOwner: true, modules: [{ code: 'STOREFRONT', name: '', enabled: true, source: 'plan', features: [{ feature_code: 'sto.registers', name: '', enabled: false, source: 'override' }] }] });
+    const owner = access({ isOwner: true, modules: [{ code: 'RETAIL', name: '', enabled: true, source: 'plan', features: [] }, { code: 'STOREFRONT', name: '', enabled: true, source: 'plan', features: [{ feature_code: 'sto.registers', name: '', enabled: false, source: 'override' }] }] });
     expect(canUseRetailArea(owner, 'registers')).toBe(false);
     expect(canUseRetailArea(owner, 'sales')).toBe(true);
   });

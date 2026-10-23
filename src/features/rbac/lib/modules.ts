@@ -6,6 +6,7 @@ export const PERMISSION_MODULES: { code: string; label: string }[] = [
   { code: 'INV', label: 'انبار' },
   { code: 'SAL', label: 'فروشگاه و فروش' },
   { code: 'STOREFRONT', label: 'صندوق فروشگاهی' },
+  { code: 'RETAIL', label: 'نسخه فروشگاهی' },
   { code: 'PRD', label: 'تولید' },
   { code: 'PAY', label: 'حقوق و دستمزد' },
   { code: 'FA', label: 'دارایی ثابت' },

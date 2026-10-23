@@ -10,7 +10,10 @@ const id = '11111111-1111-4111-8111-111111111111';
 beforeEach(() => {
   mocks.user.mockResolvedValue({ id: 'user-a', is_verified: true, full_name: 'فروشنده' });
   mocks.permissions.mockResolvedValue({ isOwner: false, permissions: new Set(['store:pos:sell']), tenantDetails: { tenant: { id, name: 'فروشگاه', is_active: true } } });
-  mocks.entitlements.mockResolvedValue({ status: 'success', data: [{ code: 'STOREFRONT', name: '', enabled: true, source: 'plan', features: [] }] });
+  mocks.entitlements.mockResolvedValue({ status: 'success', data: [
+    { code: 'RETAIL', name: '', enabled: true, source: 'plan', features: [] },
+    { code: 'STOREFRONT', name: '', enabled: true, source: 'plan', features: [] },
+  ] });
   mocks.status.mockResolvedValue({ status: 'success', data: { active_modules: 1 } });
 });
 afterEach(() => { vi.clearAllMocks(); });

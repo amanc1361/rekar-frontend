@@ -49,7 +49,7 @@ export function canRunRetailOperation(access: RetailAccess, operation: RetailOpe
 }
 
 export function canUseRetail(access: RetailAccess): boolean {
-  return access.activeSubscriptions > 0 && access.modules.some((m) => m.enabled && ['SAL', 'STOREFRONT'].includes(m.code));
+  return access.activeSubscriptions > 0 && access.modules.some((m) => m.code === 'RETAIL' && m.enabled);
 }
 
 export function canUseRetailArea(access: RetailAccess, area: RetailArea): boolean {

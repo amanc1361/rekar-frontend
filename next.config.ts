@@ -3,6 +3,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // Client navigations and Server Actions carry this version. After a deploy,
+  // Next can detect an old browser bundle instead of sending an obsolete action
+  // identifier to the new server ("Failed to find Server Action").
+  deploymentId: process.env.BUILD_ID ?? 'rekar-stable-build',
+
   // خروجی standalone برای ایمیج Docker: Next فقط فایل‌های لازم و یک
   // server.js مستقل تولید می‌کند، پس ایمیج نهایی node_modules کامل ندارد.
   output: 'standalone',

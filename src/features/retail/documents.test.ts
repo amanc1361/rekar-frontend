@@ -7,7 +7,10 @@ function access(permissions: string[]): RetailAccess {
     isOwner: false,
     activeSubscriptions: 1,
     permissions: new Set(permissions),
-    modules: [{ code: 'SAL', name: 'فروش', enabled: true, source: 'plan', features: [] }],
+    modules: [
+      { code: 'RETAIL', name: 'نسخه فروشگاهی', enabled: true, source: 'plan', features: [] },
+      { code: 'SAL', name: 'فروش', enabled: true, source: 'plan', features: [] },
+    ],
   };
 }
 
@@ -26,7 +29,7 @@ describe('retail document access', () => {
   it('honors disabled invoice entitlement for owners too', () => {
     const owner = access([]);
     owner.isOwner = true;
-    owner.modules[0].features = [{ feature_code: 'sal.invoices', name: '', enabled: false, source: 'override' }];
+    owner.modules.find((module) => module.code === 'SAL')!.features = [{ feature_code: 'sal.invoices', name: '', enabled: false, source: 'override' }];
     expect(canReadRetailDocument(owner, 'invoice', 'sale')).toBe(false);
   });
 
