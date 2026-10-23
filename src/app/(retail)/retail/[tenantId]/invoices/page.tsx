@@ -1,7 +1,8 @@
 import { requireRetailArea } from '@/features/retail/server';
 import { canReadRetailDocument } from '@/features/retail/documents';
 import { RetailStoreContainer } from '@/features/retail/RetailStoreContainer';
-import { InvoiceTabs, INVOICE_TABS } from '@/features/store/invoices/InvoiceTabs';
+import { InvoiceTabs } from '@/features/store/invoices/InvoiceTabs';
+import { INVOICE_TABS } from '@/features/store/invoices/tabs';
 import { InvoicesList } from '@/features/store/invoices/InvoicesList';
 import { ReturnsList } from '@/features/store/returns/ReturnsList';
 

@@ -1,7 +1,8 @@
 import { FileClock } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { EmptyState } from '@/components/ui';
-import { InvoiceTabs, INVOICE_TABS, type InvoiceTab } from '@/features/store/invoices/InvoiceTabs';
+import { InvoiceTabs } from '@/features/store/invoices/InvoiceTabs';
+import { INVOICE_TABS, type InvoiceTab } from '@/features/store/invoices/tabs';
 import { InvoicesList } from '@/features/store/invoices/InvoicesList';
 import { ReturnsList } from '@/features/store/returns/ReturnsList';
 
