@@ -9,5 +9,10 @@ export async function visiblePermissions(tenantId: string, permissions: Permissi
   const r = await getMyEntitlementsAction(tenantId);
   const gate = buildFeatureGate(r.status === 'success' ? r.data : null);
   if (!gate.loaded) return permissions;
-  return permissions.filter((p) => gate.isModuleEnabled(moduleKey(p.module_code)));
+  const retailEnabled = r.status === 'success' && r.data.some((m) => m.code === 'RETAIL' && m.enabled);
+  return permissions.flatMap((p) => {
+    // The same POS permissions serve both products; expose them under RETAIL for retail tenants.
+    if (retailEnabled && moduleKey(p.module_code) === 'STOREFRONT') return [{ ...p, module_code: 'RETAIL' }];
+    return gate.isModuleEnabled(moduleKey(p.module_code)) ? [p] : [];
+  });
 }

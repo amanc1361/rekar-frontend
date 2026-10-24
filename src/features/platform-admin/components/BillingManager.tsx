@@ -205,6 +205,7 @@ function ModulesTable({
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold text-[var(--text-primary)]">ماژول‌ها</h2>
+      <p className="mb-3 text-xs text-[var(--text-secondary)]">نسخه فروشگاهی (RETAIL) یک ماژول اختیاری است. ذخیره قیمت یا نمایش آن در فهرست، برای هیچ شرکتی اشتراک ایجاد نمی‌کند؛ فعال‌سازی از صفحه همان شرکت انجام می‌شود.</p>
       <div className="overflow-x-auto rounded-lg border border-[var(--border-primary)]">
         <table className="w-full text-sm">
           <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
@@ -252,6 +253,7 @@ function ModuleRow({
 
   return (
     <tr
+      id={`module-price-${m.code}`}
       className="border-t border-[var(--border-primary)]"
       style={dirty ? { backgroundColor: 'var(--warning-bg)' } : undefined}
     >
@@ -299,7 +301,8 @@ function ModuleRow({
         <input
           type="checkbox"
           checked={draft.isCore}
-          disabled={disabled}
+          disabled={disabled || m.code === 'RETAIL'}
+          aria-label={`هسته بودن ${m.name}`}
           onChange={(e) => onPatch({ isCore: e.target.checked })}
         />
       </td>

@@ -23,7 +23,7 @@ export default async function AdminModulesPage({ searchParams }: Props) {
       ? modulesR.message
       : featuresR.status === 'error'
         ? featuresR.message
-        : null;
+        : catalogR.status === 'error' ? catalogR.message : null;
 
   return (
     <div className="space-y-6">

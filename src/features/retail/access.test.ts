@@ -12,6 +12,12 @@ const access = (over: Partial<RetailAccess> = {}): RetailAccess => ({
 });
 
 describe('retail subscription access', () => {
+  it('includes POS with RETAIL while the legacy POS product stays globally off', () => {
+    const cashier = access({ modules: [retailModule, { code: 'STOREFRONT', name: '', enabled: false, source: 'global_off', features: [] }] });
+    expect(canUseRetailArea(cashier, 'sales')).toBe(true);
+    expect(canUseRetailArea(cashier, 'shifts')).toBe(true);
+    expect(canUseRetailArea(cashier, 'registers')).toBe(false);
+  });
   it('denies unavailable or expired subscription state even to owners', () => {
     expect(canUseRetail({ ...access(), modules: [{ code: 'SAL', name: '', enabled: true, source: 'plan', features: [] }] })).toBe(false);
     expect(canUseRetail({ ...access(), modules: [] })).toBe(false);

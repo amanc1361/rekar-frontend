@@ -55,9 +55,12 @@ export function canUseRetail(access: RetailAccess): boolean {
 export function canUseRetailArea(access: RetailAccess, area: RetailArea): boolean {
   if (!canUseRetail(access)) return false;
   const requirement: { module: string; permissions: string[]; feature?: string } = RETAIL_AREAS[area];
-  const module = access.modules.find((m) => m.code === requirement.module);
+  // POS is included in RETAIL independently of the legacy STOREFRONT subscription.
+  const module = access.modules.find((m) => m.code === (requirement.module === 'STOREFRONT' ? 'RETAIL' : requirement.module));
   if (!module?.enabled) return false;
-  if (requirement.feature && module.features?.some((f) => f.feature_code === requirement.feature && !f.enabled)) return false;
+  const featureModule = requirement.module === 'STOREFRONT'
+    ? access.modules.find((m) => m.code === 'STOREFRONT' && m.enabled) ?? module : module;
+  if (requirement.feature && featureModule.features?.some((f) => f.feature_code === requirement.feature && !f.enabled)) return false;
   return access.isOwner || access.permissions.has('*') || requirement.permissions.some((p) => access.permissions.has(p));
 }
 

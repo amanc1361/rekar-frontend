@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { Check, Info, Loader2, ShoppingCart, Sparkles } from 'lucide-react';
 import {
   billingCatalogAction,
@@ -53,11 +54,15 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
   useEffect(() => {
     if (selected.length === 0) { setQuote(null); return; }
     let alive = true;
+    setQuote(null);
+    setError(null);
     billingQuoteAction({
       module_codes: selected,
       period_code: periodCode,
     }).then((r) => {
-      if (alive && r.status === 'success') setQuote(r.data);
+      if (!alive) return;
+      if (r.status === 'success') setQuote(r.data);
+      else setError(r.message);
     });
     return () => { alive = false; };
   }, [selected, periodCode]);
@@ -98,7 +103,8 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">اعطای اشتراک ماژول جدید</h2>
       </div>
 
-      <p className="text-xs text-[var(--text-secondary)]">برای تمدید یا کاهش مدت ماژول‌های موجود، تاریخ پایان را در بخش بالا تغییر دهید.</p>
+      <p className="text-xs text-[var(--text-secondary)]">برای تمدید یا کاهش مدت ماژول‌های موجود، تاریخ پایان را در بخش بالا تغییر دهید. «نسخه فروشگاهی (RETAIL)» اختیاری است و فقط با انتخاب و فعال‌سازی برای همین شرکت اعطا می‌شود.</p>
+      <Link href="/platform-admin/modules?tab=pricing#module-price-RETAIL" className="text-xs text-[var(--color-brand-600)] hover:underline">تنظیم قیمت نسخه فروشگاهی و سایر ماژول‌ها</Link>
       {/* انتخاب ماژول */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {modules.filter((m) => m.is_purchasable).map((m) => {
@@ -133,6 +139,7 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
                   </span>
                 )}
               </div>
+              <span className="text-[10px] text-[var(--text-tertiary)]" dir="ltr">{m.code}</span>
               <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)] tabular-nums">
                 {`${fa(m.monthly_price)} تومان / ماه`}{Number(m.discount_percent) > 0 && ` · ${fa(m.discount_percent)}٪ تخفیف`}
               </div>
@@ -203,7 +210,7 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
       <button
         type="button"
         onClick={grant}
-        disabled={selected.length === 0 || pending}
+        disabled={selected.length === 0 || !quote || pending}
         className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-brand-600)] px-4 py-2 text-sm text-white disabled:opacity-40"
       >
         {pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
