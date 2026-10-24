@@ -211,6 +211,13 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       kind: 'modules',
       items: [
         {
+          href: `/retail/${tenantId}`,
+          label: 'نسخه فروشگاهی',
+          moduleCode: 'RETAIL',
+          icon: ShoppingBag,
+          accentKey: 'sales',
+        },
+        {
           href: `/tenants/${tenantId}/accounting`,
           label: 'حسابداری',
           moduleCode: 'ACC',
@@ -535,6 +542,13 @@ export const TENANT_DETAIL_COPY = {
 
 export function getTenantModuleSections(tenantId: string): HubSection[] {
   return [
+    {
+      href: `/retail/${tenantId}`,
+      icon: ShoppingBag,
+      title: 'نسخه فروشگاهی',
+      description: 'محیط ساده فروش، صندوق، کالا و حساب طرف‌ها',
+      moduleCode: 'RETAIL',
+    },
     {
       href: `/tenants/${tenantId}/accounting`,
       icon: BookOpen,

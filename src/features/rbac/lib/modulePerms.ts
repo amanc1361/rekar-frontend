@@ -1,3 +1,5 @@
+import { RETAIL_AREAS } from '@/features/retail/access';
+
 // نقشه‌ی مشترک «بخش ← پیشوند مجوزها» برای منوی کناری و نگهبان صفحه‌ها (هم‌سو با Backend):
 // کاربر بخشی را می‌بیند که دست‌کم یک مجوز با یکی از این پیشوندها داشته باشد؛ مالک همه را می‌بیند.
 
@@ -22,6 +24,10 @@ export type Access = { permissions: Set<string>; isOwner: boolean };
 export function hasModuleAccess(a: Access | null, moduleCode: string): boolean {
   if (!a) return false;
   if (a.isOwner) return true;
+  if (moduleCode === 'RETAIL') {
+    return a.permissions.has('*') || Object.values(RETAIL_AREAS).some((area) =>
+      area.permissions.some((permission) => a.permissions.has(permission)));
+  }
   const prefixes = MODULE_PERM_PREFIXES[moduleCode];
   if (!prefixes) return true;
   for (const p of a.permissions) if (prefixes.some((x) => p.startsWith(x))) return true;

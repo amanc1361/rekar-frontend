@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { Check, Info, Loader2, Lock, RefreshCw, Sparkles } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { moduleQuoteAction, purchaseModulesAction } from '@/features/subscription/actions';
@@ -78,6 +79,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
 
   return (
     <div className="space-y-6">
+      {ownedBy.has('RETAIL') && <Link href={`/retail/${tenantId}`} className="inline-flex rounded-lg bg-[var(--color-brand-600)] px-4 py-2 text-sm text-white">ورود به نسخه فروشگاهی</Link>}
       {!canBuy && (
         <Alert variant="info">
           خرید و تمدید اشتراک توسط مالک یا مدیر شرکت انجام می‌شود. تا زمانی که طرح شرکت فعال است، همه‌ی اعضا از ماژول‌های آن استفاده می‌کنند.

@@ -225,17 +225,21 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
   const [gate, setGate] = useState<FeatureGate | null>(null);
   const [access, setAccess] = useState<{ permissions: Set<string>; isOwner: boolean } | null>(null);
 
-  // واکشی وضعیت دسترسی ماژول‌ها و زیرمجموعه‌ها برای این شرکت (یک‌بار)
+  // Refresh on navigation and when returning from the admin tab after a grant.
   useEffect(() => {
     let active = true;
-    getMyEntitlementsAction(tenantId).then((r) => {
-      if (!active) return;
-      setGate(buildFeatureGate(r.status === 'success' ? r.data : null));
-    }).catch(() => active && setGate(buildFeatureGate(null)));
-    getMyAccessAction(tenantId).then((a) => active && setAccess({ permissions: new Set(a.permissions), isOwner: a.isOwner }))
-      .catch(() => active && setAccess({ permissions: new Set(), isOwner: false }));
-    return () => { active = false; };
-  }, [tenantId]);
+    const load = () => {
+      getMyEntitlementsAction(tenantId).then((r) => {
+        if (!active) return;
+        setGate(buildFeatureGate(r.status === 'success' ? r.data : null));
+      }).catch(() => active && setGate(buildFeatureGate(null)));
+      getMyAccessAction(tenantId).then((a) => active && setAccess({ permissions: new Set(a.permissions), isOwner: a.isOwner }))
+        .catch(() => active && setAccess({ permissions: new Set(), isOwner: false }));
+    };
+    load();
+    window.addEventListener('focus', load);
+    return () => { active = false; window.removeEventListener('focus', load); };
+  }, [tenantId, pathname]);
   // نمایش بر اساس نقش (هم‌سو با Backend): ماژول با دست‌کم یک مجوز آن؛ گزینه‌ی مدیریتی با مجوز خودش.
   // ماژول خریداری‌نشده فقط برای مالک/دارنده‌ی مجوز خرید، با برچسب «خرید» و پیوند به خرید ماژول.
   // تا تأیید دسترسی، گزینه‌های نیازمند دسترسی پنهان‌اند.
@@ -249,6 +253,7 @@ function TenantNav({ tenantId, pathname }: { tenantId: string; pathname: string 
         if (!it.moduleCode) {
           return [it.children ? { ...it, children: it.children.filter((c) => allowed(c) && (!gate?.loaded || gate.isFeatureEnabled(c.featureCode))) } : it];
         }
+        if (it.moduleCode === 'RETAIL' && !gate?.loaded) return [];
         const enabled = !gate || !gate.loaded || gate.isModuleEnabled(it.moduleCode);
         if (!enabled) {
           // خاموش سراسری در پلتفرم: هیچ‌جا (حتی با برچسب خرید) نمایش داده نمی‌شود؛ خریداری‌نشده: برای خریدار با برچسب «خرید»
