@@ -27,7 +27,36 @@ describe('admin subscription dates', () => {
     fireEvent.click(screen.getByRole('button', { name: /^ذخیره تاریخ$/ }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', '2026-10-21', ['SAL']));
     await waitFor(() => expect(changed).toHaveBeenCalled());
-    expect(screen.queryByLabelText('تاریخ پایان انبار')).toBeNull();
+    expect(await screen.findByLabelText('تاریخ پایان انبار')).toBeTruthy();
+  });
+  it('reactivates only the cancelled module with the selected end date and reloads its state', async () => {
+    const changed = vi.fn();
+    render(<SubscriptionManager tenantId="tenant-a" onChanged={changed} />);
+    fireEvent.change(await screen.findByLabelText('تاریخ پایان انبار'), { target: { value: '2028-03-20' } });
+    mocks.list.mockResolvedValue({ status: 'success', data: [
+      { module_code: 'INV', module_name: 'انبار', expires_at: '2028-03-20T20:30:00Z', is_active: true, is_trial: false, cancelled_at: null },
+    ] });
+    fireEvent.click(screen.getByRole('button', { name: 'فعال‌سازی دوباره' }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', '2028-03-20', ['INV']));
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'فعال‌سازی دوباره' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'لغو اشتراک ماژول' })).toBeTruthy();
+  });
+  it('keeps reactivation available and shows backend errors', async () => {
+    mocks.save.mockResolvedValue({ status: 'error', message: 'تاریخ پایان معتبر نیست' });
+    const changed = vi.fn();
+    render(<SubscriptionManager tenantId="tenant-a" onChanged={changed} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'فعال‌سازی دوباره' }));
+    expect(await screen.findByText('تاریخ پایان معتبر نیست')).toBeTruthy();
+    expect(changed).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'فعال‌سازی دوباره' })).toBeTruthy();
+  });
+  it('does not reactivate when confirmation is dismissed', async () => {
+    mocks.confirm.mockResolvedValue(false);
+    render(<SubscriptionManager tenantId="tenant-a" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'فعال‌سازی دوباره' }));
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalled());
+    expect(mocks.save).not.toHaveBeenCalled();
   });
   it('can cancel the whole subscription without changing access settings', async () => {
     render(<SubscriptionManager tenantId="tenant-a" />);

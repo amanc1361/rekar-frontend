@@ -53,20 +53,25 @@ export function SubscriptionManager({ tenantId, refreshKey = 0, onChanged, onLoa
   };
   async function save(date: string, code?: string) {
     if (!date) { setMsg({ type: 'error', text: 'تاریخ پایان را انتخاب کنید' }); return; }
-    const target = code ? items.find((m) => m.module_code === code)?.module_name : 'تمام اشتراک‌های قابل تغییر این شرکت';
-    if (!await confirmAction(`تاریخ پایان ${target} به ${formatDate(date)} تغییر کند؟ این تاریخ می‌تواند مدت اعتبار را افزایش یا کاهش دهد.`)) return;
-    start(async () => finish(await manualSubscriptionAction(tenantId, date, code ? [code] : undefined), 'تاریخ پایان ذخیره شد؛ تنظیمات دسترسی حفظ شدند'));
+    const module = code ? items.find((m) => m.module_code === code) : undefined;
+    const reactivating = module && (!module.is_active || !!module.cancelled_at);
+    const target = module?.module_name ?? 'تمام اشتراک‌های قابل تغییر این شرکت';
+    const confirmation = reactivating
+      ? `${target} تا پایان ${formatDate(date)} دوباره فعال شود؟ تنظیمات دسترسی حفظ می‌شوند.`
+      : `تاریخ پایان ${target} به ${formatDate(date)} تغییر کند؟ این تاریخ می‌تواند مدت اعتبار را افزایش یا کاهش دهد.`;
+    if (!await confirmAction(confirmation)) return;
+    start(async () => finish(await manualSubscriptionAction(tenantId, date, code ? [code] : undefined), reactivating ? 'ماژول دوباره فعال شد؛ تنظیمات دسترسی حفظ شدند' : 'تاریخ پایان ذخیره شد؛ تنظیمات دسترسی حفظ شدند'));
   }
   async function cancel(code?: string) {
     const target = code ? items.find((m) => m.module_code === code)?.module_name : 'تمام اشتراک‌های این شرکت';
-    if (!await confirmAction(`${target} لغو شود؟ برای فعال‌سازی دوباره باید ماژول‌ها را اعطا کنید.`)) return;
+    if (!await confirmAction(`${target} لغو شود؟ برای فعال‌سازی دوباره می‌توانید تاریخ پایان را در ردیف ماژول انتخاب کنید.`)) return;
     start(async () => finish(await cancelSubscriptionAction(tenantId, 'لغو توسط مدیر پلتفرم', code ? [code] : undefined), 'اشتراک لغو شد'));
   }
 
   return (
     <section className="space-y-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">
-      <h2 className="text-sm font-semibold">تمدید، کاهش مدت و لغو اشتراک</h2>
-      <p className="text-sm text-[var(--text-secondary)]">تاریخ انتخابی تا پایان همان روز معتبر است. تغییر تاریخ فقط روی اشتراک‌های موجود اعمال می‌شود و تنظیمات ماژول‌ها و زیرمجموعه‌ها را حفظ می‌کند.</p>
+      <h2 className="text-sm font-semibold">تمدید، کاهش مدت، لغو و فعال‌سازی دوباره اشتراک</h2>
+      <p className="text-sm text-[var(--text-secondary)]">تاریخ انتخابی تا پایان همان روز معتبر است. تغییر تاریخ تنظیمات ماژول‌ها و زیرمجموعه‌ها را حفظ می‌کند. برای فعال‌سازی ماژول لغوشده، تاریخ پایان امروز یا بعد از آن را در ردیف همان ماژول انتخاب کنید و «فعال‌سازی دوباره» را بزنید.</p>
       {msg && <Alert variant={msg.type === 'success' ? 'success' : 'danger'}>{msg.text}</Alert>}
       {loadError ? <Button onClick={() => setVersion((v) => v + 1)}>تلاش دوباره</Button> : !loaded ? <p className="text-sm">در حال دریافت وضعیت اشتراک…</p> : <>
         {editable.length > 0 && <div className="flex flex-wrap items-end gap-3 rounded-lg bg-[var(--bg-secondary)] p-3">
@@ -81,12 +86,12 @@ export function SubscriptionManager({ tenantId, refreshKey = 0, onChanged, onLoa
           const status = !canEdit ? 'لغوشده / غیرفعال' : m.expires_at && new Date(m.expires_at).getTime() <= Date.now() ? 'منقضی' : m.is_trial ? 'آزمایشی' : 'فعال';
           return <div key={m.module_code} className="flex flex-wrap items-end gap-3 border-b border-[var(--border-primary)] pb-3">
             <div className="min-w-36 flex-1"><p className="text-sm font-medium">{m.module_name}</p><p className="text-xs text-[var(--text-secondary)]">{status} · پایان: {m.expires_at ? formatDate(subscriptionLastDay(m.expires_at)) : 'بدون انقضا'}</p></div>
-            {canEdit && <>
+            <>
               <div className="w-48"><label htmlFor={`subscription-end-${m.module_code}`} className="mb-1 block text-xs">تاریخ پایان {m.module_name}</label>
                 <JalaliDateInput id={`subscription-end-${m.module_code}`} value={dates[m.module_code] ?? ''} onChange={(v) => setDates((d) => ({ ...d, [m.module_code]: v }))} disabled={pending} /></div>
-              <Button disabled={pending || !dates[m.module_code]} onClick={() => save(dates[m.module_code], m.module_code)}>ذخیره تاریخ</Button>
-              <Button variant="ghost" disabled={pending} onClick={() => cancel(m.module_code)}>لغو اشتراک ماژول</Button>
-            </>}
+              <Button disabled={pending || !dates[m.module_code]} onClick={() => save(dates[m.module_code], m.module_code)}>{canEdit ? 'ذخیره تاریخ' : 'فعال‌سازی دوباره'}</Button>
+              {canEdit && <Button variant="ghost" disabled={pending} onClick={() => cancel(m.module_code)}>لغو اشتراک ماژول</Button>}
+            </>
           </div>;
         })}</div>
       </>}
