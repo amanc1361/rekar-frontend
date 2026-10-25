@@ -1,5 +1,6 @@
 'use client';
 
+import { focusNextFormInput } from './focusNextFormInput';
 import { useCallback, type KeyboardEvent } from 'react';
 
 /**
@@ -29,7 +30,7 @@ const FOCUSABLE =
 
 function visibleFocusable(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => el.offsetParent !== null,
+    (el) => el.offsetParent !== null && el.tabIndex >= 0,
   );
 }
 
@@ -53,7 +54,7 @@ export function useGridKeyboardNav(opts: GridKeyboardNavOptions) {
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.nativeEvent.isComposing) return;
       const target = event.target as HTMLElement;
       const root = event.currentTarget;
 
@@ -117,9 +118,7 @@ export function useGridKeyboardNav(opts: GridKeyboardNavOptions) {
 
         if (!currentCell) {
           // خارج از grid: به کنترل بعدی برو (بدون submit)
-          const all = visibleFocusable(root);
-          const idx = all.indexOf(target);
-          all[idx + 1]?.focus();
+          focusNextFormInput(target);
           return;
         }
 

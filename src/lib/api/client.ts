@@ -58,7 +58,8 @@ export async function apiFetch<T>(
     ...headers,
   };
 
-  if (body !== undefined) {
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !multipart) {
     finalHeaders['Content-Type'] = 'application/json';
   }
 
@@ -77,7 +78,7 @@ export async function apiFetch<T>(
   };
 
   if (body !== undefined) {
-    init.body = JSON.stringify(body);
+    init.body = multipart ? body as FormData : JSON.stringify(body);
   }
 
   if (cache) init.cache = cache;

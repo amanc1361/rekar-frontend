@@ -38,7 +38,7 @@ export function SurfaceDimensions({ line, unitName, onChange }: {
 }) {
   const length = line.length ?? '';
   const width = line.width ?? '';
-  const count = line.piece_count ?? '1';
+  const count = line.piece_count ?? '';
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
       <span>ابعاد ({unitName}):</span>

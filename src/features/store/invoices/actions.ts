@@ -68,16 +68,11 @@ export async function invoiceStockLevelsAction(kind: InvoiceKind, tenantId: stri
   return run(() => apiAuthed<StockLevel[]>(`${BASE[kind]}/stock`, { tenantId, method: 'POST', body: keys }));
 }
 export async function uploadInvoiceAttachmentAction(kind: InvoiceKind, tenantId: string, id: string, form: FormData): Promise<ActionResult<{ attachment_name: string }>> {
-  try {
-    const token = await getAccessToken();
-    const res = await fetch(`${API_URL}${BASE[kind]}/${id}/attachment`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-Tenant-ID': tenantId }, body: form });
-    const payload = await res.json().catch(() => null);
-    if (!res.ok || !payload?.success) return { status: 'error', message: payload?.error?.message ?? 'بارگذاری پیوست ناموفق بود' };
-    return { status: 'success', data: payload.data };
-  } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
-  }
+  const r = await run(() => apiAuthed<{ attachment_name: string }>(`${BASE[kind]}/${id}/attachment`, { tenantId, method: 'POST', body: form }));
+  if (r.status === 'success') refresh(tenantId);
+  return r;
 }
+
 export async function deleteInvoiceAttachmentAction(kind: InvoiceKind, tenantId: string, id: string) {
   return run(() => apiAuthed<unknown>(`${BASE[kind]}/${id}/attachment`, { tenantId, method: 'DELETE' }));
 }

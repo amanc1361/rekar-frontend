@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { focusNextFormInput } from '@/components/keyboard/focusNextFormInput';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 
@@ -15,6 +16,7 @@ type Props = {
   onChange: (id: string | null, option: SearchableOption | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  advanceOnEnter?: boolean;
   loading?: boolean;
   /** جست‌وجوی سرور (فهرست‌های بزرگ)؛ بدون آن، فیلتر محلی */
   onSearch?: (q: string) => void;
@@ -30,7 +32,7 @@ type Pos = { top: number; left: number; width: number; up: boolean };
  * فهرست در portal با جایگاه ثابت باز می‌شود تا داخل جدول/ظرف دارای overflow (مثل ردیف‌های فاکتور)
  * بریده نشود. با جست‌وجوی سرور، فهرست اولیه هنگام فوکوس گرفته می‌شود.
  */
-export function SearchableSelect({ id, options, value, onChange, placeholder = 'انتخاب کنید', disabled, loading, onSearch, selectedLabel, ...aria }: Props) {
+export function SearchableSelect({ id, options, value, onChange, placeholder = 'انتخاب کنید', disabled, loading, onSearch, selectedLabel, advanceOnEnter = false, ...aria }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -114,12 +116,18 @@ export function SearchableSelect({ id, options, value, onChange, placeholder = '
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); openList(); setActive((a) => Math.min(a + 1, filtered.length - 1)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            else if (e.key === 'Enter') { e.preventDefault(); if (open && filtered[active]) pick(filtered[active]); }
+            else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (busy) return;
+              if (open && filtered[active]) pick(filtered[active]);
+              else if (open && q) return;
+              if (advanceOnEnter) focusNextFormInput(e.currentTarget);
+            }
             else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); setQ(''); }
           }}
         />
         {selected && !disabled && (
-          <button type="button" aria-label="پاک کردن" className="px-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" onClick={() => pick(null)}>
+          <button type="button" tabIndex={-1} aria-label="پاک کردن" className="px-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" onClick={() => pick(null)}>
             <X size={14} />
           </button>
         )}

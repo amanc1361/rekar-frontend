@@ -363,9 +363,9 @@ export function JalaliDateInput({
     // مجموعه‌ی فیلدهای قابل فوکوس فرم را بگیر و به فیلد بعدی برو
     const focusable = Array.from(
       (form ?? document).querySelectorAll<HTMLElement>(
-        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not(button)'
       )
-    ).filter((el) => el.offsetParent !== null || el === inputEl);
+    ).filter((el) => el.tabIndex >= 0 && (el.offsetParent !== null || el === inputEl));
     const idx = focusable.indexOf(inputEl);
     if (idx >= 0 && idx + 1 < focusable.length) {
       focusable[idx + 1].focus();

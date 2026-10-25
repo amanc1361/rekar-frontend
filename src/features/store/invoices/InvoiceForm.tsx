@@ -20,6 +20,8 @@ import {
   searchInvoiceGoodsAction, updateInvoiceAction, uploadInvoiceAttachmentAction,
 } from './actions';
 import { fmt, preview } from './calc';
+import { getErrorMessage } from '@/lib/api';
+import { QuickServiceCreate } from './QuickServiceCreate';
 import { ChargesEditor } from './ChargesEditor';
 import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
 import { KIND, SETTLEMENT_LABEL } from './types';
@@ -37,12 +39,12 @@ const MAX_FILE = 200 * 1024;
 const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
 let seq = 0;
 const key = () => `l${++seq}`;
-const num = (v: string) => Number((v || '0').replace(/,/g, ''));
+const num = (v: string) => Number(normalizeSurfaceNumber((v || '0').replace(/,/g, '')));
 
 function emptyLine(type: LineType, warehouseId: string | null): FormLine {
   return {
     key: key(), line_type: type, variant_id: null, warehouse_id: type === 'goods' ? warehouseId : null, unit_id: null, service_id: null,
-    length: null, width: null, piece_count: '1', quantity: '1', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
+    length: null, width: null, piece_count: '', quantity: '', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
     item_label: '', item_code: '', unit_name: '', units: [], vat_rate: '0',
     performed_by_party_id: null, employee_share_type: '', employee_share_percent: '', employee_share_amount: '', performer_label: '',
   };
@@ -130,9 +132,11 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const scanRef = useRef<HTMLInputElement>(null);
   const goodsCache = useRef(new Map<string, GoodsItem>());
   const serviceCache = useRef(new Map<string, { code: string; description: string; unit: string; unit_price: string }>());
+  const [savedInvoiceId, setSavedInvoiceId] = useState<string | null>(existing?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const base = storePath(`invoices`);
+  useEffect(() => { document.getElementById('iv_party')?.focus(); }, []);
 
   // طرف حساب: جست‌وجوی سمت سرور و اطلاعات کاربردی (مانده از Accounting)
   const searchParties = useCallback((q: string) => {
@@ -167,10 +171,11 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   }));
   const searchServices = (k: string, q: string) => debounced(k, (isLatest) => listServicesAction(tenantId, { page: 1, pageSize: 20, sort: 'code', dir: 'asc', filters: {}, extra: { q, status: 'active' } })
     .then((r) => {
-      if ('error' in r || !isLatest()) return;
+      if (!isLatest()) return;
+      if ('error' in r) { setError(`دریافت فهرست خدمات ناموفق بود: ${r.error}`); return; }
       r.items.forEach((s) => serviceCache.current.set(s.id, s));
       setServiceOptions((o) => ({ ...o, [k]: r.items.map((s) => ({ id: s.id, name: s.description, hint: s.code })) }));
-    }));
+    }).catch((e) => { if (isLatest()) setError(`دریافت فهرست خدمات ناموفق بود: ${getErrorMessage(e)}`); }));
 
   const pickGoods = (l: FormLine, id: string | null) => {
     const g = id ? goodsCache.current.get(id) : undefined;
@@ -207,7 +212,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         const added = lineFromGoods(g, defaultWh);
         // کالای سطحی: مقدار واقعی بدون ابعاد معلوم نیست ← هر اسکن ردیف تازه با ابعاد خالی (بدون مقدار خودکار)
         const surf = saleInvoice && isSurface(added);
-        if (surf) added.quantity = '';
+        added.quantity = surf ? '' : '1'; // هر اسکن یک عدد؛ ورود دستی بدون مقدار پیش‌فرض
         const i = surf ? -1 : ls.findIndex((l) => l.line_type === 'goods' && l.variant_id === g.variant_id && l.warehouse_id === defaultWh);
         if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, quantity: String(num(l.quantity) + 1) } : l));
         const blank = ls.findIndex((l) => !l.variant_id && !l.service_id);
@@ -255,7 +260,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (!inFY(date)) return `تاریخ فاکتور در محدوده‌ی دوره مالی فعال (${fiscalYear.name}) نیست.`;
     }
     if (!partyId) return 'طرف حساب را انتخاب کنید';
-    if (!lines.some((l) => l.variant_id || l.service_id)) return 'فاکتور دست‌کم یک ردیف لازم دارد';
+    if (!lines.some((l) => l.variant_id || l.service_id)) return lines.some((l) => l.line_type === 'service')
+      ? 'خدمت را از فهرست انتخاب کنید؛ اگر هنوز تعریف نشده، «تعریف خدمت جدید» را بزنید.'
+      : 'فاکتور دست‌کم یک ردیف انتخاب‌شده لازم دارد';
     for (const [i, l] of lines.entries()) {
       if (!l.variant_id && !l.service_id) continue;
       if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
@@ -268,53 +275,66 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     return null;
   };
 
-  const save = (settle = false) => start(async () => {
-    const ce = clientError();
-    if (ce) return setError(ce);
-    setError(null);
-    const body: InvoiceInput = {
-      client_request_id: existing ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date, due_date: proforma ? undefined : dueDate,
-      party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
-      lines: lines.filter((l) => l.variant_id || l.service_id).map((fl) => ({ fl, surf: surface(fl) })).map(({ fl: { key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }, surf }) => ({
-        ...l, unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
-        // کارکن و سهم فقط ردیف خدمت فاکتور فروش؛ سهم را سرور حساب و ذخیره می‌کند
-        ...(saleInvoice && l.line_type === 'service' && l.performed_by_party_id
-          ? { performed_by_party_id: l.performed_by_party_id, employee_share_type: l.employee_share_type || '',
-              employee_share_percent: l.employee_share_type === 'percentage' ? l.employee_share_percent || '0' : '0',
-              employee_share_amount: l.employee_share_type === 'fixed_amount' ? l.employee_share_amount || '0' : '0' }
-          : { performed_by_party_id: null, employee_share_type: '', employee_share_percent: '0', employee_share_amount: '0' }),
-        warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
-        // ابعاد فقط ردیف سطحی فاکتور فروش (سرور مقدار را دوباره از طول × عرض حساب می‌کند)
-        length: surf ? normalizeSurfaceNumber(l.length ?? '') : null, width: surf ? normalizeSurfaceNumber(l.width ?? '') : null, piece_count: surf ? normalizeSurfaceNumber(l.piece_count ?? '1') : null,
-      })),
-      charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
-      ...(proforma ? { valid_until: validUntil }
-        : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: taxEnabled && sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
-        : { supplier_invoice_number: supplierNo }),
-    };
-    const r = existing ? await updateInvoiceAction(kind, tenantId, existing.id, body) : await createInvoiceAction(kind, tenantId, body);
-    if (r.status === 'error') return setError(r.message);
-    const id = r.data.id;
-    if (file) {
-      const fd = new FormData();
-      fd.set('file', file);
-      const u = await uploadInvoiceAttachmentAction(kind, tenantId, id, fd);
-      if (u.status === 'error') setError(`فاکتور ثبت شد ولی پیوست بارگذاری نشد: ${u.message}`);
-    } else if (removeAttachment && existing?.attachment_name) {
-      await deleteInvoiceAttachmentAction(kind, tenantId, id);
+  const save = (settle = false) => { if (pending) return; start(async () => {
+    try {
+      const ce = clientError();
+      if (ce) return setError(ce);
+      setError(null);
+      const body: InvoiceInput = {
+        client_request_id: savedInvoiceId ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date, due_date: proforma ? undefined : dueDate,
+        party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
+        lines: lines.filter((l) => l.variant_id || l.service_id).map((fl) => ({ fl, surf: surface(fl) })).map(({ fl: { key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }, surf }) => ({
+          ...l, quantity: normalizeSurfaceNumber(l.quantity), unit_price: l.unit_price || '0', discount_percent: l.discount_percent || '0', discount_amount: l.discount_amount || '0',
+          // کارکن و سهم فقط ردیف خدمت فاکتور فروش؛ سهم را سرور حساب و ذخیره می‌کند
+          ...(saleInvoice && l.line_type === 'service' && l.performed_by_party_id
+            ? { performed_by_party_id: l.performed_by_party_id, employee_share_type: l.employee_share_type || '',
+                employee_share_percent: l.employee_share_type === 'percentage' ? l.employee_share_percent || '0' : '0',
+                employee_share_amount: l.employee_share_type === 'fixed_amount' ? l.employee_share_amount || '0' : '0' }
+            : { performed_by_party_id: null, employee_share_type: '', employee_share_percent: '0', employee_share_amount: '0' }),
+          warehouse_id: warehoused && l.line_type === 'goods' ? l.warehouse_id : null, unit_id: l.line_type === 'goods' ? l.unit_id : null,
+          // ابعاد فقط ردیف سطحی فاکتور فروش (سرور مقدار را دوباره از طول × عرض حساب می‌کند)
+          length: surf ? normalizeSurfaceNumber(l.length ?? '') : null, width: surf ? normalizeSurfaceNumber(l.width ?? '') : null, piece_count: surf ? normalizeSurfaceNumber(l.piece_count ?? '1') : null,
+        })),
+        charges: charges.map((c) => ({ ...c, percent: c.percent || '0', amount: c.amount || '0' })),
+        ...(proforma ? { valid_until: validUntil }
+          : sale ? { default_warehouse_id: defaultWh, send_to_taxpayer_system: taxEnabled && sendToTax, ...(sourceProformaId ? { source_proforma_id: sourceProformaId } : {}) }
+          : { supplier_invoice_number: supplierNo }),
+      };
+      const r = savedInvoiceId ? await updateInvoiceAction(kind, tenantId, savedInvoiceId, body) : await createInvoiceAction(kind, tenantId, body);
+      if (r.status === 'error') return setError(r.message);
+      const id = r.data.id;
+      setSavedInvoiceId(id);
+      const issues: string[] = [];
+      if (file) {
+        const fd = new FormData();
+        fd.set('file', file);
+        const u = await uploadInvoiceAttachmentAction(kind, tenantId, id, fd);
+        if (u.status === 'error') issues.push(`پیوست بارگذاری نشد: ${u.message}`);
+        else { setFile(null); setRemoveAttachment(false); }
+      } else if (removeAttachment && existing?.attachment_name) {
+        const d = await deleteInvoiceAttachmentAction(kind, tenantId, id);
+        if (d.status === 'error') issues.push(`پیوست حذف نشد: ${d.message}`);
+        else setRemoveAttachment(false);
+      }
+      const cv = await cf.save(id);
+      if (cv.status === 'error') issues.push(`فیلدهای اختصاصی ذخیره نشد: ${cv.message}`);
+      if (issues.length) {
+        setError(`فاکتور شماره ${r.data.invoice_number.toLocaleString('fa-IR')} ثبت شده است. ${issues.join('؛ ')}. برای تلاش مجدد، ذخیره را بزنید؛ فاکتور تکراری ساخته نمی‌شود.`);
+        return;
+      }
+      // ثبت و تسویه: فاکتور فقط نقطه‌ی ورود است؛ طرف حساب، مبلغ پیشنهادی (قابل تغییر) و شرح به فرم قبض خزانه می‌رود
+      if (settle && (kind === 'sale' || kind === 'purchase')) {
+        const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
+          note: `تسویه‌ی فاکتور ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.data.invoice_number}` });
+        router.push(retail ? `/retail/${tenantId}/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}` : `/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
+        return;
+      }
+      router.push(`${base}/${kind}/${id}`);
+      router.refresh();
+    } catch (e) {
+      setError(`ذخیره کامل نشد: ${getErrorMessage(e)}. دوباره تلاش کنید؛ درخواست تکراری فاکتور جدید نمی‌سازد.`);
     }
-    const cv = await cf.save(id);
-    if (cv.status === 'error') setError(`فاکتور ثبت شد ولی فیلدهای اختصاصی ذخیره نشد: ${cv.message}`);
-    // ثبت و تسویه: فاکتور فقط نقطه‌ی ورود است؛ طرف حساب، مبلغ پیشنهادی (قابل تغییر) و شرح به فرم قبض خزانه می‌رود
-    if (settle && (kind === 'sale' || kind === 'purchase')) {
-      const q = new URLSearchParams({ party: partyId!, amount: String(Math.round(Number(r.data.final_amount))),
-        note: `تسویه‌ی فاکتور ${kind === 'sale' ? 'فروش' : 'خرید'} شماره ${r.data.invoice_number}` });
-      router.push(retail ? `/retail/${tenantId}/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}` : `/tenants/${tenantId}/treasury/${kind === 'sale' ? 'receipts' : 'payments'}/new?${q}`);
-      return;
-    }
-    router.push(`${base}/${kind}/${id}`);
-    router.refresh();
-  });
+  }); };
 
   const onGridKeyDown = useGridKeyboardNav({ colCount: warehoused ? 9 : 8, onAddRow: addLine, onDeleteRow: removeLine, onSubmit: () => save() });
 
@@ -322,10 +342,27 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const warnings = lines.map(stockWarning);
 
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="space-y-3" onKeyDown={(e) => {
+      if (pending || e.nativeEvent.isComposing) return;
+      if ((e.key.toLowerCase() === 's' && (e.ctrlKey || e.metaKey)) || e.key === 'F3') {
+        e.preventDefault(); save(); return;
+      }
+      onGridKeyDown(e);
+    }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-4">
+      <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,2fr)_minmax(7rem,1fr)_6rem_9rem_9rem_minmax(8rem,1fr)]">
+        <div className="min-w-0">
+          <FormField label={retail ? KIND[kind].party : `طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
+            <SearchableSelect advanceOnEnter id="iv_party" aria-label="طرف حساب" placeholder={retail ? "نام یا شماره مشتری / فروشنده" : "جست‌وجوی نام یا کد طرف حساب"} options={partyOptions} value={partyId}
+              selectedLabel={partyLabel} onSearch={searchParties} onChange={(id, o) => { setPartyId(id); setPartyLabel(o?.name ?? ''); }} />
+          </FormField>
+        </div>
+        <FormField label="نوع تسویه" htmlFor="iv_settle" required>
+          <select id="iv_settle" className={`${cellCls} h-10`} value={settlement} onChange={(e) => setSettlement(e.target.value as Settlement)}>
+            {(Object.keys(SETTLEMENT_LABEL) as Settlement[]).map((s) => <option key={s} value={s}>{SETTLEMENT_LABEL[s]}</option>)}
+          </select>
+        </FormField>
         <FormField label="شماره" htmlFor="iv_no">
           <Input id="iv_no" disabled value={existing ? existing.invoice_number.toLocaleString('fa-IR') : `خودکار (${nextNumber.toLocaleString('fa-IR')})`} />
         </FormField>
@@ -340,12 +377,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           </FormField>
         )}
         {!proforma && (
-          <FormField label="تاریخ سررسید" htmlFor="iv_due" hint="برای فروش یا خرید نسیه؛ اختیاری">
+          <FormField label="تاریخ سررسید" htmlFor="iv_due">
             <JalaliDateInput id="iv_due" value={dueDate} onChange={setDueDate} min={date} error={!!dueDate && dueDate < date} />
           </FormField>
         )}
         {proforma ? null : sale
-          ? <FormField label="انبار پیش‌فرض ردیف‌های جدید" htmlFor="iv_wh">
+          ? <FormField label="انبار پیش‌فرض" htmlFor="iv_wh">
               <select id="iv_wh" className={`${cellCls} h-10`} value={defaultWh ?? ''} onChange={(e) => setDefaultWh(e.target.value || null)}>
                 <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </select>
@@ -353,22 +390,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           : <FormField label="شماره فاکتور فروشنده" htmlFor="iv_sno">
               <Input id="iv_sno" dir="ltr" value={supplierNo} onChange={(e) => setSupplierNo(e.target.value)} maxLength={50} />
             </FormField>}
-        <FormField label="نوع تسویه" htmlFor="iv_settle" required>
-          <div id="iv_settle" role="radiogroup" className="flex h-10 items-center gap-1 rounded-md bg-[var(--bg-secondary)] p-1">
-            {(Object.keys(SETTLEMENT_LABEL) as Settlement[]).map((s) => (
-              <label key={s} className={`flex h-8 flex-1 cursor-pointer items-center justify-center rounded text-sm ${settlement === s ? 'bg-[var(--bg-primary)] font-medium shadow-sm' : 'text-[var(--text-secondary)]'}`}>
-                <input type="radio" className="sr-only" name="settlement" checked={settlement === s} onChange={() => setSettlement(s)} />{SETTLEMENT_LABEL[s]}
-              </label>
-            ))}
-          </div>
-        </FormField>
-        <div className="md:col-span-2">
-          <FormField label={retail ? KIND[kind].party : `طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
-            <SearchableSelect id="iv_party" aria-label="طرف حساب" placeholder={retail ? "نام یا شماره مشتری / فروشنده" : "جست‌وجوی نام یا کد طرف حساب"} options={partyOptions} value={partyId}
-              selectedLabel={partyLabel} onSearch={searchParties} onChange={(id, o) => { setPartyId(id); setPartyLabel(o?.name ?? ''); }} />
-          </FormField>
-        </div>
-        <div className="flex items-end md:col-span-2">
+        <div className="sm:col-span-2 xl:col-span-6">
           {party && (
             <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               <span>کد: <b className="text-[var(--text-primary)]">{party.code}</b></span>
@@ -392,7 +414,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
 
       {retail && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> جزئیات بیشتر: تخفیف، انبار هر ردیف، هزینه‌ها و پیوست</label>}
       <section className="rounded-xl border border-[var(--border-primary)]">
-        <div className="overflow-x-auto" onKeyDown={onGridKeyDown}>
+        <div className="overflow-x-auto">
           <table className={`w-full text-sm ${advanced ? "min-w-[1100px]" : "min-w-[700px]"}`}>
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
               <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
@@ -410,10 +432,15 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   </td>
                   <td className="w-64 px-1 py-1" data-grid-row={i} data-grid-col={1}>
                     {l.line_type === 'goods'
-                      ? <SearchableSelect aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
+                      ? <SearchableSelect advanceOnEnter aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
                           selectedLabel={l.item_label} onSearch={(q) => searchGoods(l, q)} onChange={(id) => pickGoods(l, id)} />
-                      : <SearchableSelect aria-label="خدمت" placeholder="کد یا شرح خدمت" options={serviceOptions[l.key] ?? []} value={l.service_id}
+                      : <SearchableSelect advanceOnEnter aria-label="خدمت" placeholder="کد یا شرح خدمت" options={serviceOptions[l.key] ?? []} value={l.service_id}
                           selectedLabel={l.item_label} onSearch={(q) => searchServices(l.key, q)} onChange={(id) => pickService(l, id)} />}
+                    {l.line_type === 'service' && <QuickServiceCreate tenantId={tenantId} unitPrice={l.unit_price} onCreated={(s) => {
+                      serviceCache.current.set(s.id, s);
+                      setServiceOptions((o) => ({ ...o, [l.key]: [{ id: s.id, name: s.description, hint: s.code }, ...(o[l.key] ?? [])] }));
+                      setLine(l.key, { service_id: s.id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
+                    }} />}
                     {warnings[i]
                       ? <p className="mt-1 flex items-start gap-1 text-[11px] leading-5 text-[var(--warning)]"><AlertTriangle size={12} className="mt-1 shrink-0" />{warnings[i]}</p>
                       : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
@@ -430,7 +457,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     {surface(l)
                       ? <span className="flex h-9 items-center justify-end rounded-md bg-[var(--bg-secondary)] px-2 text-sm tabular-nums" title="طول × عرض × تعداد" aria-label="متراژ کل (طول × عرض × تعداد)">
                           {l.quantity ? num(l.quantity).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) : '—'}</span>
-                      : <Input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-label="مقدار" className="h-9" />}
+                      : <Input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: normalizeSurfaceNumber(e.target.value) })} aria-label="مقدار" className="h-9" />}
                   </td>
                   <td className="w-28 px-1 py-1" data-grid-row={i} data-grid-col={col(4)}>
                     {l.line_type === 'goods' && l.units.length > 1
@@ -458,7 +485,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     <MoneyInput className="h-9" value={l.discount_mode === 'amount' ? l.discount_amount : (pv.lines[i]?.discountAmount ?? 0n).toString()}
                       onChange={(v) => setLine(l.key, { discount_mode: 'amount', discount_amount: v })} />
                   </td>
-                  <td className={`w-44 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
+                  <td className={`min-w-64 w-80 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
                   <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>
@@ -495,10 +522,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className={advanced ? "space-y-4" : "hidden"}>
-          <ChargesEditor kind="addition" title="اضافات" charges={charges} amounts={pv.charges} onChange={setCharges} />
-          <ChargesEditor kind="deduction" title="سایر کسورات" charges={charges} amounts={pv.charges} onChange={setCharges} />
+          <div className="grid min-w-0 gap-2 md:grid-cols-2">
+            <ChargesEditor compact kind="addition" title="اضافات" charges={charges} amounts={pv.charges} onChange={setCharges} />
+            <ChargesEditor compact kind="deduction" title="سایر کسورات" charges={charges} amounts={pv.charges} onChange={setCharges} />
+          </div>
           <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm">
@@ -547,6 +576,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
               ? <Badge variant="default" size="sm">جمع مقدار کالاها: {goodsQty.toLocaleString('fa-IR')} {[...goodsUnits][0]}</Badge>
               : <Badge variant="default" size="sm">{goodsLines.length.toLocaleString('fa-IR')} ردیف کالا (واحدهای متفاوت)</Badge>)}
           </div>
+          {error && <p role="alert" className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-bg)] p-2 text-sm text-[var(--danger)]">{error}</p>}
           <div className="flex gap-2 pt-2">
             <Button type="submit" variant="primary" className="flex-1" iconStart={<Save size={15} />} loading={pending} title="Ctrl+S یا F3">ذخیره</Button>
             {canSettle && (kind === 'sale' || kind === 'purchase') && (
