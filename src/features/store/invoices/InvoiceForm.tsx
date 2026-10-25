@@ -351,7 +351,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,1fr)_7rem_6rem_9rem_9rem_12rem]">
+      <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(0,18rem)_7rem_6rem_9rem_9rem_12rem]">
         <div className="min-w-0">
           <FormField label={retail ? KIND[kind].party : `طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
             <SearchableSelect advanceOnEnter id="iv_party" aria-label="طرف حساب" placeholder={retail ? "نام یا شماره مشتری / فروشنده" : "جست‌وجوی نام یا کد طرف حساب"} options={partyOptions} value={partyId}
