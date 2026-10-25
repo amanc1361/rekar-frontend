@@ -351,7 +351,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,2fr)_minmax(7rem,1fr)_6rem_9rem_9rem_minmax(8rem,1fr)]">
+      <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,1fr)_7rem_6rem_9rem_9rem_12rem]">
         <div className="min-w-0">
           <FormField label={retail ? KIND[kind].party : `طرف حساب (${KIND[kind].party})`} htmlFor="iv_party" required>
             <SearchableSelect advanceOnEnter id="iv_party" aria-label="طرف حساب" placeholder={retail ? "نام یا شماره مشتری / فروشنده" : "جست‌وجوی نام یا کد طرف حساب"} options={partyOptions} value={partyId}
@@ -368,17 +368,17 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         </FormField>
         <FormField label="تاریخ" htmlFor="iv_date" required>
           {proforma
-            ? <JalaliDateInput id="iv_date" value={date} onChange={setDate} required />
-            : <JalaliDateInput id="iv_date" value={date} onChange={setDate} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!inFY(date)} />}
+            ? <JalaliDateInput className="[&_input]:h-10" id="iv_date" value={date} onChange={setDate} required />
+            : <JalaliDateInput className="[&_input]:h-10" id="iv_date" value={date} onChange={setDate} min={fiscalYear?.start_date} max={fiscalYear?.end_date} required error={!inFY(date)} />}
         </FormField>
         {proforma && (
           <FormField label="معتبر تا" htmlFor="iv_valid" required>
-            <JalaliDateInput id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
+            <JalaliDateInput className="[&_input]:h-10" id="iv_valid" value={validUntil} onChange={setValidUntil} min={date} required error={!!validUntil && validUntil < date} />
           </FormField>
         )}
         {!proforma && (
           <FormField label="تاریخ سررسید" htmlFor="iv_due">
-            <JalaliDateInput id="iv_due" value={dueDate} onChange={setDueDate} min={date} error={!!dueDate && dueDate < date} />
+            <JalaliDateInput className="[&_input]:h-10" id="iv_due" value={dueDate} onChange={setDueDate} min={date} error={!!dueDate && dueDate < date} />
           </FormField>
         )}
         {proforma ? null : sale
