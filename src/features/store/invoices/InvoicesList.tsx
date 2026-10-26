@@ -6,7 +6,7 @@ import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useTransition } from 'react';
-import { Copy, Eye, FileOutput, Pencil, Plus, Printer, Search, Trash2 } from 'lucide-react';
+import { Copy, Eye, FileOutput, Paperclip, Pencil, Plus, Printer, Search, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
@@ -14,6 +14,7 @@ import type { ListParams } from '@/lib/list/params';
 import { formatDate } from '@/lib/utils/format';
 import { deleteInvoiceAction, listInvoicesAction } from './actions';
 import type { Invoice, InvoiceKind, Settlement } from './types';
+import { InvoiceAttachmentPreview } from './InvoiceAttachmentPreview';
 import { KIND, SETTLEMENT_LABEL, TAX_STATUS_LABEL } from './types';
 
 const money = (v: string) => Number(v).toLocaleString('fa-IR');
@@ -30,6 +31,7 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
   const canDelete = can(`store:${kind}:delete`);
   const canConvert = kind === 'proforma' && can('store:proforma:convert') && can('store:sale:create');
   const router = useRouter();
+  const [attachment, setAttachment] = useState<Invoice | null>(null);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -92,9 +94,10 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
         value: (v: Invoice) => (v.converted_sale_number ? String(v.converted_sale_number) : '') },
     ] : []),
     { key: 'line_count', header: 'ردیف', kind: 'number', align: 'center', width: '4rem', filterable: false, render: (v) => v.line_count.toLocaleString('fa-IR') },
-    { key: 'actions', header: '', sortable: false, filterable: false, width: kind === 'proforma' ? '12rem' : '10rem', value: () => '',
+    { key: 'actions', header: '', sortable: false, filterable: false, width: kind === 'proforma' ? '14rem' : '12rem', value: () => '',
       render: (v) => (
         <div className="flex items-center gap-0.5">
+          {v.attachment_name && <button type="button" className={iconBtn} title={`مشاهده پیوست: ${v.attachment_name}`} aria-label="مشاهده پیوست" onClick={() => setAttachment(v)}><Paperclip size={14} /></button>}
           <Link href={`${base}/${v.id}`} className={iconBtn} title="مشاهده" aria-label="مشاهده"><Eye size={14} /></Link>
           {v.converted_sale_id || !canUpdate
             ? <span className={`${iconBtn} opacity-40`} title={CONVERTED_MSG}><Pencil size={14} /></span>
@@ -115,6 +118,7 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
 
   return (
     <div className="space-y-3">
+      {attachment && <InvoiceAttachmentPreview key={attachment.id} kind={kind} tenantId={tenantId} invoice={attachment} onClose={() => setAttachment(null)} />}
       {msg && <Alert variant="danger">{msg}</Alert>}
       <ServerDataTable<Invoice>
         key={refresh}

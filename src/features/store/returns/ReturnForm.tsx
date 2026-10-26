@@ -227,7 +227,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
                 <div className="flex items-center gap-2 text-sm">
                   <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
                     <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
-                    <input id="rt_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc"
+                    <input id="rt_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx"
                       onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۲۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
                   </label>
                   {(file || (existing?.attachment_name && !removeAttachment)) && (

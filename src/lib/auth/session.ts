@@ -166,3 +166,20 @@ export async function apiAuthedWithMeta<T>(
     throw e;
   }
 }
+
+/** Authenticated private file GET with the same token refresh as JSON requests. */
+export async function apiAuthedFile(path: string, tenantId: string): Promise<Response> {
+  let token = await getAccessToken();
+  if (!token) token = (await tryRefresh())?.accessToken ?? null;
+  if (!token) throw new ApiError('UNAUTHENTICATED', 'ابتدا وارد شوید', 401);
+  const request = (accessToken: string) => fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
+    cache: 'no-store', signal: AbortSignal.timeout(30_000),
+  });
+  let response = await request(token);
+  if (response.status === 401) {
+    const refreshed = await tryRefresh();
+    if (refreshed) { await response.body?.cancel(); response = await request(refreshed.accessToken); }
+  }
+  return response;
+}

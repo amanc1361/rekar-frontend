@@ -114,3 +114,9 @@ it('selects an existing service from server search and saves it without a goods 
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
   expect(mocks.create.mock.calls[0][2].lines).toEqual([expect.objectContaining({ line_type: 'service', service_id: 'existing-service', quantity: '3', unit_price: '500', variant_id: null, warehouse_id: null })]);
 });
+it.each(['sale', 'purchase'] as const)('defaults a new %s invoice to cash settlement', (kind) => {
+  form(kind); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('cash');
+});
+it('preserves the selected settlement when copying an existing invoice', () => {
+  form('sale', serviceInvoice); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('credit');
+});

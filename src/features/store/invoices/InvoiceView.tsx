@@ -10,7 +10,8 @@ import { useState, useTransition } from 'react';
 import { ArrowRight, Copy, FileOutput, Paperclip, Pencil, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
-import { deleteInvoiceAction, downloadInvoiceAttachmentAction } from './actions';
+import { deleteInvoiceAction } from './actions';
+import { InvoiceAttachmentPreview } from './InvoiceAttachmentPreview';
 import { InvoiceDocument } from './InvoiceDocument';
 import type { Party } from '@/features/store/parties/types';
 import { PrintControl } from '@/features/store/print/PrintControl';
@@ -37,6 +38,7 @@ export function InvoiceView({ kind, tenantId, inv, company, party, currentBalanc
   const canReceiveOrPay = kind === 'sale' ? can('treasury:receipt:create') : can('treasury:payment:create');
   const canConvert = can('store:proforma:convert') && can('store:sale:create');
   const router = useRouter();
+  const [showAttachment, setShowAttachment] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const base = storePath(`invoices`);
@@ -65,17 +67,11 @@ export function InvoiceView({ kind, tenantId, inv, company, party, currentBalanc
       router.refresh();
     });
   };
-  const download = () => start(async () => {
-    const r = await downloadInvoiceAttachmentAction(kind, tenantId, inv.id);
-    if (r.status === 'error') return setError(r.message);
-    const bytes = Uint8Array.from(atob(r.data.data), (c) => c.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: r.data.type }));
-    Object.assign(document.createElement('a'), { href: url, download: inv.attachment_name }).click();
-    URL.revokeObjectURL(url);
-  });
+
 
   return (
     <div className="space-y-4">
+      {showAttachment && <InvoiceAttachmentPreview kind={kind} tenantId={tenantId} invoice={inv} onClose={() => setShowAttachment(false)} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="ghost" size="sm" iconStart={<ArrowRight size={14} />} onClick={() => router.push(`${base}?tab=${kind}`)}>بازگشت</Button>
         <div className="flex-1" />
@@ -118,7 +114,7 @@ export function InvoiceView({ kind, tenantId, inv, company, party, currentBalanc
           </Link>
         ))}
         {inv.attachment_name && (
-          <button type="button" onClick={download} className="flex items-center gap-1 text-[var(--color-brand-600)] hover:underline" disabled={pending}>
+          <button type="button" onClick={() => setShowAttachment(true)} className="flex items-center gap-1 text-[var(--color-brand-600)] hover:underline" disabled={pending}>
             <Paperclip size={13} /> {inv.attachment_name}
           </button>
         )}
