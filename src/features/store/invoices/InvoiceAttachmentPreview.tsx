@@ -86,7 +86,7 @@ export function InvoiceAttachmentPreview({ kind, tenantId, invoice, onClose }: {
         if (!res.ok) { const body = await res.json().catch(() => null); throw new Error(body?.error ?? 'دریافت پیوست ناموفق بود'); }
         const type = (res.headers.get('content-type') ?? '').split(';')[0].trim();
         const data = await res.arrayBuffer();
-        if (data.byteLength > 200 * 1024) throw new Error('حجم پیوست بیش از حد مجاز است');
+        if (data.byteLength > 400 * 1024) throw new Error('حجم پیوست بیش از حد مجاز است');
         if (abort.signal.aborted) return;
         if (['image/jpeg', 'image/png', 'image/webp'].includes(type)) {
           objectUrl = URL.createObjectURL(new Blob([data], { type })); setImageUrl(objectUrl);

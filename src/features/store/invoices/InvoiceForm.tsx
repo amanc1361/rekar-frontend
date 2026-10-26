@@ -35,7 +35,7 @@ type FormLine = LineInput & {
 /** ردیف کالای فاکتور فروش با واحد از گروه سطحی (تشخیص با گروه واحد، نه نام) */
 const isSurface = (l: FormLine) => l.line_type === 'goods' && l.units.find((u) => u.id === l.unit_id)?.group === 'area';
 
-const MAX_FILE = 200 * 1024;
+const MAX_FILE = 400 * 1024;
 const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
 let seq = 0;
 const key = () => `l${++seq}`;
@@ -269,7 +269,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (surface(l) && !surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1')) return `ردیف ${i + 1}: طول و عرض مثبت و تعداد صحیح بزرگ‌تر از صفر را وارد کنید (واحد سطحی)`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
-    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
+    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۴۰۰ کیلوبایت است';
     if (!proforma && dueDate && dueDate < date) return 'تاریخ سررسید نمی‌تواند قبل از تاریخ فاکتور باشد';
     if (pv.final < 0n) return 'جمع کسورات از مبلغ فاکتور بیشتر است';
     return null;
@@ -538,12 +538,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>
               )}
-              <FormField label="پیوست" htmlFor="iv_file" hint="حداکثر ۲۰۰ کیلوبایت؛ PDF، JPG، PNG، WebP، DOCX یا XLSX">
+              <FormField label="پیوست" htmlFor="iv_file" hint="حداکثر ۴۰۰ کیلوبایت؛ PDF، JPG، PNG، WebP، DOCX یا XLSX">
                 <div className="flex items-center gap-2 text-sm">
                   <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
                     <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
                     <input id="iv_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx"
-                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۲۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
+                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۴۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
                   </label>
                   {(file || (existing?.attachment_name && !removeAttachment)) && (
                     <button type="button" aria-label="برداشتن پیوست" onClick={() => { setFile(null); setRemoveAttachment(true); }}

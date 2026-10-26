@@ -50,3 +50,14 @@ it('bounds both PDF canvas dimensions even for extremely narrow and tall pages',
   expect((document.querySelector('canvas') as HTMLCanvasElement).width).toBeLessThanOrEqual(1400);
   expect(pdf.getDocument).toHaveBeenCalledWith(expect.objectContaining({ maxImageSize: 16_000_000 }));
 });
+
+it('previews files up to 400 KiB and rejects files beyond that limit', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(new Uint8Array(400 * 1024), { headers: { 'content-type': 'image/png' } }));
+  const first = render(<InvoiceAttachmentPreview {...props} />);
+  expect(await screen.findByRole('img')).toBeTruthy();
+  first.unmount();
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(new Uint8Array(400 * 1024 + 1), { headers: { 'content-type': 'image/png' } }));
+  render(<InvoiceAttachmentPreview {...props} />);
+  await screen.findByText('حجم پیوست بیش از حد مجاز است');
+  expect(screen.queryByRole('img')).toBeNull();
+});

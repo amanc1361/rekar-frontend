@@ -19,7 +19,7 @@ import { createReturnAction, deleteReturnAttachmentAction, returnableAction, upd
 import type { Return, ReturnInput, ReturnKind, Returnable } from './types';
 import { RETURN_KIND } from './types';
 
-const MAX_FILE = 200 * 1024;
+const MAX_FILE = 400 * 1024;
 const num = (v: string) => Number((v || '0').replace(/,/g, ''));
 type Row = { original_line_id: string; quantity: string; unit_price: string; discount_mode: 'percent' | 'amount'; discount_percent: string; discount_amount: string; description: string };
 
@@ -105,7 +105,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
     if (!orig.has_returnable_goods) return 'این فاکتور فاقد کالای قابل برگشت است.';
     if (!picked.length) return 'برای دست‌کم یک ردیف مقدار برگشت وارد کنید';
     for (const l of picked) if (num(rows[l.original_line_id].quantity) > num(l.remaining_returnable)) return `«${l.item_name}»: مقدار برگشت بیش از باقی‌مانده (${num(l.remaining_returnable).toLocaleString('fa-IR')}) است`;
-    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۲۰۰ کیلوبایت است';
+    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۴۰۰ کیلوبایت است';
     if (pv.final < 0n) return 'جمع کسورات از مبلغ برگشت بیشتر است';
     return null;
   };
@@ -228,7 +228,7 @@ export function ReturnForm({ kind, tenantId, fiscalYear, nextNumber, existing, i
                   <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
                     <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
                     <input id="rt_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx"
-                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۲۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
+                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۴۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
                   </label>
                   {(file || (existing?.attachment_name && !removeAttachment)) && (
                     <button type="button" aria-label="برداشتن پیوست" onClick={() => { setFile(null); setRemoveAttachment(true); }} className="text-[var(--text-tertiary)] hover:text-[var(--danger)]"><X size={14} /></button>
