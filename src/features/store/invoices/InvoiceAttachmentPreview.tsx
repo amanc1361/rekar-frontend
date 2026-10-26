@@ -24,7 +24,7 @@ function PdfPreview({ data }: { data: ArrayBuffer }) {
         const pdfjs = await import('pdfjs-dist');
         if (!active) return;
         pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
-        task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), isEvalSupported: false, useWorkerFetch: false });
+        task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), isEvalSupported: false, useWorkerFetch: false, maxImageSize: 16_000_000 });
         const loaded = await task.promise;
         if (loaded.numPages > 1000) throw new Error('too many pages');
         if (active) setDoc(loaded);
@@ -41,11 +41,12 @@ function PdfPreview({ data }: { data: ArrayBuffer }) {
         const pdfPage = await doc.getPage(page);
         if (!active || !canvas.current) return;
         const original = pdfPage.getViewport({ scale: 1 });
-        const scale = Math.min(1.5, 1400 / original.width, Math.sqrt(4_000_000 / (original.width * original.height)));
+        if (!Number.isFinite(original.width) || !Number.isFinite(original.height) || original.width <= 0 || original.height <= 0) throw new Error('invalid page dimensions');
+        const scale = Math.min(1.5, 1400 / original.width, 2000 / original.height, Math.sqrt(4_000_000 / (original.width * original.height)));
         const viewport = pdfPage.getViewport({ scale });
         if (!Number.isFinite(scale) || scale <= 0) throw new Error('invalid dimensions');
         const el = canvas.current;
-        el.width = Math.ceil(viewport.width); el.height = Math.ceil(viewport.height);
+        el.width = Math.min(1400, Math.max(1, Math.ceil(viewport.width))); el.height = Math.min(2000, Math.max(1, Math.ceil(viewport.height)));
         const ctx = el.getContext('2d'); if (!ctx) throw new Error('canvas unavailable');
         render = pdfPage.render({ canvasContext: ctx, viewport });
         await render.promise; pdfPage.cleanup();

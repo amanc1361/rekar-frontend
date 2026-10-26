@@ -39,3 +39,14 @@ it('keeps Word and Excel files download-only', async () => {
   render(<InvoiceAttachmentPreview {...props} />); await screen.findByText(/این نوع فایل پیش‌نمایش ندارد/);
   expect(screen.getByRole('link', { name: 'دانلود' }).getAttribute('download')).toBe('invoice.pdf');
 });
+
+it('bounds both PDF canvas dimensions even for extremely narrow and tall pages', async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+  pdf.getPage.mockResolvedValue({ getViewport: ({ scale }: { scale: number }) => ({ width: 0.00001 * scale, height: 1e12 * scale }), render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }), cleanup: vi.fn() });
+  pdf.getDocument.mockReturnValue({ promise: Promise.resolve({ numPages: 1, getPage: pdf.getPage }), destroy: pdf.destroy });
+  vi.mocked(fetch).mockResolvedValue(new Response('%PDF-1.4\n%%EOF', { headers: { 'content-type': 'application/pdf' } }));
+  render(<InvoiceAttachmentPreview {...props} />);
+  await waitFor(() => expect((document.querySelector('canvas') as HTMLCanvasElement).height).toBe(2000));
+  expect((document.querySelector('canvas') as HTMLCanvasElement).width).toBeLessThanOrEqual(1400);
+  expect(pdf.getDocument).toHaveBeenCalledWith(expect.objectContaining({ maxImageSize: 16_000_000 }));
+});
