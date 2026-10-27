@@ -78,13 +78,22 @@ jobs:
     permissions:
       packages: read
     steps:
-      - name: Log in to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      # اسکریپت و فایل compose از مخزن backend روی سرور نصب شده‌اند.
-      - name: Deploy
-        run: /opt/rekar/deploy/deploy.sh frontend "${{ needs.build.outputs.tag }}"
-
-      - name: Log out
-        if: always()
-        run: docker logout ghcr.io || true
+      # Both repositories run as github-runner on the same host. A separate
+      # Docker config prevents another job's login/logout from replacing ours
+      # while deploy.sh waits for the shared deployment lock.
+      - name: Deploy with isolated registry credentials
+        shell: bash
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker_config="$(mktemp -d "${RUNNER_TEMP}/rekar-frontend-docker.XXXXXX")"
+          export DOCKER_CONFIG="$docker_config"
+          cleanup() {
+            docker logout ghcr.io >/dev/null 2>&1 || true
+            rm -rf -- "$docker_config"
+          }
+          trap cleanup EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+          /opt/rekar/deploy/deploy.sh frontend "${{ needs.build.outputs.tag }}"
