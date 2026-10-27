@@ -2,7 +2,7 @@
 
 import { getAccessToken } from '@/lib/auth/cookies';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import type { DocType, Paper, PrintTemplate, TemplateConfig } from './types';
+import type { DocType, Paper, PrintTemplate, TemplateConfig, VariantAttributeChoice } from './types';
 
 type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
 
@@ -29,3 +29,6 @@ export const setDefaultTemplateAction = async (tenantId: string, id: string) =>
   run(tenantId, (a) => apiFetch<void>(`/print-templates/${id}/default`, { ...a, method: 'POST' }));
 export const deleteTemplateAction = async (tenantId: string, id: string) =>
   run(tenantId, (a) => apiFetch<void>(`/print-templates/${id}`, { ...a, method: 'DELETE' }));
+
+export const listVariantAttributesAction = async (tenantId: string) =>
+  run(tenantId, (a) => apiFetch<VariantAttributeChoice[]>('/print-templates/variant-attributes', a));

@@ -54,3 +54,6 @@ export const BOTTOM_LABELS: Record<BottomBlockId, string> = {
 };
 /** بلوک‌هایی که متن آن‌ها را کاربر می‌نویسد */
 export const TEXT_BLOCKS: BottomBlockId[] = ['bank', 'terms', 'thanks'];
+
+export type VariantAttributeChoice = { id: string; name: string; sample_values: string[] };
+export type VariantAttributeValue = { attribute_id: string; attribute_name: string; value_id: string; value: string };

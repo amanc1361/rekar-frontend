@@ -1,3 +1,4 @@
+import type { VariantAttributeValue } from '@/features/printtemplates/types';
 /** فاکتورهای فروشگاه (خرید، فروش) — انواع مشترک مطابق API backend (هسته‌ی invoicing) */
 
 export type InvoiceKind = 'purchase' | 'sale' | 'proforma';
@@ -22,6 +23,7 @@ export const TAX_STATUS_LABEL: Record<string, string> = {
 };
 
 export type InvoiceLine = {
+  variant_attributes?: VariantAttributeValue[];
   line_no: number; line_type: LineType;
   variant_id: string | null; warehouse_id: string | null; warehouse_name: string; unit_id: string | null; service_id: string | null;
   item_code: string; item_name: string; unit_name: string;

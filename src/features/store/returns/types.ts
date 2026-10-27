@@ -1,3 +1,4 @@
+import type { VariantAttributeValue } from '@/features/printtemplates/types';
 /** برگشت از خرید / برگشت از فروش — مطابق API backend (store/returns) */
 import type { ChargeInput, DiscountMode, InvoiceCharge, StockDoc } from '@/features/store/invoices/types';
 
@@ -9,6 +10,7 @@ export const RETURN_KIND: Record<ReturnKind, { title: string; plural: string; se
 };
 
 export type ReturnLine = {
+  variant_attributes?: VariantAttributeValue[];
   line_no: number; original_line_id: string; variant_id: string; warehouse_id: string; warehouse_name: string; unit_id: string;
   item_code: string; item_name: string; unit_name: string; quantity: string; original_unit_price: string; unit_price: string;
   discount_percent: string; discount_amount: string; gross_amount: string; net_amount: string; vat_rate: string; vat_amount: string; description: string;

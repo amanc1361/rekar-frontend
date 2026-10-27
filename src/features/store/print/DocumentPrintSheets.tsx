@@ -10,8 +10,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrintSheet, PrintSheetPreview, SheetSignatures, type PrintSheetProps, type SheetColumn } from '@/components/print/sheet/PrintSheet';
-import type { TemplateConfig } from '@/features/printtemplates/types';
-import { baseConfig, syncColumns, isTotalHidden } from '@/features/printtemplates/presets';
+import type { TemplateConfig, VariantAttributeValue } from '@/features/printtemplates/types';
+import { baseConfig, syncColumns, isTotalHidden, isVariantColumnKey } from '@/features/printtemplates/presets';
 import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { formatDate } from '@/lib/utils/format';
 import { waitForPrintAssets } from '@/lib/print/assets';
@@ -33,6 +33,7 @@ export type PrintDoc<T> = {
   meta: { k: string; v: string }[];
   party: PrintParty;
   columns: PrintColumn<T>[];
+  variantAttributes?: (row: T) => VariantAttributeValue[];
   rows: T[];
   rowText: (row: T) => string; // برای اندازه‌گیری دوباره‌ی ردیف‌های بلند
   rowAmount: (row: T) => number; // ستون مبلغ (نقل بین صفحه‌ها)
@@ -62,7 +63,14 @@ export function DocumentPrintSheets<T>(props: DocProps<T>) {
 export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc: PrintDoc<T>, template?: TemplateConfig | null): Omit<PrintSheetProps<T>, 'onDone'> {
   const tpl = template ?? baseConfig();
   const companyName = company?.legal_name || company?.name || '';
-  const base: SheetColumn<T>[] = doc.columns.map((c, i) => ({
+  const docColumns: PrintColumn<T>[] = [...doc.columns];
+  for (const c of tpl.items.columns) {
+    if (!isVariantColumnKey(c.key) || docColumns.some((d) => d.key === c.key)) continue;
+    const attributeId = c.key.slice('variant:'.length);
+    docColumns.push({ key: c.key, header: c.label, width: c.width, wrap: true, align: 'center',
+      render: (row) => doc.variantAttributes?.(row).find((a) => a.attribute_id === attributeId)?.value ?? '' });
+  }
+  const base: SheetColumn<T>[] = docColumns.map((c, i) => ({
     key: c.key ?? `c${i}`, header: c.header, width: c.width,
     align: c.align === 'center' ? 'center' : c.align === 'left' ? 'num' : 'start',
     wrap: c.wrap ?? false,
@@ -70,10 +78,10 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     ...(c.sum ? { carry: 'sum' as const, value: c.sum, carryRender: (v: number) => (v ? fa(v) : '') } : c.carry ? { carry: 'sum' as const, value: (r: T) => doc.rowAmount(r), carryRender: (v: number) => (v ? fa(v) : '') } : {}),
   }));
   // ستون‌ها به ترتیب، برچسب، پهنا و نمایش قالب
-  const columns: SheetColumn<T>[] = syncColumns(tpl, doc.columns)
+  const columns: SheetColumn<T>[] = syncColumns(tpl, docColumns)
     .filter((c) => c.visible)
     .map((c) => {
-      const b = base[doc.columns.findIndex((x) => (x.key ?? x.header) === c.key)];
+      const b = base[docColumns.findIndex((x) => (x.key ?? x.header) === c.key)];
       return { ...b, header: c.label || b.header, width: c.width > 0 ? c.width : b.width };
     })
     .filter(Boolean);

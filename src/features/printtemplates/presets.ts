@@ -111,6 +111,10 @@ export function syncColumns(cfg: TemplateConfig, docColumns: { key?: string; hea
   const known: TemplateConfig['items']['columns'] = [];
   for (const c of cfg.items.columns) {
     const d = docColumns.find((d) => (d.key ?? d.header) === c.key || d.header === c.key || (d.key && d.key === aliases[c.key]));
+    if (!d && isVariantColumnKey(c.key)) {
+      if (!known.some((x) => x.key === c.key)) known.push({ ...c });
+      continue;
+    }
     if (!d || known.some((x) => x.key === (d.key ?? d.header))) continue;
     const wasDefaultLabel = c.label === c.key;
     known.push({ ...c, key: d.key ?? d.header, label: wasDefaultLabel ? d.header : c.label });
@@ -128,3 +132,6 @@ export function isTotalHidden(hidden: string[], label: string): boolean {
   const key = (v: string) => aliases[v] ?? v;
   return hidden.some((v) => key(v) === key(label));
 }
+
+export const variantColumnKey = (attributeId: string) => `variant:${attributeId}`;
+export const isVariantColumnKey = (key: string) => /^variant:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);

@@ -15,9 +15,11 @@ import { invoicePrintDoc, returnPrintDoc } from '@/features/store/print/builders
 import type { Invoice } from '@/features/store/invoices/types';
 import type { Return } from '@/features/store/returns/types';
 import type { Party } from '@/features/store/parties/types';
-import { setDefaultTemplateAction, updateTemplateAction } from './actions';
+import { setDefaultTemplateAction, updateTemplateAction, listVariantAttributesAction } from './actions';
 import { getFieldValuesAction, listFieldDefsAction, type CustomFieldDef } from '@/features/customfields/actions';
-import { baseConfig, normalizeConfig, PRESETS, syncColumns, isTotalHidden } from './presets';
+import { baseConfig, normalizeConfig, PRESETS, syncColumns, isTotalHidden, isVariantColumnKey } from './presets';
+import { VariantColumnPicker } from './VariantColumnPicker';
+import type { VariantAttributeChoice } from './types';
 import { sampleDoc } from './sample';
 import { BOTTOM_LABELS, DOC_TYPES, PAPERS, TEXT_BLOCKS, type BottomBlock, type PrintTemplate, type TemplateConfig } from './types';
 
@@ -55,6 +57,21 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
     const rid = real ? (real.type === 'invoice' ? real.inv.id : real.r.id) : null;
     if (rid) getFieldValuesAction(tenantId, template.doc_type, rid).then((r) => { if (r.status === 'success') setRealVals(r.data); });
   }, [tenantId, template.doc_type, real]);
+  const [attributes, setAttributes] = useState<VariantAttributeChoice[]>([]);
+  const [attributesLoading, setAttributesLoading] = useState(true);
+  const [attributesError, setAttributesError] = useState<string | null>(null);
+  const [attributesRetry, setAttributesRetry] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setAttributesLoading(true); setAttributesError(null);
+    listVariantAttributesAction(tenantId).then((r) => {
+      if (cancelled) return;
+      setAttributesLoading(false);
+      if (r.status === 'error') { setAttributesError(r.message); return; }
+      setAttributes(r.data);
+    }).catch(() => { if (!cancelled) { setAttributesLoading(false); setAttributesError('دریافت ویژگی‌های گونه انجام نشد'); } });
+    return () => { cancelled = true; };
+  }, [tenantId, attributesRetry]);
   const SAMPLE_V = { text: 'نمونه', number: '۴۵۸۲۱', date: '۱۴۰۵/۰۷/۲۰' } as const;
   // داده‌ی پیش‌نمایش: نمونه‌ی کوتاه، نمونه‌ی چندصفحه‌ای یا آخرین سند واقعی (با همان سازنده‌ی چاپ)
   const baseDoc: PrintDoc<any> = useMemo(() => {
@@ -67,8 +84,11 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
     const custom = source === 'real'
       ? defs.filter((d) => realVals[d.id]).map((d) => ({ k: d.label, v: d.field_type === 'date' ? new Date(realVals[d.id]).toLocaleDateString('fa-IR') : realVals[d.id] }))
       : defs.map((d) => ({ k: d.label, v: SAMPLE_V[d.field_type] }));
-    return custom.length ? { ...baseDoc, custom } : baseDoc;
-  }, [baseDoc, defs, realVals, source]); // eslint-disable-line react-hooks/exhaustive-deps
+    const next = custom.length ? { ...baseDoc, custom } : baseDoc;
+    return source === 'real' ? next : { ...next, variantAttributes: (row: { line_no: number; line_type?: string }) => row.line_type === 'service' ? [] : attributes.map((a) => ({
+      attribute_id: a.id, attribute_name: a.name, value_id: '', value: a.sample_values[(row.line_no - 1) % a.sample_values.length] ?? 'نمونه',
+    })) };
+  }, [baseDoc, defs, realVals, source, attributes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ستون‌های قالب هم‌گام با ستون‌های سند؛ هم‌گام‌سازی بار اول «تغییر کاربر» نیست (مبنای ذخیره‌شده هم به‌روز می‌شود)
   const firstSync = useRef(true);
@@ -161,7 +181,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
             ))}
           </div>
           <fieldset disabled={!canEdit} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-            {tab === 'blocks' && <BlocksPanel cfg={cfg} set={set} doc={doc} defs={defs} />}
+            {tab === 'blocks' && <BlocksPanel cfg={cfg} set={set} doc={doc} defs={defs} attributes={attributes} attributesLoading={attributesLoading} attributesError={attributesError} onRetryAttributes={() => setAttributesRetry((n) => n + 1)} />}
             {tab === 'look' && <LookPanel cfg={cfg} set={set} />}
             {tab === 'receipt' && <ReceiptPanel cfg={cfg} set={set} doc={doc} />}
             <div className="pt-2">
@@ -196,7 +216,10 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
 
 type SetFn = <K extends keyof TemplateConfig>(k: K, v: TemplateConfig[K]) => void;
 
-function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn; doc: PrintDoc<any>; defs: CustomFieldDef[] }) {
+function BlocksPanel({ cfg, set, doc, defs, attributes, attributesLoading, attributesError, onRetryAttributes }: {
+  cfg: TemplateConfig; set: SetFn; doc: PrintDoc<any>; defs: CustomFieldDef[]; attributes: VariantAttributeChoice[];
+  attributesLoading: boolean; attributesError: string | null; onRetryAttributes: () => void;
+}) {
   const H = cfg.header, P = cfg.parties, I = cfg.items;
   return (
     <>
@@ -237,6 +260,7 @@ function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn;
       </Section>
 
       <Section title="جدول اقلام" defaultOpen>
+        <VariantColumnPicker attributes={attributes} columns={I.columns} onChange={(columns) => set('items', { ...I, columns })} loading={attributesLoading} error={attributesError} onRetry={onRetryAttributes} />
         <p className="text-[11px] text-[var(--text-tertiary)]">ستون‌ها را بکشید یا با فلش‌ها جابه‌جا کنید؛ نام و پهنای هر ستون قابل تغییر است.</p>
         <Reorder items={I.columns} onChange={(cols) => set('items', { ...I, columns: cols })}
           render={(c, upd) => (
@@ -246,6 +270,7 @@ function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn;
                 className={`h-7 min-w-0 flex-1 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs ${c.visible ? '' : 'opacity-50'}`} />
               <input type="number" min={2} max={60} step={0.5} value={c.width} onChange={(e) => upd({ ...c, width: Number(e.target.value) || c.width })}
                 aria-label={`پهنای ستون ${c.key}`} title="پهنای نسبی" className="h-7 w-14 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1 text-center text-xs" dir="ltr" />
+              {isVariantColumnKey(c.key) && <button type="button" aria-label={`حذف ستون ${c.label}`} onClick={() => set('items', { ...I, columns: I.columns.filter((x) => x.key !== c.key) })} className="rounded p-1 text-[var(--danger)]"><Trash2 size={13} /></button>}
             </div>
           )} />
         <Check label="انتقال جمع بین صفحه‌ها (نقل از/به صفحه)" checked={I.carry} onChange={(v) => set('items', { ...I, carry: v })} />

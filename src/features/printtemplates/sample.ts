@@ -26,7 +26,7 @@ export function sampleDoc(docType: DocType, rows: number): PrintDoc<InvoiceLine>
     const net = gross - discount;
     const vat = Math.round(net * 0.1);
     return {
-      line_no: i + 1, item_code: code, item_name: name, quantity: String(qty), unit_name: unit, unit_price: String(price),
+      line_no: i + 1, line_type: code.startsWith('S-') ? 'service' as const : 'goods' as const, item_code: code, item_name: name, quantity: String(qty), unit_name: unit, unit_price: String(price),
       gross_amount: String(gross), discount_amount: String(discount), net_amount: String(net), vat_amount: String(vat),
       description: i === 2 ? 'برداشت از انبار مرکزی' : '', length: null, width: null,
     };
