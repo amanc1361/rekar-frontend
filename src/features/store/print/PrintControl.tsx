@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Alert, Button } from '@/components/ui';
 import { DocumentPrintSheets, PRINT_SIZES, type PrintCompany, type PrintDoc, type PrintSize } from './DocumentPrintSheets';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
 import { getFieldValuesAction, listFieldDefsAction } from '@/features/customfields/actions';
@@ -17,37 +17,67 @@ const KEY = 'rekar.store.print-size';
  * ?print=1 در آدرس ← چاپ خودکار پس از باز شدن (پیوند چاپ از فهرست‌ها).
  */
 export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docId }: { company: PrintCompany | null; doc: PrintDoc<T>; tenantId?: string; docType?: DocType; docId?: string }) {
-  // فیلدهای اختصاصی همین سند (عنوان‌ها از تعریف فیلدها، به ترتیب)
-  const [custom, setCustom] = useState<{ k: string; v: string }[]>([]);
-  useEffect(() => {
-    if (!tenantId || !docType || !docId) return;
-    Promise.all([listFieldDefsAction(tenantId, docType), getFieldValuesAction(tenantId, docType, docId)]).then(([d, v]) => {
-      if (d.status !== 'success' || v.status !== 'success') return;
-      setCustom(d.data.filter((f) => f.is_active && v.data[f.id]).map((f) => ({ k: f.label, v: f.field_type === 'date' ? new Date(v.data[f.id]).toLocaleDateString('fa-IR') : v.data[f.id] })));
-    });
-  }, [tenantId, docType, docId]);
-  const doc = useMemo(() => (custom.length ? { ...baseDoc, custom } : baseDoc), [baseDoc, custom]);
-  // قالب‌های چاپ شرکت برای این نوع سند: پیش‌فرض هر اندازه‌ی کاغذ؛ اگر چند قالب، انتخاب کاربر (به خاطر سپرده می‌شود)
-  const [templates, setTemplates] = useState<PrintTemplate[]>([]);
+  const sourceKey = `${tenantId ?? ''}:${docType ?? ''}:${docId ?? ''}`;
+  const [loaded, setLoaded] = useState<{ key: string; templates: PrintTemplate[]; custom: { k: string; v: string }[] } | null>(null);
+  const [loadError, setLoadError] = useState<{ key: string; message: string } | null>(null);
+  const [retry, setRetry] = useState(0);
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const choiceKey = `rekar.print-template.${tenantId}.${docType}`;
   useEffect(() => {
-    if (!tenantId || !docType) return;
-    listTemplatesAction(tenantId, docType).then((r) => { if (r.status === 'success') setTemplates(r.data); });
-    try { setChosen(JSON.parse(localStorage.getItem(`rekar.print-template.${docType}`) || '{}')); } catch { /* */ }
-  }, [tenantId, docType]);
+    let cancelled = false;
+    setLoadError(null);
+    setLoaded(null);
+    setJob(null);
+    setChosen({});
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(choiceKey) || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) setChosen(Object.fromEntries(Object.entries(saved).filter(([k, v]) => PRINT_SIZES.some((s) => s.key === k) && typeof v === 'string')));
+    } catch { /* Storage may be unavailable. */ }
+    const load = async () => {
+      if (!tenantId || !docType) { setLoaded({ key: sourceKey, templates: [], custom: [] }); return; }
+      try {
+        const [t, d, v] = await Promise.all([
+          listTemplatesAction(tenantId, docType),
+          docId ? listFieldDefsAction(tenantId, docType) : null,
+          docId ? getFieldValuesAction(tenantId, docType, docId) : null,
+        ]);
+        if (cancelled) return;
+        if (t.status === 'error') throw new Error(t.message);
+        if (d?.status === 'error') throw new Error(d.message);
+        if (v?.status === 'error') throw new Error(v.message);
+        const custom = d?.status === 'success' && v?.status === 'success'
+          ? d.data.filter((f) => f.is_active && v.data[f.id]).map((f) => ({ k: f.label, v: f.field_type === 'date' ? new Date(v.data[f.id]).toLocaleDateString('fa-IR') : v.data[f.id] })) : [];
+        setLoaded({ key: sourceKey, templates: t.data, custom });
+      } catch (e) {
+        if (!cancelled) setLoadError({ key: sourceKey, message: e instanceof Error ? e.message : 'دریافت تنظیمات چاپ انجام نشد' });
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [tenantId, docType, docId, sourceKey, choiceKey, retry]);
+  const ready = loaded?.key === sourceKey;
+  const templates = ready ? loaded.templates : [];
+  const doc = useMemo(() => ready && loaded.custom.length ? { ...baseDoc, custom: loaded.custom } : baseDoc, [baseDoc, ready, loaded]);
   const params = useSearchParams();
   const [size, setSize] = useState<PrintSize>('a4');
-  const [job, setJob] = useState<{ id: number; size: PrintSize } | null>(null);
+  const [sizeReady, setSizeReady] = useState(false);
+  const [job, setJob] = useState<{ id: number; sourceKey: string; size: PrintSize } | null>(null);
+  const jobId = useRef(0);
+  const autoPrinted = useRef<string | null>(null);
   useEffect(() => {
-    try { const s = localStorage.getItem(KEY) as PrintSize | null; if (s && PRINT_SIZES.some((x) => x.key === s)) setSize(s); } catch { /* */ }
+    try { const s = localStorage.getItem(KEY); if (PRINT_SIZES.some((x) => x.key === s)) setSize(s as PrintSize); } catch { /* */ }
+    setSizeReady(true);
   }, []);
-  const print = useCallback((s: PrintSize) => setJob({ id: Date.now(), size: s }), []);
+  const print = useCallback((s: PrintSize) => {
+    if (ready && sizeReady) setJob({ id: ++jobId.current, sourceKey, size: s });
+  }, [ready, sizeReady, sourceKey]);
+  const auto = params.get('print') === '1';
   useEffect(() => {
-    if (params.get('print') !== '1') return;
-    let s: PrintSize = 'a4';
-    try { s = (localStorage.getItem(KEY) as PrintSize) || 'a4'; } catch { /* */ }
-    print(s);
-  }, [params, print]);
+    if (!auto) { autoPrinted.current = null; return; }
+    if (!ready || !sizeReady || autoPrinted.current === sourceKey) return;
+    autoPrinted.current = sourceKey;
+    print(size);
+  }, [auto, ready, sizeReady, sourceKey, print, size]);
   const choose = (s: PrintSize) => { setSize(s); try { localStorage.setItem(KEY, s); } catch { /* */ } };
   const forSize = useMemo(() => templates.filter((t) => t.paper === size), [templates, size]);
   const current = forSize.find((t) => t.id === chosen[size]) ?? forSize.find((t) => t.is_default) ?? forSize[0];
@@ -59,7 +89,7 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
   const pick = (id: string) => {
     const next = { ...chosen, [size]: id };
     setChosen(next);
-    try { localStorage.setItem(`rekar.print-template.${docType}`, JSON.stringify(next)); } catch { /* */ }
+    try { localStorage.setItem(choiceKey, JSON.stringify(next)); } catch { /* */ }
   };
   return (
     <>
@@ -76,8 +106,9 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
           {forSize.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (پیش‌فرض)' : ''}</option>)}
         </select>
       )}
-      <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => print(size)} title="F1">چاپ</Button>
-      {job && <DocumentPrintSheets key={job.id} size={job.size} company={company} doc={doc} template={templateFor(job.size)} onDone={() => setJob(null)} />}
+      <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => print(size)} disabled={!ready || !sizeReady || !!job} title={!ready ? 'در حال دریافت قالب و اطلاعات چاپ' : 'چاپ'}>چاپ</Button>
+      {loadError?.key === sourceKey && <Alert variant="danger">دریافت اطلاعات چاپ: {loadError.message} <Button size="sm" variant="ghost" onClick={() => setRetry((n) => n + 1)}>تلاش مجدد</Button></Alert>}
+      {job?.sourceKey === sourceKey && <DocumentPrintSheets key={job.id} size={job.size} company={company} doc={doc} template={templateFor(job.size)} onDone={() => setJob(null)} />}
     </>
   );
 }

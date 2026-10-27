@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { BottomBlock, Paper, TemplateConfig } from './types';
 
 const BOTTOM: BottomBlock[] = [
@@ -60,30 +61,70 @@ export const PRESETS: Preset[] = [
 ];
 
 /** تکمیل قالب ذخیره‌شده با مقادیر پیش‌فرض (افزوده شدن تنظیم جدید قالب‌های قدیمی را نمی‌شکند) */
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const text = z.string().max(20000);
+const image = z.string().max(1 << 20).refine((v) => !v || /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(v));
+
+/** Malformed legacy data is repaired field by field before it reaches the renderer. */
 export function normalizeConfig(raw: unknown): TemplateConfig {
   const b = baseConfig();
-  const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<TemplateConfig>;
-  const bottom = Array.isArray(c.bottom) ? c.bottom.filter((x) => b.bottom.some((y) => y.id === x.id)) : [];
-  for (const x of b.bottom) if (!bottom.some((y) => y.id === x.id)) bottom.push(x);
-  return {
-    version: 1,
-    theme: { ...b.theme, ...(c.theme ?? {}) },
-    header: { ...b.header, ...(c.header ?? {}) },
-    parties: { ...b.parties, ...(c.parties ?? {}), fields: { ...b.parties.fields, ...(c.parties?.fields ?? {}) } },
-    topText: { ...b.topText, ...(c.topText ?? {}) },
-    items: { ...b.items, ...(c.items ?? {}), columns: Array.isArray(c.items?.columns) ? c.items!.columns : [] },
-    bottom,
-    totals: { ...b.totals, ...(c.totals ?? {}), hidden: Array.isArray(c.totals?.hidden) ? c.totals!.hidden : [] },
-    signatures: { ...b.signatures, ...(c.signatures ?? {}), labels: Array.isArray(c.signatures?.labels) ? c.signatures!.labels : [] },
-    footerNote: typeof c.footerNote === 'string' ? c.footerNote : '',
-    custom: { ...b.custom, ...(c.custom ?? {}) },
-    receipt: { ...b.receipt, ...(c.receipt ?? {}) },
-  };
+  const schema = z.object({
+    version: z.literal(1).catch(1),
+    theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true) }).catch(b.theme),
+    header: z.object({ showLogo: z.boolean().catch(true), showCompanyName: z.boolean().catch(true), title: text.catch('') }).catch(b.header),
+    parties: z.object({
+      visible: z.boolean().catch(true), layout: z.enum(['side', 'stack']).catch('side'),
+      fields: z.object({ code: z.boolean().catch(true), nationalId: z.boolean().catch(true), economicCode: z.boolean().catch(true), phone: z.boolean().catch(true), postalCode: z.boolean().catch(true), address: z.boolean().catch(true) }).catch(b.parties.fields),
+    }).catch(b.parties),
+    topText: z.object({ visible: z.boolean().catch(false), text: text.catch('') }).catch(b.topText),
+    items: z.object({
+      columns: z.array(z.unknown()).max(64).catch([]).transform((cols) => cols.flatMap((col) => {
+        const r = z.object({ key: z.string().min(1).max(100), label: z.string().max(100).catch(''), visible: z.boolean().catch(true), width: z.number().min(2).max(60).catch(10) }).safeParse(col);
+        return r.success ? [r.data] : [];
+      })),
+      carry: z.boolean().catch(true), fillRows: z.boolean().catch(true), totalRow: z.boolean().catch(true),
+    }).catch(b.items),
+    bottom: z.array(z.unknown()).max(7).catch([]).transform((blocks) => {
+      const known: BottomBlock[] = [];
+      for (const block of blocks) {
+        const r = z.object({ id: z.enum(['words', 'meta', 'description', 'balance', 'bank', 'terms', 'thanks']), visible: z.boolean().catch(true), text: text.optional().catch('') }).safeParse(block);
+        if (r.success && !known.some((x) => x.id === r.data.id)) known.push(r.data);
+      }
+      for (const block of b.bottom) if (!known.some((x) => x.id === block.id)) known.push(block);
+      return known;
+    }),
+    totals: z.object({ visible: z.boolean().catch(true), hidden: z.array(z.string().max(100)).max(64).catch([]) }).catch(b.totals),
+    signatures: z.object({ visible: z.boolean().catch(true), labels: z.array(z.string().min(1).max(100)).max(12).catch([]), stamp: image.catch(''), signature: image.catch('') }).catch(b.signatures),
+    footerNote: text.catch(''),
+    custom: z.object({ position: z.enum(['top', 'bottom', 'hidden']).catch('top') }).catch(b.custom),
+    receipt: z.object({ showLogo: z.boolean().catch(true), headerText: text.catch(''), footerText: text.catch(''), showDiscount: z.boolean().catch(true), showParty: z.boolean().catch(true), showWords: z.boolean().catch(true) }).catch(b.receipt),
+  }).catch(b);
+  return schema.parse(raw);
 }
 
-/** ستون‌های قالب هم‌گام با ستون‌های سند: ستون حذف‌شده کنار می‌رود، ستون جدید سند با نمایش در انتها می‌آید */
-export function syncColumns(cfg: TemplateConfig, docColumns: { header: string; width: number }[]) {
-  const known = cfg.items.columns.filter((c) => docColumns.some((d) => d.header === c.key));
-  for (const d of docColumns) if (!known.some((c) => c.key === d.header)) known.push({ key: d.header, label: d.header, visible: true, width: d.width });
+/** Stable IDs also recognize templates saved with the old Persian column headings. */
+export function syncColumns(cfg: TemplateConfig, docColumns: { key?: string; header: string; width: number }[]) {
+  const aliases: Record<string, string> = {
+    'ردیف': 'line', 'کد': 'code', 'شرح کالا / خدمات': 'description', 'مقدار': 'quantity', 'مقدار برگشتی': 'quantity',
+    'واحد': 'unit', 'فی': 'price', 'مبلغ': 'gross', 'تخفیف': 'discount', 'مالیات و عوارض': 'vat', 'جمع کل': 'total',
+  };
+  const known: TemplateConfig['items']['columns'] = [];
+  for (const c of cfg.items.columns) {
+    const d = docColumns.find((d) => (d.key ?? d.header) === c.key || d.header === c.key || (d.key && d.key === aliases[c.key]));
+    if (!d || known.some((x) => x.key === (d.key ?? d.header))) continue;
+    const wasDefaultLabel = c.label === c.key;
+    known.push({ ...c, key: d.key ?? d.header, label: wasDefaultLabel ? d.header : c.label });
+  }
+  for (const d of docColumns) if (!known.some((c) => c.key === (d.key ?? d.header))) known.push({ key: d.key ?? d.header, label: d.header, visible: true, width: d.width });
   return known;
+}
+
+/** Earlier return previews used invoice labels for these same totals. */
+export function isTotalHidden(hidden: string[], label: string): boolean {
+  const aliases: Record<string, string> = {
+    'جمع کالا و خدمات': 'gross', 'جمع اقلام برگشتی': 'gross',
+    'مبلغ نهایی فاکتور': 'final', 'مبلغ نهایی برگشت': 'final',
+  };
+  const key = (v: string) => aliases[v] ?? v;
+  return hidden.some((v) => key(v) === key(label));
 }

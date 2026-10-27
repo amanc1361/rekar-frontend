@@ -50,22 +50,22 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
 function lineColumns<L extends { line_no: number; item_code: string; item_name: string; quantity: string; unit_name: string; unit_price: string;
   gross_amount: string; discount_amount: string; net_amount: string; vat_amount: string; description: string }>(extra: (l: L) => string, qtyHeader = 'مقدار'): PrintDoc<L>['columns'] {
   return [
-    { header: 'ردیف', width: 4.5, align: 'center', render: (l) => fa(l.line_no) },
-    { header: 'کد', width: 8, align: 'center', render: (l) => <span dir="ltr">{l.item_code}</span> },
+    { key: 'line', header: 'ردیف', width: 4.5, align: 'center', render: (l) => fa(l.line_no) },
+    { key: 'code', header: 'کد', width: 8, align: 'center', render: (l) => <span dir="ltr">{l.item_code}</span> },
     {
-      header: 'شرح کالا / خدمات', width: 25, wrap: true,
+      key: 'description', header: 'شرح کالا / خدمات', width: 25, wrap: true,
       render: (l) => {
         const sub = [extra(l), l.description].filter(Boolean).join(' — ');
         return <>{l.item_name}{sub && <div style={{ fontSize: '7pt', color: '#555' }}>{sub}</div>}</>;
       },
     },
-    { header: qtyHeader, width: 7, align: 'center', render: (l) => fa(l.quantity, 4) },
-    { header: 'واحد', width: 6, align: 'center', render: (l) => l.unit_name },
-    { header: 'فی', width: 9.5, align: 'left', render: (l) => fa(l.unit_price) },
-    { header: 'مبلغ', width: 10.5, align: 'left', render: (l) => fa(l.gross_amount), sum: (l) => n(l.gross_amount) },
-    { header: 'تخفیف', width: 8.5, align: 'left', render: (l) => (n(l.discount_amount) ? fa(l.discount_amount) : ''), sum: (l) => n(l.discount_amount) },
-    { header: 'مالیات و عوارض', width: 9.5, align: 'left', render: (l) => (n(l.vat_amount) ? fa(l.vat_amount) : ''), sum: (l) => n(l.vat_amount) },
-    { header: 'جمع کل', width: 11.5, align: 'left', render: (l) => fa(n(l.net_amount) + n(l.vat_amount)), sum: (l) => n(l.net_amount) + n(l.vat_amount) },
+    { key: 'quantity', header: qtyHeader, width: 7, align: 'center', render: (l) => fa(l.quantity, 4) },
+    { key: 'unit', header: 'واحد', width: 6, align: 'center', render: (l) => l.unit_name },
+    { key: 'price', header: 'فی', width: 9.5, align: 'left', render: (l) => fa(l.unit_price) },
+    { key: 'gross', header: 'مبلغ', width: 10.5, align: 'left', render: (l) => fa(l.gross_amount), sum: (l) => n(l.gross_amount) },
+    { key: 'discount', header: 'تخفیف', width: 8.5, align: 'left', render: (l) => (n(l.discount_amount) ? fa(l.discount_amount) : ''), sum: (l) => n(l.discount_amount) },
+    { key: 'vat', header: 'مالیات و عوارض', width: 9.5, align: 'left', render: (l) => (n(l.vat_amount) ? fa(l.vat_amount) : ''), sum: (l) => n(l.vat_amount) },
+    { key: 'total', header: 'جمع کل', width: 11.5, align: 'left', render: (l) => fa(n(l.net_amount) + n(l.vat_amount)), sum: (l) => n(l.net_amount) + n(l.vat_amount) },
   ];
 }
 

@@ -1,6 +1,7 @@
 // دادهٔ نمونهٔ پیش‌نمایش قالب‌ساز — با همان سازندهٔ چاپ واقعی (invoicePrintDoc) تا ستون‌ها، برچسب‌ها و جمع‌ها عین چاپ باشد
 
-import { invoicePrintDoc } from '@/features/store/print/builders';
+import { invoicePrintDoc, returnPrintDoc } from '@/features/store/print/builders';
+import type { Return, ReturnLine } from '@/features/store/returns/types';
 import type { PrintDoc } from '@/features/store/print/DocumentPrintSheets';
 import type { Invoice, InvoiceLine } from '@/features/store/invoices/types';
 import type { DocType } from './types';
@@ -13,7 +14,10 @@ const ITEMS = [
 ] as const;
 
 /** فاکتور نمونه با n ردیف (چندصفحه‌ای برای دیدن انتقال جمع‌ها) */
-export function sampleDoc(docType: DocType, rows: number): PrintDoc<InvoiceLine> {
+export function sampleDoc(docType: 'sale_return' | 'purchase_return', rows: number): PrintDoc<ReturnLine>;
+export function sampleDoc(docType: 'sale' | 'purchase' | 'proforma', rows: number): PrintDoc<InvoiceLine>;
+export function sampleDoc(docType: DocType, rows: number): PrintDoc<InvoiceLine> | PrintDoc<ReturnLine>;
+export function sampleDoc(docType: DocType, rows: number): PrintDoc<InvoiceLine> | PrintDoc<ReturnLine> {
   const lines = Array.from({ length: rows }, (_, i) => {
     const [code, name, unit, price] = ITEMS[i % ITEMS.length];
     const qty = (i % 5) + 1;
@@ -35,7 +39,13 @@ export function sampleDoc(docType: DocType, rows: number): PrintDoc<InvoiceLine>
     gross_total: String(sum('gross_amount')), line_discount_total: String(sum('discount_amount')), vat_total: String(sum('vat_amount')),
     additions_total: '0', deductions_total: '0', final_amount: String(final), lines,
   } as unknown as Invoice;
-  const kind = docType === 'purchase' || docType === 'purchase_return' ? 'purchase' : docType === 'proforma' ? 'proforma' : 'sale';
+  if (docType === 'sale_return' || docType === 'purchase_return') {
+    return returnPrintDoc(docType === 'sale_return' ? 'sale' : 'purchase', {
+      ...inv, return_number: 1024, return_date: inv.invoice_date, original_invoice_number: 1001, original_invoice_date: inv.invoice_date,
+      lines: lines.map((l) => ({ ...l, warehouse_name: 'انبار مرکزی' })),
+    } as unknown as Return, null);
+  }
+  const kind = docType === 'purchase' ? 'purchase' : docType === 'proforma' ? 'proforma' : 'sale';
   const doc = invoicePrintDoc(kind, inv, {
     national_id: '10320654789', economic_code: '411111111111', phone: '021-88776655', postal_code: '1965843311',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۲۰', party_type: 'legal',

@@ -13,6 +13,7 @@ import type { GoodsItem, LineInput } from '@/features/store/invoices/types';
 import type { Party } from '@/features/store/parties/types';
 import { DocumentPrintSheets, type PrintCompany, type PrintDoc } from '@/features/store/print/DocumentPrintSheets';
 import { invoicePrintDoc } from '@/features/store/print/builders';
+import { getFieldValuesAction, listFieldDefsAction } from '@/features/customfields/actions';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
 import { normalizeConfig } from '@/features/printtemplates/presets';
 import type { TemplateConfig } from '@/features/printtemplates/types';
@@ -103,13 +104,17 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
   }, []);
 
   const printInvoice = useCallback(async (invoiceId: string) => {
-    const [inv, tpls] = await Promise.all([getInvoiceAction('sale', tenantId, invoiceId), listTemplatesAction(tenantId, 'sale')]);
+    const [inv, tpls, defs, vals] = await Promise.all([getInvoiceAction('sale', tenantId, invoiceId), listTemplatesAction(tenantId, 'sale'), listFieldDefsAction(tenantId, 'sale'), getFieldValuesAction(tenantId, 'sale', invoiceId)]);
     if (inv.status !== 'success') return setError('چاپ: فاکتور بارگذاری نشد');
+    for (const result of [tpls, defs, vals]) if (result.status === 'error') return setError(`چاپ: ${result.message}`);
+    if (tpls.status !== 'success' || defs.status !== 'success' || vals.status !== 'success') return;
     const party = await getPartyAction(tenantId, inv.data.party_id);
+    if (party.status === 'error') return setError(`چاپ: ${party.message}`);
     const paper = register.receipt_paper;
     const list = tpls.status === 'success' ? tpls.data.filter((t) => t.paper === paper) : [];
     const t = list.find((x) => x.is_default) ?? list[0];
-    setPrintJob({ doc: invoicePrintDoc('sale', inv.data, party.status === 'success' ? (party.data as Party) : null, null) as PrintDoc<unknown>, template: t ? normalizeConfig(t.config) : null });
+    const custom = defs.data.filter((f) => f.is_active && vals.data[f.id]).map((f) => ({ k: f.label, v: f.field_type === 'date' ? new Date(vals.data[f.id]).toLocaleDateString('fa-IR') : vals.data[f.id] }));
+    setPrintJob({ doc: { ...invoicePrintDoc('sale', inv.data, party.data as Party, null), custom } as PrintDoc<unknown>, template: t ? normalizeConfig(t.config) : null });
   }, [tenantId, register.receipt_paper]);
 
   const holdSale = useCallback(async () => {

@@ -17,7 +17,7 @@ import type { Return } from '@/features/store/returns/types';
 import type { Party } from '@/features/store/parties/types';
 import { setDefaultTemplateAction, updateTemplateAction } from './actions';
 import { getFieldValuesAction, listFieldDefsAction, type CustomFieldDef } from '@/features/customfields/actions';
-import { baseConfig, normalizeConfig, PRESETS, syncColumns } from './presets';
+import { baseConfig, normalizeConfig, PRESETS, syncColumns, isTotalHidden } from './presets';
 import { sampleDoc } from './sample';
 import { BOTTOM_LABELS, DOC_TYPES, PAPERS, TEXT_BLOCKS, type BottomBlock, type PrintTemplate, type TemplateConfig } from './types';
 
@@ -65,7 +65,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
   }, [source, real, template.doc_type]);
   const doc: PrintDoc<any> = useMemo(() => {
     const custom = source === 'real'
-      ? defs.filter((d) => realVals[d.id]).map((d) => ({ k: d.label, v: realVals[d.id] }))
+      ? defs.filter((d) => realVals[d.id]).map((d) => ({ k: d.label, v: d.field_type === 'date' ? new Date(realVals[d.id]).toLocaleDateString('fa-IR') : realVals[d.id] }))
       : defs.map((d) => ({ k: d.label, v: SAMPLE_V[d.field_type] }));
     return custom.length ? { ...baseDoc, custom } : baseDoc;
   }, [baseDoc, defs, realVals, source]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -135,7 +135,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
     <div className="flex h-[calc(100vh-7.5rem)] min-h-[560px] flex-col gap-3">
       {/* نوار بالا */}
       <div className="flex flex-wrap items-center gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} aria-label="نام قالب"
+        <input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} maxLength={100} aria-label="نام قالب"
           className="h-9 w-64 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm font-semibold" />
         <Badge size="sm">{docLabel}</Badge>
         <Badge size="sm">{paperLabel}</Badge>
@@ -165,7 +165,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
             {tab === 'look' && <LookPanel cfg={cfg} set={set} />}
             {tab === 'receipt' && <ReceiptPanel cfg={cfg} set={set} doc={doc} />}
             <div className="pt-2">
-              <PresetReset paper={template.paper} onApply={(c) => setCfg(c)} />
+              <PresetReset paper={template.paper} onApply={(c) => setCfg({ ...c, items: { ...c.items, columns: syncColumns(c, doc.columns) } })} />
             </div>
           </fieldset>
         </aside>
@@ -184,7 +184,7 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
             </div>
           </div>
           <p className="border-t border-[var(--border-secondary)] bg-[var(--bg-primary)] px-3 py-1.5 text-[11px] text-[var(--text-tertiary)]">
-            پیش‌نمایش با همان موتور چاپ ساخته می‌شود؛ صفحه‌بندی، «نقل به صفحه‌ی بعد» و جای امضاها دقیقاً مثل چاپ است.
+            پیش‌نمایش و چاپ از یک موتور استفاده می‌کنند؛ متن‌های بزرگ‌تر از یک صفحه با صفحه‌بندی خودکار مرورگر چاپ می‌شوند.
           </p>
         </section>
       </div>
@@ -242,7 +242,7 @@ function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn;
           render={(c, upd) => (
             <div className="flex items-center gap-1.5">
               <input type="checkbox" className="h-4 w-4 shrink-0" checked={c.visible} onChange={(e) => upd({ ...c, visible: e.target.checked })} aria-label={`نمایش ستون ${c.key}`} />
-              <input value={c.label} onChange={(e) => upd({ ...c, label: e.target.value })} aria-label={`برچسب ستون ${c.key}`}
+              <input value={c.label} onChange={(e) => upd({ ...c, label: e.target.value })} maxLength={100} aria-label={`برچسب ستون ${c.key}`}
                 className={`h-7 min-w-0 flex-1 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs ${c.visible ? '' : 'opacity-50'}`} />
               <input type="number" min={2} max={60} step={0.5} value={c.width} onChange={(e) => upd({ ...c, width: Number(e.target.value) || c.width })}
                 aria-label={`پهنای ستون ${c.key}`} title="پهنای نسبی" className="h-7 w-14 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-1 text-center text-xs" dir="ltr" />
@@ -270,8 +270,8 @@ function BlocksPanel({ cfg, set, doc, defs }: { cfg: TemplateConfig; set: SetFn;
       <Section title="جدول جمع‌ها" toggle={{ checked: cfg.totals.visible, onChange: (v) => set('totals', { ...cfg.totals, visible: v }) }}>
         <div className="grid grid-cols-1 gap-1">
           {doc.totals.map((t) => (
-            <Check key={t.k} label={t.k} checked={!cfg.totals.hidden.includes(t.k)}
-              onChange={(v) => set('totals', { ...cfg.totals, hidden: v ? cfg.totals.hidden.filter((x) => x !== t.k) : [...cfg.totals.hidden, t.k] })} />
+            <Check key={t.k} label={t.k} checked={!isTotalHidden(cfg.totals.hidden, t.k)}
+              onChange={(v) => set('totals', { ...cfg.totals, hidden: v ? cfg.totals.hidden.filter((x) => !isTotalHidden([x], t.k)) : [...cfg.totals.hidden, t.k] })} />
           ))}
         </div>
       </Section>
@@ -330,8 +330,8 @@ function ReceiptPanel({ cfg, set, doc }: { cfg: TemplateConfig; set: SetFn; doc:
         <Check label="مبلغ به حروف" checked={R.showWords} onChange={(v) => set('receipt', { ...R, showWords: v })} />
         <div className="grid grid-cols-1 gap-1 pt-1">
           {doc.totals.map((t) => (
-            <Check key={t.k} label={`جمع: ${t.k}`} checked={!cfg.totals.hidden.includes(t.k)}
-              onChange={(v) => set('totals', { ...cfg.totals, hidden: v ? cfg.totals.hidden.filter((x) => x !== t.k) : [...cfg.totals.hidden, t.k] })} />
+            <Check key={t.k} label={`جمع: ${t.k}`} checked={!isTotalHidden(cfg.totals.hidden, t.k)}
+              onChange={(v) => set('totals', { ...cfg.totals, hidden: v ? cfg.totals.hidden.filter((x) => !isTotalHidden([x], t.k)) : [...cfg.totals.hidden, t.k] })} />
           ))}
         </div>
       </Section>
@@ -401,7 +401,7 @@ function TextInput({ value, onChange, placeholder }: { value: string; onChange: 
 }
 
 function TextArea({ value, onChange, placeholder, rows = 2 }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
-  return <textarea value={value} rows={rows} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+  return <textarea value={value} maxLength={20000} rows={rows} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
     className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 py-1.5 text-sm" />;
 }
 
@@ -466,14 +466,16 @@ function ImagePick({ label, value, onChange }: { label: string; value: string; o
     if (!file || !file.type.startsWith('image/')) return;
     const img = new Image();
     img.onload = () => {
-      const h = Math.min(240, img.height);
-      const w = Math.round((img.width * h) / img.height);
+      const scale = Math.min(1, 480 / img.width, 240 / img.height);
+      const h = Math.max(1, Math.round(img.height * scale));
+      const w = Math.max(1, Math.round(img.width * scale));
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d')!.drawImage(img, 0, 0, w, h);
       onChange(c.toDataURL('image/png'));
       URL.revokeObjectURL(img.src);
     };
+    img.onerror = () => URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(file);
   };
   return (

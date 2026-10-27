@@ -13,6 +13,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { waitForPrintAssets } from '@/lib/print/assets';
 
 export type SheetAlign = 'start' | 'center' | 'num';
 
@@ -139,64 +140,82 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   useEffect(() => setPrintedAt(nowFa()), []);
   const measureRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[] | null>(null);
+  const [flow, setFlow] = useState(false);
 
   // ── اندازه‌گیری و صفحه‌بندی حریصانه ──
   useLayoutEffect(() => {
     const root = measureRef.current;
     if (!root) return;
-    // ارتفاع کامل بلوک همراه حاشیه‌ی بالا/پایین (حاشیه‌ها در صفحه هم جا می‌گیرند)
-    const h = (sel: string) => {
-      const el = root.querySelector<HTMLElement>(sel);
-      if (!el) return 0;
-      const cs = window.getComputedStyle(el);
-      return el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    let cancelled = false;
+    const measure = async () => {
+      await waitForPrintAssets(root);
+      if (cancelled) return;
+      // ارتفاع کامل بلوک همراه حاشیه‌ی بالا/پایین (حاشیه‌ها در صفحه هم جا می‌گیرند)
+      const h = (sel: string) => {
+        const el = root.querySelector<HTMLElement>(sel);
+        if (!el) return 0;
+        const cs = window.getComputedStyle(el);
+        return el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+      };
+      const mm = h('.ps-mm') / 100;
+      const page = pageH * mm;
+      const head = h('.ps-hd') + h('.ps-sub');
+      const foot = h('.ps-ft');
+      const thead = h('thead');
+      const carryRow = hasCarry && !p.hideCarryRows ? h('.ps-carry-m') : 0;
+      const info = h('.ps-info');
+      const after = h('.ps-after');
+      const totalRow = p.totalLabel !== false && hasCarry ? h('.ps-total-m') : 0;
+      const openingRow = p.opening ? h('.ps-opening-m') : 0;
+      const rowsH = Array.from(root.querySelectorAll<HTMLElement>('tbody tr[data-r]')).map((el) => el.getBoundingClientRect().height);
+      const n = rowsH.length;
+      const out: Page[] = [];
+      let cursor = 0;
+      const gap = 3 * mm; // فاصله‌ی جدول و پانویس + ۱ میلی‌متر ایمنی گرد کردن مرورگر
+      // Unbounded text cannot be clipped into a fixed sheet. Let the browser
+      // paginate the full document in that exceptional case, preserving all text.
+      const bodyCapacity = page - head - foot - thead - gap;
+      if (info + openingRow > bodyCapacity || after + totalRow + 2 * carryRow > bodyCapacity ||
+          rowsH.some((height, index) => height > bodyCapacity - (index === 0 ? info + openingRow : carryRow) - 2 * carryRow)) {
+        setFlow(true);
+        setPages([{ start: 0, end: n, first: true, last: true }]);
+        return;
+      }
+      setFlow(false);
+      for (let guard = 0; guard <= n + 1; guard++) {
+        const first = out.length === 0;
+        let avail = page - head - foot - thead - gap - (first ? info + openingRow : carryRow);
+        const lastReserve = (hasCarry && !first ? carryRow : 0) + totalRow + after; // جمع این صفحه (چندصفحه‌ای) + جمع کل + بلوک آخر
+        const midReserve = hasCarry ? 2 * carryRow : 0; // جمع این صفحه + نقل به صفحه‌ی بعد
+        // همه‌ی باقی‌مانده روی همین صفحه جا می‌شود؟ ← صفحه‌ی آخر
+        let rest = 0;
+        for (let i = cursor; i < n; i++) rest += rowsH[i];
+        if (rest <= avail - lastReserve) {
+          const fillH = h('.ps-fill-m');
+          const pad = p.fillRows && fillH > 0 ? Math.max(0, Math.floor((avail - lastReserve - rest) / fillH)) : 0;
+          out.push({ start: cursor, end: n, first, last: true, pad });
+          break;
+        }
+        avail -= midReserve;
+        let used = 0;
+        let end = cursor;
+        while (end < n && used + rowsH[end] <= avail) used += rowsH[end++];
+        if (end === cursor && cursor < n) end = cursor + 1; // ردیف بلندتر از صفحه
+        // عنوان گروه تنها در پایین صفحه نماند
+        if (end < n && end - 1 > cursor && root.querySelector(`tbody tr[data-r="${end - 1}"]`)?.hasAttribute('data-keep')) end--;
+        if (end >= n) { // همه جا شد ولی بلوک آخر نه ← صفحه‌ی آخر فقط با انتقال، جمع و بلوک پایانی
+          out.push({ start: cursor, end: n, first, last: false });
+          out.push({ start: n, end: n, first: false, last: true });
+          break;
+        }
+        out.push({ start: cursor, end, first, last: false });
+        cursor = end;
+      }
+      setPages(out);
     };
-    const mm = h('.ps-mm') / 100;
-    const page = pageH * mm;
-    const head = h('.ps-hd') + h('.ps-sub');
-    const foot = h('.ps-ft');
-    const thead = h('thead');
-    const carryRow = hasCarry ? h('.ps-carry-m') : 0;
-    const info = h('.ps-info');
-    const after = h('.ps-after');
-    const totalRow = p.totalLabel !== false && hasCarry ? h('.ps-total-m') : 0;
-    const openingRow = p.opening ? h('.ps-opening-m') : 0;
-    const rowsH = Array.from(root.querySelectorAll<HTMLElement>('tbody tr[data-r]')).map((el) => el.getBoundingClientRect().height);
-    const n = rowsH.length;
-    const out: Page[] = [];
-    let cursor = 0;
-    const gap = 3 * mm; // فاصله‌ی جدول و پانویس + ۱ میلی‌متر ایمنی گرد کردن مرورگر
-    for (let guard = 0; guard < 10000; guard++) {
-      const first = out.length === 0;
-      let avail = page - head - foot - thead - gap - (first ? info + openingRow : carryRow);
-      const lastReserve = (hasCarry && !first ? carryRow : 0) + totalRow + after; // جمع این صفحه (چندصفحه‌ای) + جمع کل + بلوک آخر
-      const midReserve = hasCarry ? 2 * carryRow : 0; // جمع این صفحه + نقل به صفحه‌ی بعد
-      // همه‌ی باقی‌مانده روی همین صفحه جا می‌شود؟ ← صفحه‌ی آخر
-      let rest = 0;
-      for (let i = cursor; i < n; i++) rest += rowsH[i];
-      if (rest <= avail - lastReserve) {
-        const fillH = h('.ps-fill-m');
-        const pad = p.fillRows && fillH > 0 ? Math.max(0, Math.floor((avail - lastReserve - rest) / fillH)) : 0;
-        out.push({ start: cursor, end: n, first, last: true, pad });
-        break;
-      }
-      avail -= midReserve;
-      let used = 0;
-      let end = cursor;
-      while (end < n && used + rowsH[end] <= avail) used += rowsH[end++];
-      if (end === cursor && cursor < n) end = cursor + 1; // ردیف بلندتر از صفحه
-      // عنوان گروه تنها در پایین صفحه نماند
-      if (end < n && end - 1 > cursor && root.querySelector(`tbody tr[data-r="${end - 1}"]`)?.hasAttribute('data-keep')) end--;
-      if (end >= n) { // همه جا شد ولی بلوک آخر نه ← صفحه‌ی آخر فقط با انتقال، جمع و بلوک پایانی
-        out.push({ start: cursor, end: n, first, last: false });
-        out.push({ start: n, end: n, first: false, last: true });
-        break;
-      }
-      out.push({ start: cursor, end, first, last: false });
-      cursor = end;
-    }
-    setPages(out);
-  }, [p.rows, p.columns, orientation]); // eslint-disable-line react-hooks/exhaustive-deps
+    void measure();
+    return () => { cancelled = true; };
+  }, [p.rows, p.columns, orientation, paper]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── پس از صفحه‌بندی: اعلام آمادگی به کار چاپ ──
   useEffect(() => {
@@ -296,7 +315,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
           <span>{company?.name ?? ''}</span>
         </div>
         <div className="ps-ti">{p.title}</div>
-        <div className="ps-pg">صفحه {sheetNum(pageNo)} از {sheetNum(pageCount)}</div>
+        <div className="ps-pg">{flow ? 'صفحه‌بندی خودکار' : <>صفحه {sheetNum(pageNo)} از {sheetNum(pageCount)}</>}</div>
       </div>
       <div className="ps-sub">
         <div>{p.meta?.[0]}</div><div>{p.meta?.[1]}</div><div>{p.meta?.[2]}</div>
@@ -344,7 +363,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
         const multi = pages.length > 1;
         const sum = pageSum(pg.start, pg.end);
         return (
-          <section className="ps-page" key={k}>
+          <section className={`ps-page${flow ? ' ps-flow' : ''}`} key={k}>
             {header(k + 1, pages.length)}
             {pg.first && p.info && <div className="ps-info">{p.info}</div>}
             <table className="ps-table">
@@ -361,7 +380,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
                 {pg.last && totalRow}
               </tbody>
             </table>
-            {pg.last && p.after && p.afterAtBottom && <div style={{ flex: 1 }} />}
+            {!flow && pg.last && p.after && p.afterAtBottom && <div style={{ flex: 1 }} />}
             {pg.last && p.after && <div className="ps-after">{p.after}</div>}
             {footer}
           </section>
@@ -393,7 +412,11 @@ function PrintJob({ orientation = 'portrait', paper = 'a4', count, onDone, child
     };
     window.addEventListener('afterprint', after);
     const t = window.setTimeout(() => window.print(), 120);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('afterprint', after);
+      document.documentElement.classList.remove('ps-printing');
+    };
   }, [ready, count]); // eslint-disable-line react-hooks/exhaustive-deps
   const sheet = (
     <div className="ps-root" dir="rtl">
@@ -423,6 +446,7 @@ export function PrintSheetPreview<T>(p: Omit<PrintSheetProps<T>, 'onDone'>) {
   const preview = `
 .ps-preview .ps-root { position: static !important; left: auto !important; top: auto !important; visibility: visible !important; z-index: auto !important; width: ${geo.w}mm !important; margin: 0 auto !important; }
 .ps-preview .ps-page { background: #fff !important; width: ${geo.w}mm !important; height: ${geo.h}mm !important; padding: ${MARGIN}mm !important; margin: 0 auto 6mm !important; box-shadow: 0 1px 8px rgba(15, 23, 42, 0.18) !important; }
+.ps-preview .ps-page.ps-flow { height: auto !important; min-height: ${geo.h}mm !important; overflow: visible !important; }
 .ps-preview .ps-measure { position: absolute !important; left: -10000px !important; visibility: hidden !important; }`;
   return (
     <div className="ps-preview" dir="rtl">
@@ -472,6 +496,13 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-doc.ps-nozebra .ps-table tbody tr.ps-carry td, .ps-doc.ps-nozebra .ps-table tbody tr.ps-total td { background: #eef0f3; }
 .ps-page { width: ${contentW}mm; height: ${pageH}mm; display: flex; flex-direction: column; break-after: page; overflow: hidden; }
 .ps-doc:last-child > .ps-page:last-child { break-after: auto; }
+.ps-page.ps-flow { height: auto; min-height: ${pageH}mm; display: block; overflow: visible; break-after: auto; }
+.ps-flow .ps-table { break-inside: auto; }
+.ps-flow .ps-table thead { display: table-header-group; }
+.ps-flow .ps-table tr, .ps-flow .ps-table td, .ps-flow .ps-info, .ps-flow .ps-after, .ps-flow .ps-box { break-inside: auto; page-break-inside: auto; overflow: visible; max-height: none; }
+.ps-flow .ps-sum, .ps-flow .ps-parties { display: block; }
+.ps-flow .ps-sign { break-inside: avoid; }
+.ps-flow .ps-ft { margin-top: 3mm; }
 .ps-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 1.2mm; border-bottom: 1.2pt solid var(--ps-accent, #111); }
 .ps-co { display: flex; align-items: center; gap: 2mm; font-weight: 700; font-size: 10pt; }
 .ps-logo { width: 9mm; height: 9mm; object-fit: contain; }
@@ -515,7 +546,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-kv { display: grid; grid-template-columns: repeat(var(--c, 4), 1fr); border: 0.4pt solid #555; }
 .ps-kv > div { padding: 0.8mm 1.4mm; border-left: 0.4pt solid #bbb; border-bottom: 0.4pt solid #ddd; }
 .ps-kv b { color: #444; font-weight: 600; margin-left: 1.5mm; }
-.ps-box { border: 0.4pt solid #555; padding: 1mm 1.5mm; margin-top: 1.2mm; }
+.ps-box { border: 0.4pt solid #555; padding: 1mm 1.5mm; margin-top: 1.2mm; white-space: pre-line; overflow-wrap: anywhere; }
 @media print {
   html.ps-printing body > *:not(.ps-root) { display: none !important; }
   /* CSS چاپ قدیمی صفحه‌ها (مثلاً body * { visibility: hidden }) برگه را پنهان نکند */
