@@ -205,12 +205,14 @@ export function JournalListClient({
     });
   };
 
-  // ادغام اسناد انتخاب‌شده — فقط اسناد دائم و از یک سال مالی
+  // ادغام اسناد هم‌وضعیت از یک سال مالی
   const handleMergeSelected = () => {
-    const notFinal = selectedEntries.filter((e) => e.status !== 'final');
-    if (notFinal.length > 0) {
-      alert(`فقط اسناد دائم ادغام می‌شوند. این اسناد دائم نیستند: ${notFinal.map((e) => toFa(e.document_number)).join('، ')}`);
-      return;
+    if (selectedEntries.length < 2) { alert('حداقل دو سند انتخاب کنید'); return; }
+    if (selectedEntries.some((e) => !['draft','temp','final'].includes(e.status) || ['closing','opening','reversal','aggregated'].includes(e.source))) {
+      alert('فقط اسناد عادی پیش‌نویس، موقت یا دائم قابل ادغام هستند'); return;
+    }
+    if (new Set(selectedEntries.map((e) => e.status)).size !== 1) {
+      alert('اسناد انتخاب‌شده باید هم‌وضعیت باشند'); return;
     }
     const fys = new Set(selectedEntries.map((e) => e.fiscal_year_id));
     if (fys.size !== 1) {
@@ -427,6 +429,7 @@ export function JournalListClient({
           <AggregationDialog
             tenantId={tenantId}
             fiscalYears={fiscalYears}
+            initialStatus={status === 'draft' || status === 'temp' ? status : 'final'}
             onClose={() => setShowAggregationDialog(false)}
           />
         )}
@@ -489,6 +492,7 @@ export function JournalListClient({
           <AggregationDialog
             tenantId={tenantId}
             fiscalYears={fiscalYears}
+            initialStatus={status === 'draft' || status === 'temp' ? status : 'final'}
             selectedEntryIds={mergeSelection.ids}
             selectedFiscalYearId={mergeSelection.fy}
             onClose={() => setMergeSelection(null)}

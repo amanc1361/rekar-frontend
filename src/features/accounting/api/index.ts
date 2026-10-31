@@ -677,6 +677,7 @@ export async function aggregateEntriesApi(
   args: AuthArgs,
   input: {
     fiscal_year_id: string;
+    status?: 'draft' | 'temp' | 'final';
     // یکی از سه حالت: بازه‌ی تاریخ، بازه‌ی شماره، یا اسناد انتخاب‌شده
     from_date?: string;
     to_date?: string;

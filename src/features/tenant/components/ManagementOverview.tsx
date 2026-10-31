@@ -117,7 +117,7 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
               </div>
             );
             return alert.action_url ? (
-              <Link key={i} href={alert.action_url} className="block hover:opacity-80 transition-opacity">
+              <Link key={i} href={alert.action_url.startsWith('/accounting/') ? `/tenants/${tenantId}${alert.action_url}` : alert.action_url} className="block hover:opacity-80 transition-opacity">
                 {content}
               </Link>
             ) : (

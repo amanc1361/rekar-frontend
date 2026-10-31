@@ -114,6 +114,7 @@ export {
 
 export {
   aggregateEntriesAction,
+  undoAggregationAction,
 } from './aggregation';
 
 // ── Phase 3 — Reports ────────────────────────────────────────

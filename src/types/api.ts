@@ -297,6 +297,8 @@ export type JournalEntry = {
   posted_by: string | null;
   voided_at: string | null;
   void_reason: string;
+  merged_into_entry_id?: string | null;
+  aggregation_reversed_at?: string | null;
   // soft delete
   deleted_at?: string | null;
   deleted_by?: string | null;

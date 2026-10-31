@@ -1,4 +1,5 @@
 "use client";
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { JournalAttachments } from "@/features/accounting/components/JournalAttachments";
 import { RouteBreadcrumbs } from "@/components/layout";
@@ -21,6 +22,7 @@ import {
 import { Alert, Badge, Button, Card, CardContent } from "@/components/ui";
 import { cn, formatNumber, toFa } from "@/lib/utils";
 import {
+  undoAggregationAction,
   promoteToTempAction,
   postFinalAction,
   downgradeToDraftAction,
@@ -85,6 +87,7 @@ export function JournalDetailClient({
   tenantId, entry, tenant = null, accountsById, fromReport = null, justSaved = false,
 }: Props) {
   const router = useRouter();
+  const { canAll } = usePermissions();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [showVoidDialog, setShowVoidDialog] = useState(false);
@@ -197,6 +200,7 @@ export function JournalDetailClient({
             چاپ
           </Button>
 
+          {!entry.deleted_at && <>
           {(entry.status === "draft" || entry.status === "temp") && (
             <Link
               href={editHref}
@@ -247,7 +251,7 @@ export function JournalDetailClient({
 
           {/* Soft Delete — for final/voided, exclude system entries */}
           {(entry.status === "final" || entry.status === "voided") &&
-            entry.source !== 'closing' && entry.source !== 'opening' && (
+            entry.source !== 'closing' && entry.source !== 'opening' && entry.source !== 'aggregated' && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -273,7 +277,7 @@ export function JournalDetailClient({
                 ارتقا به موقت
               </Button>
 
-              {(
+              {entry.source !== 'aggregated' && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -311,7 +315,7 @@ export function JournalDetailClient({
             </>
           )}
 
-          {(entry.status === "draft" || entry.status === "temp") && (
+          {entry.source !== 'aggregated' && (entry.status === "draft" || entry.status === "temp") && (
             <Button
               variant="ghost"
               size="sm"
@@ -322,9 +326,30 @@ export function JournalDetailClient({
               ابطال
             </Button>
           )}
+          </>}
         </div>
       </div>
 
+      {canAll(['acc:journal:delete','acc:journal:restore']) && entry.source === 'aggregated' && !entry.deleted_at && !entry.aggregation_reversed_at && (
+        <Alert variant="info" className="mb-4">
+          <p>این سند جایگزین اسناد مرجع شده است. بازگردانی، سند ادغامی را حذف و اسناد قبلی را با شماره‌ها، وضعیت و ردیف‌های اصلی بازیابی می‌کند.</p>
+          <Button type="button" variant="outline" size="sm" disabled={pending} iconStart={<Undo2 size={14} />}
+            onClick={async () => {
+              if (!await confirmAction('سند ادغامی حذف و اسناد مرجع با جزئیات اصلی بازگردانده شوند؟ تغییرات بعدی سند ادغامی به اسناد مرجع منتقل نمی‌شود.')) return;
+              startTransition(async () => {
+                const r=await undoAggregationAction(tenantId,entry.id);
+                if (r.status === 'error') { setError(r.message); return; }
+                router.push(`/tenants/${tenantId}/accounting/journal`);
+                router.refresh();
+              });
+            }}>بازگردانی ادغام</Button>
+        </Alert>
+      )}
+      {entry.merged_into_entry_id && <Alert variant="info" className="mb-4">
+        این سند در سند دیگری ادغام شده و در فهرست و گزارش‌ها محاسبه نمی‌شود.{' '}
+        <Link className="underline" href={`/tenants/${tenantId}/accounting/journal/${entry.merged_into_entry_id}`}>مشاهده سند ادغامی و بازگردانی</Link>
+      </Alert>}
+      {entry.aggregation_reversed_at && <Alert variant="info" className="mb-4">این ادغام بازگردانده شده است؛ سند ادغامی در گزارش‌ها محاسبه نمی‌شود.</Alert>}
       {entry.posting_source && (
         <Alert variant="info" className="mb-4">
           سند خودکار — ساخته‌شده از «{entry.posting_source.document_type_title}»

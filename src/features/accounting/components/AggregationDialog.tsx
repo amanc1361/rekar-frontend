@@ -17,20 +17,21 @@ type Props = {
   /** اسناد انتخاب‌شده در فهرست — حالت «انتخاب‌شده» */
   selectedEntryIds?: string[];
   selectedFiscalYearId?: string;
+  initialStatus?: 'draft' | 'temp' | 'final';
   onClose: () => void;
 };
 
 /**
- * AggregationDialog — ادغام چندین سند دائم به یک سند خلاصه
+ * AggregationDialog — ادغام برگشت‌پذیر اسناد هم‌وضعیت
  *
  * کاربر:
  *   - دوره (روزانه / هفتگی / ماهانه)
  *   - بازه تاریخی
  *   - شرح برای سند ادغامی
  *
- * نتیجه: یک سند draft با مجموع‌های ادغام شده، مرجع به اسناد اصلی نگه داشته می‌شود
+ * نتیجه: سند جایگزین با وضعیت اسناد مرجع و قابلیت بازگردانی
  */
-export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, selectedFiscalYearId, onClose }: Props) {
+export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, selectedFiscalYearId, initialStatus = 'final', onClose }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,7 @@ export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, sel
   const [fromDate, setFromDate] = useState<string>(monthAgo.toISOString().slice(0, 10));
   const [toDate, setToDate] = useState<string>(today.toISOString().slice(0, 10));
   const [description, setDescription] = useState('');
+  const [entryStatus,setEntryStatus]=useState(initialStatus);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +72,7 @@ export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, sel
     startTransition(async () => {
       const result = await aggregateEntriesAction(tenantId, {
         fiscal_year_id: fiscalYearId,
+        status: entryStatus,
         ...(mode === 'date' ? { from_date: fromDate, to_date: toDate } : {}),
         ...(mode === 'number' ? { from_number: from, to_number: to } : {}),
         ...(mode === 'selected' ? { entry_ids: selectedEntryIds } : {}),
@@ -103,8 +106,8 @@ export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, sel
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           <Alert variant="info">
             <p className="text-xs">
-              فقط اسناد دائم ادغام می‌شوند و در یک سند ادغامی خلاصه می‌شوند.
-              سندهای اصلی پاک نمی‌شوند ولی نمی‌توان دوباره آن‌ها را ادغام کرد.
+              اسناد پیش‌نویس، موقت یا دائمِ هم‌وضعیت در یک سند با همان وضعیت ادغام می‌شوند.
+              اسناد مرجع از فهرست و گزارش‌ها حذف می‌شوند. با «بازگردانی ادغام» در صفحه سند حاصل، اسناد قبلی با جزئیات اصلی برمی‌گردند.
             </p>
           </Alert>
 
@@ -188,10 +191,16 @@ export function AggregationDialog({ tenantId, fiscalYears, selectedEntryIds, sel
 
           {mode === 'selected' && (
             <p className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-secondary)]">
-              {(selectedEntryIds?.length ?? 0).toLocaleString('fa-IR')} سند انتخاب‌شده در فهرست ادغام می‌شوند. اگر سندی دائم نباشد، ادغام انجام نمی‌شود و نام آن سند گفته می‌شود.
+              {(selectedEntryIds?.length ?? 0).toLocaleString('fa-IR')} سند انتخاب‌شده در فهرست ادغام می‌شوند. اسناد باید هم‌وضعیت و متعلق به یک دوره مالی باز باشند.
             </p>
           )}
 
+          {mode !== 'selected' && <FormField label="وضعیت اسناد" htmlFor="agg_status">
+            <select id="agg_status" value={entryStatus} onChange={(e) => setEntryStatus(e.target.value as typeof entryStatus)}
+              className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
+              <option value="draft">پیش‌نویس</option><option value="temp">موقت</option><option value="final">دائم</option>
+            </select>
+          </FormField>}
           <FormField label="شرح سند ادغامی" required htmlFor="agg_desc">
             <Input id="agg_desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="ادغام فروش روز ۱۴۰۳/۰۱/۱۵" required />
           </FormField>
