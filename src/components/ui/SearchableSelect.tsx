@@ -87,6 +87,7 @@ export function SearchableSelect({ id, options, value, onChange, placeholder = '
     onSearch(text);
   };
   const openList = () => {
+    if (open) return;
     setOpen(true);
     if (onSearch && options.length === 0 && !q) search(''); // فهرست اولیه
   };
@@ -112,6 +113,7 @@ export function SearchableSelect({ id, options, value, onChange, placeholder = '
           title={selected?.name}
           value={open ? q : selected?.name ?? ''}
           onFocus={openList}
+          onClick={openList}
           onChange={(e) => { setQ(e.target.value); setOpen(true); search(e.target.value); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); openList(); setActive((a) => Math.min(a + 1, filtered.length - 1)); }
@@ -131,7 +133,15 @@ export function SearchableSelect({ id, options, value, onChange, placeholder = '
             <X size={14} />
           </button>
         )}
-        <ChevronDown size={14} className="me-2 text-[var(--text-tertiary)]" />
+        <button type="button" tabIndex={-1} disabled={disabled} aria-label={`باز کردن ${aria['aria-label'] ?? 'فهرست'}`}
+          className="px-2 text-[var(--text-tertiary)]" onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const input = box.current?.querySelector('input');
+            if (input && document.activeElement !== input) input.focus();
+            else openList();
+          }}>
+          <ChevronDown size={14} />
+        </button>
       </div>
       {open && !disabled && pos && typeof document !== 'undefined' && createPortal(
         <ul ref={list} id={listId} role="listbox" dir="rtl"

@@ -50,6 +50,11 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
   const [countries, setCountries] = useState<GeoItem[]>([]);
   const [provinces, setProvinces] = useState<GeoItem[]>([]);
   const [cities, setCities] = useState<GeoItem[]>([]);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [geoRetry, setGeoRetry] = useState(0);
+  const [loadingCountries, setLoadingCountries] = useState(true);
+  const [loadingProvinces, setLoadingProvinces] = useState(false);
+  const [loadingCities, setLoadingCities] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof PartyInput>(k: K, v: PartyInput[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -59,15 +64,60 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
   useEffect(() => {
     if (!existing) nextPartyCodeAction(tenantId).then((r) => r.status === 'success' && setF((p) => (p.code ? p : { ...p, code: r.data.code })));
   }, [tenantId, existing]);
-  useEffect(() => { countriesAction().then((r) => r.status === 'success' && setCountries(r.data)); }, []);
   useEffect(() => {
+    let current = true;
+    setGeoError(null);
+    setLoadingCountries(true);
+    countriesAction().then((r) => {
+      if (!current) return;
+      if (r.status === 'error') setGeoError(r.message);
+      else {
+        setCountries(r.data);
+        if (!existing) {
+          const iran = r.data.find((c) => c.name === 'ایران');
+          if (iran) setF((p) => p.country_id ? p : { ...p, country_id: iran.id });
+        }
+      }
+      setLoadingCountries(false);
+    }).catch(() => {
+      if (!current) return;
+      setGeoError('دریافت فهرست کشورها ناموفق بود؛ دوباره تلاش کنید.');
+      setLoadingCountries(false);
+    });
+    return () => { current = false; };
+  }, [existing, geoRetry]);
+  useEffect(() => {
+    let current = true;
     setProvinces([]);
-    if (f.country_id) provincesAction(f.country_id).then((r) => r.status === 'success' && setProvinces(r.data));
-  }, [f.country_id]);
+    setLoadingProvinces(!!f.country_id);
+    if (f.country_id) provincesAction(f.country_id).then((r) => {
+      if (!current) return;
+      if (r.status === 'error') setGeoError(r.message);
+      else setProvinces(r.data);
+      setLoadingProvinces(false);
+    }).catch(() => {
+      if (!current) return;
+      setGeoError('دریافت فهرست استان‌ها ناموفق بود؛ دوباره تلاش کنید.');
+      setLoadingProvinces(false);
+    });
+    return () => { current = false; };
+  }, [f.country_id, geoRetry]);
   useEffect(() => {
+    let current = true;
     setCities([]);
-    if (f.province_id) citiesAction(f.province_id).then((r) => r.status === 'success' && setCities(r.data));
-  }, [f.province_id]);
+    setLoadingCities(!!f.province_id);
+    if (f.province_id) citiesAction(f.province_id).then((r) => {
+      if (!current) return;
+      if (r.status === 'error') setGeoError(r.message);
+      else setCities(r.data);
+      setLoadingCities(false);
+    }).catch(() => {
+      if (!current) return;
+      setGeoError('دریافت فهرست شهرها ناموفق بود؛ دوباره تلاش کنید.');
+      setLoadingCities(false);
+    });
+    return () => { current = false; };
+  }, [f.province_id, geoRetry]);
 
   // نوع غیر خریدار/فروشنده ← ارسال گردش خاموش (همان قاعده‌ی backend)
   const setType = (t: PartyType) => setF((p) => ({ ...p, party_type: t, ...(t === 'buyer_seller' ? {} : { send_activity_by_sms: false, send_activity_by_email: false }) }));
@@ -153,19 +203,23 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
       </Section>
 
       <Section title="آدرس">
+        {geoError && <div className="md:col-span-2 lg:col-span-3">
+          <Alert variant="danger">بارگذاری اطلاعات آدرس انجام نشد: {geoError}</Alert>
+          <Button type="button" variant="ghost" onClick={() => setGeoRetry((n) => n + 1)}>تلاش مجدد</Button>
+        </div>}
         <FormField label="کشور" htmlFor="p_country">
           <SearchableSelect id="p_country" aria-label="کشور" options={toOptions(countries)} value={f.country_id ? String(f.country_id) : null}
-            selectedLabel={existing?.country_name} placeholder="جست‌وجوی کشور"
-            onChange={(v) => setF((p) => ({ ...p, country_id: v ? Number(v) : null, province_id: null, city_id: null }))} />
+            selectedLabel={f.country_id === existing?.country_id ? existing?.country_name : undefined} loading={loadingCountries} disabled={loadingCountries} placeholder="جست‌وجوی کشور"
+            onChange={(v) => { if ((v ? Number(v) : null) === f.country_id) return; setProvinces([]); setCities([]); setF((p) => ({ ...p, country_id: v ? Number(v) : null, province_id: null, city_id: null })); }} />
         </FormField>
         <FormField label="استان" htmlFor="p_province">
           <SearchableSelect id="p_province" aria-label="استان" options={toOptions(provinces)} value={f.province_id ? String(f.province_id) : null}
-            selectedLabel={existing?.province_name} disabled={!f.country_id} placeholder="جست‌وجوی استان"
-            onChange={(v) => setF((p) => ({ ...p, province_id: v ? Number(v) : null, city_id: null }))} />
+            selectedLabel={f.province_id === existing?.province_id ? existing?.province_name : undefined} loading={loadingProvinces} disabled={!f.country_id || loadingProvinces} placeholder="جست‌وجوی استان"
+            onChange={(v) => { if ((v ? Number(v) : null) === f.province_id) return; setCities([]); setF((p) => ({ ...p, province_id: v ? Number(v) : null, city_id: null })); }} />
         </FormField>
         <FormField label="شهر" htmlFor="p_city">
           <SearchableSelect id="p_city" aria-label="شهر" options={toOptions(cities)} value={f.city_id ? String(f.city_id) : null}
-            selectedLabel={existing?.city_name} disabled={!f.province_id} placeholder="جست‌وجوی شهر"
+            selectedLabel={f.city_id === existing?.city_id ? existing?.city_name : undefined} loading={loadingCities} disabled={!f.province_id || loadingCities} placeholder="جست‌وجوی شهر"
             onChange={(v) => set('city_id', v ? Number(v) : null)} />
         </FormField>
         <div className="md:col-span-2">
@@ -248,7 +302,7 @@ export function PartyForm({ tenantId, existing, fiscalYear }: { tenantId: string
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={() => router.push(base)}>انصراف</Button>
-          <Button type="submit" variant="primary" iconStart={<Save size={15} />} loading={pending}>ذخیره</Button>
+          <Button type="submit" variant="primary" iconStart={<Save size={15} />} loading={pending} disabled={loadingCountries}>ذخیره</Button>
         </div>
       </div>
     </form>
