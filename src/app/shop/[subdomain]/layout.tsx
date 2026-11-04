@@ -1,19 +1,32 @@
 import Link from 'next/link';
-import { shopBase } from '@/features/shopfront/base';
+import { shopBase, shopCanonical } from '@/features/shopfront/base';
 import { shopInfo } from '@/features/shopfront/api';
 import { CartBadge } from '@/features/shopfront/ui';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 
-export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }): Promise<Metadata> {
   const { subdomain } = await params;
-  const r = await shopInfo(subdomain);
-  return { title: r.status === 'success' ? r.data.name || 'فروشگاه' : 'فروشگاه' };
+  const [r, canonical] = await Promise.all([shopInfo(subdomain), shopCanonical(subdomain)]);
+  if (r.status === 'error') {
+    return { title: 'فروشگاه', robots: { index: false, follow: false } };
+  }
+  const name = r.data.name || 'فروشگاه';
+  const description = `خرید آنلاین از ${name}؛ مشاهده کالاها، قیمت و موجودی روز.`;
+  return {
+    title: name,
+    description,
+    alternates: { canonical },
+    openGraph: { type: 'website', url: canonical, title: name, description },
+  };
 }
 
 export default async function ShopLayout({ children, params }: { children: React.ReactNode; params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;
   const [info, base] = await Promise.all([shopInfo(subdomain), shopBase(subdomain)]);
   if (info.status === 'error') {
+    if (info.statusCode === 404) notFound();
     return <div dir="rtl" className="flex min-h-screen items-center justify-center p-6 text-center"><div><h1 className="text-xl font-bold">فروشگاه در دسترس نیست</h1><p className="mt-2 text-neutral-500">{info.message}</p></div></div>;
   }
   return (

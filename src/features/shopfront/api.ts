@@ -3,13 +3,20 @@
 // API عمومی فروشگاه (بدون ورود)
 
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ApiError } from '@/lib/api/errors';
 
-type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string };
+type R<T> =
+  | { status: 'success'; data: T }
+  | { status: 'error'; message: string; statusCode?: number };
 async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
   try {
     return { status: 'success', data: await fn() };
   } catch (e) {
-    return { status: 'error', message: getErrorMessage(e) };
+    return {
+      status: 'error',
+      message: getErrorMessage(e),
+      statusCode: e instanceof ApiError ? e.status : undefined,
+    };
   }
 }
 const base = (sub: string) => `/public/shop/${encodeURIComponent(sub)}`;

@@ -1,7 +1,10 @@
 import { requireVerifiedUser } from '@/lib/auth/session';
+import type { Metadata } from 'next';
+import { PRIVATE_ROBOTS } from '@/lib/seo';
+import { AppInteractionProviders } from '@/components/layout/AppInteractionProviders';
 
-export const metadata = { title: 'ریکار فروشگاهی', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'ریکار فروشگاهی', robots: PRIVATE_ROBOTS };
 export default async function Layout({ children }: { children: React.ReactNode }) {
   await requireVerifiedUser();
-  return children;
+  return <><AppInteractionProviders />{children}</>;
 }

@@ -1,20 +1,17 @@
 import type { Metadata, Viewport } from 'next';
 import { APP_METADATA } from '@/constants/app';
+import { DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/seo';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister';
-import { FormKeyboardNavigation } from '@/components/keyboard/FormKeyboardNavigation';
-import { GlobalButtonShortcuts } from '@/components/keyboard/GlobalButtonShortcuts';
-import { NumericInputGuard } from '@/components/keyboard/NumericInputGuard';
-import { ConfirmDialogHost } from '@/components/ui/ConfirmDialog';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://rekar.ir'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: APP_METADATA.title.default,
     template: APP_METADATA.title.template,
   },
-  description: APP_METADATA.description,
+  description: DEFAULT_DESCRIPTION,
   manifest: '/manifest.webmanifest',
   applicationName: 'ریکار',
   appleWebApp: {
@@ -38,7 +35,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'fa_IR',
     title: APP_METADATA.title.default,
-    description: APP_METADATA.description,
+    description: DEFAULT_DESCRIPTION,
     images: [
       {
         url: '/og-image.png',
@@ -51,7 +48,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: APP_METADATA.title.default,
-    description: APP_METADATA.description,
+    description: DEFAULT_DESCRIPTION,
     images: ['/og-image.png'],
   },
 };
@@ -92,10 +89,6 @@ export default function RootLayout({
       <body className="antialiased">
         <ThemeProvider>
           <ServiceWorkerRegister />
-          <GlobalButtonShortcuts />
-          <FormKeyboardNavigation />
-          <NumericInputGuard />
-          <ConfirmDialogHost />
           {children}
         </ThemeProvider>
       </body>

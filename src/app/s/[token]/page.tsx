@@ -1,7 +1,9 @@
 import { getPublicShareAction, sharePdfUrl } from '@/features/docshare/actions';
 import { SharedDocPdf, SharedDocView } from '@/features/docshare/SharedDocView';
+import type { Metadata } from 'next';
+import { PRIVATE_ROBOTS } from '@/lib/seo';
 
-export const metadata = { title: 'مشاهده‌ی سند', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'مشاهده‌ی سند', robots: PRIVATE_ROBOTS };
 export const dynamic = 'force-dynamic';
 
 /** صفحه‌ی عمومی سند برای مشتری (بدون ورود) */

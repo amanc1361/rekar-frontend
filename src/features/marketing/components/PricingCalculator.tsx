@@ -81,7 +81,7 @@ export function PricingCalculator({ modules, periods }: Props) {
       <div className="space-y-4">
         {core.length > 0 && (
           <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/40 p-4">
-            <p className="mb-2 text-xs text-[var(--text-tertiary)]">
+            <p className="mb-2 text-xs text-[var(--text-secondary)]">
               همیشه شامل است
             </p>
             <div className="flex flex-wrap gap-2">
@@ -132,13 +132,13 @@ export function PricingCalculator({ modules, periods }: Props) {
                   )}
                 </div>
                 {m.description && (
-                  <p className="mt-1 text-xs leading-5 text-[var(--text-tertiary)]">
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
                     {m.description}
                   </p>
                 )}
                 <div className="mt-2 text-sm tabular-nums text-[var(--text-secondary)]">
                   {toman(Number(m.monthly_price))}
-                  <span className="text-xs text-[var(--text-tertiary)]"> تومان / ماه</span>
+                  <span className="text-xs text-[var(--text-secondary)]"> تومان / ماه</span>
                 </div>
               </button>
             );
@@ -166,8 +166,8 @@ export function PricingCalculator({ modules, periods }: Props) {
                 <span
                   className={
                     periodCode === p.code
-                      ? 'ms-1 text-[10px] text-white/80'
-                      : 'ms-1 text-[10px] text-[var(--success)]'
+                      ? 'ms-1 text-[10px] text-white'
+                      : 'ms-1 text-[10px] text-[var(--text-secondary)]'
                   }
                 >
                   {faDigits(p.discount_percent)}٪−
@@ -179,17 +179,17 @@ export function PricingCalculator({ modules, periods }: Props) {
 
         <div className="text-3xl font-bold tabular-nums text-[var(--text-primary)]">
           {toman(periodTotal)}
-          <span className="ms-1 text-sm font-normal text-[var(--text-tertiary)]">تومان</span>
+          <span className="ms-1 text-sm font-normal text-[var(--text-secondary)]">تومان</span>
         </div>
         {months > 1 && (
-          <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             برای {faDigits(months)} ماه — معادل ماهی {toman(perMonth)} تومان
           </p>
         )}
 
         <div className="my-4 h-px bg-[var(--border-primary)]" />
 
-        <p className="mb-2 text-xs text-[var(--text-tertiary)]">
+        <p className="mb-2 text-xs text-[var(--text-secondary)]">
           {faDigits(resolved.size)} ماژول انتخاب شده
         </p>
         <div className="max-h-44 space-y-1 overflow-y-auto">
@@ -207,7 +207,7 @@ export function PricingCalculator({ modules, periods }: Props) {
                   {m.name}
                   {autoAdded(m.code) && ' (پیش‌نیاز)'}
                 </span>
-                <span className="shrink-0 tabular-nums text-[var(--text-tertiary)]">
+                <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
                   {toman(Number(m.monthly_price))}
                 </span>
               </div>
@@ -215,7 +215,7 @@ export function PricingCalculator({ modules, periods }: Props) {
         </div>
 
         {optional.some((m) => autoAdded(m.code)) && (
-          <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-5 text-[var(--text-tertiary)]">
+          <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-5 text-[var(--text-secondary)]">
             <Info size={11} className="mt-0.5 shrink-0" />
             ماژول‌های نشان‌دار پیش‌نیاز انتخاب شما هستند و خودکار اضافه شدند.
           </p>
@@ -226,7 +226,7 @@ export function PricingCalculator({ modules, periods }: Props) {
             شروع رایگان ۱۵ روزه
           </span>
         </Link>
-        <p className="mt-2 text-center text-[10px] text-[var(--text-tertiary)]">
+        <p className="mt-2 text-center text-[10px] text-[var(--text-secondary)]">
           بدون نیاز به کارت بانکی — همه‌ی ماژول‌ها در دوره‌ی آزمایشی باز است
         </p>
       </aside>

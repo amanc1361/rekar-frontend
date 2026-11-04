@@ -1,8 +1,10 @@
 import { shopInfo, shopShipping } from '@/features/shopfront/api';
 import { Checkout } from '@/features/shopfront/Checkout';
 import { shopBase } from '@/features/shopfront/base';
+import type { Metadata } from 'next';
+import { PRIVATE_ROBOTS } from '@/lib/seo';
 
-export const metadata = { title: 'تکمیل خرید' };
+export const metadata: Metadata = { title: 'تکمیل خرید', robots: PRIVATE_ROBOTS };
 
 export default async function Page({ params }: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;

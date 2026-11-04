@@ -1,6 +1,10 @@
 import { Suspense } from 'react';
 import { AcceptInvitationClient } from './AcceptInvitationClient';
 import { getInvitationInfo } from '@/features/invitations/actions';
+import type { Metadata } from 'next';
+import { PRIVATE_ROBOTS } from '@/lib/seo';
+
+export const metadata: Metadata = { title: 'پذیرش دعوت‌نامه', robots: PRIVATE_ROBOTS };
 
 export const dynamic = 'force-dynamic';
 

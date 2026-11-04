@@ -1,11 +1,19 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { ArrowLeft, Building2, Cloud, Eye, FileCheck2, Fingerprint, Globe, Layers3, ShieldCheck, Sparkles, Target, TrendingUp } from 'lucide-react';
 import { ABOUT_PAGE_COPY, COMPANY_IDENTITY, COMPANY_NAME_EN } from '@/constants/app';
 import styles from '@/components/marketing/PublicExperience.module.css';
+import { SITE_URL } from '@/lib/seo';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: ABOUT_PAGE_COPY.metadataTitle,
   description: ABOUT_PAGE_COPY.description,
+  alternates: { canonical: '/about-us' },
+  openGraph: {
+    url: `${SITE_URL}/about-us`,
+    title: 'درباره ریکار',
+    description: ABOUT_PAGE_COPY.description,
+  },
 };
 
 const MODEL_ICONS = [Cloud, Layers3, Building2, Globe] as const;

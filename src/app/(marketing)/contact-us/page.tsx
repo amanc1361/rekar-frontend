@@ -1,9 +1,20 @@
 import { Building2, Headphones, MessageSquare, ShieldCheck } from 'lucide-react';
+import type { Metadata } from 'next';
 import { CONTACT_PAGE_COPY } from '@/constants/app';
 import styles from '@/components/marketing/PublicExperience.module.css';
 import { ContactForm } from './ContactForm';
+import { SITE_URL } from '@/lib/seo';
 
-export const metadata = { title: CONTACT_PAGE_COPY.metadataTitle };
+export const metadata: Metadata = {
+  title: CONTACT_PAGE_COPY.metadataTitle,
+  description: CONTACT_PAGE_COPY.description,
+  alternates: { canonical: '/contact-us' },
+  openGraph: {
+    url: `${SITE_URL}/contact-us`,
+    title: 'تماس با ریکار',
+    description: CONTACT_PAGE_COPY.description,
+  },
+};
 const METHOD_ICONS = [MessageSquare, Headphones, Building2] as const;
 
 export default function ContactUsPage() {

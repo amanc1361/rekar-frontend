@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import {
   ArrowLeft,
   BarChart3,
@@ -21,6 +22,18 @@ import { PricingCalculator } from '@/features/marketing/components/PricingCalcul
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
 import styles from '@/components/marketing/PublicExperience.module.css';
+import { DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/seo';
+
+export const metadata: Metadata = {
+  title: 'نرم‌افزار حسابداری ابری و آنلاین',
+  description: DEFAULT_DESCRIPTION,
+  alternates: { canonical: `${SITE_URL}/` },
+  openGraph: {
+    url: `${SITE_URL}/`,
+    title: 'نرم‌افزار حسابداری ابری ریکار',
+    description: DEFAULT_DESCRIPTION,
+  },
+};
 
 const TRUST_ITEMS = [
   { label: 'چندشرکتی', icon: Building2 },
@@ -279,7 +292,7 @@ function PricingSection({
           </div>
         )}
 
-        <p className="mt-8 text-center text-xs text-[var(--text-tertiary)]">
+        <p className="mt-8 text-center text-xs text-[var(--text-secondary)]">
           {LANDING_PAGE_COPY.pricingNote}
         </p>
       </div>

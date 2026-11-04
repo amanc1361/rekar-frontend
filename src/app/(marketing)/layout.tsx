@@ -1,11 +1,31 @@
 import { Logo, ThemeToggle } from '@/components/layout';
 import Link from 'next/link';
 import { MARKETING_NAV_ITEMS, SHELL_COPY } from '@/constants/app';
-import { Button } from '@/components/ui';
-import { getCurrentUser } from '@/lib/auth/session';
+import type { Metadata } from 'next';
+import { MarketingAuthActions } from '@/components/marketing/MarketingAuthActions';
+import {
+  organizationJsonLd,
+  safeJsonLd,
+  softwareApplicationJsonLd,
+  websiteJsonLd,
+} from '@/lib/seo';
 
 const ENAMAD_IMG_OFFICIAL_ATTRIBUTES = {
   code: 'IT5TDxG74JdZgHV3UicOzY2gC8rDe6si',
+};
+
+export const metadata: Metadata = {
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
 };
 
 export default async function MarketingLayout({
@@ -13,10 +33,14 @@ export default async function MarketingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getCurrentUser();
-
   return (
     <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[var(--bg-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd([organizationJsonLd, websiteJsonLd, softwareApplicationJsonLd]),
+        }}
+      />
       <header className="sticky top-0 z-40 border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/88 shadow-sm backdrop-blur-xl">
         <nav className="mx-auto flex h-[4.5rem] max-w-[1240px] items-center justify-between px-4 sm:px-6">
           <Logo size="md" />
@@ -33,20 +57,11 @@ export default async function MarketingLayout({
               ))}
             </div>
             <ThemeToggle />
-            {user ? (
-              <Link href="/dashboard" className="ms-2">
-                <Button variant="primary" size="sm">{SHELL_COPY.dashboard}</Button>
-              </Link>
-            ) : (
-              <>
-                <Link href="/login">
-                  <Button variant="ghost" size="sm">{SHELL_COPY.login}</Button>
-                </Link>
-                <Link href="/register">
-                  <Button variant="primary" size="sm">{SHELL_COPY.startFree}</Button>
-                </Link>
-              </>
-            )}
+            <MarketingAuthActions
+              dashboardLabel={SHELL_COPY.dashboard}
+              loginLabel={SHELL_COPY.login}
+              startFreeLabel={SHELL_COPY.startFree}
+            />
           </div>
         </nav>
       </header>
@@ -54,7 +69,7 @@ export default async function MarketingLayout({
       <main className="min-w-0 flex-1">{children}</main>
 
       <footer className="border-t border-[var(--border-primary)] bg-[var(--bg-secondary)] px-4 py-10 sm:px-6">
-        <div className="mx-auto grid max-w-[1240px] items-center gap-8 text-sm text-[var(--text-tertiary)] sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-8 text-sm text-[var(--text-secondary)] sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr]">
           <div className="flex flex-col items-center gap-3 sm:items-start">
             <Logo size="sm" />
             <p>{SHELL_COPY.marketingCopyright}</p>
@@ -85,6 +100,9 @@ export default async function MarketingLayout({
               referrerPolicy="origin"
               src="https://trustseal.enamad.ir/logo.aspx?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
               alt="نماد اعتماد الکترونیکی ریکار"
+              width={64}
+              height={64}
+              loading="lazy"
               style={{ cursor: 'pointer' }}
               className="max-h-full max-w-full object-contain"
               {...ENAMAD_IMG_OFFICIAL_ATTRIBUTES}
