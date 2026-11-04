@@ -69,6 +69,7 @@ export default async function LandingPage() {
         modules={catalog.modules}
         pricing={catalog.pricing}
         periods={catalog.periods}
+        vat={catalog.vat}
       />
       <LandingFAQ />
       <FinalCTA />
@@ -251,11 +252,13 @@ function PricingSection({
   modules,
   pricing,
   periods,
+  vat,
 }: {
   plans: PublicCatalogPlan[];
   modules: PublicCatalogModule[];
   pricing: PublicModulePrice[];
   periods: PublicPeriod[];
+  vat: { enabled: boolean; rate_percent: string };
 }) {
   const mapped = mapCatalogPlans(plans, modules);
   // در صورت خالی بودن کاتالوگ (بک‌اند خاموش یا بدون پلن) به محتوای ثابت برگرد.
@@ -278,7 +281,7 @@ function PricingSection({
         {/* قیمت ماژولی: کاربر تیک می‌زند و قیمت واقعی را می‌بیند.
             اگر کاتالوگ قیمت نیامده باشد، به کارت‌های ثابت برمی‌گردیم. */}
         {pricing.length > 0 ? (
-          <PricingCalculator modules={pricing} periods={periods} />
+          <PricingCalculator modules={pricing} periods={periods} vat={vat} />
         ) : (
           <div className="flex flex-wrap justify-center gap-5">
             {displayPlans.map((plan) => (

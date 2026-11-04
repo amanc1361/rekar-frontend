@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Info, Sparkles } from 'lucide-react';
 import type { PublicModulePrice, PublicPeriod } from '@/features/marketing/publicCatalog';
 
-type Props = { modules: PublicModulePrice[]; periods: PublicPeriod[] };
+type Props = { modules: PublicModulePrice[]; periods: PublicPeriod[]; vat: { enabled: boolean; rate_percent: string } };
 
 const faDigits = (s: string | number) =>
   String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -22,7 +22,8 @@ const toman = (rial: number) =>
  * همان منطق موتور قیمت سرور: پیش‌نیازها بسته می‌شوند و ضریب دوره
  * روی جمع اعمال می‌گردد. هنگام خرید واقعی، سرور دوباره حساب می‌کند.
  */
-export function PricingCalculator({ modules, periods }: Props) {
+export function PricingCalculator({ modules, periods, vat }: Props) {
+  const withVAT = (amount: number) => vat.enabled ? Math.round(amount * (1 + Number(vat.rate_percent || 0) / 100)) : amount;
   const core = useMemo(() => modules.filter((m) => m.is_core), [modules]);
   const optional = useMemo(() => modules.filter((m) => !m.is_core), [modules]);
 
@@ -66,7 +67,9 @@ export function PricingCalculator({ modules, periods }: Props) {
 
   // ضریب دوره از تخفیف بازسازی می‌شود: ماه × (۱ − تخفیف)
   const periodTotal = Math.round(monthlySum * months * (1 - discount / 100));
-  const perMonth = months > 0 ? Math.round(periodTotal / months) : monthlySum;
+  const vatAmount = vat.enabled ? Math.round(periodTotal * Number(vat.rate_percent || 0) / 100) : 0;
+  const finalTotal = periodTotal + vatAmount;
+  const perMonth = months > 0 ? Math.round(finalTotal / months) : monthlySum;
 
   const toggle = (code: string) =>
     setPicked((s) => (s.includes(code) ? s.filter((c) => c !== code) : [...s, code]));
@@ -137,7 +140,7 @@ export function PricingCalculator({ modules, periods }: Props) {
                   </p>
                 )}
                 <div className="mt-2 text-sm tabular-nums text-[var(--text-secondary)]">
-                  {toman(Number(m.monthly_price))}
+                  {toman(withVAT(Number(m.monthly_price)))}
                   <span className="text-xs text-[var(--text-secondary)]"> تومان / ماه</span>
                 </div>
               </button>
@@ -178,13 +181,19 @@ export function PricingCalculator({ modules, periods }: Props) {
         </div>
 
         <div className="text-3xl font-bold tabular-nums text-[var(--text-primary)]">
-          {toman(periodTotal)}
+          {toman(finalTotal)}
           <span className="ms-1 text-sm font-normal text-[var(--text-secondary)]">تومان</span>
         </div>
         {months > 1 && (
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             برای {faDigits(months)} ماه — معادل ماهی {toman(perMonth)} تومان
           </p>
+        )}
+        {vat.enabled && (
+          <div className="mt-3 space-y-1 text-xs text-[var(--text-secondary)]">
+            <div className="flex justify-between"><span>قیمت قبل از مالیات</span><span>{toman(periodTotal)} تومان</span></div>
+            <div className="flex justify-between"><span>مالیات ارزش افزوده ({faDigits(vat.rate_percent)}٪)</span><span>{toman(vatAmount)} تومان</span></div>
+          </div>
         )}
 
         <div className="my-4 h-px bg-[var(--border-primary)]" />
@@ -208,7 +217,7 @@ export function PricingCalculator({ modules, periods }: Props) {
                   {autoAdded(m.code) && ' (پیش‌نیاز)'}
                 </span>
                 <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
-                  {toman(Number(m.monthly_price))}
+                  {toman(withVAT(Number(m.monthly_price)))}
                 </span>
               </div>
             ))}

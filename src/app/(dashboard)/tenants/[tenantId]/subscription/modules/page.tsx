@@ -37,6 +37,7 @@ export default async function ModuleStorePage({ params }: Props) {
           periods={catalogResult.data.periods}
           owned={owned}
           canBuy={canBuy}
+          vat={catalogResult.data.vat}
         />
       )}
     </TenantModulePageContainer>

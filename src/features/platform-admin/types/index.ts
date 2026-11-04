@@ -220,7 +220,8 @@ export type BillingPeriodItem = {
   discount_percent: string;
 };
 
-export type BillingCatalog = { modules: ModulePrice[]; periods: BillingPeriodItem[] };
+export type VATSettings = { enabled: boolean; rate_percent: string };
+export type BillingCatalog = { modules: ModulePrice[]; periods: BillingPeriodItem[]; vat: VATSettings };
 
 export type QuoteLine = {
   module_code: string;
@@ -242,6 +243,9 @@ export type BillingQuote = {
   total: string;
   monthly_equivalent: string;
   discount_percent: string;
+  vat_enabled: boolean;
+  vat_rate_percent: string;
+  vat_amount: string;
 };
 
 export type ModuleSubscription = {

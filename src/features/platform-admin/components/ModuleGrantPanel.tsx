@@ -186,9 +186,15 @@ export function ModuleGrantPanel({ tenantId, activeModules = [], onGranted }: Pr
               </div>
             ))}
           </div>
+          {quote.vat_enabled && Number(quote.vat_amount) > 0 && (
+            <div className="mt-2 space-y-1 border-t border-[var(--border-primary)] pt-2 text-xs text-[var(--text-secondary)]">
+              <div className="flex justify-between"><span>جمع قبل از مالیات</span><span>{fa(quote.subtotal)} تومان</span></div>
+              <div className="flex justify-between"><span>مالیات ارزش افزوده ({fa(quote.vat_rate_percent)}٪)</span><span>{fa(quote.vat_amount)} تومان</span></div>
+            </div>
+          )}
           <div className="mt-2 flex items-center justify-between border-t border-[var(--border-primary)] pt-2 font-semibold">
             <span>
-              جمع
+              مبلغ نهایی
               {quote.months > 1 && (
                 <span className="ms-1.5 text-[11px] font-normal text-[var(--text-tertiary)]">
                   (ماهی {fa(quote.monthly_equivalent)})

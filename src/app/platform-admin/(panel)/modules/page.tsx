@@ -43,6 +43,7 @@ export default async function AdminModulesPage({ searchParams }: Props) {
           features={featuresR.status === 'success' ? featuresR.data : []}
           priceModules={catalogR.status === 'success' ? catalogR.data.modules : []}
           periods={catalogR.status === 'success' ? catalogR.data.periods : []}
+          vat={catalogR.status === 'success' ? catalogR.data.vat : { enabled: true, rate_percent: '10' }}
         />
       )}
     </div>

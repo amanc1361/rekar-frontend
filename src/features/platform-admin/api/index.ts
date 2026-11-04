@@ -258,6 +258,11 @@ export const adminUpdatePeriodApi = (
   body: { name: string; months: number; price_factor: string; sort_order: number },
 ) => adminFetch<{ updated: boolean }>(`/platform-admin/billing/periods/${code}`, token, { method: 'PUT', body });
 
+export const adminUpdateBillingSettingsApi = (
+  token: string,
+  body: { vat_enabled: boolean; vat_rate_percent: string },
+) => adminFetch<{ updated: boolean }>('/platform-admin/billing/settings', token, { method: 'PUT', body });
+
 export const adminGrantModulesApi = (
   token: string,
   tenantId: string,

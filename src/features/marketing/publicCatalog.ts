@@ -73,9 +73,10 @@ export type PublicCatalog = {
   /** قیمت ماژولی — برای ماشین‌حساب قیمت در لندینگ */
   pricing: PublicModulePrice[];
   periods: PublicPeriod[];
+  vat: { enabled: boolean; rate_percent: string };
 };
 
-const EMPTY_CATALOG: PublicCatalog = { modules: [], plans: [], pricing: [], periods: [] };
+const EMPTY_CATALOG: PublicCatalog = { modules: [], plans: [], pricing: [], periods: [], vat: { enabled: false, rate_percent: '0' } };
 
 type CatalogEnvelope = {
   success?: boolean;
@@ -166,6 +167,9 @@ export async function fetchPublicCatalog(): Promise<PublicCatalog> {
         : [],
       pricing: Array.isArray(payload.data.pricing) ? payload.data.pricing : [],
       periods: Array.isArray(payload.data.periods) ? payload.data.periods : [],
+      vat: isRecord(payload.data.vat)
+        ? { enabled: payload.data.vat.enabled === true, rate_percent: String(payload.data.vat.rate_percent ?? '0') }
+        : { enabled: false, rate_percent: '0' },
     };
   } catch {
     return EMPTY_CATALOG;

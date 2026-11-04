@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Tag, ToggleLeft } from 'lucide-react';
 import { BillingManager } from './BillingManager';
 import { GlobalModulesManager } from './GlobalModulesManager';
-import type { AdminModule, ModuleFeature, ModulePrice, BillingPeriodItem } from '@/features/platform-admin/types';
+import type { AdminModule, ModuleFeature, ModulePrice, BillingPeriodItem, VATSettings } from '@/features/platform-admin/types';
 
 type Props = {
   activeTab: 'pricing' | 'availability';
@@ -12,6 +12,7 @@ type Props = {
   features: ModuleFeature[];
   priceModules: ModulePrice[];
   periods: BillingPeriodItem[];
+  vat: VATSettings;
 };
 
 const TABS = [
@@ -26,7 +27,7 @@ const TABS = [
  * نمی‌دانست برای تغییر یک ماژول کدام را باز کند. حالا یک صفحه با دو
  * تب است: قیمت چقدر است، و آیا اصلاً در دسترس باشد.
  */
-export function ModulesWorkspace({ activeTab, modules, features, priceModules, periods }: Props) {
+export function ModulesWorkspace({ activeTab, modules, features, priceModules, periods, vat }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex gap-1 border-b border-[var(--border-primary)]">
@@ -56,7 +57,7 @@ export function ModulesWorkspace({ activeTab, modules, features, priceModules, p
       </p>
 
       {activeTab === 'pricing' ? (
-        <BillingManager modules={priceModules} periods={periods} />
+        <BillingManager modules={priceModules} periods={periods} vat={vat} />
       ) : (
         <GlobalModulesManager initialModules={modules} initialFeatures={features} />
       )}

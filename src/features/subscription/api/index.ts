@@ -112,6 +112,7 @@ export type ModuleQuoteResult = {
   period_code: string; period_name: string; months: number;
   subtotal: string; total: string;
   monthly_equivalent: string; discount_percent: string;
+  vat_enabled: boolean; vat_rate_percent: string; vat_amount: string;
 };
 
 export type ModuleQuoteBody = {
@@ -133,7 +134,7 @@ export const verifyModulePurchaseApi = (args: { accessToken: string; tenantId: s
   });
 
 export const moduleCatalogApi = (args: { accessToken: string; tenantId: string }) =>
-  apiFetch<{ modules: ModuleCatalogItem[]; periods: Array<{ code: string; name: string; months: number; discount_percent: string }> }>(
+  apiFetch<{ modules: ModuleCatalogItem[]; periods: Array<{ code: string; name: string; months: number; discount_percent: string }>; vat: { enabled: boolean; rate_percent: string } }>(
     '/subscription/modules/catalog', { accessToken: args.accessToken, tenantId: args.tenantId });
 
 export type ModuleStatusResult = {

@@ -11,7 +11,7 @@ import {
   adminSetUserActiveApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
-  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi,
+  adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminUpdateBillingSettingsApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi,
   adminZarinpalApi, adminSaveZarinpalApi, type ZarinpalSettings,
 } from '../api';
 import type {
@@ -439,6 +439,18 @@ export async function updateBillingPeriodAction(
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
     return { status: 'success', data: await adminUpdatePeriodApi(token, code, body) };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function updateBillingSettingsAction(
+  body: { vat_enabled: boolean; vat_rate_percent: string },
+): Promise<R<{ updated: boolean }>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    return { status: 'success', data: await adminUpdateBillingSettingsApi(token, body) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }

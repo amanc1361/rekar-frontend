@@ -24,6 +24,7 @@ type Props = {
   owned: OwnedModule[];
   /** خرید و تمدید فقط برای مالک/مدیر (subscription:buy)؛ اعضا پرداختی ندارند */
   canBuy: boolean;
+  vat: { enabled: boolean; rate_percent: string };
 };
 
 /**
@@ -33,7 +34,10 @@ type Props = {
  * ماژول فعال را می‌توان پیش از پایان تمدید کرد؛ دوره‌ی تازه از پایان طرح فعلی شروع می‌شود.
  * پیش‌نیازها خودکار اضافه و شفاف نشان داده می‌شوند.
  */
-export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props) {
+export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: Props) {
+  const priceWithVAT = (amount: string | number) => vat.enabled
+    ? Math.round(Number(amount || 0) * (1 + Number(vat.rate_percent || 0) / 100))
+    : Number(amount || 0);
   const [selected, setSelected] = useState<string[]>([]);
   // دوره‌ها از کوتاه به بلند (در RTL «ماهانه» نخستین از راست)؛ پیش‌فرض ماهانه
   const sortedPeriods = [...periods].sort((a, b) => a.months - b.months);
@@ -151,8 +155,8 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
                 <p className="mt-1 text-xs leading-5 text-[var(--text-tertiary)]">{m.description}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-[var(--text-secondary)]">
                   <span>
-                    {toman(m.monthly_price)}
-                    <span className="text-xs text-[var(--text-tertiary)]"> تومان / ماه</span>
+                    {toman(priceWithVAT(m.monthly_price))}
+                    <span className="text-xs text-[var(--text-tertiary)]"> تومان / ماه{vat.enabled ? ' با مالیات' : ''}</span>
                   </span>
                   {discount > 0 && <span className="text-xs text-[var(--success)]">{toFa(m.discount_percent)}٪ تخفیف</span>}
                 </div>
@@ -217,14 +221,25 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy }: Props
                   })}
                 </div>
                 <div className="mt-3 border-t border-[var(--border-primary)] pt-3">
+                  {quote.vat_enabled && Number(quote.vat_amount) > 0 && (
+                    <>
+                      <div className="flex justify-between text-xs text-[var(--text-secondary)]">
+                        <span>جمع قبل از مالیات</span><span>{toman(quote.subtotal)} تومان</span>
+                      </div>
+                      <div className="mt-1 flex justify-between text-xs text-[var(--text-secondary)]">
+                        <span>مالیات بر ارزش افزوده ({toFa(quote.vat_rate_percent)}٪)</span><span>{toman(quote.vat_amount)} تومان</span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex items-baseline justify-between">
-                    <span className="font-semibold text-[var(--text-primary)]">جمع</span>
+                    <span className="font-semibold text-[var(--text-primary)]">مبلغ قابل پرداخت</span>
                     <span className="text-lg font-bold tabular-nums text-[var(--color-brand-600)]">{toman(quote.total)}</span>
                   </div>
                   {quote.months > 1 && (
                     <p className="mt-0.5 text-end text-[11px] text-[var(--text-tertiary)]">معادل ماهی {toman(quote.monthly_equivalent)} تومان</p>
                   )}
                 </div>
+                {vat.enabled && <p className="mt-2 text-center text-[10px] text-[var(--text-tertiary)]">قیمت نهایی شامل {toFa(vat.rate_percent)}٪ مالیات بر ارزش افزوده است.</p>}
                 {error && (
                   <Alert variant="danger" className="mt-3 text-xs">
                     {error}

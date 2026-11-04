@@ -8,11 +8,12 @@ import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import {
   updateModulePriceAction,
   updateBillingPeriodAction,
+  updateBillingSettingsAction,
 } from '@/features/platform-admin/actions';
 import { toEn, toFa } from '@/lib/utils';
-import type { BillingPeriodItem, ModulePrice } from '@/features/platform-admin/types';
+import type { BillingPeriodItem, ModulePrice, VATSettings } from '@/features/platform-admin/types';
 
-type Props = { modules: ModulePrice[]; periods: BillingPeriodItem[] };
+type Props = { modules: ModulePrice[]; periods: BillingPeriodItem[]; vat: VATSettings };
 
 const fa = (v: string | number) => Number(v || 0).toLocaleString('fa-IR');
 
@@ -58,7 +59,7 @@ function moduleDirty(d: ModuleDraft, m: ModulePrice) {
  * می‌گیرد. مبالغ هنگام تایپ سه‌رقم‌سه‌رقم جدا می‌شوند تا صفر اضافه/کم
  * وارد نشود، و همه‌ی تغییرات با یک دکمه‌ی واحد ذخیره می‌شوند.
  */
-export function BillingManager({ modules: initialModules, periods: initialPeriods }: Props) {
+export function BillingManager({ modules: initialModules, periods: initialPeriods, vat: initialVAT }: Props) {
   // مقدار مبنا (آخرین چیزی که روی سرور ذخیره شده) — بعد از هر ذخیره به‌روز می‌شود
   const [modules, setModules] = useState(initialModules);
   const [periods, setPeriods] = useState(initialPeriods);
@@ -72,6 +73,26 @@ export function BillingManager({ modules: initialModules, periods: initialPeriod
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [, startTransition] = useTransition();
+
+  const [vat, setVAT] = useState(initialVAT);
+  const [vatDraft, setVATDraft] = useState(initialVAT);
+  const [vatSaving, setVATSaving] = useState(false);
+
+  async function saveVAT() {
+    setVATSaving(true);
+    setMsg(null);
+    const result = await updateBillingSettingsAction({
+      vat_enabled: vatDraft.enabled,
+      vat_rate_percent: vatDraft.rate_percent || '0',
+    });
+    if (result.status === 'success') {
+      setVAT(vatDraft);
+      setMsg({ type: 'success', text: 'تنظیمات مالیات بر ارزش افزوده ذخیره شد' });
+    } else {
+      setMsg({ type: 'error', text: result.message });
+    }
+    setVATSaving(false);
+  }
 
   const annualFactor = Number(factors['annual'] ?? periods.find((p) => p.code === 'annual')?.price_factor ?? 12);
 
@@ -169,6 +190,39 @@ export function BillingManager({ modules: initialModules, periods: initialPeriod
   return (
     <div className="space-y-8">
       {msg && <Alert variant={msg.type === 'error' ? 'danger' : 'success'}>{msg.text}</Alert>}
+
+      <section className="rounded-lg border border-[var(--border-primary)] p-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={vatDraft.enabled}
+              disabled={vatSaving}
+              onChange={(e) => setVATDraft((v) => ({ ...v, enabled: e.target.checked }))}
+            />
+            اعمال مالیات بر ارزش افزوده روی فروش ماژول‌ها
+          </label>
+          <label className="text-xs text-[var(--text-secondary)]">
+            نرخ مالیات (درصد)
+            <Input
+              className="mt-1 w-32"
+              inputMode="decimal"
+              value={vatDraft.rate_percent}
+              disabled={vatSaving}
+              onChange={(e) => setVATDraft((v) => ({ ...v, rate_percent: toEn(e.target.value) }))}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={vatSaving || (vat.enabled === vatDraft.enabled && vat.rate_percent === vatDraft.rate_percent)}
+            onClick={saveVAT}
+            className="rounded-lg bg-[var(--color-brand-600)] px-4 py-2 text-sm text-white disabled:opacity-40"
+          >
+            {vatSaving ? 'در حال ذخیره…' : 'ذخیره مالیات'}
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-[var(--text-tertiary)]">این نرخ روی مبلغ نهایی پس از تخفیف محاسبه و به مبلغ پرداختی درگاه اضافه می‌شود.</p>
+      </section>
 
       <ModulesTable
         modules={modules}
