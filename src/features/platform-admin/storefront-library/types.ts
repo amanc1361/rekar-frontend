@@ -32,6 +32,21 @@ export type CatalogItem = {
 export type StorefrontCatalog = {
   templates: CatalogItem[];
   modules: CatalogItem[];
+  audit_events?: CatalogAuditEvent[];
+};
+
+export type CatalogAuditEvent = {
+  id: string;
+  admin_id: string;
+  admin_name: string;
+  action: 'draft_saved' | 'archive_imported' | 'published' | 'archived' | 'draft_discarded' | 'version_restored';
+  item_kind: 'templates' | 'modules';
+  item_id: string;
+  package_key: string;
+  package_name: string;
+  package_version: number;
+  details: Record<string, unknown>;
+  created_at: string;
 };
 
 export type CatalogVersion = {

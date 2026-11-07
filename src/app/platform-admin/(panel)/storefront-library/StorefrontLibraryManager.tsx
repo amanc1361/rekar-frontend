@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, FileArchive, FileJson, History, PackagePlus, Pencil, RotateCcw, Rocket, Trash2, Upload } from 'lucide-react';
+import { Archive, ClipboardList, FileArchive, FileJson, History, PackagePlus, Pencil, RotateCcw, Rocket, Trash2, Upload } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import {
   archiveCatalogPackageAction,
@@ -19,6 +19,14 @@ type Kind = 'templates' | 'modules';
 type ArchiveItem = { kind: Kind; key: string; name: string; description?: string; version: number; referenced_media: number };
 type ArchivePreview = { templates: ArchiveItem[]; modules: ArchiveItem[]; media: number };
 const statusLabel = { draft: 'پیش‌نویس', published: 'منتشرشده', archived: 'آرشیوشده' } as const;
+const auditActionLabel = {
+  draft_saved: 'پیش‌نویس را ذخیره کرد',
+  archive_imported: 'بسته ZIP را وارد کرد',
+  published: 'نسخه را منتشر کرد',
+  archived: 'بسته را آرشیو کرد',
+  draft_discarded: 'پیش‌نویس را حذف کرد',
+  version_restored: 'نسخه تاریخی را بازیابی کرد',
+} as const;
 
 export function StorefrontLibraryManager({ initial }: { initial: StorefrontCatalog }) {
   const router = useRouter();
@@ -204,6 +212,17 @@ export function StorefrontLibraryManager({ initial }: { initial: StorefrontCatal
         onRestore={(versionId) => run(() => restoreCatalogVersionAction(kind, item.id, versionId), 'نسخه انتخاب‌شده با شماره نسخه جدید به پیش‌نویس بازگردانده شد.')}
         onEdit={() => edit(item)}
       />)}
+    </section>
+
+    <section className="space-y-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-5">
+      <div className="flex items-center gap-2 font-semibold"><ClipboardList size={18} /> تاریخچه فعالیت کتابخانه</div>
+      {(initial.audit_events?.length ?? 0) === 0 && <p className="text-sm text-[var(--text-tertiary)]">هنوز فعالیت مدیریتی ثبت نشده است.</p>}
+      <div className="divide-y divide-[var(--border-primary)]">
+        {(initial.audit_events ?? []).map((event) => <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          <div><span className="font-medium">{event.admin_name}</span> <span className="text-[var(--text-secondary)]">{auditActionLabel[event.action]}</span> <span className="font-medium">«{event.package_name}»</span><span className="mr-1 text-xs text-[var(--text-tertiary)]">({event.item_kind === 'templates' ? 'قالب' : 'ماژول'}، نسخه {event.package_version.toLocaleString('fa-IR')})</span></div>
+          <div className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]"><span className="font-mono" dir="ltr">{event.package_key}</span><time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString('fa-IR')}</time></div>
+        </div>)}
+      </div>
     </section>
   </div>;
 }
