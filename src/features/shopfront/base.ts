@@ -1,18 +1,19 @@
-import { headers } from 'next/headers';
-import { SITE_URL } from '@/lib/seo';
+import { headers } from "next/headers";
+import { SITE_URL } from "@/lib/seo";
+export { shopHref } from "./links";
 
-/** پیشوند پیوندهای فروشگاه: روی دامنه‌ی فروشگاه ({زیردامنه}.rekar.shop) خالی، روی مسیر داخلی /shop/{زیردامنه} */
+/** Link prefix: empty on a verified storefront host, otherwise /shop/{subdomain}. */
 export async function shopBase(sub: string) {
-  const host = (await headers()).get('host') ?? '';
-  return /\.rekar\.shop(:\d+)?$/.test(host) ? '' : `/shop/${sub}`;
+  return (await headers()).get("x-rekar-storefront-host") === "1"
+    ? ""
+    : `/shop/${sub}`;
 }
 
 /** URL canonical فروشگاه؛ هم روی زیردامنه و هم روی مسیر داخلی ریکار. */
-export async function shopCanonical(sub: string, path = ''): Promise<string> {
-  const host = (await headers()).get('host')?.toLowerCase() ?? '';
-  const cleanPath = path ? `/${path.replace(/^\/+/, '')}` : '';
-  if (/^[a-z0-9-]+\.rekar\.shop(?::\d+)?$/.test(host)) {
-    return `https://${host.replace(/:\d+$/, '')}${cleanPath || '/'}`;
-  }
+export async function shopCanonical(sub: string, path = ""): Promise<string> {
+  const host = (await headers()).get("host")?.toLowerCase() ?? "";
+  const cleanPath = path ? `/${path.replace(/^\/+/, "")}` : "";
+  if ((await headers()).get("x-rekar-storefront-host") === "1")
+    return `https://${host.replace(/:\d+$/, "")}${cleanPath || "/"}`;
   return `${SITE_URL}/shop/${encodeURIComponent(sub)}${cleanPath}`;
 }

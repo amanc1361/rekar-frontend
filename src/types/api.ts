@@ -56,10 +56,10 @@ export type Tenant = {
   is_active: boolean;
   created_at: string;
   updated_at: string;
-  logo_url : string | null;
+  logo_url: string | null;
   subdomain?: string | null;
-  business_type?: 'retail' | 'service' | 'company' | 'manufacturing';
-  ui_mode?: 'simple' | 'full';
+  business_type?: "retail" | "service" | "company" | "manufacturing";
+  ui_mode?: "simple" | "full";
   onboarding_completed_at?: string | null;
 };
 
@@ -86,7 +86,7 @@ export type FiscalYear = {
   name: string;
   start_date: string;
   end_date: string;
-  status: 'open' | 'closed' | 'archived';
+  status: "open" | "closed" | "archived";
   closed_at: string | null;
   created_at: string;
 };
@@ -141,7 +141,7 @@ export type CreateMemberInput = {
 
 export type Role = {
   id: string;
-  tenant_id: string | null;       // null = system role
+  tenant_id: string | null; // null = system role
   name: string;
   description: string;
   is_system: boolean;
@@ -150,10 +150,10 @@ export type Role = {
 
 export type Permission = {
   id: string;
-  code: string;                    // 'acc:journal:create'
-  module_code: string;             // 'ACC'
-  resource: string;                // 'journal'
-  action: string;                  // 'create'
+  code: string; // 'acc:journal:create'
+  module_code: string; // 'ACC'
+  resource: string; // 'journal'
+  action: string; // 'create'
   description: string;
 };
 
@@ -166,18 +166,22 @@ export type MemberRoles = {
   permissions: Permission[];
 };
 
-
 // ════════════════════════════════════════════════════════════
 // Accounting Module Types
 // ════════════════════════════════════════════════════════════
 
 export type AccountType =
-  | 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
-  | 'contra_asset' | 'contra_revenue'
-  | 'control'      // گروه ۸ — حساب‌های کنترلی
-  | 'memorandum';  // گروه ۹ — حساب‌های انتظامی
+  | "asset"
+  | "liability"
+  | "equity"
+  | "revenue"
+  | "expense"
+  | "contra_asset"
+  | "contra_revenue"
+  | "control" // گروه ۸ — حساب‌های کنترلی
+  | "memorandum"; // گروه ۹ — حساب‌های انتظامی
 
-export type AccountNature = 'debit' | 'credit';
+export type AccountNature = "debit" | "credit";
 
 export type LedgerAccount = {
   id: string;
@@ -227,11 +231,17 @@ export type FloatingSub = {
   created_at: string;
 };
 
-export type JournalStatus = 'draft' | 'temp' | 'final' | 'voided';
+export type JournalStatus = "draft" | "temp" | "final" | "voided";
 
 export type JournalSource =
-  | 'manual' | 'auto' | 'aggregated' | 'copy'
-  | 'reversal' | 'closing' | 'opening' | 'event';
+  | "manual"
+  | "auto"
+  | "aggregated"
+  | "copy"
+  | "reversal"
+  | "closing"
+  | "opening"
+  | "event";
 
 /** تفصیلی یک ردیف سند. کد کامل = «کد معین ردیف-کد تفصیلی». */
 export type LineTafsili = {
@@ -267,7 +277,7 @@ export type JournalLine = {
   line_no: number;
   account_id: string;
   description: string;
-  debit: string;        // decimal as string
+  debit: string; // decimal as string
   credit: string;
   currency_code: string;
   fc_amount: string;
@@ -281,7 +291,7 @@ export type JournalEntry = {
   document_number: number;
   journal_number: number | null;
   reference_number: string;
-  entry_date: string;     // YYYY-MM-DD
+  entry_date: string; // YYYY-MM-DD
   description: string;
   status: JournalStatus;
   source: JournalSource;
@@ -320,7 +330,7 @@ export type FiscalYearAccounting = {
   description?: string | null;
   start_date: string;
   end_date: string;
-  status: 'open' | 'closing' | 'closed' | 'archived';
+  status: "open" | "closing" | "closed" | "archived";
   // Closing workflow links
   closing_revenue_expense_entry_id?: string | null;
   closing_profit_loss_entry_id?: string | null;
@@ -332,24 +342,22 @@ export type FiscalYearAccounting = {
   opening_entry_created_at?: string | null;
 };
 
-
 // ════════════════════════════════════════════════════════════
 // Accounting Module — Phase 2 Types
 // ════════════════════════════════════════════════════════════
 
 export type TemplateLine = {
   account_code: string;
-  side: 'debit' | 'credit';
+  side: "debit" | "credit";
   amount_expr: string;
   description_expr: string;
   tafsili_codes: string[]; // کد تفصیلی‌های پیش‌فرض
 };
 
-
 export type TemplateVariable = {
   key: string;
   label: string;
-  type: 'number' | 'text' | 'date';
+  type: "number" | "text" | "date";
   required: boolean;
   default: string;
 };
@@ -364,7 +372,7 @@ export type EntryTemplate = {
   created_at: string;
 };
 
-export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export type RecurringEntry = {
   id: string;
@@ -381,7 +389,7 @@ export type RecurringEntry = {
   variable_values: Record<string, string>;
 };
 
-export type AggregationPeriod = 'daily' | 'weekly' | 'monthly';
+export type AggregationPeriod = "daily" | "weekly" | "monthly";
 
 export type AggregateResult = {
   aggregate_entry: JournalEntry;
@@ -403,7 +411,6 @@ export type RunDueResponse = {
   successful: number;
   failed: number;
 };
-
 
 // ════════════════════════════════════════════════════════════
 // Accounting Module — Phase 3 Reports Types
@@ -617,15 +624,21 @@ export type AccountBrowseNode = {
   children: AccountBrowseNode[];
 };
 
-
 // ════════════════════════════════════════════════════════════
 // Inventory Module Types
 // ════════════════════════════════════════════════════════════
 
 /** نُه نوع موجودی انبار. خدمات در انبار تعریف نمی‌شوند (بعداً در ماژول فروشگاه) */
 export type ProductType =
-  | 'goods' | 'finished_goods' | 'semi_finished' | 'raw_material' | 'supplies'
-  | 'spare_parts' | 'consigned_out' | 'consigned_in' | 'other_inventory';
+  | "goods"
+  | "finished_goods"
+  | "semi_finished"
+  | "raw_material"
+  | "supplies"
+  | "spare_parts"
+  | "consigned_out"
+  | "consigned_in"
+  | "other_inventory";
 
 export type ProductCategory = {
   id: string;
@@ -651,7 +664,7 @@ export type Product = {
   product_type: ProductType;
   base_unit: string;
   track_stock: boolean;
-  tracking_mode: 'none' | 'batch' | 'serial';
+  tracking_mode: "none" | "batch" | "serial";
   max_stock_level: string | null;
   reorder_point: string | null;
   barcode: string;
@@ -672,8 +685,8 @@ export type Product = {
   variant_attrs?: Record<string, string>;
   variant_label?: string;
   variants?: Product[];
-  production_mode?: 'none' | 'on_order' | 'manual';
-  mto_quantity_source?: 'quantity' | 'base_units';
+  production_mode?: "none" | "on_order" | "manual";
+  mto_quantity_source?: "quantity" | "base_units";
 };
 
 export type ProductUnit = {
@@ -710,7 +723,8 @@ export type InventoryBatch = {
   is_active: boolean;
 };
 
-export type SerialStatus = 'in_stock' | 'sold' | 'returned' | 'defective' | 'reserved';
+export type SerialStatus =
+  "in_stock" | "sold" | "returned" | "defective" | "reserved";
 
 export type InventorySerial = {
   id: string;
@@ -725,8 +739,6 @@ export type InventorySerial = {
 };
 
 // ── انبارگردانی ──────────────────────────────────────────────
-
-
 
 export type StockBalance = {
   variant_id: string;
@@ -746,16 +758,16 @@ export type StockBalance = {
 };
 
 export type InvDocType =
-  | 'receipt'
-  | 'issue'
-  | 'transfer'
-  | 'adjustment_in'
-  | 'adjustment_out'
-  | 'return_in'
-  | 'return_out'
-  | 'opening';
+  | "receipt"
+  | "issue"
+  | "transfer"
+  | "adjustment_in"
+  | "adjustment_out"
+  | "return_in"
+  | "return_out"
+  | "opening";
 
-export type InvDocStatus = 'draft' | 'confirmed' | 'voided';
+export type InvDocStatus = "draft" | "confirmed" | "voided";
 
 export type DocumentLine = {
   id: string;
@@ -821,7 +833,7 @@ export type InventorySettings = {
 // Sales Module Types
 // ════════════════════════════════════════════════════════════
 
-export type CustomerType = 'person' | 'company';
+export type CustomerType = "person" | "company";
 
 export type Customer = {
   id: string;
@@ -848,8 +860,8 @@ export type Customer = {
   updated_at: string;
 };
 
-export type SalesDocType = 'quote' | 'order' | 'invoice' | 'return';
-export type SalesDocStatus = 'draft' | 'confirmed' | 'invoiced' | 'voided';
+export type SalesDocType = "quote" | "order" | "invoice" | "return";
+export type SalesDocStatus = "draft" | "confirmed" | "invoiced" | "voided";
 
 export type SalesDocLine = {
   id: string;
@@ -909,12 +921,13 @@ export type SalesDocument = {
   total_discount_amount?: string;
   lines: SalesDocLine[];
   created_at: string;
-  settlement_method?: 'credit' | 'cash' | 'card' | 'transfer';
+  settlement_method?: "credit" | "cash" | "card" | "transfer";
   settlement_account_id?: string | null;
   auto_payment_id?: string | null;
 };
 
-export type PaymentMethod = 'cash' | 'card' | 'cheque' | 'bank_transfer' | 'online';
+export type PaymentMethod =
+  "cash" | "card" | "cheque" | "bank_transfer" | "online";
 
 export type SalesPayment = {
   id: string;
@@ -1026,7 +1039,7 @@ export type PaymentAllocation = {
 
 export type StatementEntry = {
   date: string;
-  entry_type: 'invoice' | 'payment' | 'return';
+  entry_type: "invoice" | "payment" | "return";
   document_id: string;
   document_num: number;
   description: string;
@@ -1050,7 +1063,7 @@ export type CustomerStatement = {
 
 // ── Purchases ─────────────────────────────────────────────────────
 
-export type SupplierType = 'person' | 'company';
+export type SupplierType = "person" | "company";
 
 export type Supplier = {
   id: string;
@@ -1093,8 +1106,8 @@ export type CreateSupplierInput = {
 
 export type UpdateSupplierInput = CreateSupplierInput & { is_active: boolean };
 
-export type PurchaseDocType = 'order' | 'invoice' | 'return';
-export type PurchaseDocStatus = 'draft' | 'confirmed' | 'invoiced' | 'voided';
+export type PurchaseDocType = "order" | "invoice" | "return";
+export type PurchaseDocStatus = "draft" | "confirmed" | "invoiced" | "voided";
 
 export type PurchaseDocLine = {
   id: string;
@@ -1168,7 +1181,8 @@ export type CreatePurchaseDocInput = {
   lines: PurchaseDocLineInput[];
 };
 
-export type PurchasePaymentMethod = 'cash' | 'bank_transfer' | 'card' | 'cheque' | 'other';
+export type PurchasePaymentMethod =
+  "cash" | "bank_transfer" | "card" | "cheque" | "other";
 
 export type PurchasePayment = {
   id: string;
@@ -1217,7 +1231,6 @@ export type PurchasesSettings = {
   default_tax_rate: string;
   require_supplier_code: boolean;
 };
-
 
 // ── Purchases Reports ────────────────────────────────────────
 
@@ -1301,13 +1314,20 @@ export type SupplierStatement = {
 
 // ── Treasury ──────────────────────────────────────────────────
 
-export type BankAccountType = 'current' | 'savings' | 'loan' | 'other';
+export type BankAccountType = "current" | "savings" | "loan" | "other";
 
-export type ChequeDirection = 'received' | 'issued';
+export type ChequeDirection = "received" | "issued";
 
 export type ChequeStatus =
-  | 'in_hand' | 'deposited' | 'cleared' | 'bounced' | 'returned_to_payer'
-  | 'drafted' | 'issued' | 'paid' | 'cancelled';
+  | "in_hand"
+  | "deposited"
+  | "cleared"
+  | "bounced"
+  | "returned_to_payer"
+  | "drafted"
+  | "issued"
+  | "paid"
+  | "cancelled";
 
 export type Cheque = {
   id: string;
@@ -1350,9 +1370,10 @@ export type ChequeBook = {
   created_at: string;
 };
 
-export type TreasuryAccountType = 'cash_box' | 'bank_account';
-export type TreasuryDirection = 'in' | 'out';
-export type TreasuryMethod = 'cash' | 'transfer' | 'card' | 'pos' | 'online' | 'cheque' | 'other';
+export type TreasuryAccountType = "cash_box" | "bank_account";
+export type TreasuryDirection = "in" | "out";
+export type TreasuryMethod =
+  "cash" | "transfer" | "card" | "pos" | "online" | "cheque" | "other";
 
 export type TreasuryTransaction = {
   id: string;
@@ -1442,7 +1463,7 @@ export type MatchSuggestion = {
 
 // ── Moadian (سامانه مؤدیان) ─────────────────────────────────
 
-export type MoadianEnvironment = 'sandbox' | 'production';
+export type MoadianEnvironment = "sandbox" | "production";
 
 export type MoadianConfig = {
   economic_code: string;
@@ -1459,7 +1480,7 @@ export type MoadianConfig = {
 };
 
 export type MoadianSubmissionStatus =
-  | 'pending' | 'submitted' | 'accepted' | 'rejected' | 'error' | 'cancelled';
+  "pending" | "submitted" | "accepted" | "rejected" | "error" | "cancelled";
 
 export type MoadianSubmission = {
   id: string;
@@ -1480,7 +1501,7 @@ export type MoadianSubmission = {
 // ── Subscription ────────────────────────────────────────────
 
 export type PlanLimits = {
-  max_users?: number;          // -1 = unlimited
+  max_users?: number; // -1 = unlimited
   max_invoices_per_month?: number;
   treasury?: boolean;
   moadiyan?: boolean;
@@ -1501,7 +1522,7 @@ export type Plan = {
   display_order: number;
 };
 
-export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'cancelled';
+export type SubscriptionStatus = "trial" | "active" | "expired" | "cancelled";
 
 export type Subscription = {
   id: string;
@@ -1522,7 +1543,7 @@ export type Subscription = {
 };
 
 export type PaymentStatus =
-  | 'pending' | 'redirected' | 'paid' | 'failed' | 'verified' | 'refunded';
+  "pending" | "redirected" | "paid" | "failed" | "verified" | "refunded";
 
 export type SubscriptionPayment = {
   id: string;
@@ -1561,9 +1582,9 @@ export type ZarinpalConfig = {
 };
 // ── Backup ─────────────────────────────────────────────────────
 
-export type BackupStatus = 'pending' | 'running' | 'completed' | 'failed';
-export type BackupFormat = 'json' | 'sql';
-export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
+export type BackupStatus = "pending" | "running" | "completed" | "failed";
+export type BackupFormat = "json" | "sql";
+export type BackupFrequency = "daily" | "weekly" | "monthly";
 
 export type TenantBackup = {
   id: string;
@@ -1604,14 +1625,15 @@ export type RestoreResult = {
 
 // ── Phase 3: Sales Agents ──────────────────────────────────
 
-export type AgentType = 'sales_rep' | 'visitor' | 'marketer';
-export type AgentStatus = 'active' | 'inactive';
-export type CommissionType = 'percentage' | 'fixed' | 'mixed' | '';
-export type CommissionBase = 'gross' | 'net' | 'collected';
-export type RuleScope = 'all' | 'category' | 'product' | 'customer';
-export type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled';
-export type AttributionStatus = 'active' | 'expired' | 'revoked';
-export type VisitOutcome = 'order_placed' | 'no_order' | 'not_present' | 'rescheduled' | 'cancelled';
+export type AgentType = "sales_rep" | "visitor" | "marketer";
+export type AgentStatus = "active" | "inactive";
+export type CommissionType = "percentage" | "fixed" | "mixed" | "";
+export type CommissionBase = "gross" | "net" | "collected";
+export type RuleScope = "all" | "category" | "product" | "customer";
+export type CommissionStatus = "pending" | "approved" | "paid" | "cancelled";
+export type AttributionStatus = "active" | "expired" | "revoked";
+export type VisitOutcome =
+  "order_placed" | "no_order" | "not_present" | "rescheduled" | "cancelled";
 
 export type SalesAgent = {
   id: string;
@@ -1786,6 +1808,7 @@ export type StorefrontSettings = {
   logo_url: string;
   cover_url: string;
   theme_color: string;
+  template_key: string;
   contact_phone: string;
   contact_email: string;
   address: string;
@@ -1799,6 +1822,10 @@ export type StorefrontSettings = {
   online_payment: boolean;
   meta_title: string;
   meta_description: string;
+  navigation_items: { label: string; url: string }[];
+  footer_text: string;
+  show_contact_in_footer: boolean;
+  seo_indexable: boolean;
 };
 
 export type UpdateStorefrontSettingsInput = {
@@ -1809,6 +1836,7 @@ export type UpdateStorefrontSettingsInput = {
   logo_url?: string;
   cover_url?: string;
   theme_color: string;
+  template_key?: string;
   contact_phone?: string;
   contact_email?: string;
   address?: string;
@@ -1822,22 +1850,23 @@ export type UpdateStorefrontSettingsInput = {
   online_payment: boolean;
   meta_title?: string;
   meta_description?: string;
+  navigation_items: { label: string; url: string }[];
+  footer_text?: string;
+  show_contact_in_footer: boolean;
+  seo_indexable: boolean;
 };
 
 export type CustomerOrderStatus =
-  | 'pending_payment'
-  | 'paid'
-  | 'preparing'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled'
-  | 'refunded';
+  | "pending_payment"
+  | "paid"
+  | "preparing"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
 
 export type CustomerOrderPaymentMethod =
-  | 'cod'
-  | 'online_gateway'
-  | 'card_to_card'
-  | 'manual';
+  "cod" | "online_gateway" | "card_to_card" | "manual";
 
 export type CustomerOrderLine = {
   line_no: number;
@@ -1899,7 +1928,7 @@ export type CustomerOrderListFilter = {
 // Phase E — Payment Gateways
 // ════════════════════════════════════════════════════════════════════
 
-export type PaymentProvider = 'zarinpal' | 'idpay' | 'nextpay' | 'payping';
+export type PaymentProvider = "zarinpal" | "idpay" | "nextpay" | "payping";
 
 export type PaymentGatewayResponse = {
   id: string;
@@ -1930,7 +1959,7 @@ export type UpsertPaymentGatewayRequest = {
 
 export type AgingReport = {
   as_of_date: string;
-  direction: 'receivable' | 'payable';
+  direction: "receivable" | "payable";
   account_id: string;
   account_code: string;
   account_name: string;
@@ -1979,9 +2008,9 @@ export type FloatingTBRow = {
   closing_balance_credit: string;
 };
 
-export type OptionKind = 'select' | 'number' | 'addon';
+export type OptionKind = "select" | "number" | "addon";
 
-export type OptionRole = '' | 'width' | 'height' | 'length' | 'quantity';
+export type OptionRole = "" | "width" | "height" | "length" | "quantity";
 
 export type OptionSelection = { key: string; value?: string; num?: string };
 
@@ -1996,15 +2025,21 @@ export type PriceQuote = {
 };
 
 export type OrderStage = {
-  id: string; name: string; color: StageColor; sort_order: number;
-  is_final: boolean; notify_sms: boolean; sms_text: string; is_active: boolean; count?: number;
+  id: string;
+  name: string;
+  color: StageColor;
+  sort_order: number;
+  is_final: boolean;
+  notify_sms: boolean;
+  sms_text: string;
+  is_active: boolean;
+  count?: number;
 };
 
-
-export type PriceDeltaMode = 'fixed' | 'per_base';
+export type PriceDeltaMode = "fixed" | "per_base";
 
 // ── محصول پارامتری ───────────────────────────────────────────────
-export type PricingMode = 'fixed' | 'per_unit' | 'per_area' | 'per_length';
+export type PricingMode = "fixed" | "per_unit" | "per_area" | "per_length";
 
 export type ProductOption = {
   id: string;
@@ -2033,16 +2068,31 @@ export type ProductOptionValue = {
   is_active: boolean;
 };
 
-
 // ── مراحل کار قابل‌تعریف ─────────────────────────────────────────
-export type StageColor = 'gray' | 'blue' | 'amber' | 'green' | 'red' | 'purple';
+export type StageColor = "gray" | "blue" | "amber" | "green" | "red" | "purple";
 
+export type OrderStageInput = {
+  name: string;
+  color: StageColor;
+  is_final: boolean;
+  notify_sms: boolean;
+  sms_text: string;
+};
 
-export type OrderStageInput = { name: string; color: StageColor; is_final: boolean; notify_sms: boolean; sms_text: string };
+export type StageChangeResult = {
+  stage?: OrderStage;
+  sms_sent: boolean;
+  sms_error: string;
+};
 
-export type StageChangeResult = { stage?: OrderStage; sms_sent: boolean; sms_error: string };
-
-export type StageHistoryEntry = { id: string; stage_id: string | null; stage_name: string; note: string; sms_sent: boolean; changed_at: string };
+export type StageHistoryEntry = {
+  id: string;
+  stage_id: string | null;
+  stage_name: string;
+  note: string;
+  sms_sent: boolean;
+  changed_at: string;
+};
 
 // ── پیشنهاد سفارش خرید ───────────────────────────────────────────
 export type ReorderSuggestion = {
@@ -2059,7 +2109,7 @@ export type ReorderSuggestion = {
   supplier_name: string;
   last_price?: string;
   estimated_amount?: string;
-  urgency: 'critical' | 'warning' | 'normal';
+  urgency: "critical" | "warning" | "normal";
 };
 
 // ── انحراف تولید ─────────────────────────────────────────────────

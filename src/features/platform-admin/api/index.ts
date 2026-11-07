@@ -289,5 +289,10 @@ export const adminZarinpalApi = (token: string) => adminFetch<ZarinpalSettings>(
 export const adminSaveZarinpalApi = (token: string, input: { merchant_id: string; is_sandbox: boolean }) =>
   adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token, { method: 'PUT', body: input });
 
+export type StorefrontDomainRoutingSettings = { platform_hosts: string[]; storefront_base_domain: string; cname_target: string };
+export const adminStorefrontDomainRoutingApi = (token: string) => adminFetch<StorefrontDomainRoutingSettings>('/platform-admin/storefront-domain-settings', token);
+export const adminSaveStorefrontDomainRoutingApi = (token: string, input: StorefrontDomainRoutingSettings) =>
+  adminFetch<StorefrontDomainRoutingSettings>('/platform-admin/storefront-domain-settings', token, { method: 'PUT', body: input });
+
 export const adminModuleSubscriptionsApi = (token: string, tenantId: string) =>
   adminFetch<import('../types').ModuleSubscription[]>(`/platform-admin/tenants/${tenantId}/subscription`, token);

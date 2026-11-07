@@ -14,7 +14,11 @@ it('uses authoritative feature overrides after switching a module off and back o
   render(<AccessManager tenantId="tenant-a" initial={[module(true)]} />);
   fireEvent.click(screen.getByRole('button', { name: 'زیرمجموعه‌ها' }));
   fireEvent.click(screen.getByRole('switch', { name: 'فروش' }));
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('false'), { timeout: 5000 });
+  await waitFor(() => {
+    expect(actions.get).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('switch', { name: 'فروش' }).hasAttribute('disabled')).toBe(false);
+  }, { timeout: 5000 });
   fireEvent.click(screen.getByRole('switch', { name: 'فروش' }));
   await waitFor(() => expect(screen.getByRole('switch', { name: 'فروش' }).getAttribute('aria-checked')).toBe('true'), { timeout: 5000 });
   expect(screen.getByRole('switch', { name: 'خدمات' }).getAttribute('aria-checked')).toBe('false');

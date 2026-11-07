@@ -334,8 +334,8 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         },
         {
           href: `/tenants/${tenantId}/storefront`,
-          label: 'فروشگاه و صندوق',
-          moduleCode: 'STOREFRONT',
+          label: 'فروشگاه آنلاین',
+          moduleCode: 'SHOP',
           icon: Globe,
           accentKey: 'storefront',
           children: [
@@ -357,6 +357,27 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               label: 'سفارش‌ها',
               featureCode: 'sto.orders',
             },
+            {
+              href: `/tenants/${tenantId}/storefront/shipping`,
+              icon: Truck,
+              label: 'روش‌های ارسال',
+              featureCode: 'sto.shipping',
+            },
+            {
+              href: `/tenants/${tenantId}/storefront/payment-gateways`,
+              icon: CreditCard,
+              label: 'درگاه‌های پرداخت',
+              featureCode: 'sto.gateways',
+            },
+          ],
+        },
+        {
+          href: `/tenants/${tenantId}/storefront/pos`,
+          label: 'صندوق فروشگاهی',
+          moduleCode: 'STOREFRONT',
+          icon: Wallet,
+          accentKey: 'storefront',
+          children: [
             {
               href: `/tenants/${tenantId}/storefront/pos`,
               icon: Wallet,
@@ -380,18 +401,6 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
               icon: Wallet,
               label: 'صندوق‌ها',
               featureCode: 'sto.registers',
-            },
-            {
-              href: `/tenants/${tenantId}/storefront/shipping`,
-              icon: Truck,
-              label: 'روش‌های ارسال',
-              featureCode: 'sto.shipping',
-            },
-            {
-              href: `/tenants/${tenantId}/storefront/payment-gateways`,
-              icon: CreditCard,
-              label: 'درگاه‌های پرداخت',
-              featureCode: 'sto.gateways',
             },
           ],
         },

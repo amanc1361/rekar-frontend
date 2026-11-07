@@ -131,7 +131,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
               <Input
                 value={callbackUrl}
                 onChange={(e) => setCallbackUrl(e.target.value)}
-                placeholder="https://yourshop.rekar.shop/payment/callback"
+                placeholder="https://shop.example.com/payment/callback"
                 dir="ltr"
               />
             </FormField>
