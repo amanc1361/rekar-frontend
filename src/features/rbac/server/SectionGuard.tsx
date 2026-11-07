@@ -9,16 +9,20 @@ type Props = {
   children: React.ReactNode;
   /** دسترسی بر اساس پیشوند مجوزهای ماژول */
   moduleCode?: string;
+  /** دسترسی به دست کم یکی از چند ماژول هم مسیر */
+  moduleCodes?: string[];
   /** یا دست‌کم یکی از این مجوزها («a|b») */
   perm?: string;
   /** فقط مالک شرکت */
   ownerOnly?: boolean;
 };
 
-export async function SectionGuard({ tenantId, children, moduleCode, perm, ownerOnly }: Props) {
+export async function SectionGuard({ tenantId, children, moduleCode, moduleCodes, perm, ownerOnly }: Props) {
   const p = await loadPermissions(tenantId);
   const access = { permissions: p.permissions, isOwner: p.isOwner };
-  const ok = ownerOnly ? p.isOwner : (moduleCode ? hasModuleAccess(access, moduleCode) : true) && hasAnyPerm(access, perm);
+  const requestedModules = moduleCodes ?? (moduleCode ? [moduleCode] : []);
+  const hasRequestedModule = requestedModules.length === 0 || requestedModules.some((code) => hasModuleAccess(access, code));
+  const ok = ownerOnly ? p.isOwner : hasRequestedModule && hasAnyPerm(access, perm);
   if (ok) return <>{children}</>;
   return (
     <div className="mx-auto max-w-xl py-16">

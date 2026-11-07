@@ -606,3 +606,32 @@ input:-webkit-autofill:active {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* سازگاری کنترل‌ها و پنل‌های مشترک فروشگاه با قالب‌های تیره‌ی امن. */
+[data-storefront-dark="true"] .bg-white,
+[data-storefront-dark="true"] .bg-neutral-50,
+[data-storefront-dark="true"] .bg-neutral-100 {
+  background-color: #191610;
+}
+[data-storefront-dark="true"] .border-neutral-200,
+[data-storefront-dark="true"] .border-neutral-300 {
+  border-color: rgb(255 255 255 / 0.15);
+}
+[data-storefront-dark="true"] .border-neutral-900 {
+  border-color: var(--shop-accent);
+}
+[data-storefront-dark="true"] .bg-neutral-900 {
+  background-color: var(--shop-accent);
+  color: #100e0a;
+}
+[data-storefront-dark="true"] .text-neutral-400,
+[data-storefront-dark="true"] .text-neutral-500,
+[data-storefront-dark="true"] .text-neutral-600,
+[data-storefront-dark="true"] .text-neutral-700 {
+  color: #b3a998;
+}
+[data-storefront-dark="true"] input,
+[data-storefront-dark="true"] textarea,
+[data-storefront-dark="true"] select {
+  color: inherit;
+}

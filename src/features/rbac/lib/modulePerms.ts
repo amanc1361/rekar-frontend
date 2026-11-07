@@ -14,7 +14,8 @@ export const MODULE_PERM_PREFIXES: Record<string, string[]> = {
   PAY: ['pay:'],
   FA: ['fa:'],
   TICKET: ['ticketing:'],
-  STOREFRONT: ['store:cashier', 'store:session', 'store:order', 'store:storefront', 'store:payment_gateway', 'store:credit', 'store:sale'],
+  SHOP: ['store:order', 'store:storefront', 'store:payment_gateway'],
+  STOREFRONT: ['store:pos', 'store:cashier', 'store:session', 'store:credit'],
   NOTIF: ['notif:'],
 };
 

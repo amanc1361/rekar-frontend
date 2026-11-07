@@ -18,7 +18,7 @@ export function CommerceSettings({ tenantId, initial, warehouses, priceLists, ba
   const save = async () => {
     setBusy(true); setMsg(null);
     const r = await saveShopSettingsAction(tenantId, { warehouse_id: v.warehouse_id, price_list_id: v.price_list_id, bank_account_id: v.bank_account_id,
-      cod_cash_account_id: v.cod_cash_account_id, order_expiry_minutes: v.order_expiry_minutes });
+      cod_cash_account_id: v.cod_cash_account_id, order_expiry_minutes: v.order_expiry_minutes, auto_list_products: v.auto_list_products });
     setBusy(false);
     setMsg(r.status === 'success' ? { ok: true, text: 'ذخیره شد' } : { ok: false, text: r.message });
     if (r.status === 'success') setV(r.data);
@@ -44,6 +44,12 @@ export function CommerceSettings({ tenantId, initial, warehouses, priceLists, ba
         {field('مهلت پرداخت سفارش آنلاین (دقیقه)', <input type="number" min={5} max={10080} aria-label="مهلت پرداخت" value={v.order_expiry_minutes}
           onChange={(e) => setV({ ...v, order_expiry_minutes: Number(e.target.value) })} className={sel} />, 'سفارش پرداخت‌نشده پس از این مهلت منقضی و موجودی‌اش آزاد می‌شود')}
       </div>
+      <label className="flex items-start gap-3 rounded-lg border border-[var(--border-secondary)] p-3">
+        <input type="checkbox" role="switch" aria-label="انتشار خودکار کالاهای جدید" checked={v.auto_list_products}
+          onChange={(e) => setV({ ...v, auto_list_products: e.target.checked })} className="mt-1 h-4 w-4" />
+        <span><span className="block text-sm font-medium">انتشار خودکار کالاهای جدید</span>
+          <span className="mt-1 block text-xs text-[var(--text-tertiary)]">کالای فعال جدید بدون کپی‌سازی مستقیماً از کاتالوگ ریکار در سایت دیده می‌شود. هر کالا را همچنان می‌توانید از صفحه «کالاهای فروشگاه» جداگانه پنهان کنید.</span></span>
+      </label>
       <Button onClick={save} loading={busy}>ذخیره</Button>
     </CardContent></Card>
   );

@@ -12,7 +12,7 @@ import {
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
   adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminUpdateBillingSettingsApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi,
-  adminZarinpalApi, adminSaveZarinpalApi, type ZarinpalSettings,
+  adminZarinpalApi, adminSaveZarinpalApi, adminStorefrontDomainRoutingApi, adminSaveStorefrontDomainRoutingApi, type ZarinpalSettings, type StorefrontDomainRoutingSettings,
 } from '../api';
 import type {
   AdminUser, DashboardStats, AdminUserListItem,
@@ -29,6 +29,18 @@ type R<T> = { status: 'success'; data: T } | { status: 'error'; message: string 
 export async function getAdminToken(): Promise<string | null> {
   const c = await cookies();
   return c.get(PA_COOKIE)?.value ?? null;
+}
+
+export async function getStorefrontDomainRoutingAction(): Promise<R<StorefrontDomainRoutingSettings>> {
+  const token = await getAdminToken(); if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try { return { status: 'success', data: await adminStorefrontDomainRoutingApi(token) }; }
+  catch (e) { return { status: 'error', message: e instanceof Error ? e.message : 'خطا' }; }
+}
+
+export async function saveStorefrontDomainRoutingAction(input: StorefrontDomainRoutingSettings): Promise<R<StorefrontDomainRoutingSettings>> {
+  const token = await getAdminToken(); if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try { return { status: 'success', data: await adminSaveStorefrontDomainRoutingApi(token, input) }; }
+  catch (e) { return { status: 'error', message: e instanceof Error ? e.message : 'خطا' }; }
 }
 
 export async function adminLoginAction(

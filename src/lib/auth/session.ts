@@ -5,13 +5,19 @@
  * اگر access expired باشد، به صورت خودکار با refresh تازه می‌کند.
  */
 
-import 'server-only';
-import { redirect } from 'next/navigation';
-import { apiFetch, apiFetchWithMeta } from '@/lib/api/client';
-import type { PaginationMeta } from '@/lib/api/types';
-import { ApiError } from '@/lib/api/errors';
-import { getAccessToken, getRefreshToken, setAuthCookies, clearAuthCookies, type Tokens } from './cookies';
-import type { User } from '@/types/api';
+import "server-only";
+import { redirect } from "next/navigation";
+import { apiFetch, apiFetchWithMeta } from "@/lib/api/client";
+import type { PaginationMeta } from "@/lib/api/types";
+import { ApiError } from "@/lib/api/errors";
+import {
+  getAccessToken,
+  getRefreshToken,
+  setAuthCookies,
+  clearAuthCookies,
+  type Tokens,
+} from "./cookies";
+import type { User } from "@/types/api";
 
 type AuthResponseData = {
   user: User;
@@ -35,7 +41,7 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!accessToken) return null;
 
   try {
-    return await apiFetch<User>('/auth/me', { accessToken });
+    return await apiFetch<User>("/auth/me", { accessToken });
   } catch (e) {
     if (e instanceof ApiError && e.isUnauthenticated) {
       // تلاش برای refresh
@@ -43,7 +49,9 @@ export async function getCurrentUser(): Promise<User | null> {
       if (!refreshed) return null;
 
       try {
-        return await apiFetch<User>('/auth/me', { accessToken: refreshed.accessToken });
+        return await apiFetch<User>("/auth/me", {
+          accessToken: refreshed.accessToken,
+        });
       } catch {
         return null;
       }
@@ -58,7 +66,7 @@ export async function getCurrentUser(): Promise<User | null> {
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) {
-    redirect('/login');
+    redirect("/login");
   }
   return user;
 }
@@ -69,7 +77,9 @@ export async function requireUser(): Promise<User> {
 export async function requireVerifiedUser(): Promise<User> {
   const user = await requireUser();
   if (!user.is_verified) {
-    redirect(`/verify-otp?phone=${encodeURIComponent(user.phone)}&from=dashboard`);
+    redirect(
+      `/verify-otp?phone=${encodeURIComponent(user.phone)}&from=dashboard`,
+    );
   }
   return user;
 }
@@ -85,8 +95,8 @@ async function tryRefresh(): Promise<Tokens | null> {
   if (!refreshToken) return null;
 
   try {
-    const data = await apiFetch<AuthResponseData>('/auth/refresh', {
-      method: 'POST',
+    const data = await apiFetch<AuthResponseData>("/auth/refresh", {
+      method: "POST",
       body: { refresh_token: refreshToken },
     });
 
@@ -112,14 +122,14 @@ async function tryRefresh(): Promise<Tokens | null> {
  */
 export async function apiAuthed<T>(
   path: string,
-  options: Parameters<typeof apiFetch>[1] = {}
+  options: Parameters<typeof apiFetch>[1] = {},
 ): Promise<T> {
   let accessToken = await getAccessToken();
 
   if (!accessToken) {
     const refreshed = await tryRefresh();
     if (!refreshed) {
-      throw new ApiError('UNAUTHENTICATED', 'no valid session', 401);
+      throw new ApiError("UNAUTHENTICATED", "no valid session", 401);
     }
     accessToken = refreshed.accessToken;
   }
@@ -130,7 +140,10 @@ export async function apiAuthed<T>(
     if (e instanceof ApiError && e.isUnauthenticated) {
       const refreshed = await tryRefresh();
       if (refreshed) {
-        return await apiFetch<T>(path, { ...options, accessToken: refreshed.accessToken });
+        return await apiFetch<T>(path, {
+          ...options,
+          accessToken: refreshed.accessToken,
+        });
       }
     }
     throw e;
@@ -142,14 +155,14 @@ export async function apiAuthed<T>(
  */
 export async function apiAuthedWithMeta<T>(
   path: string,
-  options: Parameters<typeof apiFetchWithMeta>[1] = {}
+  options: Parameters<typeof apiFetchWithMeta>[1] = {},
 ): Promise<{ data: T; meta?: PaginationMeta }> {
   let accessToken = await getAccessToken();
 
   if (!accessToken) {
     const refreshed = await tryRefresh();
     if (!refreshed) {
-      throw new ApiError('UNAUTHENTICATED', 'no valid session', 401);
+      throw new ApiError("UNAUTHENTICATED", "no valid session", 401);
     }
     accessToken = refreshed.accessToken;
   }
@@ -160,26 +173,54 @@ export async function apiAuthedWithMeta<T>(
     if (e instanceof ApiError && e.isUnauthenticated) {
       const refreshed = await tryRefresh();
       if (refreshed) {
-        return await apiFetchWithMeta<T>(path, { ...options, accessToken: refreshed.accessToken });
+        return await apiFetchWithMeta<T>(path, {
+          ...options,
+          accessToken: refreshed.accessToken,
+        });
       }
     }
     throw e;
   }
 }
 
-/** Authenticated private file GET with the same token refresh as JSON requests. */
-export async function apiAuthedFile(path: string, tenantId: string): Promise<Response> {
+/** Authenticated raw request with the same token refresh as JSON requests. */
+export async function apiAuthedRaw(
+  path: string,
+  tenantId: string,
+  init: RequestInit = {},
+): Promise<Response> {
   let token = await getAccessToken();
   if (!token) token = (await tryRefresh())?.accessToken ?? null;
-  if (!token) throw new ApiError('UNAUTHENTICATED', 'ابتدا وارد شوید', 401);
-  const request = (accessToken: string) => fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'}${path}`, {
-    headers: { Authorization: `Bearer ${accessToken}`, 'X-Tenant-ID': tenantId },
-    cache: 'no-store', signal: AbortSignal.timeout(30_000),
-  });
+  if (!token) throw new ApiError("UNAUTHENTICATED", "ابتدا وارد شوید", 401);
+  const request = (accessToken: string) =>
+    fetch(
+      `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}${path}`,
+      {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers).entries()),
+          Authorization: `Bearer ${accessToken}`,
+          "X-Tenant-ID": tenantId,
+        },
+        cache: "no-store",
+        signal: init.signal ?? AbortSignal.timeout(60_000),
+      },
+    );
   let response = await request(token);
   if (response.status === 401) {
     const refreshed = await tryRefresh();
-    if (refreshed) { await response.body?.cancel(); response = await request(refreshed.accessToken); }
+    if (refreshed) {
+      await response.body?.cancel();
+      response = await request(refreshed.accessToken);
+    }
   }
   return response;
+}
+
+/** Authenticated private file GET with the same token refresh as JSON requests. */
+export async function apiAuthedFile(
+  path: string,
+  tenantId: string,
+): Promise<Response> {
+  return apiAuthedRaw(path, tenantId);
 }
