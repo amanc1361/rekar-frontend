@@ -4,7 +4,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { BatchResult, MoadianSettings, Submission, TestResult } from './types';
+import type { BatchResult, MoadianSettings, SettingsAuditEntry, Submission, TestResult } from './types';
 
 const B = '/tax/moadian';
 
@@ -44,8 +44,11 @@ export async function getMoadianSettingsAction(tenantId: string) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId }));
 }
 /** کلید خصوصی فقط در ارسال؛ پاسخ هرگز کلید را برنمی‌گرداند */
-export async function saveMoadianSettingsAction(tenantId: string, body: { memory_id: string; economic_code: string; private_key_pem: string; certificate_pem: string; is_active: boolean }) {
+export async function saveMoadianSettingsAction(tenantId: string, body: { memory_id: string; economic_code: string; private_key_pem: string; certificate_pem: string; remove_private_key: boolean; remove_certificate: boolean; is_active: boolean }) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId, method: 'PUT', body }));
+}
+export async function getMoadianSettingsAuditAction(tenantId: string) {
+  return run(() => apiAuthed<SettingsAuditEntry[]>(`${B}/settings/audit`, { tenantId }));
 }
 export async function testMoadianConnectionAction(tenantId: string) {
   return run(() => apiAuthed<TestResult>(`${B}/settings/test`, { tenantId, method: 'POST' }));

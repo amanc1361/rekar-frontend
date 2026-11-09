@@ -24,6 +24,9 @@ export type BatchResult = { id: string; number: string; outcome: 'sent' | 'inval
 export type MoadianSettings = {
   memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
   certificate_configured: boolean; is_active: boolean; official_connection: string;
+  updated_by: string | null; updated_at: string | null;
 };
 
-export type TestResult = { configuration_ok: boolean; problems: string[] | null; official: string };
+export type TestResult = { configuration_ok: boolean; official_ok: boolean; problems: string[] | null; official: string; tested_at: string };
+
+export type SettingsAuditEntry = { id: string; user_id: string; action: string; changed_fields: string[]; key_fingerprint: string; created_at: string };

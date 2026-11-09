@@ -32,3 +32,16 @@ it('explains and disables archiving a central module required by published packa
   expect(archive.disabled).toBe(true);
   expect(archive.getAttribute('title')).toBe('ابتدا قالب «پوشاک» و ماژول «فیلتر» را تغییر دهید یا آرشیو کنید');
 });
+
+it('shows the central marketplace audit trail with admin and package details', () => {
+  render(<StorefrontLibraryManager initial={{ templates: [], modules: [], audit_events: [{
+    id: 'audit-1', admin_id: 'admin-1', admin_name: 'مدیر پشتیبانی', action: 'published', item_kind: 'templates',
+    item_id: 'template-1', package_key: 'fashion-modern', package_name: 'مدرن پوشاک', package_version: 3,
+    details: {}, created_at: '2026-11-07T10:30:00Z',
+  }] }} />);
+
+  expect(screen.getByText('مدیر پشتیبانی')).toBeTruthy();
+  expect(screen.getByText('نسخه را منتشر کرد')).toBeTruthy();
+  expect(screen.getByText('«مدرن پوشاک»')).toBeTruthy();
+  expect(screen.getByText('fashion-modern')).toBeTruthy();
+});
