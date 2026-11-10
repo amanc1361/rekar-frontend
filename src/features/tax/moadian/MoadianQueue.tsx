@@ -60,6 +60,21 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     setRefresh((n) => n + 1);
   });
   const retryErrors = () => run((ids) => sendSubmissionsAction(tenantId, ids), pageItems.filter((i) => i.status === 'send_error' || i.status === 'rejected').map((i) => i.id));
+  const retryDetail = (submission: Submission) => start(async () => {
+    setError(null); setMappingMessage(null);
+    const r = await sendSubmissionsAction(tenantId, [submission.id]);
+    if (r.status === 'error') return setMappingMessage({ ok: false, text: r.message });
+    setResults(r.data);
+    const result = r.data[0];
+    if (result?.outcome === 'invalid' || result?.outcome === 'failed' || result?.outcome === 'skipped') {
+      setMappingMessage({ ok: false, text: result.messages?.join('؛ ') || 'ارسال مجدد انجام نشد.' });
+    } else {
+      setMappingMessage({ ok: true, text: 'ارسال مجدد با همان شماره مالیاتی انجام شد؛ برای دریافت نتیجه رسمی، استعلام وضعیت را اجرا کنید.' });
+    }
+    const updated = await getSubmissionAction(tenantId, submission.id);
+    if (updated.status === 'success') setDetail(updated.data);
+    setRefresh((n) => n + 1);
+  });
   const refreshWorkbench = () => start(async () => {
     if (!selected.size) return setError('صورتحسابی انتخاب نشده است');
     const r = await workbenchStatusAction(tenantId, [...selected]);
@@ -228,8 +243,13 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
         <section className="space-y-3 rounded-xl border border-[var(--border-primary)] p-4 text-sm">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">صورتحساب {detail.source_number} — {SOURCE_LABEL[detail.source_type] ?? detail.source_type}</h3>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setDetail(null)}>بستن</Button>
+            <div className="flex items-center gap-2">
+              {(detail.status === 'rejected' || detail.status === 'send_error') &&
+                <Button type="button" variant="primary" size="sm" iconStart={<RotateCcw size={14} />} loading={pending} onClick={() => retryDetail(detail)}>ارسال مجدد پس از رفع خطا</Button>}
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDetail(null)}>بستن</Button>
+            </div>
           </div>
+          {detail.status === 'rejected' && <Alert variant="warning">این صورتحساب توسط سامانه رد شده و پذیرفته نشده است. پس از اصلاح علت خطا، ارسال مجدد با همان شماره مالیاتی و پرچم رسمی retry انجام می‌شود.</Alert>}
           {mappingMessage && <Alert variant={mappingMessage.ok ? 'success' : 'danger'}>{mappingMessage.text}</Alert>}
           {detail.last_response_message && <Alert variant={detail.status === 'send_error' || detail.status === 'rejected' ? 'danger' : 'info'}>
             <div className="mb-1 text-xs font-semibold">آخرین نتیجه ارسال/اعتبارسنجی قبلی</div>
