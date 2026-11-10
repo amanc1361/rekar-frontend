@@ -65,7 +65,7 @@ export async function getMoadianSettingsAction(tenantId: string) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId }));
 }
 /** کلید خصوصی فقط در ارسال؛ پاسخ هرگز کلید را برنمی‌گرداند */
-export async function saveMoadianSettingsAction(tenantId: string, body: { memory_id: string; economic_code: string; private_key_pem: string; certificate_pem: string; remove_private_key: boolean; remove_certificate: boolean; is_active: boolean }) {
+export async function saveMoadianSettingsAction(tenantId: string, body: { api_version: 'v1' | 'v2'; memory_id: string; economic_code: string; private_key_pem: string; certificate_pem: string; remove_private_key: boolean; remove_certificate: boolean; is_active: boolean }) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId, method: 'PUT', body }));
 }
 export async function getMoadianSettingsAuditAction(tenantId: string) {

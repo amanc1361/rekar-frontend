@@ -11,7 +11,7 @@ export const SOURCE_LABEL: Record<string, string> = { SALE_INVOICE: 'فروش', 
 export type DocLine = { line_type: string; item_id: string; code: string; name: string; unit: string; quantity: string; unit_price: string; net: string; vat_rate: string; vat_amount: string };
 
 export type Submission = {
-  id: string; source_type: string; source_id: string; source_number: string; source_date: string; party_name: string;
+  id: string; api_version: 'v1' | 'v2'; source_type: string; source_id: string; source_number: string; source_date: string; party_name: string;
   total_amount: string; tax_amount: string; status: SubmissionStatus;
   official_reference: string; official_uid: string; official_tax_id: string; official_status: string; submitted_at: string | null; last_inquiry_at: string | null;
   last_response_code: string; last_response_message: string; retry_count: number;
@@ -26,7 +26,7 @@ export type Submission = {
 export type BatchResult = { id: string; number: string; outcome: 'sent' | 'pending' | 'invalid' | 'failed' | 'skipped' | 'inquired'; status: string; messages: string[] | null };
 
 export type MoadianSettings = {
-  memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
+  api_version: 'v1' | 'v2'; memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
   certificate_configured: boolean; is_active: boolean; official_connection: string;
   updated_by: string | null; updated_at: string | null;
 };
