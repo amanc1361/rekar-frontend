@@ -238,6 +238,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <div>شناسه‌ی پیگیری رسمی: <b dir="ltr">{detail.official_reference || '—'}</b></div>
             <div>UID رسمی: <b dir="ltr">{detail.official_uid || '—'}</b></div>
             <div>نوع/الگو/موضوع: <b>{detail.invoice_type} / {detail.invoice_pattern} / {detail.invoice_subject}</b></div>
+            <div>نسخه اتصال: <b dir="ltr">API {detail.api_version.toUpperCase()}</b></div>
             <div>Adapter: <b dir="ltr">{detail.invoice_adapter ? `${detail.invoice_adapter}@${detail.invoice_schema_version}` : '—'}</b></div>
             <div>وضعیت کارپوشه: <b>{detail.workbench_data?.invoice_status || detail.workbench_data?.error || '—'}</b></div>
           </div>

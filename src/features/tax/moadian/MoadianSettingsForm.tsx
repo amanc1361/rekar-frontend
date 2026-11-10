@@ -7,7 +7,7 @@ import { getMoadianSettingsAuditAction, saveMoadianSettingsAction, testMoadianCo
 import type { MoadianSettings, SettingsAuditEntry, TestResult } from './types';
 
 const AUDIT_LABEL: Record<string, string> = {
-  memory_id: 'شناسه حافظه', economic_code: 'کد اقتصادی', is_active: 'وضعیت اتصال',
+  api_version: 'نسخه اتصال', memory_id: 'شناسه حافظه', economic_code: 'کد اقتصادی', is_active: 'وضعیت اتصال',
   private_key_replaced: 'جایگزینی کلید', private_key_removed: 'حذف کلید', private_key_reencrypted: 'بازرمزنگاری کلید',
   certificate_replaced: 'جایگزینی گواهی', certificate_removed: 'حذف گواهی',
 };
@@ -18,6 +18,7 @@ const AUDIT_LABEL: Record<string, string> = {
  */
 export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: { tenantId: string; initial: MoadianSettings; audit: SettingsAuditEntry[] }) {
   const [s, setS] = useState(initial);
+  const [apiVersion, setApiVersion] = useState<'v1' | 'v2'>(initial.api_version || 'v1');
   const [memoryId, setMemoryId] = useState(initial.memory_id);
   const [economicCode, setEconomicCode] = useState(initial.economic_code);
   const [key, setKey] = useState('');
@@ -29,13 +30,14 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [test, setTest] = useState<TestResult | null>(null);
   const [pending, start] = useTransition();
-  const dirty = memoryId !== s.memory_id || economicCode !== s.economic_code || active !== s.is_active || key !== '' || cert !== '' || removeKey || removeCert;
+  const dirty = apiVersion !== s.api_version || memoryId !== s.memory_id || economicCode !== s.economic_code || active !== s.is_active || key !== '' || cert !== '' || removeKey || removeCert;
   const changed = () => { setTest(null); setMsg(null); };
 
   const save = () => start(async () => {
-    const r = await saveMoadianSettingsAction(tenantId, { memory_id: memoryId, economic_code: economicCode, private_key_pem: key, certificate_pem: cert, remove_private_key: removeKey, remove_certificate: removeCert, is_active: active });
+    const r = await saveMoadianSettingsAction(tenantId, { api_version: apiVersion, memory_id: memoryId, economic_code: economicCode, private_key_pem: key, certificate_pem: cert, remove_private_key: removeKey, remove_certificate: removeCert, is_active: active });
     if (r.status === 'error') return setMsg({ ok: false, text: r.message });
     setS(r.data);
+    setApiVersion(r.data.api_version);
     setMemoryId(r.data.memory_id);
     setEconomicCode(r.data.economic_code);
     setActive(r.data.is_active);
@@ -58,8 +60,15 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   return (
     <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {msg && <Alert variant={msg.ok ? 'success' : 'danger'}>{msg.text}</Alert>}
-      <Alert variant="info">روش اتصال: API v2 مستقیم مودی. شناسه حافظه، کلید خصوصی و گواهی امضای همین مودی استفاده می‌شود و ارسال از مسیر شرکت معتمد پشتیبانی نمی‌شود.</Alert>
+      <Alert variant="info">اتصال مستقیم و بدون شرکت معتمد انجام می‌شود. API v1 پیش‌فرض است؛ API v2 فقط با انتخاب صریح و ثبت گواهی X.509 استفاده می‌شود.</Alert>
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-2">
+        <FormField label="نسخه اتصال سامانه مودیان" htmlFor="m_api_version" hint={apiVersion === 'v1' ? 'پیش‌فرض فعلی؛ گواهی X.509 لازم نیست' : 'نسخه گواهی‌محور؛ گواهی X.509 الزامی است'}>
+          <select id="m_api_version" value={apiVersion} onChange={(e) => { changed(); setApiVersion(e.target.value as 'v1' | 'v2'); }} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
+            <option value="v1">API v1 (پیش‌فرض)</option>
+            <option value="v2">API v2 (گواهی‌محور)</option>
+          </select>
+        </FormField>
+        <div />
         <FormField label="شناسه‌ی یکتای حافظه‌ی مالیاتی" htmlFor="m_mem">
       <Input id="m_mem" dir="ltr" value={memoryId} onChange={(e) => { changed(); setMemoryId(e.target.value.toUpperCase()); }} maxLength={6} />
         </FormField>
@@ -76,7 +85,7 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
       {s.key_configured && <label className="mt-2 flex items-center gap-2 text-xs text-[var(--danger)]"><input type="checkbox" checked={removeKey} onChange={(e) => { changed(); setRemoveKey(e.target.checked); if (e.target.checked) { setKey(''); setActive(false); } }} /> حذف کلید خصوصی ذخیره‌شده و غیرفعال‌کردن اتصال</label>}
         </div>
         <div className="md:col-span-2">
-          <FormField label="گواهی امضای X.509 (PEM، الزامی برای API v2)" htmlFor="m_cert" hint={s.certificate_configured ? 'گواهی ثبت شده و با کلید خصوصی تطبیق داده شده است' : 'گواهی امضای متعلق به همین حافظه/مودی؛ کلید عمومی به‌تنهایی کافی نیست'}>
+          <FormField label={`گواهی امضای X.509 (PEM${apiVersion === 'v2' ? '، الزامی برای API v2' : '، اختیاری در API v1'})`} htmlFor="m_cert" hint={s.certificate_configured ? 'گواهی ثبت شده است' : apiVersion === 'v2' ? 'گواهی امضای متعلق به همین حافظه/مودی؛ کلید عمومی به‌تنهایی کافی نیست' : 'در API v1 استفاده نمی‌شود؛ برای آماده‌سازی مهاجرت به v2 می‌توانید آن را ثبت کنید'}>
       <textarea id="m_cert" dir="ltr" spellCheck={false} value={cert} disabled={removeCert} onChange={(e) => { changed(); setCert(e.target.value); }}
               className="min-h-20 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 font-mono text-xs" />
           </FormField>

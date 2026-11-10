@@ -12,7 +12,7 @@ vi.mock('./actions', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const initial = {
-  memory_id: 'A1B2C3', economic_code: '14001234567', key_configured: false, key_fingerprint: '',
+  api_version: 'v1' as const, memory_id: 'A1B2C3', economic_code: '14001234567', key_configured: false, key_fingerprint: '',
   certificate_configured: false, is_active: false, official_connection: 'اتصال رسمی', updated_by: null, updated_at: null,
 };
 
@@ -26,10 +26,21 @@ it('saves only RSA credential input and refreshes the security audit', async () 
   fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
 
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', expect.objectContaining({
-    memory_id: 'A1B2C3', private_key_pem: expect.stringContaining('PRIVATE KEY'), remove_private_key: false,
+    api_version: 'v1', memory_id: 'A1B2C3', private_key_pem: expect.stringContaining('PRIVATE KEY'), remove_private_key: false,
     remove_certificate: false, is_active: true,
   })));
   await waitFor(() => expect(mocks.audit).toHaveBeenCalledWith('tenant-a'));
+});
+
+it('keeps v1 as default and can explicitly select v2', async () => {
+  mocks.save.mockResolvedValue({ status: 'success', data: { ...initial, api_version: 'v2' as const } });
+  mocks.audit.mockResolvedValue({ status: 'success', data: [] });
+  render(<MoadianSettingsForm tenantId="tenant-a" initial={initial} audit={[]} />);
+
+  expect((screen.getByLabelText('نسخه اتصال سامانه مودیان') as HTMLSelectElement).value).toBe('v1');
+  fireEvent.change(screen.getByLabelText('نسخه اتصال سامانه مودیان'), { target: { value: 'v2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ api_version: 'v2' })));
 });
 
 it('marks an official failure as failure and clears stale results after editing', async () => {
