@@ -6,7 +6,7 @@ import { Alert, Badge, Button, Input } from '@/components/ui';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
 import { formatDate, toEn } from '@/lib/utils/format';
-import { getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setItemCodeAction, setUnitCodeAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
+import { getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setLineCodesAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
 import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, OfficialInquiry, Submission, SubmissionStatus, TaxpayerResult, WorkbenchStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
 
@@ -99,19 +99,16 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     setUnitCodes(u.status === 'success' ? u.data : {});
     setPayments(p.status === 'success' ? p.data : []);
   });
-  const saveUnitCode = (unit: string, code: string) => start(async () => {
-    const r = await setUnitCodeAction(tenantId, unit, toEn(code).trim());
-    if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره کد واحد «${unit}» ناموفق بود: ${r.message}` });
-    setUnitCodes(r.data);
+  const saveLineCodes = (lineType: string, itemId: string, unit: string, itemCode: string, unitCode: string) => start(async () => {
+    setMappingMessage(null);
+    const r = await setLineCodesAction(tenantId, { item_type: lineType, item_id: itemId, item_code: toEn(itemCode).trim(), unit_name: unit, unit_code: toEn(unitCode).trim() });
+    if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره نگاشت ردیف ناموفق بود: ${r.message}` });
+    const itemKey = `${lineType}:${itemId}`;
+    if (!r.data.items[itemKey] || !r.data.units[unit]) return setMappingMessage({ ok: false, text: 'پاسخ ذخیره موفق بود، اما نگاشت در بازخوانی پایگاه داده دیده نشد.' });
+    setCodes(r.data.items);
+    setUnitCodes(r.data.units);
     setError(null);
-    setMappingMessage({ ok: true, text: `کد واحد «${unit}» ذخیره و از پایگاه داده بازخوانی شد.` });
-  });
-  const saveCode = (lineType: string, itemId: string, code: string) => start(async () => {
-    const r = await setItemCodeAction(tenantId, lineType, itemId, toEn(code).trim());
-    if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره شناسه مالیاتی ناموفق بود: ${r.message}` });
-    setCodes(r.data);
-    setError(null);
-    setMappingMessage({ ok: true, text: 'شناسه مالیاتی ذخیره و از پایگاه داده بازخوانی شد.' });
+    setMappingMessage({ ok: true, text: `شناسه مالیاتی کالا و کد واحد «${unit}» با هم ذخیره و از پایگاه داده بازخوانی شدند.` });
   });
   const sendPayment = (e: React.FormEvent<HTMLFormElement>) => start(async () => {
     e.preventDefault();
@@ -275,6 +272,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <tbody>
               {detail.document?.lines.map((l, i) => {
                 const k = `${l.line_type}:${l.item_id}`;
+                const mappingFormId = `tax-line-mapping-${l.item_id}-${i}`;
                 return (
                   <tr key={i} className="border-t border-[var(--border-primary)]">
                     <td className="px-2 py-1">{(i + 1).toLocaleString('fa-IR')}</td>
@@ -283,17 +281,15 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                     <td className="px-2 py-1 tabular-nums">{money(l.net)}</td>
                     <td className="px-2 py-1 tabular-nums">{money(l.vat_amount)}</td>
                     <td className="px-2 py-1">
-                      <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('code') as string; saveCode(l.line_type, l.item_id, v); }}>
+                      <form id={mappingFormId} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); saveLineCodes(l.line_type, l.item_id, l.unit, String(f.get('code') ?? ''), String(f.get('ucode') ?? '')); }}>
                         <Input key={`${k}:${codes[k] ?? ''}`} name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
-                        <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
                       </form>
                     </td>
                     <td className="px-2 py-1">
-                      <form className="flex gap-1" title={`کد واحد «${l.unit}» در سامانه (جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی)`}
-                        onSubmit={(e) => { e.preventDefault(); saveUnitCode(l.unit, new FormData(e.currentTarget).get('ucode') as string); }}>
-                        <Input key={`${l.unit}:${unitCodes[l.unit] ?? ''}`} name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={8} className="h-8 w-24" aria-label={`کد واحد ${l.unit}`} />
-                        <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
-                      </form>
+                      <div className="flex gap-1" title={`کد واحد «${l.unit}» در سامانه (جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی)`}>
+                        <Input form={mappingFormId} key={`${l.unit}:${unitCodes[l.unit] ?? ''}`} name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={8} className="h-8 w-24" aria-label={`کد واحد ${l.unit}`} />
+                        <Button form={mappingFormId} type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره هر دو</Button>
+                      </div>
                     </td>
                   </tr>
                 );
