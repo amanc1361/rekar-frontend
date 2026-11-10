@@ -87,3 +87,13 @@ export async function setUnitCodeAction(tenantId: string, unitName: string, code
     return apiAuthed<Record<string, string>>(`${B}/unit-codes`, { tenantId });
   });
 }
+export async function setLineCodesAction(tenantId: string, body: { item_type: string; item_id: string; item_code: string; unit_name: string; unit_code: string }) {
+  return run(async () => {
+    await apiAuthed<unknown>(`${B}/line-codes`, { tenantId, method: 'PUT', body });
+    const [items, units] = await Promise.all([
+      apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId }),
+      apiAuthed<Record<string, string>>(`${B}/unit-codes`, { tenantId }),
+    ]);
+    return { items, units };
+  });
+}
