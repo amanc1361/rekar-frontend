@@ -59,7 +59,10 @@ export async function itemCodesAction(tenantId: string) {
   return run(() => apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId }));
 }
 export async function setItemCodeAction(tenantId: string, itemType: string, itemId: string, code: string) {
-  return run(() => apiAuthed<unknown>(`${B}/item-codes`, { tenantId, method: 'PUT', body: { item_type: itemType, item_id: itemId, code } }));
+  return run(async () => {
+    await apiAuthed<unknown>(`${B}/item-codes`, { tenantId, method: 'PUT', body: { item_type: itemType, item_id: itemId, code } });
+    return apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId });
+  });
 }
 export async function getMoadianSettingsAction(tenantId: string) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId }));
@@ -79,5 +82,8 @@ export async function unitCodesAction(tenantId: string) {
 }
 /** کد واحد اندازه‌گیری سامانه (mu) برای نام واحد — جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی */
 export async function setUnitCodeAction(tenantId: string, unitName: string, code: string) {
-  return run(() => apiAuthed<unknown>(`${B}/unit-codes`, { tenantId, method: 'PUT', body: { unit_name: unitName, code } }));
+  return run(async () => {
+    await apiAuthed<unknown>(`${B}/unit-codes`, { tenantId, method: 'PUT', body: { unit_name: unitName, code } });
+    return apiAuthed<Record<string, string>>(`${B}/unit-codes`, { tenantId });
+  });
 }

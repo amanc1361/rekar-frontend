@@ -5,7 +5,7 @@ import { Eye, History, RefreshCw, RotateCcw, Search, Send, WalletCards } from 'l
 import { Alert, Badge, Button, Input } from '@/components/ui';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
-import { formatDate } from '@/lib/utils/format';
+import { formatDate, toEn } from '@/lib/utils/format';
 import { getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setItemCodeAction, setUnitCodeAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
 import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, OfficialInquiry, Submission, SubmissionStatus, TaxpayerResult, WorkbenchStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
@@ -35,6 +35,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const [officialInquiries, setOfficialInquiries] = useState<OfficialInquiry[] | null>(null);
   const [payments, setPayments] = useState<MoadianPayment[]>([]);
   const [taxpayer, setTaxpayer] = useState<TaxpayerResult | null>(null);
+  const [mappingMessage, setMappingMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const fetchPage = useCallback((p: ListParams) => listSubmissionsAction(tenantId, p), [tenantId]);
   useEffect(() => { void Promise.all([moadianReportAction(tenantId), invoiceCatalogAction(tenantId)]).then(([r,c]) => {
@@ -92,20 +93,25 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const openDetail = (id: string) => start(async () => {
     const [d, c, u, p] = await Promise.all([getSubmissionAction(tenantId, id), itemCodesAction(tenantId), unitCodesAction(tenantId), moadianPaymentsAction(tenantId, id)]);
     if (d.status === 'error') return setError(d.message);
+    setMappingMessage(null);
     setDetail(d.data);
     setCodes(c.status === 'success' ? c.data : {});
     setUnitCodes(u.status === 'success' ? u.data : {});
     setPayments(p.status === 'success' ? p.data : []);
   });
   const saveUnitCode = (unit: string, code: string) => start(async () => {
-    const r = await setUnitCodeAction(tenantId, unit, code);
-    if (r.status === 'error') return setError(r.message);
-    setUnitCodes((c) => ({ ...c, [unit]: code }));
+    const r = await setUnitCodeAction(tenantId, unit, toEn(code).trim());
+    if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره کد واحد «${unit}» ناموفق بود: ${r.message}` });
+    setUnitCodes(r.data);
+    setError(null);
+    setMappingMessage({ ok: true, text: `کد واحد «${unit}» ذخیره و از پایگاه داده بازخوانی شد.` });
   });
   const saveCode = (lineType: string, itemId: string, code: string) => start(async () => {
-    const r = await setItemCodeAction(tenantId, lineType, itemId, code);
-    if (r.status === 'error') return setError(r.message);
-    setCodes((c) => ({ ...c, [`${lineType}:${itemId}`]: code }));
+    const r = await setItemCodeAction(tenantId, lineType, itemId, toEn(code).trim());
+    if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره شناسه مالیاتی ناموفق بود: ${r.message}` });
+    setCodes(r.data);
+    setError(null);
+    setMappingMessage({ ok: true, text: 'شناسه مالیاتی ذخیره و از پایگاه داده بازخوانی شد.' });
   });
   const sendPayment = (e: React.FormEvent<HTMLFormElement>) => start(async () => {
     e.preventDefault();
@@ -227,7 +233,9 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <h3 className="font-semibold">صورتحساب {detail.source_number} — {SOURCE_LABEL[detail.source_type] ?? detail.source_type}</h3>
             <Button type="button" variant="ghost" size="sm" onClick={() => setDetail(null)}>بستن</Button>
           </div>
+          {mappingMessage && <Alert variant={mappingMessage.ok ? 'success' : 'danger'}>{mappingMessage.text}</Alert>}
           {detail.last_response_message && <Alert variant={detail.status === 'send_error' || detail.status === 'rejected' ? 'danger' : 'info'}>
+            <div className="mb-1 text-xs font-semibold">آخرین نتیجه ارسال/اعتبارسنجی قبلی</div>
             <pre className="whitespace-pre-wrap font-sans text-xs">{detail.last_response_message}</pre></Alert>}
           {!!detail.official_errors?.length && <Alert variant="danger">{detail.official_errors.map((x) => <div key={`${x.code}-${x.message}`}><b dir="ltr">{x.code}</b> — {x.message}</div>)}</Alert>}
           {!!detail.official_warnings?.length && <Alert variant="warning">{detail.official_warnings.map((x) => <div key={`${x.code}-${x.message}`}><b dir="ltr">{x.code}</b> — {x.message}</div>)}</Alert>}
@@ -276,14 +284,14 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                     <td className="px-2 py-1 tabular-nums">{money(l.vat_amount)}</td>
                     <td className="px-2 py-1">
                       <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('code') as string; saveCode(l.line_type, l.item_id, v); }}>
-                        <Input name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
+                        <Input key={`${k}:${codes[k] ?? ''}`} name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
                         <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
                       </form>
                     </td>
                     <td className="px-2 py-1">
                       <form className="flex gap-1" title={`کد واحد «${l.unit}» در سامانه (جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی)`}
                         onSubmit={(e) => { e.preventDefault(); saveUnitCode(l.unit, new FormData(e.currentTarget).get('ucode') as string); }}>
-                        <Input name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={5} className="h-8 w-20" aria-label={`کد واحد ${l.unit}`} />
+                        <Input key={`${l.unit}:${unitCodes[l.unit] ?? ''}`} name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={8} className="h-8 w-24" aria-label={`کد واحد ${l.unit}`} />
                         <Button type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره</Button>
                       </form>
                     </td>
