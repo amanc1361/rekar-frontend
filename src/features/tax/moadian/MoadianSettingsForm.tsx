@@ -58,6 +58,7 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   return (
     <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {msg && <Alert variant={msg.ok ? 'success' : 'danger'}>{msg.text}</Alert>}
+      <Alert variant="info">روش اتصال: API v2 مستقیم مودی. شناسه حافظه، کلید خصوصی و گواهی امضای همین مودی استفاده می‌شود و ارسال از مسیر شرکت معتمد پشتیبانی نمی‌شود.</Alert>
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-2">
         <FormField label="شناسه‌ی یکتای حافظه‌ی مالیاتی" htmlFor="m_mem">
       <Input id="m_mem" dir="ltr" value={memoryId} onChange={(e) => { changed(); setMemoryId(e.target.value.toUpperCase()); }} maxLength={6} />
@@ -75,7 +76,7 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
       {s.key_configured && <label className="mt-2 flex items-center gap-2 text-xs text-[var(--danger)]"><input type="checkbox" checked={removeKey} onChange={(e) => { changed(); setRemoveKey(e.target.checked); if (e.target.checked) { setKey(''); setActive(false); } }} /> حذف کلید خصوصی ذخیره‌شده و غیرفعال‌کردن اتصال</label>}
         </div>
         <div className="md:col-span-2">
-          <FormField label="گواهی (PEM، در صورت نیاز)" htmlFor="m_cert" hint={s.certificate_configured ? 'گواهی ثبت شده است' : undefined}>
+          <FormField label="گواهی امضای X.509 (PEM، الزامی برای API v2)" htmlFor="m_cert" hint={s.certificate_configured ? 'گواهی ثبت شده و با کلید خصوصی تطبیق داده شده است' : 'گواهی امضای متعلق به همین حافظه/مودی؛ کلید عمومی به‌تنهایی کافی نیست'}>
       <textarea id="m_cert" dir="ltr" spellCheck={false} value={cert} disabled={removeCert} onChange={(e) => { changed(); setCert(e.target.value); }}
               className="min-h-20 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 font-mono text-xs" />
           </FormField>

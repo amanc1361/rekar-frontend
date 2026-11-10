@@ -4,7 +4,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { BatchResult, MoadianSettings, SettingsAuditEntry, Submission, TestResult } from './types';
+import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, MoadianSettings, OfficialInquiry, SettingsAuditEntry, Submission, TaxpayerResult, TestResult, WorkbenchStatus } from './types';
 
 const B = '/tax/moadian';
 
@@ -33,6 +33,27 @@ export async function sendSubmissionsAction(tenantId: string, ids: string[]) {
 }
 export async function inquireSubmissionsAction(tenantId: string, ids: string[]) {
   return run(() => apiAuthed<BatchResult[]>(`${B}/submissions/inquire`, { tenantId, method: 'POST', body: { ids } }));
+}
+export async function workbenchStatusAction(tenantId: string, ids: string[]) {
+  return run(() => apiAuthed<WorkbenchStatus[]>(`${B}/submissions/workbench-status`, { tenantId, method: 'POST', body: { ids } }));
+}
+export async function moadianReportAction(tenantId: string, params = '') {
+  return run(() => apiAuthed<MoadianReport>(`${B}/reports/summary${params ? `?${params}` : ''}`, { tenantId }));
+}
+export async function invoiceCatalogAction(tenantId: string) {
+  return run(() => apiAuthed<InvoiceCatalog>(`${B}/invoice-catalog`, { tenantId }));
+}
+export async function officialInquiriesAction(tenantId: string, params = '') {
+  return run(() => apiAuthed<OfficialInquiry[]>(`${B}/official-inquiries${params ? `?${params}` : ''}`, { tenantId }));
+}
+export async function taxpayerAction(tenantId: string, economicCode: string) {
+  return run(() => apiAuthed<TaxpayerResult>(`${B}/taxpayer?economic_code=${encodeURIComponent(economicCode)}`, { tenantId }));
+}
+export async function moadianPaymentsAction(tenantId: string, id: string) {
+  return run(() => apiAuthed<MoadianPayment[]>(`${B}/submissions/${id}/payments`, { tenantId }));
+}
+export async function sendMoadianPaymentAction(tenantId: string, id: string, body: { amount: string; method: string; payment_date: string; terminal_number: string; reference_number: string }) {
+  return run(() => apiAuthed<{ status: string; code: string; message: string }>(`${B}/submissions/${id}/payments`, { tenantId, method: 'POST', body }));
 }
 export async function itemCodesAction(tenantId: string) {
   return run(() => apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId }));
