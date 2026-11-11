@@ -29,6 +29,17 @@ export type MoadianSettings = {
   api_version: 'v1' | 'v2'; memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
   certificate_configured: boolean; is_active: boolean; official_connection: string;
   updated_by: string | null; updated_at: string | null;
+  csr_defaults: { organization: string; national_id: string };
+};
+
+export type KeyMaterialInput = {
+  common_name: string; organization: string; organizational_unit: string; province: string; locality: string;
+  national_id: string; email: string; save_private_key: boolean;
+};
+
+export type GeneratedKeyMaterial = {
+  private_key_pem: string; public_key_pem: string; csr_pem: string; fingerprint: string;
+  private_key_saved: boolean; settings?: MoadianSettings;
 };
 
 export type TestResult = { configuration_ok: boolean; official_ok: boolean; problems: string[] | null; official: string; tested_at: string };
