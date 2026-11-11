@@ -8,7 +8,7 @@ vi.mock('./actions', () => ({ generateMoadianKeyMaterialAction: generate }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const settings = {
-  api_version: 'v1' as const, memory_id: '', economic_code: '', key_configured: false, key_fingerprint: '',
+  api_version: 'v1' as const, vat_called: true, memory_id: '', economic_code: '', key_configured: false, key_fingerprint: '',
   certificate_configured: false, is_active: false, official_connection: 'رسمی', updated_by: null, updated_at: null,
   csr_defaults: { organization: 'شرکت ریکار', national_id: '14001234567' },
 };
