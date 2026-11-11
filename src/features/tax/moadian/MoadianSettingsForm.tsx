@@ -8,7 +8,7 @@ import type { MoadianSettings, SettingsAuditEntry, TestResult } from './types';
 import { MoadianKeyGenerator } from './MoadianKeyGenerator';
 
 const AUDIT_LABEL: Record<string, string> = {
-  api_version: 'نسخه اتصال', memory_id: 'شناسه حافظه', economic_code: 'کد اقتصادی', is_active: 'وضعیت اتصال',
+  api_version: 'نسخه اتصال', vat_called: 'وضعیت فراخوان ارزش افزوده', memory_id: 'شناسه حافظه', economic_code: 'کد اقتصادی', is_active: 'وضعیت اتصال',
   private_key_replaced: 'جایگزینی کلید', private_key_removed: 'حذف کلید', private_key_reencrypted: 'بازرمزنگاری کلید',
   certificate_replaced: 'جایگزینی گواهی', certificate_removed: 'حذف گواهی',
 };
@@ -20,6 +20,7 @@ const AUDIT_LABEL: Record<string, string> = {
 export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: { tenantId: string; initial: MoadianSettings; audit: SettingsAuditEntry[] }) {
   const [s, setS] = useState(initial);
   const [apiVersion, setApiVersion] = useState<'v1' | 'v2'>(initial.api_version || 'v1');
+  const [vatCalled, setVATCalled] = useState(initial.vat_called ?? true);
   const [memoryId, setMemoryId] = useState(initial.memory_id);
   const [economicCode, setEconomicCode] = useState(initial.economic_code);
   const [key, setKey] = useState('');
@@ -31,14 +32,15 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [test, setTest] = useState<TestResult | null>(null);
   const [pending, start] = useTransition();
-  const dirty = apiVersion !== s.api_version || memoryId !== s.memory_id || economicCode !== s.economic_code || active !== s.is_active || key !== '' || cert !== '' || removeKey || removeCert;
+  const dirty = apiVersion !== s.api_version || vatCalled !== s.vat_called || memoryId !== s.memory_id || economicCode !== s.economic_code || active !== s.is_active || key !== '' || cert !== '' || removeKey || removeCert;
   const changed = () => { setTest(null); setMsg(null); };
 
   const save = () => start(async () => {
-    const r = await saveMoadianSettingsAction(tenantId, { api_version: apiVersion, memory_id: memoryId, economic_code: economicCode, private_key_pem: key, certificate_pem: cert, remove_private_key: removeKey, remove_certificate: removeCert, is_active: active });
+    const r = await saveMoadianSettingsAction(tenantId, { api_version: apiVersion, vat_called: vatCalled, memory_id: memoryId, economic_code: economicCode, private_key_pem: key, certificate_pem: cert, remove_private_key: removeKey, remove_certificate: removeCert, is_active: active });
     if (r.status === 'error') return setMsg({ ok: false, text: r.message });
     setS(r.data);
     setApiVersion(r.data.api_version);
+    setVATCalled(r.data.vat_called);
     setMemoryId(r.data.memory_id);
     setEconomicCode(r.data.economic_code);
     setActive(r.data.is_active);
@@ -60,6 +62,7 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   const generatedKeySaved = (next: MoadianSettings) => {
     setS(next);
     setApiVersion(next.api_version);
+    setVATCalled(next.vat_called);
     setMemoryId(next.memory_id);
     setEconomicCode(next.economic_code);
     setActive(next.is_active);
@@ -80,6 +83,13 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
           <select id="m_api_version" value={apiVersion} onChange={(e) => { changed(); setApiVersion(e.target.value as 'v1' | 'v2'); }} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
             <option value="v1">API v1 (پیش‌فرض)</option>
             <option value="v2">API v2 (گواهی‌محور)</option>
+          </select>
+        </FormField>
+        <div />
+        <FormField label="وضعیت فراخوان مالیات بر ارزش افزوده" htmlFor="m_vat_called" hint={vatCalled ? 'نرخ و مبلغ مالیات طبق اقلام صورتحساب ارسال می‌شود' : 'طبق جدول ۴۳ دستورالعمل V7.9، نرخ و مبلغ مالیات ارسالی صفر می‌شود'}>
+          <select id="m_vat_called" value={vatCalled ? 'called' : 'not_called'} onChange={(e) => { changed(); setVATCalled(e.target.value === 'called'); }} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
+            <option value="called">فراخوان‌شده ارزش افزوده</option>
+            <option value="not_called">فراخوان‌نشده ارزش افزوده</option>
           </select>
         </FormField>
         <div />

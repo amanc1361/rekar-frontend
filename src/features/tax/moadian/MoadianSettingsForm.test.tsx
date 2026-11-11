@@ -13,7 +13,7 @@ vi.mock('./actions', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const initial = {
-  api_version: 'v1' as const, memory_id: 'A1B2C3', economic_code: '14001234567', key_configured: false, key_fingerprint: '',
+  api_version: 'v1' as const, vat_called: true, memory_id: 'A1B2C3', economic_code: '14001234567', key_configured: false, key_fingerprint: '',
   certificate_configured: false, is_active: false, official_connection: 'اتصال رسمی', updated_by: null, updated_at: null,
   csr_defaults: { organization: 'شرکت نمونه', national_id: '14001234567' },
 };
@@ -28,10 +28,20 @@ it('saves only RSA credential input and refreshes the security audit', async () 
   fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
 
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', expect.objectContaining({
-    api_version: 'v1', memory_id: 'A1B2C3', private_key_pem: expect.stringContaining('PRIVATE KEY'), remove_private_key: false,
+    api_version: 'v1', vat_called: true, memory_id: 'A1B2C3', private_key_pem: expect.stringContaining('PRIVATE KEY'), remove_private_key: false,
     remove_certificate: false, is_active: true,
   })));
   await waitFor(() => expect(mocks.audit).toHaveBeenCalledWith('tenant-a'));
+});
+
+it('saves the official VAT call status explicitly', async () => {
+  mocks.save.mockResolvedValue({ status: 'success', data: { ...initial, vat_called: false } });
+  mocks.audit.mockResolvedValue({ status: 'success', data: [] });
+  render(<MoadianSettingsForm tenantId="tenant-a" initial={initial} audit={[]} />);
+
+  fireEvent.change(screen.getByLabelText('وضعیت فراخوان مالیات بر ارزش افزوده'), { target: { value: 'not_called' } });
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ vat_called: false })));
 });
 
 it('keeps v1 as default and can explicitly select v2', async () => {

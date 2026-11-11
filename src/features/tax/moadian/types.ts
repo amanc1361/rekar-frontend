@@ -26,7 +26,7 @@ export type Submission = {
 export type BatchResult = { id: string; number: string; outcome: 'sent' | 'pending' | 'invalid' | 'failed' | 'skipped' | 'inquired'; status: string; messages: string[] | null };
 
 export type MoadianSettings = {
-  api_version: 'v1' | 'v2'; memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
+  api_version: 'v1' | 'v2'; vat_called: boolean; memory_id: string; economic_code: string; key_configured: boolean; key_fingerprint: string;
   certificate_configured: boolean; is_active: boolean; official_connection: string;
   updated_by: string | null; updated_at: string | null;
   csr_defaults: { organization: string; national_id: string };
