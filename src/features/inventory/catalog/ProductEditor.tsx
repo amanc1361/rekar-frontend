@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Check, Lock, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
@@ -16,6 +16,8 @@ import type {
   TrackingType, UnitGroup, VariantInput,
 } from './types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { itemCodesAction, setProductTaxMappingAction, unitCodesAction } from '@/features/tax/moadian/actions';
+import { TaxCatalogPicker, type TaxMappingDraft } from '@/features/tax/moadian/TaxCatalogPicker';
 
 // ═══════════════════════════════════════════════════════════════════════
 // فرم واحد کالا — تعریف و ویرایش با یک ساختار.
@@ -117,11 +119,26 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
   const [attributes, setAttributes] = useState(attrsInit);
   const [f, setF] = useState<SaveProductRequest>(() => initial(product, unitsInit, taxProfiles, priceLists, nextCode));
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [taxMapping, setTaxMapping] = useState<TaxMappingDraft>({ item: null, code: '', unitCode: '' });
   const [pending, start] = useTransition();
   const set = <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => setF((s) => ({ ...s, [k]: v }));
 
   const unitName = (id: string | null) => units.find((u) => u.id === (id ?? f.base_unit_id))?.name ?? '';
   const productUnits = [f.base_unit_id, ...f.units.map((u) => u.unit_id)].filter(Boolean);
+
+  useEffect(() => {
+    if (!product) return;
+    void Promise.all([itemCodesAction(tenantId), unitCodesAction(tenantId)]).then(([items, mappedUnits]) => {
+      const code = items.status === 'success'
+        ? product.variants.map((v) => items.data[`goods:${v.id}`]).find(Boolean) ?? ''
+        : '';
+      const baseName = units.find((u) => u.id === f.base_unit_id)?.name ?? '';
+      const unitCode = mappedUnits.status === 'success' ? mappedUnits.data[baseName] ?? '' : '';
+      setTaxMapping((old) => ({ ...old, code, unitCode }));
+    });
+  // Initial persisted mapping is loaded once for this product revision.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, tenantId]);
 
   // ── ذخیره ─────────────────────────────────────────────────────────
   const normalize = (r: SaveProductRequest): SaveProductRequest => {
@@ -148,6 +165,22 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
     const body = normalize(f);
     const r = editing ? await updateProductAction(tenantId, product!.id, body) : await createProductAction(tenantId, body);
     if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
+    if (taxMapping.code) {
+      if (!taxMapping.unitCode) {
+        setMsg({ kind: 'err', text: 'کالا ذخیره شد، اما برای ثبت نگاشت مالیاتی باید واحد رسمی سامانه را انتخاب کنید.' });
+        if (!editing) router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1&tax_mapping_error=1`);
+        return;
+      }
+      const mapping = await setProductTaxMappingAction(tenantId, {
+        item_type: 'goods', item_ids: r.data.variants.filter((v) => v.is_active).map((v) => v.id), item_code: taxMapping.code,
+        unit_name: units.find((u) => u.id === body.base_unit_id)?.name ?? '', unit_code: taxMapping.unitCode,
+      });
+      if (mapping.status === 'error') {
+        if (!editing) router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1&tax_mapping_error=1`);
+        else setMsg({ kind: 'err', text: `کالا ذخیره شد، اما نگاشت مالیاتی ذخیره نشد: ${mapping.message}` });
+        return;
+      }
+    }
     if (!editing) {
       router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1`);
       return;
@@ -233,6 +266,16 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
               : 'شماره سریال هر واحد در رسید انبار ثبت می‌شود و در خروج، تعداد سریال‌ها باید با مقدار برابر باشد.'}
           </p>
         )}
+      </Section>
+
+      <Section title="شناسه مالیاتی سامانه مودیان" hint="این نگاشت یک‌بار برای کالا ذخیره می‌شود و در تمام صورتحساب‌ها استفاده خواهد شد.">
+        <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
+        {taxMapping.item && f.tax_profile_id && (() => {
+          const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
+          const officialRate = Number(taxMapping.item.vat_rate);
+          return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
+        })()}
+        {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
       </Section>
 
       {f.structure_type === 'simple' ? (

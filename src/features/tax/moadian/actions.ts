@@ -4,7 +4,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { BatchResult, GeneratedKeyMaterial, InvoiceCatalog, KeyMaterialInput, MoadianPayment, MoadianReport, MoadianSettings, OfficialInquiry, SettingsAuditEntry, Submission, TaxpayerResult, TestResult, WorkbenchStatus } from './types';
+import type { BatchResult, CatalogImport, CatalogStatus, GeneratedKeyMaterial, InvoiceCatalog, KeyMaterialInput, MoadianPayment, MoadianReport, MoadianSettings, OfficialCatalogItem, OfficialInquiry, OfficialTaxUnit, SettingsAuditEntry, Submission, TaxpayerResult, TestResult, WorkbenchStatus } from './types';
 
 const B = '/tax/moadian';
 
@@ -63,6 +63,21 @@ export async function setItemCodeAction(tenantId: string, itemType: string, item
     await apiAuthed<unknown>(`${B}/item-codes`, { tenantId, method: 'PUT', body: { item_type: itemType, item_id: itemId, code } });
     return apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId });
   });
+}
+export async function searchOfficialCatalogAction(tenantId: string, q: string, limit = 20) {
+  return run(() => apiAuthed<OfficialCatalogItem[]>(`${B}/catalog/search`, { tenantId, query: { q, limit } }));
+}
+export async function officialTaxUnitsAction(tenantId: string) {
+  return run(() => apiAuthed<OfficialTaxUnit[]>(`${B}/official-units`, { tenantId }));
+}
+export async function catalogStatusAction(tenantId: string) {
+  return run(() => apiAuthed<CatalogStatus>(`${B}/catalog/status`, { tenantId }));
+}
+export async function importOfficialCatalogAction(tenantId: string, form: FormData) {
+  return run(() => apiAuthed<CatalogImport>(`${B}/catalog/import`, { tenantId, method: 'POST', body: form }));
+}
+export async function setProductTaxMappingAction(tenantId: string, body: { item_type: 'goods' | 'service'; item_ids: string[]; item_code: string; unit_name: string; unit_code: string }) {
+  return run(() => apiAuthed<{ saved: number }>(`${B}/item-codes/bulk`, { tenantId, method: 'PUT', body }));
 }
 export async function getMoadianSettingsAction(tenantId: string) {
   return run(() => apiAuthed<MoadianSettings>(`${B}/settings`, { tenantId }));

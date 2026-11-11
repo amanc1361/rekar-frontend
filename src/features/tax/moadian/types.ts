@@ -60,3 +60,11 @@ export type InvoiceCatalog = {
     adapter_available: boolean; available_types: number[]; available_subjects: number[] }[];
   subjects: { value: number; title: string }[];
 };
+
+export type OfficialCatalogItem = {
+  code: string; description: string; vat_rate: string; taxable: boolean; taxable_label: string;
+  run_date: number; expiration_date: number | null; identifier_type: string; pricing_description: string;
+};
+export type OfficialTaxUnit = { code: string; name: string; document_version: string; document_date: number; active: boolean };
+export type CatalogImport = { id: string; source_file: string; source_sha256: string; source_timestamp: string | null; status: string; row_count: number; created_at: string; completed_at: string | null };
+export type CatalogStatus = { current_rows: number; codes: number; last_import: CatalogImport | null };
