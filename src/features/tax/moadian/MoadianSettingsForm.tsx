@@ -72,7 +72,7 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
   return (
     <div className="max-w-3xl space-y-4">
       {msg && <Alert variant={msg.ok ? 'success' : 'danger'}>{msg.text}</Alert>}
-      <Alert variant="info">اتصال مستقیم و بدون شرکت معتمد انجام می‌شود. API v1 پیش‌فرض است؛ API v2 فقط با انتخاب صریح و ثبت گواهی X.509 استفاده می‌شود.</Alert>
+      
       <MoadianKeyGenerator tenantId={tenantId} settings={s} onSettingsChanged={generatedKeySaved} />
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-2">
