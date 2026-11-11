@@ -19,7 +19,9 @@ const nextConfig: NextConfig = {
       // فایل سرفصل‌ها/طرف‌حساب‌ها کوچک است و مشکلی ندارد، ولی فایل اسناد
       // حسابداری با هزاران ردیف از این حد رد می‌شود و Next با ۴۰۴ رد می‌کند.
       // اینجا به ۲۵ مگابایت افزایش می‌دهیم.
-      bodySizeLimit: '25mb',
+      // Official goods/service ZIP snapshots are currently about 33 MB and
+      // grow over time; backend still enforces its own 512 MB hard limit.
+      bodySizeLimit: '100mb',
     },
   },
 
