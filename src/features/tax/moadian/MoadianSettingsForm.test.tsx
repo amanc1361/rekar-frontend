@@ -7,6 +7,7 @@ vi.mock('./actions', () => ({
   saveMoadianSettingsAction: mocks.save,
   testMoadianConnectionAction: mocks.test,
   getMoadianSettingsAuditAction: mocks.audit,
+  generateMoadianKeyMaterialAction: vi.fn(),
 }));
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -14,6 +15,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const initial = {
   api_version: 'v1' as const, memory_id: 'A1B2C3', economic_code: '14001234567', key_configured: false, key_fingerprint: '',
   certificate_configured: false, is_active: false, official_connection: 'اتصال رسمی', updated_by: null, updated_at: null,
+  csr_defaults: { organization: 'شرکت نمونه', national_id: '14001234567' },
 };
 
 it('saves only RSA credential input and refreshes the security audit', async () => {

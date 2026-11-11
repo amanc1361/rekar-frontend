@@ -5,6 +5,7 @@ import { KeyRound, PlugZap, Save } from 'lucide-react';
 import { Alert, Badge, Button, FormField, Input } from '@/components/ui';
 import { getMoadianSettingsAuditAction, saveMoadianSettingsAction, testMoadianConnectionAction } from './actions';
 import type { MoadianSettings, SettingsAuditEntry, TestResult } from './types';
+import { MoadianKeyGenerator } from './MoadianKeyGenerator';
 
 const AUDIT_LABEL: Record<string, string> = {
   api_version: 'نسخه اتصال', memory_id: 'شناسه حافظه', economic_code: 'کد اقتصادی', is_active: 'وضعیت اتصال',
@@ -56,11 +57,24 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
     if (r.status === 'error') return setMsg({ ok: false, text: r.message });
     setTest(r.data);
   });
+  const generatedKeySaved = (next: MoadianSettings) => {
+    setS(next);
+    setApiVersion(next.api_version);
+    setMemoryId(next.memory_id);
+    setEconomicCode(next.economic_code);
+    setActive(next.is_active);
+    setKey('');
+    setRemoveKey(false);
+    changed();
+    void getMoadianSettingsAuditAction(tenantId).then((a) => { if (a.status === 'success') setAudit(a.data); });
+  };
 
   return (
-    <form className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <div className="max-w-3xl space-y-4">
       {msg && <Alert variant={msg.ok ? 'success' : 'danger'}>{msg.text}</Alert>}
       <Alert variant="info">اتصال مستقیم و بدون شرکت معتمد انجام می‌شود. API v1 پیش‌فرض است؛ API v2 فقط با انتخاب صریح و ثبت گواهی X.509 استفاده می‌شود.</Alert>
+      <MoadianKeyGenerator tenantId={tenantId} settings={s} onSettingsChanged={generatedKeySaved} />
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-2">
         <FormField label="نسخه اتصال سامانه مودیان" htmlFor="m_api_version" hint={apiVersion === 'v1' ? 'پیش‌فرض فعلی؛ گواهی X.509 لازم نیست' : 'نسخه گواهی‌محور؛ گواهی X.509 الزامی است'}>
           <select id="m_api_version" value={apiVersion} onChange={(e) => { changed(); setApiVersion(e.target.value as 'v1' | 'v2'); }} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
@@ -111,12 +125,13 @@ export function MoadianSettingsForm({ tenantId, initial, audit: initialAudit }: 
           </div>
         </Alert>
       )}
+      </form>
   {audit.length > 0 && <section className="max-w-3xl rounded-xl border border-[var(--border-primary)] p-4">
     <h2 className="mb-3 text-sm font-semibold">تاریخچه تغییرات امنیتی</h2>
     <div className="space-y-2 text-xs">{audit.map((x) => <div key={x.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--border-primary)] pb-2 last:border-0">
       <span>{x.changed_fields.map((field) => AUDIT_LABEL[field] ?? field).join('، ')}</span><span className="text-[var(--text-tertiary)]">{new Date(x.created_at).toLocaleString('fa-IR')}</span>
     </div>)}</div>
   </section>}
-    </form>
+    </div>
   );
 }
