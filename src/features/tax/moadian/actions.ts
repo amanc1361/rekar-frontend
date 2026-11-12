@@ -4,7 +4,7 @@ import { getErrorMessage } from '@/lib/api';
 import { apiAuthed, apiAuthedWithMeta } from '@/lib/auth/session';
 import { listQueryString, type ListPage, type ListParams } from '@/lib/list/params';
 import type { ActionResult } from '@/features/auth/types';
-import type { BatchResult, CatalogImport, CatalogStatus, GeneratedKeyMaterial, InvoiceCatalog, KeyMaterialInput, MoadianPayment, MoadianReport, MoadianSettings, OfficialCatalogItem, OfficialInquiry, OfficialTaxUnit, SettingsAuditEntry, Submission, TaxpayerResult, TestResult, WorkbenchStatus } from './types';
+import type { BatchResult, CatalogImport, CatalogStatus, GeneratedKeyMaterial, InvoiceCatalog, KeyMaterialInput, MoadianPayment, MoadianReport, MoadianSettings, OfficialCatalogSearchResult, OfficialInquiry, OfficialTaxUnit, SettingsAuditEntry, Submission, TaxpayerResult, TestResult, WorkbenchStatus } from './types';
 
 const B = '/tax/moadian';
 
@@ -64,8 +64,8 @@ export async function setItemCodeAction(tenantId: string, itemType: string, item
     return apiAuthed<Record<string, string>>(`${B}/item-codes`, { tenantId });
   });
 }
-export async function searchOfficialCatalogAction(tenantId: string, q: string, limit = 20) {
-  return run(() => apiAuthed<OfficialCatalogItem[]>(`${B}/catalog/search`, { tenantId, query: { q, limit } }));
+export async function searchOfficialCatalogAction(tenantId: string, q: string, limit = 50, offset = 0) {
+  return run(() => apiAuthed<OfficialCatalogSearchResult>(`${B}/catalog/search`, { tenantId, query: { q, limit, offset, paged: 'true' } }));
 }
 export async function officialTaxUnitsAction(tenantId: string) {
   return run(() => apiAuthed<OfficialTaxUnit[]>(`${B}/official-units`, { tenantId }));
