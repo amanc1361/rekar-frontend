@@ -100,14 +100,15 @@ export async function resolveAccountsByCodesAction(
 export async function searchAccountsAction(
   tenantId: string,
   query: string,
-  postableOnly = true
+  postableOnly = true,
+  level?: number,
 ): Promise<ActionResult<LedgerAccount[]>> {
   try {
     const data = await apiAuthed<LedgerAccount[]>(
       '/accounting/accounts/search',
       {
         tenantId,
-        query: { q: query, postable_only: String(postableOnly), limit: 30 },
+        query: { q: query, postable_only: String(postableOnly), level, limit: 30 },
       }
     );
     return { status: 'success', data };

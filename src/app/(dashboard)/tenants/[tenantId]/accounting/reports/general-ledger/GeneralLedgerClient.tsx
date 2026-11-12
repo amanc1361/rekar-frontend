@@ -113,13 +113,14 @@ export function GeneralLedgerClient({
         printDisabled={!account || !report}
         pending={pending}
       >
-        <ReportFilterField label="سرفصل (قابل ثبت)" className="w-56">
+        <ReportFilterField label="حساب کل" className="w-56">
           <AccountPicker
             tenantId={tenantId}
             value={account}
             onChange={setAccount}
-            postableOnly={true}
-            placeholder="جستجو سرفصل..."
+            postableOnly={false}
+            level={1}
+            placeholder="جستجوی حساب کل..."
           />
         </ReportFilterField>
       </ReportFilterBar>

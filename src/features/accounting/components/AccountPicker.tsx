@@ -23,6 +23,7 @@ type Props = {
   value?: LedgerAccount | null;
   onChange: (account: LedgerAccount | null) => void;
   postableOnly?: boolean;
+  level?: number;
   placeholder?: string;
   error?: boolean;
   disabled?: boolean;
@@ -38,7 +39,7 @@ type Props = {
 export function AccountPicker({
   tenantId, value, onChange,
   postableOnly = true, placeholder = 'جستجو سرفصل (کد یا نام)...',
-  error, disabled, onSelectComplete, allowCreate = false,
+  level, error, disabled, onSelectComplete, allowCreate = false,
 }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [recents, setRecents] = useState<LedgerAccount[]>([]);
@@ -105,7 +106,7 @@ export function AccountPicker({
 
     debounceRef.current = window.setTimeout(() => {
       startTransition(async () => {
-        const result = await searchAccountsAction(tenantId, toEn(query), postableOnly);
+        const result = await searchAccountsAction(tenantId, toEn(query), postableOnly, level);
         if (result.status === 'success') {
           setResults(result.data);
           setResultsFor(query);
@@ -117,7 +118,7 @@ export function AccountPicker({
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [query, isOpen, tenantId, postableOnly]);
+  }, [query, isOpen, tenantId, postableOnly, level]);
 
   useEffect(() => {
     if (!isOpen) setHighlightedIndex(0);
