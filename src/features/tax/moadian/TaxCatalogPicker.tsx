@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Alert, FormField, Input } from '@/components/ui';
+import { Alert, Button, FormField, Input } from '@/components/ui';
 import { officialTaxUnitsAction, searchOfficialCatalogAction } from './actions';
 import type { OfficialCatalogItem, OfficialTaxUnit } from './types';
 
@@ -22,7 +22,11 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
   const [results, setResults] = useState<OfficialCatalogItem[]>([]);
   const [units, setUnits] = useState<OfficialTaxUnit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
   const [error, setError] = useState('');
+  const searchSequence = useRef(0);
 
   useEffect(() => {
     void officialTaxUnitsAction(tenantId).then((r) => {
@@ -48,24 +52,48 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
     if (value.item || !value.code) return;
     void searchOfficialCatalogAction(tenantId, value.code, 5).then((r) => {
       if (r.status === 'success') {
-        const exact = r.data.find((x) => x.code === value.code);
+        const exact = r.data.items.find((x) => x.code === value.code);
         if (exact) onChange({ ...value, item: exact });
       }
     });
   }, [tenantId, value, onChange]);
 
   useEffect(() => {
-    if (query.trim().length < 2) { setResults([]); return; }
+    const sequence = ++searchSequence.current;
+    setResults([]); setHasMore(false); setNextOffset(0); setLoadingMore(false);
+    if (query.trim().length < 2) { setLoading(false); return; }
     const timer = window.setTimeout(() => {
       setLoading(true); setError('');
-      void searchOfficialCatalogAction(tenantId, query.trim(), 20).then((r) => {
+      void searchOfficialCatalogAction(tenantId, query.trim(), 50, 0).then((r) => {
+        if (sequence !== searchSequence.current) return;
         setLoading(false);
         if (r.status === 'error') { setError(r.message); setResults([]); }
-        else setResults(r.data);
+        else {
+          setResults(r.data.items);
+          setHasMore(r.data.has_more);
+          setNextOffset(r.data.next_offset);
+        }
       });
     }, 400);
     return () => window.clearTimeout(timer);
   }, [tenantId, query]);
+
+  const loadMore = () => {
+    if (loadingMore || !hasMore) return;
+    const sequence = searchSequence.current;
+    setLoadingMore(true); setError('');
+    void searchOfficialCatalogAction(tenantId, query.trim(), 50, nextOffset).then((r) => {
+      if (sequence !== searchSequence.current) return;
+      setLoadingMore(false);
+      if (r.status === 'error') { setError(r.message); return; }
+      setResults((current) => {
+        const seen = new Set(current.map((item) => item.code));
+        return [...current, ...r.data.items.filter((item) => !seen.has(item.code))];
+      });
+      setHasMore(r.data.has_more);
+      setNextOffset(r.data.next_offset);
+    });
+  };
 
   const selectedUnit = useMemo(() => units.find((x) => x.code === value.unitCode), [units, value.unitCode]);
   return (
@@ -86,6 +114,9 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
           <div className="mt-1 text-[var(--text-tertiary)]">اعتبار از {dateLabel(item.run_date)} تا {dateLabel(item.expiration_date)} · {item.identifier_type}</div>
         </button>)}
       </div>}
+      {hasMore && <Button type="button" size="sm" variant="secondary" loading={loadingMore} onClick={loadMore}>
+        نمایش نتایج بیشتر
+      </Button>}
       {value.code && <div className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs">
         شناسه انتخاب‌شده: <b dir="ltr">{value.code}</b>{value.item && <> — نرخ رسمی {Number(value.item.vat_rate).toLocaleString('fa-IR')}٪</>}
       </div>}
