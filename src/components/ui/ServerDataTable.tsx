@@ -27,6 +27,8 @@ export type ServerColumn<T> = {
   width?: string;
   sortable?: boolean;
   filterable?: boolean;
+  /** چیدمان فیلترهای بازه‌ای؛ برای جدول‌های عریض می‌توان دو ورودی را کنار هم گذاشت. */
+  rangeFilterLayout?: 'row' | 'column';
   render?: (row: T) => ReactNode;
   /** مقدار برای چاپ و اکسل (پیش‌فرض: row[key]) */
   value?: (row: T) => string | number | null | undefined;
@@ -257,7 +259,7 @@ export function ServerDataTable<T>({
                   const sortable = c.sortable !== false;
                   const active = sort === c.key;
                   return (
-                    <th key={c.key} className={`px-2 py-2.5 font-medium leading-tight ${alignCls(c.align)}`} style={{ minWidth: c.width }}>
+                    <th key={c.key} className={`whitespace-nowrap px-2 py-2.5 font-medium leading-tight ${alignCls(c.align)}`} style={{ minWidth: c.width }}>
                       {sortable ? (
                         <button type="button" onClick={() => toggleSort(c.key)}
                           className={`inline-flex items-center gap-1 hover:text-[var(--text-primary)] ${active ? 'text-[var(--color-brand-600)]' : ''}`}
@@ -272,14 +274,12 @@ export function ServerDataTable<T>({
               </tr>
               <tr className="border-t border-[var(--border-primary)]">
                 {columns.map((c) => (
-                  <th key={c.key} className="px-2 py-1.5 font-normal">
+                  <th key={c.key} className="align-top px-2 py-1.5 font-normal">
                     {c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
                       c.kind === 'date' ? (
-                        // تاریخ شمسی (مقدار ISO برای سرور، مثل همه‌ی فرم‌های پروژه)
-                        // «از» و «تا» زیر هم: ستون تاریخ پهن نمی‌شود و جدول در عرض صفحه جا می‌شود
-                        <div className="flex min-w-[8.5rem] flex-col gap-1">
-                          <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از" className="h-8 text-xs" />
-                          <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا" className="h-8 text-xs" />
+                        <div className={c.rangeFilterLayout === 'row' ? 'grid min-w-[19rem] grid-cols-2 gap-2' : 'flex min-w-[8.5rem] flex-col gap-1'}>
+                          <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
+                          <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
                         </div>
                       ) : (
                         <div className="flex gap-1">

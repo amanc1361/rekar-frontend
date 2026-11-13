@@ -179,7 +179,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const columns: ServerColumn<Submission>[] = [
     { key: 'select', header: '', sortable: false, filterable: false, width: '2.5rem', value: () => '',
       render: (s) => <input type="checkbox" aria-label={`انتخاب ${s.source_number}`} checked={selected.has(s.id)} onChange={() => toggle(s.id)} /> },
-    { key: 'source_date', header: 'تاریخ', kind: 'date', width: '7rem', render: (s) => formatDate(s.source_date), value: (s) => formatDate(s.source_date) },
+    { key: 'source_date', header: 'تاریخ صورتحساب', kind: 'date', width: '20rem', rangeFilterLayout: 'row', render: (s) => formatDate(s.source_date), value: (s) => formatDate(s.source_date) },
     { key: 'send_rule', header: 'قاعده ارسال', sortable: false, filterable: false, width: '9rem', value: (s) => isArticle9(s) ? 'ماده ۹' : 'عادی',
       render: (s) => <Badge size="sm" variant={isArticle9(s) ? 'warning' : 'success'}>{isArticle9(s) ? `ماده ۹ · ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز` : 'داخل مهلت عادی'}</Badge> },
     { key: 'source_type', header: 'نوع سند', kind: 'enum', width: '7rem', options: Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label })),
