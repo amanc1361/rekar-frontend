@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, CreditCard, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Menu, X, Tag, LifeBuoy, FileStack, LayoutTemplate } from 'lucide-react';
+import { LayoutDashboard, Users, CreditCard, MessageSquare, Settings, LogOut, ShieldCheck, Building2, Menu, X, Tag, LifeBuoy, FileStack, LayoutTemplate, Database } from 'lucide-react';
 import { adminLogoutAction } from '@/features/platform-admin/actions';
 
 // گروه‌بندی: چهار آیتم مربوط به فروش قبلاً پراکنده بودند و پیدا کردن
@@ -34,6 +34,7 @@ const NAV_GROUPS = [
     title: 'سامانه',
     items: [
 	  { href: '/platform-admin/storefront-library', label: 'کتابخانه فروشگاه‌ساز', icon: LayoutTemplate },
+      { href: '/platform-admin/tax-catalog', label: 'کاتالوگ شناسه مالیاتی', icon: Database },
       { href: '/platform-admin/accounting-posting', label: 'قالب‌های سند حسابداری', icon: FileStack },
       { href: '/platform-admin/inventory-types', label: 'انواع عملیات انبار', icon: FileStack },
       { href: '/platform-admin/settings', label: 'تنظیمات', icon: Settings },
