@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
-import { AlertTriangle, Eye, History, RefreshCw, RotateCcw, Search, Send, WalletCards } from 'lucide-react';
+import { AlertTriangle, Eye, History, RefreshCw, RotateCcw, Search, Send, Trash2, WalletCards } from 'lucide-react';
 import { Alert, Badge, Button, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
 import { formatDate, toEn } from '@/lib/utils/format';
-import { getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setLineCodesAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
+import { deleteItemCodeAction, getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setLineCodesAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
 import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, OfficialInquiry, Submission, SubmissionStatus, TaxpayerResult, WorkbenchStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
 
@@ -153,6 +153,17 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     setError(null);
     setMappingMessage({ ok: true, text: `شناسه مالیاتی کالا و کد واحد «${unit}» با هم ذخیره و از پایگاه داده بازخوانی شدند.` });
   });
+  const deleteItemCode = async (lineType: string, itemId: string, name: string) => {
+    if (!await confirmAction(`شناسه مالیاتی ثبت‌شده برای «${name}» حذف شود؟ پس از حذف، این قلم تا انتخاب شناسه جدید قابل ارسال به سامانه مودیان نیست.`, { danger: true, confirmLabel: 'حذف شناسه' })) return;
+    start(async () => {
+      setMappingMessage(null);
+      const r = await deleteItemCodeAction(tenantId, lineType, itemId);
+      if (r.status === 'error') return setMappingMessage({ ok: false, text: r.message });
+      const key = `${lineType}:${itemId}`;
+      setCodes((current) => { const next = { ...current }; delete next[key]; return next; });
+      setMappingMessage({ ok: true, text: `شناسه مالیاتی «${name}» حذف شد.` });
+    });
+  };
   const sendPayment = (e: React.FormEvent<HTMLFormElement>) => start(async () => {
     e.preventDefault();
     if (!detail) return;
@@ -335,7 +346,10 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                     <td className="px-2 py-1 tabular-nums">{money(l.vat_amount)}</td>
                     <td className="px-2 py-1">
                       <form id={mappingFormId} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); saveLineCodes(l.line_type, l.item_id, l.unit, String(f.get('code') ?? ''), String(f.get('ucode') ?? '')); }}>
-                        <Input key={`${k}:${codes[k] ?? ''}`} name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
+                        <div className="flex items-center gap-1">
+                          <Input key={`${k}:${codes[k] ?? ''}`} name="code" defaultValue={codes[k] ?? ''} inputMode="numeric" dir="ltr" maxLength={13} className="h-8 w-40" aria-label="شناسه‌ی مالیاتی" />
+                          {codes[k] && <Button type="button" variant="ghost" size="sm" title="حذف شناسه مالیاتی" aria-label={`حذف شناسه مالیاتی ${l.name}`} disabled={pending} iconStart={<Trash2 size={14} />} onClick={() => void deleteItemCode(l.line_type, l.item_id, l.name)} />}
+                        </div>
                       </form>
                     </td>
                     <td className="px-2 py-1">

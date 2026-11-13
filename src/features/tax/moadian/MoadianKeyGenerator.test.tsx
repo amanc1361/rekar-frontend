@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest';
 import { MoadianKeyGenerator } from './MoadianKeyGenerator';
 
-const generate = vi.hoisted(() => vi.fn());
-vi.mock('./actions', () => ({ generateMoadianKeyMaterialAction: generate }));
+const { generate, download } = vi.hoisted(() => ({ generate: vi.fn(), download: vi.fn() }));
+vi.mock('./actions', () => ({ generateMoadianKeyMaterialAction: generate, downloadMoadianKeyMaterialAction: download }));
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -32,9 +32,19 @@ it('prefills tenant identity and generates and stores one-time key material', as
   await waitFor(() => expect(generate).toHaveBeenCalledWith('tenant-a', expect.objectContaining({
     common_name: 'RekarCompany', organization: 'شرکت ریکار', national_id: '14001234567', email: 'finance@example.ir', save_private_key: true,
   })));
-  expect(await screen.findByText('کلید خصوصی برای شرکت جاری ثبت و اتصال', { exact: false })).toBeTruthy();
+  expect(await screen.findByText('کلید خصوصی و فایل‌های این شرکت', { exact: false })).toBeTruthy();
   expect(changed).toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'دانلود کلید خصوصی' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'دانلود کلید عمومی' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'دانلود CSR' })).toBeTruthy();
+});
+
+it('restores saved CSR profile and offers all downloads on later visits', () => {
+  render(<MoadianKeyGenerator tenantId="tenant-a" settings={{ ...settings, key_configured: true, key_material_available: true,
+    key_material_profile: { common_name: 'SavedCompany', organization: 'شرکت ذخیره', organizational_unit: 'مالی', province: 'تهران', locality: 'تهران', national_id: '14001111111', email: 'saved@example.ir', save_private_key: true } }} onSettingsChanged={vi.fn()} />);
+  expect((screen.getByLabelText('نام لاتین بدون فاصله (CN)') as HTMLInputElement).value).toBe('SavedCompany');
+  expect((screen.getByLabelText('نام رسمی شرکت (O)') as HTMLInputElement).value).toBe('شرکت ذخیره');
+  expect(screen.getByRole('button', { name: 'دانلود مجدد کلید خصوصی' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'دانلود مجدد کلید عمومی' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'دانلود مجدد CSR' })).toBeTruthy();
 });

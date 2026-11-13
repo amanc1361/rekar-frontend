@@ -31,6 +31,8 @@ export type MoadianSettings = {
   certificate_configured: boolean; is_active: boolean; official_connection: string;
   updated_by: string | null; updated_at: string | null;
   csr_defaults: { organization: string; national_id: string };
+  key_material_available?: boolean;
+  key_material_profile?: KeyMaterialInput;
 };
 
 export type KeyMaterialInput = {

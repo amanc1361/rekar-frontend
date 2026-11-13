@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Download, KeyRound } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
-import { generateMoadianKeyMaterialAction } from './actions';
+import { downloadMoadianKeyMaterialAction, generateMoadianKeyMaterialAction } from './actions';
 import type { GeneratedKeyMaterial, MoadianSettings } from './types';
 
 type Props = {
@@ -24,13 +24,14 @@ function downloadPEM(content: string, filename: string) {
 }
 
 export function MoadianKeyGenerator({ tenantId, settings, onSettingsChanged }: Props) {
-  const [commonName, setCommonName] = useState('');
-  const [organization, setOrganization] = useState(settings.csr_defaults.organization);
-  const [unit, setUnit] = useState('');
-  const [province, setProvince] = useState('');
-  const [locality, setLocality] = useState('');
-  const [nationalId, setNationalId] = useState(settings.csr_defaults.national_id);
-  const [email, setEmail] = useState('');
+  const saved = settings.key_material_profile;
+  const [commonName, setCommonName] = useState(saved?.common_name ?? '');
+  const [organization, setOrganization] = useState(saved?.organization ?? settings.csr_defaults.organization);
+  const [unit, setUnit] = useState(saved?.organizational_unit ?? '');
+  const [province, setProvince] = useState(saved?.province ?? '');
+  const [locality, setLocality] = useState(saved?.locality ?? '');
+  const [nationalId, setNationalId] = useState(saved?.national_id ?? settings.csr_defaults.national_id);
+  const [email, setEmail] = useState(saved?.email ?? '');
   const [savePrivateKey, setSavePrivateKey] = useState(true);
   const [result, setResult] = useState<GeneratedKeyMaterial | null>(null);
   const [error, setError] = useState('');
@@ -48,6 +49,18 @@ export function MoadianKeyGenerator({ tenantId, settings, onSettingsChanged }: P
     if (response.data.settings) onSettingsChanged(response.data.settings);
   });
 
+  const downloadSaved = (kind: 'private' | 'public' | 'csr') => start(async () => {
+    setError('');
+    const response = await downloadMoadianKeyMaterialAction(tenantId);
+    if (response.status === 'error') return setError(response.message);
+    const files = {
+      private: [response.data.private_key_pem, 'moadian-private-key.pem'],
+      public: [response.data.public_key_pem, 'moadian-public-key.pem'],
+      csr: [response.data.csr_pem, 'moadian-organizational-seal.csr'],
+    } as const;
+    downloadPEM(files[kind][0], files[kind][1]);
+  });
+
   return (
     <form className="max-w-3xl space-y-4 rounded-xl border border-[var(--border-primary)] p-5" onSubmit={(event) => { event.preventDefault(); generate(); }}>
       <div className="flex items-center gap-2">
@@ -57,6 +70,18 @@ export function MoadianKeyGenerator({ tenantId, settings, onSettingsChanged }: P
       <p className="text-xs leading-6 text-[var(--text-secondary)]">
         یک جفت‌کلید RSA ۲۰۴۸ بیتی و درخواست PKCS#10 با امضای SHA-256 ساخته می‌شود. نام رسمی و شناسه ملی را دقیقاً مطابق مدارک ثبتی وارد کنید.
       </p>
+      {settings.key_material_available && (
+        <Alert variant="info">
+          <div className="space-y-2">
+            <div>مشخصات و فایل‌های تولیدشده قبلی این شرکت ذخیره هستند و می‌توانید دوباره دانلودشان کنید.</div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="secondary" loading={pending} iconStart={<Download size={14} />} onClick={() => downloadSaved('private')}>دانلود مجدد کلید خصوصی</Button>
+              <Button type="button" size="sm" variant="secondary" loading={pending} iconStart={<Download size={14} />} onClick={() => downloadSaved('public')}>دانلود مجدد کلید عمومی</Button>
+              <Button type="button" size="sm" variant="secondary" loading={pending} iconStart={<Download size={14} />} onClick={() => downloadSaved('csr')}>دانلود مجدد CSR</Button>
+            </div>
+          </div>
+        </Alert>
+      )}
       {error && <Alert variant="danger">{error}</Alert>}
       <div className="grid gap-4 md:grid-cols-2">
         <FormField label="نام لاتین بدون فاصله (CN)" htmlFor="csr_cn" hint="با حرف انگلیسی شروع شود؛ نمونه: RekarCompany">
@@ -92,14 +117,14 @@ export function MoadianKeyGenerator({ tenantId, settings, onSettingsChanged }: P
       {result && (
         <Alert variant="success">
           <div className="space-y-3">
-            <div>{result.private_key_saved ? 'کلید خصوصی برای شرکت جاری ثبت و اتصال تا زمان ثبت کلید عمومی در کارپوشه غیرفعال شد.' : 'کلید خصوصی در ریکار ثبت نشد.'} این خروجی فقط همین یک‌بار نمایش داده می‌شود.</div>
+            <div>{result.private_key_saved ? 'کلید خصوصی و فایل‌های این شرکت به‌صورت امن ثبت شدند و بعداً نیز قابل دانلود هستند.' : 'کلید خصوصی در ریکار ثبت نشد و امکان دانلود مجدد آن وجود ندارد.'}</div>
             <div dir="ltr" className="break-all font-mono text-xs">SHA-256: {result.fingerprint}</div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="secondary" iconStart={<Download size={14} />} onClick={() => downloadPEM(result.private_key_pem, 'moadian-private-key.pem')}>دانلود کلید خصوصی</Button>
               <Button type="button" size="sm" variant="secondary" iconStart={<Download size={14} />} onClick={() => downloadPEM(result.public_key_pem, 'moadian-public-key.pem')}>دانلود کلید عمومی</Button>
               <Button type="button" size="sm" variant="secondary" iconStart={<Download size={14} />} onClick={() => downloadPEM(result.csr_pem, 'moadian-organizational-seal.csr')}>دانلود CSR</Button>
             </div>
-            <div className="text-xs">کلید خصوصی را در محل امن نگهداری کنید؛ پس از خروج یا تولید مجدد، از ریکار قابل دریافت نیست. گواهی قبلی در صورت وجود، چون با کلید تازه تطابق ندارد حذف شده است.</div>
+            <div className="text-xs">کلید خصوصی را در محل امن نگهداری کنید. تا زمانی که کلید از تنظیمات حذف یا با کلید جدید جایگزین نشده باشد، کاربران دارای دسترسی تنظیمات می‌توانند دوباره آن را دانلود کنند. گواهی قبلی در صورت وجود، چون با کلید تازه تطابق ندارد حذف شده است.</div>
           </div>
         </Alert>
       )}

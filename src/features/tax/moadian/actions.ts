@@ -90,6 +90,9 @@ export async function saveMoadianSettingsAction(tenantId: string, body: { api_ve
 export async function generateMoadianKeyMaterialAction(tenantId: string, body: KeyMaterialInput) {
   return run(() => apiAuthed<GeneratedKeyMaterial>(`${B}/settings/key-material`, { tenantId, method: 'POST', body }));
 }
+export async function downloadMoadianKeyMaterialAction(tenantId: string) {
+  return run(() => apiAuthed<GeneratedKeyMaterial>(`${B}/settings/key-material/download`, { tenantId, method: 'POST' }));
+}
 export async function getMoadianSettingsAuditAction(tenantId: string) {
   return run(() => apiAuthed<SettingsAuditEntry[]>(`${B}/settings/audit`, { tenantId }));
 }
@@ -115,4 +118,7 @@ export async function setLineCodesAction(tenantId: string, body: { item_type: st
     ]);
     return { items, units };
   });
+}
+export async function deleteItemCodeAction(tenantId: string, itemType: string, itemId: string) {
+  return run(() => apiAuthed<{ deleted: boolean }>(`${B}/item-codes/${encodeURIComponent(itemType)}/${encodeURIComponent(itemId)}`, { tenantId, method: 'DELETE' }));
 }
