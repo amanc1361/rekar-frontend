@@ -17,6 +17,7 @@ export type Submission = {
   last_response_code: string; last_response_message: string; retry_count: number;
   invoice_type: number; invoice_pattern: number; invoice_subject: number;
   invoice_adapter: string; invoice_schema_version: number;
+  send_rule: 'ordinary' | 'article9'; registered_at: string | null; article9_confirmed_by: string | null; article9_confirmed_at: string | null;
   official_errors: { code: string; message: string; type: string }[]; official_warnings: { code: string; message: string; type: string }[];
   workbench_data: { invoice_status?: string; article6_status?: string; error?: string; checked_at?: string };
   document?: { settlement_type: string; party: { code: string; name: string; legal_kind: string; national_id: string; economic_code: string; postal_code: string }; lines: DocLine[] };

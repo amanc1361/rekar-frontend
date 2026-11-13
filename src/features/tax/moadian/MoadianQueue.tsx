@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
-import { Eye, History, RefreshCw, RotateCcw, Search, Send, WalletCards } from 'lucide-react';
+import { AlertTriangle, Eye, History, RefreshCw, RotateCcw, Search, Send, WalletCards } from 'lucide-react';
 import { Alert, Badge, Button, Input } from '@/components/ui';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
 import { formatDate, toEn } from '@/lib/utils/format';
@@ -15,6 +16,10 @@ const VARIANT: Record<SubmissionStatus, 'success' | 'warning' | 'danger' | 'defa
   ready: 'default', sending: 'warning', submitted: 'success', accepted: 'success', rejected: 'danger', send_error: 'danger', withdrawn: 'default',
 };
 const OUTCOME: Record<BatchResult['outcome'], string> = { sent: 'ارسال شد', pending: 'در انتظار بازیابی', invalid: 'نامعتبر', failed: 'خطا', skipped: 'رد شد', inquired: 'استعلام شد' };
+const DAY = 24 * 60 * 60 * 1000;
+const issueTime = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00+03:30`).getTime();
+const daysSinceIssue = (date: string) => Math.max(0, Math.floor((Date.now() - issueTime(date)) / DAY));
+const isArticle9 = (s: Submission) => Date.now() - issueTime(s.source_date) > 12 * DAY;
 
 /**
  * صف سامانه مودیان: انتخاب ردیف‌ها و «ارسال موارد انتخاب‌شده» (فقط همان‌ها)، نتیجه‌ی هر سند،
@@ -59,22 +64,45 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     setSelected(new Set());
     setRefresh((n) => n + 1);
   });
-  const retryErrors = () => run((ids) => sendSubmissionsAction(tenantId, ids), pageItems.filter((i) => i.status === 'send_error' || i.status === 'rejected').map((i) => i.id));
-  const retryDetail = (submission: Submission) => start(async () => {
-    setError(null); setMappingMessage(null);
-    const r = await sendSubmissionsAction(tenantId, [submission.id]);
-    if (r.status === 'error') return setMappingMessage({ ok: false, text: r.message });
-    setResults(r.data);
-    const result = r.data[0];
-    if (result?.outcome === 'invalid' || result?.outcome === 'failed' || result?.outcome === 'skipped') {
-      setMappingMessage({ ok: false, text: result.messages?.join('؛ ') || 'ارسال مجدد انجام نشد.' });
-    } else {
-      setMappingMessage({ ok: true, text: 'ارسال مجدد با همان شماره مالیاتی انجام شد؛ برای دریافت نتیجه رسمی، استعلام وضعیت را اجرا کنید.' });
+  const retryErrors = () => {
+    const failed = pageItems.filter((i) => (i.status === 'send_error' || i.status === 'rejected') && !isArticle9(i)).map((i) => i.id);
+    if (!failed.length) return setError('خطای داخل مهلت عادی در این صفحه وجود ندارد؛ موارد دیرهنگام را انتخاب و با دکمه ماده ۹ ارسال کنید');
+    run((ids) => sendSubmissionsAction(tenantId, ids, 'ordinary'), failed);
+  };
+  const retryDetail = async (submission: Submission) => {
+    const rule = submission.send_rule === 'article9' || isArticle9(submission) ? 'article9' : 'ordinary';
+    if (rule === 'article9' && submission.send_rule !== 'article9') {
+      const ok = await confirmAction(`صورتحساب ${submission.source_number} از مهلت ارسال عادی گذشته است و با قاعده ماده ۹ و تاریخ ثبت زمان فعلی ارسال می‌شود. این عملیات به‌معنای حذف خودکار جرایم نیست.`,
+        { title: 'تأیید ارسال مجدد با قاعده ماده ۹', confirmLabel: 'تأیید و ارسال ماده ۹', danger: true });
+      if (!ok) return;
     }
-    const updated = await getSubmissionAction(tenantId, submission.id);
-    if (updated.status === 'success') setDetail(updated.data);
-    setRefresh((n) => n + 1);
-  });
+    start(async () => {
+      setError(null); setMappingMessage(null);
+      const r = await sendSubmissionsAction(tenantId, [submission.id], rule);
+      if (r.status === 'error') return setMappingMessage({ ok: false, text: r.message });
+      setResults(r.data);
+      const result = r.data[0];
+      if (result?.outcome === 'invalid' || result?.outcome === 'failed' || result?.outcome === 'skipped') {
+        setMappingMessage({ ok: false, text: result.messages?.join('؛ ') || 'ارسال مجدد انجام نشد.' });
+      } else {
+        setMappingMessage({ ok: true, text: 'ارسال مجدد با همان شماره مالیاتی انجام شد؛ برای دریافت نتیجه رسمی، استعلام وضعیت را اجرا کنید.' });
+      }
+      const updated = await getSubmissionAction(tenantId, submission.id);
+      if (updated.status === 'success') setDetail(updated.data);
+      setRefresh((n) => n + 1);
+    });
+  };
+  const sendOrdinary = () => {
+    const ids = pageItems.filter((s) => selected.has(s.id) && !isArticle9(s)).map((s) => s.id);
+    run((chosen) => sendSubmissionsAction(tenantId, chosen, 'ordinary'), ids);
+  };
+  const sendArticle9 = async () => {
+    const rows = pageItems.filter((s) => selected.has(s.id) && isArticle9(s));
+    if (!rows.length) return setError('صورتحساب خارج از مهلتی انتخاب نشده است');
+    const details = rows.map((s) => `صورتحساب ${s.source_number}: تاریخ صدور ${formatDate(s.source_date)}، ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز گذشته`).join('\n');
+    const ok = await confirmAction(`${details}\n\nاین صورتحساب‌ها با قاعده ماده ۹ و تاریخ ثبت زمان فعلی ارسال می‌شوند و در بخش صورتحساب‌های موضوع ماده ۹ کارپوشه قرار می‌گیرند. این عملیات به‌معنای حذف خودکار جرایم نیست.`, { title: 'تأیید ارسال با قاعده ماده ۹', confirmLabel: 'تأیید و ارسال ماده ۹', danger: true });
+    if (ok) run((ids) => sendSubmissionsAction(tenantId, ids, 'article9'), rows.map((s) => s.id));
+  };
   const refreshWorkbench = () => start(async () => {
     if (!selected.size) return setError('صورتحسابی انتخاب نشده است');
     const r = await workbenchStatusAction(tenantId, [...selected]);
@@ -141,6 +169,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     { key: 'select', header: '', sortable: false, filterable: false, width: '2.5rem', value: () => '',
       render: (s) => <input type="checkbox" aria-label={`انتخاب ${s.source_number}`} checked={selected.has(s.id)} onChange={() => toggle(s.id)} /> },
     { key: 'source_date', header: 'تاریخ', kind: 'date', width: '7rem', render: (s) => formatDate(s.source_date), value: (s) => formatDate(s.source_date) },
+    { key: 'send_rule', header: 'قاعده ارسال', sortable: false, filterable: false, width: '9rem', value: (s) => isArticle9(s) ? 'ماده ۹' : 'عادی',
+      render: (s) => <Badge size="sm" variant={isArticle9(s) ? 'warning' : 'success'}>{isArticle9(s) ? `ماده ۹ · ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز` : 'داخل مهلت عادی'}</Badge> },
     { key: 'source_type', header: 'نوع سند', kind: 'enum', width: '7rem', options: Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label })),
       render: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type, value: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type },
     { key: 'source_number', header: 'شماره فاکتور', width: '7rem', render: (s) => <span className="tabular-nums">{s.source_number}</span> },
@@ -229,11 +259,12 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={allOnPage} onChange={togglePage} /> انتخاب همه‌ی این صفحه</label>
             <span className="text-xs text-[var(--text-tertiary)]">{selected.size.toLocaleString('fa-IR')} انتخاب</span>
-            <Button type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={() => run((ids) => sendSubmissionsAction(tenantId, ids), [...selected])}>ارسال موارد انتخاب‌شده</Button>
+            <Button type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={sendOrdinary}>ارسال عادی</Button>
+            <Button type="button" variant="secondary" size="sm" iconStart={<AlertTriangle size={14} />} loading={pending} onClick={() => void sendArticle9()}>ارسال با قاعده ماده ۹</Button>
             <Button type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={() => run((ids) => inquireSubmissionsAction(tenantId, ids), [...selected])}>استعلام وضعیت</Button>
             <Button type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={refreshWorkbench}>وضعیت کارپوشه</Button>
             <Button type="button" variant="secondary" size="sm" iconStart={<History size={14} />} disabled={pending} onClick={() => refreshOfficialInquiries()}>سوابق رسمی ۲۴ ساعت</Button>
-            <Button type="button" variant="ghost" size="sm" iconStart={<RotateCcw size={14} />} disabled={pending} onClick={retryErrors}>تلاش مجدد خطادارها</Button>
+            <Button type="button" variant="ghost" size="sm" iconStart={<RotateCcw size={14} />} disabled={pending} onClick={retryErrors}>تلاش مجدد خطادارهای عادی</Button>
             <Button type="button" variant="ghost" size="sm" iconStart={<RefreshCw size={14} />} onClick={() => setRefresh((n) => n + 1)}>تازه‌سازی</Button>
           </div>
         }
@@ -245,7 +276,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <h3 className="font-semibold">صورتحساب {detail.source_number} — {SOURCE_LABEL[detail.source_type] ?? detail.source_type}</h3>
             <div className="flex items-center gap-2">
               {(detail.status === 'rejected' || detail.status === 'send_error') &&
-                <Button type="button" variant="primary" size="sm" iconStart={<RotateCcw size={14} />} loading={pending} onClick={() => retryDetail(detail)}>ارسال مجدد پس از رفع خطا</Button>}
+                <Button type="button" variant="primary" size="sm" iconStart={<RotateCcw size={14} />} loading={pending} onClick={() => void retryDetail(detail)}>ارسال مجدد پس از رفع خطا</Button>}
               <Button type="button" variant="ghost" size="sm" onClick={() => setDetail(null)}>بستن</Button>
             </div>
           </div>
@@ -266,6 +297,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <div>نسخه اتصال: <b dir="ltr">API {detail.api_version.toUpperCase()}</b></div>
             <div>Adapter: <b dir="ltr">{detail.invoice_adapter ? `${detail.invoice_adapter}@${detail.invoice_schema_version}` : '—'}</b></div>
             <div>وضعیت کارپوشه: <b>{detail.workbench_data?.invoice_status || detail.workbench_data?.error || '—'}</b></div>
+            <div>قاعده ارسال: <b>{detail.send_rule === 'article9' ? 'موضوع ماده ۹' : 'عادی'}</b></div>
+            <div>تاریخ ثبت ارسالی: <b>{detail.registered_at ? formatDate(detail.registered_at) : '—'}</b></div>
           </div>
           {(detail.document?.settlement_type === 'credit' || detail.document?.settlement_type === 'mixed') && detail.official_tax_id &&
             <form className="grid gap-2 rounded-lg border border-[var(--border-primary)] p-3 md:grid-cols-6" onSubmit={sendPayment}>
