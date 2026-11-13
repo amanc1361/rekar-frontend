@@ -21,6 +21,7 @@ import {
 } from './actions';
 import { fmt, preview } from './calc';
 import { getErrorMessage } from '@/lib/api';
+import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { QuickServiceCreate } from './QuickServiceCreate';
 import { ChargesEditor } from './ChargesEditor';
 import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
@@ -473,19 +474,24 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                         </select>
                       : <span className="flex h-9 items-center px-2 text-sm text-[var(--text-secondary)]">{l.unit_name || '—'}</span>}
                   </td>
-                  <td className="w-32 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
+                  <td className="w-44 min-w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
                     <MoneyInput value={l.unit_price} onChange={(v) => setLine(l.key, { unit_price: v })} className="h-9" />
+                    {num(l.unit_price) > 0 && (
+                      <p className="mt-1 max-w-44 break-words px-1 text-[10px] leading-4 text-[var(--text-tertiary)]" title={amountToPersianWords(num(l.unit_price))}>
+                        {amountToPersianWords(num(l.unit_price))}
+                      </p>
+                    )}
                   </td>
                   <td className={`w-20 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(6)}>
                     <Input inputMode="decimal" dir="ltr" aria-label="درصد تخفیف" className="h-9"
                       value={l.discount_mode === 'percent' ? l.discount_percent : pv.lines[i]?.discountPercent === '0' ? '' : pv.lines[i]?.discountPercent}
                       onChange={(e) => setLine(l.key, { discount_mode: 'percent', discount_percent: e.target.value })} />
                   </td>
-                  <td className={`w-32 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(7)}>
+                  <td className={`w-24 min-w-24 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(7)}>
                     <MoneyInput className="h-9" value={l.discount_mode === 'amount' ? l.discount_amount : (pv.lines[i]?.discountAmount ?? 0n).toString()}
                       onChange={(v) => setLine(l.key, { discount_mode: 'amount', discount_amount: v })} />
                   </td>
-                  <td className={`min-w-64 w-80 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
+                  <td className={`w-64 min-w-48 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
                   <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>

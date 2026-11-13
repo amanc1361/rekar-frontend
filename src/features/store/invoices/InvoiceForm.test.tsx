@@ -38,6 +38,10 @@ it.each(['purchase', 'sale'] as const)('saves a %s invoice with services and no 
   expect(body.lines[0]).toMatchObject({ line_type: 'service', service_id: 'service', warehouse_id: null, unit_id: null, variant_id: null, quantity: '2' });
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/store/invoices/${kind}/saved`));
 });
+it('shows the unit price in Persian words directly below the price input', () => {
+  form('sale', serviceInvoice);
+  expect(screen.getByText('یک هزار ریال')).toBeTruthy();
+});
 it('keeps attachment failure visible and retries the same invoice without creating a duplicate', async () => {
   mocks.upload.mockResolvedValueOnce({ status: 'error', message: 'خطای فضای فایل' }).mockResolvedValueOnce({ status: 'success', data: { attachment_name: 'invoice.pdf' } });
   const { container } = form('purchase', serviceInvoice);
