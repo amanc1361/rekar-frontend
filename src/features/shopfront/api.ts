@@ -4,8 +4,10 @@
 
 import { apiFetch, getErrorMessage } from "@/lib/api";
 import { ApiError } from "@/lib/api/errors";
+import { cookies } from "next/headers";
 import type { TemplatePackage } from "./templates";
 import type { ModulePackage, PagePackage } from "@/features/shop/actions";
+import { customerSessionCookie } from "./customer-server";
 
 type R<T> =
   | { status: "success"; data: T }
@@ -173,10 +175,16 @@ export const shopShipping = async (sub: string) =>
   run(() =>
     apiFetch<ShippingOption[]>(`${base(sub)}/shipping-methods`, { ...cached }),
   );
-export const placeOrder = async (sub: string, body: OrderInput) =>
-  run(() =>
-    apiFetch<PublicOrder>(`${base(sub)}/orders`, { method: "POST", body }),
+export const placeOrder = async (sub: string, body: OrderInput) => {
+  const token = (await cookies()).get(customerSessionCookie(sub))?.value;
+  return run(() =>
+    apiFetch<PublicOrder>(`${base(sub)}/orders`, {
+      method: "POST",
+      body,
+      headers: token ? { "X-Rekar-Customer-Session": token } : undefined,
+    }),
   );
+};
 export const trackOrder = async (sub: string, number: string, mobile: string) =>
   run(() =>
     apiFetch<PublicOrder>(`${base(sub)}/orders/${encodeURIComponent(number)}`, {

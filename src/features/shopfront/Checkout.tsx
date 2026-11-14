@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { placeOrder, requestOtp, startPayment, type ShippingOption, type ShopInfo } from './api';
+import { placeOrder, requestOtp, startPayment, type CustomerProfile, type ShippingOption, type ShopInfo } from './api';
 import { fa, useCart } from './cart';
 
 const cost = (m: ShippingOption | undefined, subtotal: number) => {
@@ -16,6 +16,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const router = useRouter();
   const cart = useCart(sub);
   const [f, setF] = useState({ customer_name: '', mobile: '', email: '', province: '', city: '', address: '', postal_code: '', note: '' });
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [ship, setShip] = useState(shipping[0]?.id ?? '');
   const [pay, setPay] = useState<'online' | 'cod'>(info.online_payment ? 'online' : 'cod');
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +26,26 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/storefront/customer/profile?sub=${encodeURIComponent(sub)}`, { cache: 'no-store' })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        const next = payload?.success ? payload.data as CustomerProfile : null;
+        if (!active || !next) return;
+        setProfile(next);
+        const address = next.addresses[0];
+        setF((current) => ({ ...current, customer_name: next.customer_name, mobile: next.mobile, email: next.email,
+          province: address?.province || '', city: address?.city || '', address: address?.address || '', postal_code: address?.postal_code || '' }));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [sub]);
+  const chooseAddress = (index: number) => {
+    const address = profile?.addresses[index];
+    if (!address) return;
+    setF((current) => ({ ...current, province: address.province, city: address.city, address: address.address, postal_code: address.postal_code }));
+  };
   const sendOtp = async () => {
     setError(null); setOtpBusy(true);
     const r = await requestOtp(sub, f.mobile);
@@ -61,7 +82,8 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         {error && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-sm"><span>نام و نام خانوادگی *</span><input required value={f.customer_name} onChange={set('customer_name')} className={inp} autoComplete="name" /></label>
-          <label className="space-y-1 text-sm"><span>موبایل *</span><input required value={f.mobile} onChange={set('mobile')} className={inp} inputMode="tel" dir="ltr" placeholder="09123456789" autoComplete="tel" /></label>
+          <label className="space-y-1 text-sm"><span>موبایل *</span><input required readOnly={Boolean(profile)} value={f.mobile} onChange={set('mobile')} className={`${inp} read-only:bg-neutral-100 read-only:text-neutral-600`} inputMode="tel" dir="ltr" placeholder="09123456789" autoComplete="tel" /></label>
+          {profile && profile.addresses.length > 0 && <div className="space-y-2 sm:col-span-2"><span className="text-sm">نشانی‌های خریدهای قبلی</span><div className="flex flex-wrap gap-2">{profile.addresses.map((address, index) => <button key={`${address.city}-${address.address}-${index}`} type="button" onClick={() => chooseAddress(index)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm hover:border-neutral-900">{address.city}، {address.address}</button>)}</div></div>}
           <label className="space-y-1 text-sm"><span>استان</span><input value={f.province} onChange={set('province')} className={inp} /></label>
           <label className="space-y-1 text-sm"><span>شهر *</span><input required value={f.city} onChange={set('city')} className={inp} /></label>
           <label className="space-y-1 text-sm sm:col-span-2"><span>نشانی کامل *</span><textarea required value={f.address} onChange={set('address')} rows={2} className="w-full rounded-xl border border-neutral-300 bg-white p-3" /></label>
@@ -83,7 +105,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         <fieldset className="space-y-2"><legend className="mb-2 font-semibold">روش پرداخت</legend>
           {info.online_payment && <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === 'online' ? 'border-neutral-900' : 'border-neutral-200'}`}><input type="radio" name="pay" checked={pay === 'online'} onChange={() => setPay('online')} /> پرداخت آنلاین (درگاه بانکی)</label>}
           {info.cash_on_delivery && <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === 'cod' ? 'border-neutral-900' : 'border-neutral-200'}`}><input type="radio" name="pay" checked={pay === 'cod'} onChange={() => setPay('cod')} /> پرداخت در محل</label>}
-          {pay === 'cod' && (
+          {pay === 'cod' && !profile && (
             <div className="space-y-2 rounded-xl bg-neutral-50 p-3 text-sm">
               <p className="text-neutral-600">برای سفارش با پرداخت در محل، شماره‌ی موبایل را با کد پیامکی تأیید کنید.</p>
               <div className="flex gap-2">
@@ -102,7 +124,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         {cart.lines.map((l) => <div key={l.variant_id} className="flex justify-between text-sm"><span>{l.title}{l.variant && ` (${l.variant})`} × {l.qty.toLocaleString('fa-IR')}</span><span className="tabular-nums">{fa(l.qty * l.price)}</span></div>)}
         <div className="flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>ارسال</span><span className="tabular-nums">{shipCost ? fa(shipCost) : 'رایگان'}</span></div>
         <div className="flex justify-between text-lg font-bold"><span>مبلغ قابل پرداخت</span><span className="tabular-nums">{fa(cart.subtotal + shipCost)} ریال</span></div>
-        <button type="submit" disabled={busy || (pay === 'cod' && otp.trim().length !== 5)} className="h-12 w-full rounded-xl bg-neutral-900 font-semibold text-white disabled:opacity-60">{busy ? 'در حال ثبت…' : pay === 'online' ? 'پرداخت و ثبت سفارش' : 'ثبت سفارش'}</button>
+        <button type="submit" disabled={busy || (pay === 'cod' && !profile && otp.trim().length !== 5)} className="h-12 w-full rounded-xl bg-neutral-900 font-semibold text-white disabled:opacity-60">{busy ? 'در حال ثبت…' : pay === 'online' ? 'پرداخت و ثبت سفارش' : 'ثبت سفارش'}</button>
       </div>
     </form>
   );
