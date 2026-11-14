@@ -56,6 +56,8 @@ type Props<T> = {
   onItems?: (items: T[]) => void;
   /** چاپ: سطر اطلاعات سربرگ (بازه، فیلترها) */
   printMeta?: ReactNode[];
+  /** نمایش فیلترها در شبکه‌ی واکنش‌گرا به‌جای یک ردیف عریض داخل جدول */
+  filterLayout?: 'table' | 'panel';
 };
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
@@ -71,7 +73,7 @@ type XlsxLike = {
 
 export function ServerDataTable<T>({
   columns, fetchPage, rowKey, defaultSort, defaultDir = 'asc', title, extra, toolbar, footer,
-  emptyText = 'موردی یافت نشد', pageSize = 50, onItems, printMeta,
+  emptyText = 'موردی یافت نشد', pageSize = 50, onItems, printMeta, filterLayout = 'table',
 }: Props<T>) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(defaultSort);
@@ -218,6 +220,29 @@ export function ServerDataTable<T>({
   const to = Math.min(page * pageSize, data.total);
   const alignCls = (a?: string) => (a === 'end' ? 'text-end' : a === 'center' ? 'text-center' : 'text-start');
   const inputCls = 'h-8 w-full min-w-0 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs font-normal outline-none focus:border-[var(--color-brand-500)]';
+  const filterControl = (c: ServerColumn<T>) => c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
+    c.kind === 'date' ? (
+      <div className={filterLayout === 'panel' || c.rangeFilterLayout !== 'row' ? 'flex min-w-0 flex-col gap-1' : 'grid min-w-[19rem] grid-cols-2 gap-2'}>
+        <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
+        <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
+      </div>
+    ) : (
+      <div className={filterLayout === 'panel' ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
+        <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="از"
+          value={filterInputs[`${c.key}.min`] ?? ''} onChange={(e) => setFilter(`${c.key}.min`, e.target.value)} aria-label={`${c.header} از`} />
+        <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="تا"
+          value={filterInputs[`${c.key}.max`] ?? ''} onChange={(e) => setFilter(`${c.key}.max`, e.target.value)} aria-label={`${c.header} تا`} />
+      </div>
+    )
+  ) : c.kind === 'enum' ? (
+    <select className={inputCls} value={filterInputs[`${c.key}.in`] ?? ''} onChange={(e) => setFilter(`${c.key}.in`, e.target.value)} aria-label={c.header}>
+      <option value="">همه</option>
+      {c.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  ) : (
+    <input className={inputCls} value={filterInputs[c.key] ?? ''} onChange={(e) => setFilter(c.key, e.target.value)}
+      placeholder="جست‌وجو" aria-label={`فیلتر ${c.header}`} />
+  );
 
   return (
     <div className="space-y-3">
@@ -242,6 +267,17 @@ export function ServerDataTable<T>({
       </div>
 
       {error && <p className="rounded-md bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
+
+      {filterLayout === 'panel' && (
+        <section aria-label="فیلترهای جدول" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/45 p-3">
+          {columns.filter((c) => c.filterable !== false).map((c) => (
+            <label key={c.key} className="min-w-0 space-y-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block truncate">{c.header}</span>
+              {filterControl(c)}
+            </label>
+          ))}
+        </section>
+      )}
 
       <div className="overflow-hidden rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))]">
         {/* اسکرول افقی بالا */}
@@ -272,35 +308,13 @@ export function ServerDataTable<T>({
                   );
                 })}
               </tr>
-              <tr className="border-t border-[var(--border-primary)]">
+              {filterLayout === 'table' && <tr className="border-t border-[var(--border-primary)]">
                 {columns.map((c) => (
                   <th key={c.key} className="align-top px-2 py-1.5 font-normal">
-                    {c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
-                      c.kind === 'date' ? (
-                        <div className={c.rangeFilterLayout === 'row' ? 'grid min-w-[19rem] grid-cols-2 gap-2' : 'flex min-w-[8.5rem] flex-col gap-1'}>
-                          <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
-                          <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
-                        </div>
-                      ) : (
-                        <div className="flex gap-1">
-                          <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="از"
-                            value={filterInputs[`${c.key}.min`] ?? ''} onChange={(e) => setFilter(`${c.key}.min`, e.target.value)} aria-label={`${c.header} از`} />
-                          <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="تا"
-                            value={filterInputs[`${c.key}.max`] ?? ''} onChange={(e) => setFilter(`${c.key}.max`, e.target.value)} aria-label={`${c.header} تا`} />
-                        </div>
-                      )
-                    ) : c.kind === 'enum' ? (
-                      <select className={inputCls} value={filterInputs[`${c.key}.in`] ?? ''} onChange={(e) => setFilter(`${c.key}.in`, e.target.value)} aria-label={c.header}>
-                        <option value="">همه</option>
-                        {c.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    ) : (
-                      <input className={inputCls} value={filterInputs[c.key] ?? ''} onChange={(e) => setFilter(c.key, e.target.value)}
-                        placeholder="جست‌وجو" aria-label={`فیلتر ${c.header}`} />
-                    )}
+                    {filterControl(c)}
                   </th>
                 ))}
-              </tr>
+              </tr>}
             </thead>
             <tbody>
               {data.items.length === 0 && !loading ? (

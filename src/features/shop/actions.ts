@@ -303,6 +303,11 @@ export type OrderStatus =
   | "expired"
   | "returned"
   | "refunded";
+export type StorefrontReturnRequest = {
+  id: string; order_id: string; order_number: number; reason: string;
+  status: "pending" | "approved" | "rejected"; admin_note: string;
+  reviewed_at: string | null; created_at: string;
+};
 
 export const shopSettingsAction = async (tenantId: string) =>
   run(() => apiAuthed<ShopSettings>("/shop/settings", { tenantId }));
@@ -728,6 +733,11 @@ export const confirmOrderRefundAction = async (
       body: { reference },
     }),
   );
+
+export const returnRequestsAction = async (tenantId: string, status = "pending") =>
+  run(() => apiAuthed<StorefrontReturnRequest[]>("/shop/return-requests", { tenantId, query: status ? { status } : {} }));
+export const reviewReturnRequestAction = async (tenantId: string, id: string, approve: boolean, note: string) =>
+  run(() => apiAuthed<StorefrontReturnRequest>(`/shop/return-requests/${id}/review`, { tenantId, method: "POST", body: { approve, note } }));
 
 /** کالاهای فروشگاه (پنل) */
 export type ShopProduct = {

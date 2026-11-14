@@ -59,8 +59,8 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
   const columns: ServerColumn<Invoice>[] = [
     { key: 'invoice_number', header: 'شماره', kind: 'number', width: '6rem',
       render: (v) => <Link href={`${base}/${v.id}`} className="font-medium tabular-nums hover:underline">{v.invoice_number.toLocaleString('fa-IR')}</Link> },
-    { key: 'invoice_date', header: 'تاریخ', kind: 'date', width: '19rem', rangeFilterLayout: 'row', render: (v) => formatDate(v.invoice_date), value: (v) => formatDate(v.invoice_date) },
-    ...(kind !== 'proforma' ? [{ key: 'due_date', header: 'سررسید', kind: 'date' as const, width: '19rem', rangeFilterLayout: 'row' as const, render: (v: Invoice) => v.due_date ? formatDate(v.due_date) : '—', value: (v: Invoice) => v.due_date ? formatDate(v.due_date) : '' }] : []),
+    { key: 'invoice_date', header: 'تاریخ', kind: 'date', width: '9rem', rangeFilterLayout: 'column', render: (v) => formatDate(v.invoice_date), value: (v) => formatDate(v.invoice_date) },
+    ...(kind !== 'proforma' ? [{ key: 'due_date', header: 'سررسید', kind: 'date' as const, width: '9rem', rangeFilterLayout: 'column' as const, render: (v: Invoice) => v.due_date ? formatDate(v.due_date) : '—', value: (v: Invoice) => v.due_date ? formatDate(v.due_date) : '' }] : []),
     ...(kind === 'purchase' ? [{ key: 'supplier_invoice_number', header: 'شماره فاکتور فروشنده', width: '7rem', render: (v: Invoice) => <span dir="ltr">{v.supplier_invoice_number || '—'}</span> }] : []),
     { key: 'party_name', header: 'طرف حساب', width: '11rem',
       render: (v) => <span>{v.party_name} <span className="text-xs text-[var(--text-tertiary)]">({v.party_code})</span></span> },
@@ -85,7 +85,7 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
       render: (v: Invoice) => (v.tax_status ? <Badge variant={v.tax_status === 'accepted' || v.tax_status === 'submitted' ? 'success' : v.tax_status === 'send_error' || v.tax_status === 'rejected' ? 'danger' : 'default'} size="sm">{TAX_STATUS_LABEL[v.tax_status]}</Badge> : '—'),
       value: (v: Invoice) => TAX_STATUS_LABEL[v.tax_status || 'none'] }] : []),
     ...(kind === 'proforma' ? [
-      { key: 'valid_until', header: 'معتبر تا', kind: 'date' as const, width: '19rem', rangeFilterLayout: 'row' as const, render: (v: Invoice) => formatDate(v.valid_until ?? ''), value: (v: Invoice) => formatDate(v.valid_until ?? '') },
+      { key: 'valid_until', header: 'معتبر تا', kind: 'date' as const, width: '9rem', rangeFilterLayout: 'column' as const, render: (v: Invoice) => formatDate(v.valid_until ?? ''), value: (v: Invoice) => formatDate(v.valid_until ?? '') },
       { key: 'validity', header: 'اعتبار', kind: 'enum' as const, width: '6rem', options: [{ value: 'valid', label: 'معتبر' }, { value: 'expired', label: 'منقضی‌شده' }],
         render: (v: Invoice) => <Badge variant={v.expired ? 'warning' : 'success'} size="sm">{v.expired ? 'منقضی‌شده' : 'معتبر'}</Badge>, value: (v: Invoice) => (v.expired ? 'منقضی‌شده' : 'معتبر') },
       { key: 'converted', header: 'فاکتور فروش', kind: 'enum' as const, width: '7rem', options: [{ value: 'yes', label: 'تبدیل‌شده' }, { value: 'no', label: 'تبدیل‌نشده' }],
@@ -129,6 +129,7 @@ export function InvoicesList({ kind, tenantId }: { kind: InvoiceKind; tenantId: 
         defaultSort="invoice_number"
         defaultDir="desc"
         extra={{ q: search }}
+        filterLayout="panel"
         emptyText={`${KIND[kind].title}ی ثبت نشده است`}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">

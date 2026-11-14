@@ -476,11 +476,6 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   </td>
                   <td className="w-44 min-w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(5)}>
                     <MoneyInput value={l.unit_price} onChange={(v) => setLine(l.key, { unit_price: v })} className="h-9" />
-                    {num(l.unit_price) > 0 && (
-                      <p className="mt-1 max-w-44 break-words px-1 text-[10px] leading-4 text-[var(--text-tertiary)]" title={amountToPersianWords(num(l.unit_price))}>
-                        {amountToPersianWords(num(l.unit_price))}
-                      </p>
-                    )}
                   </td>
                   <td className={`w-20 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(6)}>
                     <Input inputMode="decimal" dir="ltr" aria-label="درصد تخفیف" className="h-9"
@@ -500,6 +495,16 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
                   </td>
                 </tr>
+                {num(l.unit_price) > 0 && (
+                  <tr className="border-t border-[var(--border-primary)]/50">
+                    <td colSpan={warehoused ? 6 : 5} />
+                    <td colSpan={6} className="px-2 pb-1.5 pt-0.5">
+                      <p className="whitespace-nowrap text-[10px] leading-4 text-[var(--text-tertiary)]" title={amountToPersianWords(num(l.unit_price))}>
+                        <span className="font-medium">فی به حروف: </span>{amountToPersianWords(num(l.unit_price))}
+                      </p>
+                    </td>
+                  </tr>
+                )}
                 {surface(l) && (
                   <tr className="bg-[var(--bg-secondary)]/40">
                     <td />

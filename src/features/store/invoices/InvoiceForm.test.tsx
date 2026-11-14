@@ -40,7 +40,10 @@ it.each(['purchase', 'sale'] as const)('saves a %s invoice with services and no 
 });
 it('shows the unit price in Persian words directly below the price input', () => {
   form('sale', serviceInvoice);
-  expect(screen.getByText('یک هزار ریال')).toBeTruthy();
+  const words = screen.getByText(/یک هزار ریال/);
+  expect(words.textContent).toContain('فی به حروف:');
+  expect(words.className).toContain('whitespace-nowrap');
+  expect(words.closest('tr')?.previousElementSibling?.querySelector('[data-grid-col="5"] input')).toBeTruthy();
 });
 it('keeps attachment failure visible and retries the same invoice without creating a duplicate', async () => {
   mocks.upload.mockResolvedValueOnce({ status: 'error', message: 'خطای فضای فایل' }).mockResolvedValueOnce({ status: 'success', data: { attachment_name: 'invoice.pdf' } });
