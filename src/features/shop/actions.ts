@@ -42,7 +42,7 @@ export type DomainRoutingSettings = {
   cname_target: string;
 };
 export type ConnectorScope =
-  "catalog:read" | "orders:write" | "orders:read" | "events:read";
+  "catalog:read" | "orders:write" | "orders:read" | "events:read" | "payments:write";
 export type ConnectorKey = {
   id: string;
   name: string;
@@ -284,6 +284,11 @@ export type ShopOrder = {
   paid_at: string | null;
   invoice_id: string | null;
   receipt_id: string | null;
+  return_id: string | null;
+  refund_id: string | null;
+  refund_status: "none" | "pending" | "completed";
+  refund_amount: string;
+  refund_reference: string;
   expires_at: string | null;
   created_at: string;
   lines: OrderLine[];
@@ -295,7 +300,9 @@ export type OrderStatus =
   | "shipped"
   | "delivered"
   | "cancelled"
-  | "expired";
+  | "expired"
+  | "returned"
+  | "refunded";
 
 export const shopSettingsAction = async (tenantId: string) =>
   run(() => apiAuthed<ShopSettings>("/shop/settings", { tenantId }));
@@ -689,6 +696,33 @@ export const markOrderPaidAction = async (
 ) =>
   run(() =>
     apiAuthed<ShopOrder>(`/shop/orders/${id}/mark-paid`, {
+      tenantId,
+      method: "POST",
+      body: { reference },
+    }),
+  );
+
+export const returnOrderAction = async (
+  tenantId: string,
+  id: string,
+  clientRequestId: string,
+  description: string,
+) =>
+  run(() =>
+    apiAuthed<ShopOrder>(`/shop/orders/${id}/return`, {
+      tenantId,
+      method: "POST",
+      body: { client_request_id: clientRequestId, description },
+    }),
+  );
+
+export const confirmOrderRefundAction = async (
+  tenantId: string,
+  id: string,
+  reference: string,
+) =>
+  run(() =>
+    apiAuthed<ShopOrder>(`/shop/orders/${id}/confirm-refund`, {
       tenantId,
       method: "POST",
       body: { reference },

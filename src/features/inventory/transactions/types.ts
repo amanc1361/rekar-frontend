@@ -32,6 +32,8 @@ export type Transaction = {
   project_detail_id: string | null; project_name: string;
   cost_center_id: string | null; cost_center_name: string;
   total_quantity: string; total_cost?: string; voucher_id: string | null;
+  /** فقط رسید/حواله‌ای که مستقیماً در ماژول انبار ثبت شده است. */
+  is_manual: boolean;
   finalized_at: string | null; cancelled_at: string | null; cancel_reason: string;
   lines?: TxLine[];
 };

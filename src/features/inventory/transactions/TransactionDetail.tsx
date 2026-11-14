@@ -33,6 +33,7 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
   const lines = tx.lines ?? [];
   const showBatch = lines.some((l) => l.tracking_type === 'batch');
   const showSerial = lines.some((l) => l.tracking_type === 'serial');
+  const isTransferReceipt = tx.direction === 'receipt' && tx.paired_transaction_id !== null;
 
   const act = (fn: () => Promise<{ status: string; message?: string }>, after?: () => void) => start(async () => {
     setError(null);
@@ -86,9 +87,6 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
               <Link href={`${base}/${tx.id}/edit`} className="flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--bg-secondary)]">
                 <Pencil size={14} /> ویرایش
               </Link>
-              <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} disabled={pending}
-                onClick={async () => (await confirmAction('این پیش‌نویس حذف شود؟', { danger: true, confirmLabel: 'حذف' }))
-                  && act(() => deleteTransactionAction(tenantId, tx.id), () => router.push(base))}>حذف</Button>
               <Button type="button" variant="primary" iconStart={<CheckCircle2 size={14} />} loading={pending}
                 onClick={() => act(() => finalizeTransactionAction(tenantId, tx.id))}>قطعی‌سازی</Button>
             </>
@@ -100,6 +98,15 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
           )}
           {tx.status === 'finalized' && (
             <Button type="button" variant="ghost" iconStart={<Ban size={14} />} disabled={pending} onClick={() => setCancelling(true)}>ابطال</Button>
+          )}
+          {tx.is_manual && !isTransferReceipt && (
+            <Button type="button" variant="ghost" iconStart={<Trash2 size={14} />} disabled={pending}
+              onClick={async () => (await confirmAction(
+                tx.status === 'draft'
+                  ? 'این پیش‌نویس رسید یا حواله انبار حذف شود؟'
+                  : 'این رسید یا حواله انبار حذف شود؟ اثر موجودی و سند حسابداری غیردائم مرتبط نیز حذف می‌شود.',
+                { danger: true, confirmLabel: 'حذف' },
+              )) && act(() => deleteTransactionAction(tenantId, tx.id), () => router.push(base))}>حذف</Button>
           )}
         </div>
       </section>

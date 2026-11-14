@@ -16,6 +16,7 @@ const scopeOptions: { value: ConnectorScope; label: string }[] = [
   { value: 'orders:write', label: 'ثبت سفارش و درخواست کد تأیید' },
   { value: 'orders:read', label: 'رهگیری سفارش' },
   { value: 'events:read', label: 'خواندن تغییرات برای همگام‌سازی cache سایت' },
+  { value: 'payments:write', label: 'شروع پرداخت آنلاین سفارش‌های سایت مستقل' },
 ];
 
 export function ConnectorSettings({ tenantId, initial }: { tenantId: string; initial: ConnectorKey[] }) {

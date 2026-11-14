@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Receipt } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
-import { markOrderPaidAction, setOrderStatusAction, type ShopOrder } from './actions';
+import { confirmOrderRefundAction, markOrderPaidAction, returnOrderAction, setOrderStatusAction, type ShopOrder } from './actions';
 import { NEXT, PAYMENT_LABEL, STATUS_LABEL, STATUS_VARIANT } from './labels';
 
 const fa = (v: string | number) => Number(v || 0).toLocaleString('fa-IR');
@@ -29,6 +29,19 @@ export function OrderDetail({ tenantId, order: initial }: { tenantId: string; or
     act(() => setOrderStatusAction(tenantId, o.id, to));
   };
   const canMarkPaid = o.payment_method === 'online' && (o.status === 'pending_payment' || o.status === 'expired');
+  const canReturn = Boolean(o.invoice_id && !o.return_id && !['cancelled', 'expired', 'pending_payment'].includes(o.status));
+  const createReturn = async () => {
+    if (!(await confirmAction(`همه‌ی کالاهای سفارش ${fa(o.order_number)} برگشت داده شوند؟ موجودی و سند حسابداری معکوس ثبت می‌شود.`))) return;
+    act(() => returnOrderAction(tenantId, o.id, crypto.randomUUID(), `برگشت کامل سفارش آنلاین ${o.order_number}`));
+  };
+  const confirmRefund = async () => {
+    if (o.payment_method === 'online' && !ref.trim()) {
+      setError('شماره پیگیری بازپرداخت بانکی را وارد کنید.');
+      return;
+    }
+    if (!(await confirmAction(`تأیید می‌کنید مبلغ ${fa(o.refund_amount)} ریال واقعاً به مشتری بازپرداخت شده است؟`))) return;
+    act(() => confirmOrderRefundAction(tenantId, o.id, ref));
+  };
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -78,6 +91,21 @@ export function OrderDetail({ tenantId, order: initial }: { tenantId: string; or
                 <Button className="w-full" variant="outline" disabled={pending || !ref.trim()} onClick={() => act(() => markOrderPaidAction(tenantId, o.id, ref.trim()))}>ثبت پرداخت</Button>
               </div>
             )}
+            {canReturn && (
+              <div className="space-y-2 border-t border-[var(--border-secondary)] pt-3">
+                <p className="text-xs text-[var(--text-secondary)]">برگشت کامل، رسید انبار و سند حسابداری معکوس را ثبت می‌کند. بازپرداخت وجه در مرحله‌ی جداگانه تأیید می‌شود.</p>
+                <Button className="w-full" variant="outline" disabled={pending} onClick={createReturn}>ثبت برگشت کامل سفارش</Button>
+              </div>
+            )}
+            {o.refund_status === 'pending' && (
+              <div className="space-y-2 border-t border-[var(--border-secondary)] pt-3">
+                <Alert variant="warning">مبلغ {fa(o.refund_amount)} ریال در انتظار بازپرداخت واقعی به مشتری است.</Alert>
+                {o.payment_method === 'online' && <input value={ref} onChange={(e) => setRef(e.target.value)} aria-label="شماره پیگیری بازپرداخت" dir="ltr"
+                  placeholder="شماره پیگیری بازپرداخت بانکی"
+                  className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm" />}
+                <Button className="w-full" variant="primary" disabled={pending} onClick={confirmRefund}>تأیید بازپرداخت وجه</Button>
+              </div>
+            )}
           </CardContent></Card>
           <Card><CardContent className="space-y-2 p-4 text-sm">
             <h2 className="font-semibold">اسناد</h2>
@@ -86,6 +114,9 @@ export function OrderDetail({ tenantId, order: initial }: { tenantId: string; or
               : <div className="text-[var(--text-tertiary)]">فاکتور: هنوز صادر نشده</div>}
             {o.receipt_id ? <Link className="flex items-center gap-1.5 text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/treasury/vouchers/receipt/${o.receipt_id}`}><Receipt size={14} /> قبض دریافت</Link>
               : <div className="text-[var(--text-tertiary)]">قبض دریافت: هنوز ثبت نشده</div>}
+            {o.return_id && <Link className="flex items-center gap-1.5 text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/store/returns/sale/${o.return_id}`}><FileText size={14} /> برگشت از فروش</Link>}
+            {o.refund_id && <Link className="flex items-center gap-1.5 text-[var(--color-brand-600)] hover:underline" href={`/tenants/${tenantId}/treasury/vouchers/payment/${o.refund_id}`}><Receipt size={14} /> قبض استرداد وجه</Link>}
+            {o.refund_status === 'completed' && <div className="text-xs text-[var(--color-success-600)]">بازپرداخت تکمیل شد{o.refund_reference ? ` — پیگیری: ${o.refund_reference}` : ''}</div>}
           </CardContent></Card>
         </div>
       </div>
