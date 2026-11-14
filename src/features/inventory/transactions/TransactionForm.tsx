@@ -60,12 +60,16 @@ type Props = {
   existing?: Transaction | null;
   /** دوره مالی فعال (سوییچر بالای صفحه)؛ تاریخ برگه باید در محدوده‌اش باشد */
   fiscalYear: FiscalYearAccounting | null;
+  /** مسیر ساده‌ی عملیات مشخص؛ نوع سند را از قبل انتخاب و ثابت می‌کند. */
+  presetTypeCode?: string;
 };
 
-export function TransactionForm({ tenantId, direction, types, warehouses, projects, costCenters, existing, fiscalYear }: Props) {
+export function TransactionForm({ tenantId, direction, types, warehouses, projects, costCenters, existing, fiscalYear, presetTypeCode }: Props) {
   const router = useRouter();
   const receipt = direction === 'receipt';
-  const [typeId, setTypeId] = useState(existing?.transaction_type_id ?? types[0]?.id ?? '');
+  const presetType = presetTypeCode ? types.find((t) => t.code === presetTypeCode) : undefined;
+  const transfer = presetTypeCode === 'INV_I_TRANSFER' && presetType?.requires_destination_warehouse;
+  const [typeId, setTypeId] = useState(existing?.transaction_type_id ?? presetType?.id ?? types[0]?.id ?? '');
   const [warehouseId, setWarehouseId] = useState(existing?.warehouse_id ?? (warehouses.find((w) => w.is_default) ?? warehouses[0])?.id ?? '');
   const [destId, setDestId] = useState(existing?.destination_warehouse_id ?? '');
   // تاریخ پیش‌فرض: امروز اگر در دوره مالی فعال است، وگرنه آغاز دوره
@@ -182,12 +186,23 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
           اگر سند حسابداری دائم شده باشد، ویرایش ممکن نیست.
         </Alert>
       )}
+      {transfer && (
+        <Alert variant="info">
+          کالا با ثبت نهایی از انبار مبدأ خارج و رسید متناظر آن به‌صورت خودکار در انبار مقصد ثبت می‌شود.
+        </Alert>
+      )}
       <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-5 md:grid-cols-4">
-        <FormField label={`نوع ${DIRECTION_LABEL[direction]}`} required htmlFor="t_type">
-          <select id="t_type" className={selectCls} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
-            {types.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-        </FormField>
+        {transfer ? (
+          <FormField label="نوع عملیات">
+            <Input value="انتقال بین انبارها" disabled />
+          </FormField>
+        ) : (
+          <FormField label={`نوع ${DIRECTION_LABEL[direction]}`} required htmlFor="t_type">
+            <select id="t_type" className={selectCls} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
+              {types.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </select>
+          </FormField>
+        )}
         <FormField label={type?.requires_destination_warehouse ? 'انبار مبدأ' : 'انبار'} required htmlFor="t_wh">
           <select id="t_wh" className={selectCls} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
             {warehouses.filter((w) => w.is_active).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -344,8 +359,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
             <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(false)}>ذخیره و ثبت مجدد</Button>
           ) : (
             <>
-              <Button type="button" variant="secondary" iconStart={<Save size={15} />} loading={pending} onClick={() => save(false)}>ذخیره‌ی پیش‌نویس</Button>
-              <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(true)}>ذخیره و قطعی‌سازی</Button>
+              <Button type="button" variant="secondary" iconStart={<Save size={15} />} loading={pending} onClick={() => save(false)}>{transfer ? 'ذخیره پیش‌نویس انتقال' : 'ذخیره‌ی پیش‌نویس'}</Button>
+              <Button type="button" variant="primary" iconStart={<CheckCircle2 size={15} />} loading={pending} onClick={() => save(true)}>{transfer ? 'ثبت انتقال' : 'ذخیره و قطعی‌سازی'}</Button>
             </>
           )}
         </div>

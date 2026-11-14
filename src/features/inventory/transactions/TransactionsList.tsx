@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Plus } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
 import type { Direction, Transaction, TxStatus } from './types';
 import { DIRECTION_LABEL, STATUS_LABEL } from './types';
 
@@ -36,6 +36,9 @@ export function TransactionsList({ tenantId, items, total, page, perPage }: { te
           {(Object.keys(STATUS_LABEL) as TxStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
         <div className="ms-auto flex gap-2">
+          <Link href={`${base}/new?direction=issue&type=INV_I_TRANSFER`} className="flex h-10 items-center gap-1.5 rounded-md border border-[var(--color-brand-600)] px-4 text-sm font-medium text-[var(--color-brand-600)]">
+            <ArrowLeftRight size={15} /> انتقال بین انبارها
+          </Link>
           <Link href={`${base}/new?direction=receipt`} className="flex h-10 items-center gap-1.5 rounded-md bg-[var(--color-brand-600)] px-4 text-sm font-medium text-white"><Plus size={15} /> رسید</Link>
           <Link href={`${base}/new?direction=issue`} className="flex h-10 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-4 text-sm font-medium"><Plus size={15} /> حواله</Link>
         </div>
