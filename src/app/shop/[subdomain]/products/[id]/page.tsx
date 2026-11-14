@@ -4,6 +4,7 @@ import { shopBase, shopCanonical } from "@/features/shopfront/base";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { safeJsonLd } from "@/lib/seo";
+import { productBreadcrumbStructuredData } from "@/features/shopfront/seo";
 
 type ProductParams = { params: Promise<{ subdomain: string; id: string }> };
 
@@ -34,18 +35,26 @@ export async function generateMetadata({
       title: result.data.title,
       description,
       images: result.data.images[0]?.startsWith("https://")
-        ? [result.data.images[0]]
+        ? [{ url: result.data.images[0], alt: result.data.title }]
         : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: result.data.title,
+      description,
+      images: result.data.images[0]?.startsWith("https://") ? [result.data.images[0]] : undefined,
     },
   };
 }
 
 export default async function Page({ params }: ProductParams) {
   const { subdomain, id } = await params;
-  const [r, base, canonical] = await Promise.all([
+  const [r, info, base, canonical, storeCanonical] = await Promise.all([
     shopProduct(subdomain, id),
+    shopInfo(subdomain),
     shopBase(subdomain),
     shopCanonical(subdomain, `products/${encodeURIComponent(id)}`),
+    shopCanonical(subdomain),
   ]);
   if (r.status === "error") {
     if (r.statusCode === 404) notFound();
@@ -76,11 +85,22 @@ export default async function Page({ params }: ProductParams) {
       ? { offers: offers.length === 1 ? offers[0] : offers }
       : {}),
   };
+  const breadcrumbJsonLd = productBreadcrumbStructuredData({
+    storeName: info.status === "success" ? info.data.name : "فروشگاه",
+    storeURL: storeCanonical,
+    productName: r.data.title,
+    productURL: canonical,
+    category: r.data.category,
+  });
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <ProductView sub={subdomain} base={base} p={r.data} />
     </>

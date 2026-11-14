@@ -56,6 +56,8 @@ export function StorefrontPageBlocks({
               <img
                 src={block.image_url}
                 alt={block.title ?? ""}
+                loading="lazy"
+                decoding="async"
                 className="max-h-[36rem] w-full object-cover"
               />
               {block.title && (

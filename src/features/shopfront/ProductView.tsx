@@ -32,7 +32,7 @@ export function ProductView({ sub, base, p }: { sub: string; base: string; p: Pr
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       <div>
         <div className="aspect-square overflow-hidden rounded-2xl bg-neutral-100">
-          {images[img] ? <img src={images[img]} alt={p.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-neutral-400">بدون تصویر</div>}
+          {images[img] ? <img src={images[img]} alt={p.title} loading="eager" fetchPriority="high" decoding="async" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-neutral-400">بدون تصویر</div>}
         </div>
         {images.length > 1 && (
           <div className="mt-3 flex gap-2 overflow-x-auto">

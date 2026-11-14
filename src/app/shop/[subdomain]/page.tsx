@@ -2,17 +2,26 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { shopCatalog, shopFeatured, shopInfo } from "@/features/shopfront/api";
 import { fa } from "@/features/shopfront/format";
-import { shopBase, shopHref } from "@/features/shopfront/base";
+import { shopBase, shopCanonical, shopHref } from "@/features/shopfront/base";
 import { resolveStorefrontTemplate } from "@/features/shopfront/templates";
 import { StorefrontModules } from "@/features/shopfront/StorefrontModules";
+import { storefrontHomeMetadata, type StorefrontQuery } from "@/features/shopfront/seo";
+import type { Metadata } from "next";
+
+type HomeProps = {
+  params: Promise<{ subdomain: string }>;
+  searchParams: Promise<StorefrontQuery>;
+};
+
+export async function generateMetadata({ params, searchParams }: HomeProps): Promise<Metadata> {
+  const [{ subdomain }, query] = await Promise.all([params, searchParams]);
+  return storefrontHomeMetadata(await shopCanonical(subdomain), query);
+}
 
 export default async function ShopHome({
   params,
   searchParams,
-}: {
-  params: Promise<{ subdomain: string }>;
-  searchParams: Promise<{ q?: string; page?: string; category_id?: string }>;
-}) {
+}: HomeProps) {
   const { subdomain } = await params;
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -54,7 +63,9 @@ export default async function ShopHome({
             />
           )}
           <div className={`absolute inset-0 ${template.heroOverlay}`} />
-          <div className={`relative ${template.heroContent}`}>
+          <div className="relative flex items-end justify-between gap-8">
+          <div className={template.heroContent}>
+            <span className="inline-flex rounded-full border border-current/20 bg-black/10 px-3 py-1.5 text-xs font-bold backdrop-blur">{info.data.tagline || "خرید مستقیم و مطمئن"}</span>
             <h1 className="text-2xl font-black sm:text-4xl">
               {settings?.title || info.data.name}
             </h1>
@@ -63,15 +74,18 @@ export default async function ShopHome({
                 {settings?.subtitle || info.data.tagline}
               </p>
             )}
-            {settings?.cta_label && settings.cta_url && (
+            <div className="mt-5 flex flex-wrap gap-2">
               <Link
-                href={shopHref(base, settings.cta_url)}
-                className="mt-5 inline-flex rounded-full px-5 py-2 text-sm font-bold text-white"
+                href={settings?.cta_url ? shopHref(base, settings.cta_url) : "#catalog"}
+                className="inline-flex rounded-full px-5 py-2 text-sm font-bold text-white"
                 style={{ backgroundColor: "var(--shop-accent)" }}
               >
-                {settings.cta_label}
+                {settings?.cta_label || "مشاهده محصولات"}
               </Link>
-            )}
+              <Link href={shopHref(base, "/categories")} className="inline-flex rounded-full border border-current/25 px-5 py-2 text-sm font-bold backdrop-blur">دسته‌بندی‌ها</Link>
+            </div>
+          </div>
+          {r.status === "success" && <aside className="hidden min-w-32 border-s-2 border-current/60 ps-4 lg:grid"><strong className="text-2xl font-black">{r.data.total.toLocaleString("fa-IR")}</strong><span className="text-xs opacity-70">کالا در فروشگاه</span></aside>}
           </div>
         </section>
       ) : null;
@@ -81,6 +95,7 @@ export default async function ShopHome({
           key="search"
           className={`flex items-center gap-2 rounded-2xl border px-4 ${template.search}`}
           action={base || "/"}
+          role="search"
         >
           <Search size={18} className={template.muted} />
           <input
@@ -205,7 +220,8 @@ export default async function ShopHome({
     }
     if (section !== "products") return null;
     return (
-      <section key="products" className="space-y-6">
+      <section key="products" id="catalog" className="space-y-6 scroll-mt-28">
+        <div className="flex items-end justify-between gap-4"><div><span className="text-xs font-bold" style={{ color: "var(--shop-accent)" }}>انتخاب از فروشگاه</span><h2 className="mt-1 text-xl font-black sm:text-2xl">محصولات فروشگاه</h2></div>{r.status === "success" && <span className={`text-sm ${template.muted}`}>{r.data.total.toLocaleString("fa-IR")} کالا</span>}</div>
         {r.status === "error" ? (
           <p className="text-rose-600">{r.message}</p>
         ) : r.data.items.length === 0 ? (

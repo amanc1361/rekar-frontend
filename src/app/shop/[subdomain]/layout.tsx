@@ -1,8 +1,9 @@
-import Link from "next/link";
-import { shopBase, shopCanonical, shopHref } from "@/features/shopfront/base";
+import { shopBase, shopCanonical } from "@/features/shopfront/base";
 import { shopInfo } from "@/features/shopfront/api";
-import { CartBadge } from "@/features/shopfront/ui";
 import { resolveStorefrontTemplate } from "@/features/shopfront/templates";
+import { StorefrontHeader } from "@/features/shopfront/StorefrontHeader";
+import { storefrontStructuredData } from "@/features/shopfront/seo";
+import { safeJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -35,7 +36,16 @@ export async function generateMetadata({
     description,
     alternates: { canonical },
     robots: { index: r.data.seo_indexable, follow: r.data.seo_indexable },
-    openGraph: { type: "website", url: canonical, title, description, images },
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      siteName: name,
+      url: canonical,
+      title,
+      description,
+      images: images?.map((image) => ({ ...image, alt: name })),
+    },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
@@ -47,9 +57,10 @@ export default async function ShopLayout({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const [info, base] = await Promise.all([
+  const [info, base, canonical] = await Promise.all([
     shopInfo(subdomain),
     shopBase(subdomain),
+    shopCanonical(subdomain),
   ]);
   if (info.status === "error") {
     if (info.statusCode === 404) notFound();
@@ -80,6 +91,7 @@ export default async function ShopLayout({
         { label: "درباره ما", url: "/about" },
         { label: "تماس", url: "/contact" },
       ];
+  const structuredData = storefrontStructuredData(info.data, canonical);
   return (
     <div
       dir="rtl"
@@ -88,65 +100,11 @@ export default async function ShopLayout({
       style={style}
       className={`min-h-screen ${template.shell}`}
     >
+      <a href="#storefront-content" className="fixed start-4 top-3 z-50 -translate-y-24 rounded-lg bg-[var(--shop-accent)] px-4 py-2 text-sm font-bold text-white transition focus:translate-y-0">پرش به محتوای اصلی</a>
       <header className={`sticky top-0 z-20 border-b ${template.header}`}>
-        <div
-          className={`mx-auto flex h-16 items-center gap-4 px-4 ${template.main}`}
-        >
-          <Link href={base || "/"} className="flex min-w-0 items-center gap-3">
-            {info.data.logo_url && (
-              <img
-                src={info.data.logo_url}
-                alt=""
-                className="h-10 w-10 rounded-xl object-cover"
-              />
-            )}
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-bold">
-                {info.data.name || "فروشگاه"}
-              </span>
-              {info.data.tagline && (
-                <span
-                  className={`hidden truncate text-xs sm:block ${template.muted}`}
-                >
-                  {info.data.tagline}
-                </span>
-              )}
-            </span>
-          </Link>
-          <nav
-            className="hidden items-center gap-1 lg:flex"
-            aria-label="منوی فروشگاه"
-          >
-            {navigation.map((item) => (
-              <Link
-                key={`${item.label}-${item.url}`}
-                href={shopHref(base, item.url)}
-                className="rounded-lg px-3 py-2 text-sm transition hover:bg-black/5"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ms-auto">
-            <CartBadge sub={subdomain} base={base} />
-          </div>
-        </div>
-        <nav
-          className={`mx-auto flex gap-1 overflow-x-auto px-4 pb-2 lg:hidden ${template.main}`}
-          aria-label="منوی فروشگاه موبایل"
-        >
-          {navigation.map((item) => (
-            <Link
-              key={`${item.label}-${item.url}`}
-              href={shopHref(base, item.url)}
-              className="shrink-0 rounded-full border border-current/10 px-3 py-1.5 text-xs"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <StorefrontHeader subdomain={subdomain} base={base} name={info.data.name} tagline={info.data.tagline} logoURL={info.data.logo_url} navigation={navigation} mainClass={template.main} mutedClass={template.muted} />
       </header>
-      <main className={`mx-auto px-4 py-6 ${template.main}`}>{children}</main>
+      <main id="storefront-content" className={`mx-auto px-4 py-6 ${template.main}`}>{children}</main>
       <footer className={`border-t ${template.footer}`}>
         <div
           className={`mx-auto grid gap-6 px-4 py-8 text-sm sm:grid-cols-2 ${template.main}`}
@@ -193,6 +151,7 @@ export default async function ShopLayout({
           )}
         </div>
       </footer>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />
     </div>
   );
 }
