@@ -5,7 +5,7 @@ import type { CustomerProfile, CustomerReturnRequest, PublicOrder } from "./api"
 import { fa } from "./format";
 
 const statusLabel: Record<string, string> = { pending_payment: "در انتظار پرداخت", paid: "پرداخت‌شده", processing: "در حال آماده‌سازی", shipped: "ارسال‌شده", delivered: "تحویل‌شده", cancelled: "لغوشده", expired: "منقضی", returned: "مرجوع‌شده", refunded: "بازپرداخت‌شده" };
-const returnLabel = { pending: "در انتظار بررسی", approved: "تأییدشده", rejected: "ردشده" } as const;
+const returnLabel = { pending: "در انتظار بررسی", processing: "در حال اجرای مرجوعی", approved: "تأییدشده", rejected: "ردشده" } as const;
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {

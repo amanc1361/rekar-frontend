@@ -305,7 +305,7 @@ export type OrderStatus =
   | "refunded";
 export type StorefrontReturnRequest = {
   id: string; order_id: string; order_number: number; reason: string;
-  status: "pending" | "approved" | "rejected"; admin_note: string;
+  status: "pending" | "processing" | "approved" | "rejected"; admin_note: string;
   reviewed_at: string | null; created_at: string;
 };
 

@@ -111,7 +111,7 @@ export type PublicOrder = {
   }[];
 };
 export type CustomerProfile = { mobile: string; customer_name: string; email: string; addresses: { province: string; city: string; address: string; postal_code: string }[] };
-export type CustomerReturnRequest = { id: string; order_id: string; order_number: number; reason: string; status: "pending" | "approved" | "rejected"; admin_note: string; reviewed_at?: string; created_at: string };
+export type CustomerReturnRequest = { id: string; order_id: string; order_number: number; reason: string; status: "pending" | "processing" | "approved" | "rejected"; admin_note: string; reviewed_at?: string; created_at: string };
 export type OrderInput = {
   client_request_id: string;
   customer_name: string;
