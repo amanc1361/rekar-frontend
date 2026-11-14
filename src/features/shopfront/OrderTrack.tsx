@@ -13,16 +13,17 @@ export function OrderTrack({ sub, number }: { sub: string; number: string }) {
   const [mobile, setMobile] = useState('');
   const [o, setO] = useState<PublicOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async (m: string) => {
-    setError(null);
+  const load = useCallback(async (m: string, showError = true) => {
+    if (showError) setError(null);
     const r = await trackOrder(sub, number, m);
-    if (r.status === 'error') return setError(r.message);
+    if (r.status === 'error') { if (showError) setError(r.message); return; }
     setO(r.data);
   }, [sub, number]);
   useEffect(() => {
     let m = '';
-    try { m = localStorage.getItem(`rekar.order.${sub}.${number}`) ?? ''; } catch { /* */ }
-    if (m) { setMobile(m); void load(m); }
+    try { m = sessionStorage.getItem(`rekar.order.${sub}.${number}`) ?? ''; } catch { /* */ }
+    if (m) setMobile(m);
+    void load(m, Boolean(m));
   }, [sub, number, load]);
   const paid = sp.get('paid');
   return (

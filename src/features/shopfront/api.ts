@@ -185,12 +185,16 @@ export const placeOrder = async (sub: string, body: OrderInput) => {
     }),
   );
 };
-export const trackOrder = async (sub: string, number: string, mobile: string) =>
-  run(() =>
-    apiFetch<PublicOrder>(`${base(sub)}/orders/${encodeURIComponent(number)}`, {
-      query: { mobile },
+export const trackOrder = async (sub: string, number: string, mobile: string) => {
+  const token = (await cookies()).get(customerSessionCookie(sub))?.value;
+  return run(() =>
+    apiFetch<PublicOrder>(`${base(sub)}/orders/${encodeURIComponent(number)}/track`, {
+      method: "POST",
+      body: { mobile },
+      headers: token ? { "X-Rekar-Customer-Session": token } : undefined,
     }),
   );
+};
 
 /** آغاز پرداخت آنلاین (مسیر درگاه بیرون از /api/v1) ← نشانی درگاه */
 export async function startPayment(

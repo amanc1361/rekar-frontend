@@ -64,7 +64,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
     const r = await placeOrder(sub, { ...f, client_request_id: reqId, shipping_method_id: ship || null, payment_method: pay, otp_code: pay === 'cod' ? otp.trim() : '',
       lines: cart.lines.map((l) => ({ variant_id: l.variant_id, quantity: String(l.qty) })) });
     if (r.status === 'error') { setBusy(false); return setError(r.message); }
-    try { localStorage.setItem(`rekar.order.${sub}.${r.data.order_number}`, r.data.mobile); } catch { /* */ }
+    try { sessionStorage.setItem(`rekar.order.${sub}.${r.data.order_number}`, r.data.mobile); } catch { /* */ }
     cart.clear();
     if (pay === 'online') {
       const p = await startPayment(sub, r.data.id);
