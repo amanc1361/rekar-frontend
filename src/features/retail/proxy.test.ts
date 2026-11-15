@@ -22,6 +22,12 @@ describe('retail route authentication alongside existing routes', () => {
     expect(response.headers.get('x-middleware-rewrite')).toContain('/shop/sample/products/one');
     vi.unstubAllGlobals();
   });
+  it.each(['/robots.txt', '/sitemap.xml'])('rewrites %s to the resolved storefront crawler file', async (path) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: { kind: 'storefront', subdomain: 'sample' } }), { status: 200 })));
+    const response = await proxy(new NextRequest(`https://shop.example.com${path}`));
+    expect(response.headers.get('x-middleware-rewrite')).toContain(`/shop/sample${path}`);
+    vi.unstubAllGlobals();
+  });
   it('rejects an unverified or unknown custom domain', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 404 })));
     const response = await proxy(new NextRequest('https://unknown.example.com/'));

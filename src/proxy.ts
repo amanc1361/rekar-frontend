@@ -53,6 +53,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/robots.txt',
+    '/sitemap.xml',
     /*
      * تطبیق با همه روت‌ها به‌جز:
      * - api/* (روت‌های Next API)

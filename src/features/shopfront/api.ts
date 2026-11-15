@@ -159,8 +159,11 @@ export const shopFeatured = async (sub: string) =>
     }),
   );
 export type ShopCategory = { id: string; name: string; products: number };
+export type StorefrontSitemapEntry = { kind: "product" | "page"; id?: string; slug?: string; updated_at: string };
 export const shopCategories = async (sub: string) =>
   run(() => apiFetch<ShopCategory[]>(`${base(sub)}/categories`, { ...cached }));
+export const shopSitemap = async (sub: string) =>
+  run(() => apiFetch<StorefrontSitemapEntry[]>(`${base(sub)}/sitemap`, { next: { revalidate: 300 } }));
 export const shopPage = async (sub: string, slug: string) =>
   run(() =>
     apiFetch<PagePackage>(`${base(sub)}/pages/${encodeURIComponent(slug)}`, {
