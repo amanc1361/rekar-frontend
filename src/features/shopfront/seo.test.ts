@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   productBreadcrumbStructuredData,
+  storefrontBreadcrumbStructuredData,
   storefrontHomeMetadata,
   storefrontStructuredData,
 } from "./seo";
 
 describe("storefront SEO contracts", () => {
+  it("builds ordered breadcrumb data from the visible navigation model", () => {
+    expect(storefrontBreadcrumbStructuredData([
+      { label: "فروشگاه", href: "https://shop.example/" },
+      { label: "کفش" },
+    ])).toMatchObject({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { position: 1, name: "فروشگاه", item: "https://shop.example/" },
+        { position: 2, name: "کفش" },
+      ],
+    });
+  });
   it("keeps the root indexable but marks filtered catalog URLs noindex", () => {
     expect(storefrontHomeMetadata("https://shop.example/", {}).robots).toBeUndefined();
     expect(storefrontHomeMetadata("https://shop.example/", { q: "کفش" }).robots).toEqual({ index: false, follow: true });

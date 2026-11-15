@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { shopCanonical } from "@/features/shopfront/base";
+import { shopBase, shopCanonical } from "@/features/shopfront/base";
 import { shopInfo } from "@/features/shopfront/api";
+import { StorefrontBreadcrumbs } from "@/features/shopfront/StorefrontBreadcrumbs";
+import { storefrontBreadcrumbStructuredData } from "@/features/shopfront/seo";
+import { safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -27,13 +30,15 @@ export default async function ShopContactPage({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const result = await shopInfo(subdomain);
+  const [result, base, canonical, storeCanonical] = await Promise.all([shopInfo(subdomain), shopBase(subdomain), shopCanonical(subdomain, "contact"), shopCanonical(subdomain)]);
   if (result.status === "error")
     return <p className="text-rose-600">{result.message}</p>;
   const info = result.data;
   return (
     <section className="space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storefrontBreadcrumbStructuredData([{ label: info.name || "فروشگاه", href: storeCanonical }, { label: "تماس با ما", href: canonical }])) }} />
       <div>
+        <StorefrontBreadcrumbs items={[{ label: info.name || "فروشگاه", href: base || "/" }, { label: "تماس با ما" }]} />
         <h1 className="text-2xl font-black sm:text-3xl">
           تماس با {info.name || "فروشگاه"}
         </h1>

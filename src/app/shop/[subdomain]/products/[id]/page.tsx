@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { safeJsonLd } from "@/lib/seo";
 import { productBreadcrumbStructuredData } from "@/features/shopfront/seo";
+import { StorefrontBreadcrumbs } from "@/features/shopfront/StorefrontBreadcrumbs";
 
 type ProductParams = { params: Promise<{ subdomain: string; id: string }> };
 
@@ -92,6 +93,11 @@ export default async function Page({ params }: ProductParams) {
     productURL: canonical,
     category: r.data.category,
   });
+  const breadcrumbItems = [
+    { label: info.status === "success" ? info.data.name : "فروشگاه", href: base || "/" },
+    ...(r.data.category ? [{ label: r.data.category, href: `${base || ""}/categories` }] : []),
+    { label: r.data.title },
+  ];
   return (
     <>
       <script
@@ -102,6 +108,7 @@ export default async function Page({ params }: ProductParams) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
+      <StorefrontBreadcrumbs items={breadcrumbItems} />
       <ProductView sub={subdomain} base={base} p={r.data} />
     </>
   );

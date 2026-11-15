@@ -2,6 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { shopBase, shopCanonical, shopHref } from "@/features/shopfront/base";
 import { shopCategories, shopInfo } from "@/features/shopfront/api";
+import { StorefrontBreadcrumbs } from "@/features/shopfront/StorefrontBreadcrumbs";
+import { storefrontBreadcrumbStructuredData } from "@/features/shopfront/seo";
+import { safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -28,14 +31,20 @@ export default async function ShopCategoriesPage({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const [result, base] = await Promise.all([
+  const [result, base, info, canonical, storeCanonical] = await Promise.all([
     shopCategories(subdomain),
     shopBase(subdomain),
+    shopInfo(subdomain),
+    shopCanonical(subdomain, "categories"),
+    shopCanonical(subdomain),
   ]);
   const home = shopHref(base, "/");
+  const storeName = info.status === "success" ? info.data.name : "فروشگاه";
   return (
     <section className="space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storefrontBreadcrumbStructuredData([{ label: storeName, href: storeCanonical }, { label: "دسته‌بندی محصولات", href: canonical }])) }} />
       <div>
+        <StorefrontBreadcrumbs items={[{ label: storeName, href: home }, { label: "دسته‌بندی محصولات" }]} />
         <h1 className="text-2xl font-black sm:text-3xl">دسته‌بندی محصولات</h1>
         <p className="mt-2 text-sm opacity-70">
           محصولات را بر اساس دسته موردنظر مرور کنید.

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { shopCanonical } from "@/features/shopfront/base";
+import { shopBase, shopCanonical } from "@/features/shopfront/base";
 import { shopInfo } from "@/features/shopfront/api";
+import { StorefrontBreadcrumbs } from "@/features/shopfront/StorefrontBreadcrumbs";
+import { storefrontBreadcrumbStructuredData } from "@/features/shopfront/seo";
+import { safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -27,11 +30,14 @@ export default async function ShopAboutPage({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const result = await shopInfo(subdomain);
+  const [result, base, canonical, storeCanonical] = await Promise.all([shopInfo(subdomain), shopBase(subdomain), shopCanonical(subdomain, "about"), shopCanonical(subdomain)]);
   if (result.status === "error")
     return <p className="text-rose-600">{result.message}</p>;
   return (
-    <article className="overflow-hidden rounded-[2rem] border bg-white/5">
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storefrontBreadcrumbStructuredData([{ label: result.data.name || "فروشگاه", href: storeCanonical }, { label: "درباره ما", href: canonical }])) }} />
+      <StorefrontBreadcrumbs items={[{ label: result.data.name || "فروشگاه", href: base || "/" }, { label: "درباره ما" }]} />
+      <article className="overflow-hidden rounded-[2rem] border bg-white/5">
       {result.data.cover_url && (
         <img
           src={result.data.cover_url}
@@ -49,6 +55,7 @@ export default async function ShopAboutPage({
             "اطلاعات معرفی فروشگاه هنوز تکمیل نشده است."}
         </p>
       </div>
-    </article>
+      </article>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ShopInfo } from "./api";
+import type { StorefrontBreadcrumb } from "./StorefrontBreadcrumbs";
 
 export type StorefrontQuery = {
   q?: string;
@@ -60,21 +61,22 @@ export function productBreadcrumbStructuredData(input: {
   productURL: string;
   category?: string;
 }) {
-  const categoryPosition = input.category ? 2 : 0;
+  return storefrontBreadcrumbStructuredData([
+    { label: input.storeName, href: input.storeURL },
+    ...(input.category ? [{ label: input.category }] : []),
+    { label: input.productName, href: input.productURL },
+  ]);
+}
+
+export function storefrontBreadcrumbStructuredData(items: StorefrontBreadcrumb[]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: input.storeName, item: input.storeURL },
-      ...(input.category
-        ? [{ "@type": "ListItem", position: categoryPosition, name: input.category }]
-        : []),
-      {
-        "@type": "ListItem",
-        position: input.category ? 3 : 2,
-        name: input.productName,
-        item: input.productURL,
-      },
-    ],
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.label,
+      ...(item.href ? { item: item.href } : {}),
+    })),
   };
 }
