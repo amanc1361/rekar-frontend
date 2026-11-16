@@ -1,4 +1,5 @@
 /** رسید و حواله‌ی انبار — مطابق API backend. مقادیر رشته‌ی دهدهی؛ تاریخ YYYY-MM-DD. */
+import type { SpecificationDefinition, SpecificationValues } from '@/features/inventory/catalog/types';
 
 export type Direction = 'receipt' | 'issue';
 export type TxStatus = 'draft' | 'finalized' | 'cancelled';
@@ -20,6 +21,8 @@ export type TxLine = {
   tracking_type: 'none' | 'batch' | 'serial';
   batch_number: string; production_date: string | null; expiration_date: string | null; batch_id: string | null;
   serials: string[]; description: string;
+  receipt_specification_values?: SpecificationValues;
+  receipt_specification_definitions?: SpecificationDefinition[];
 };
 
 export type Transaction = {
@@ -42,6 +45,8 @@ export type TxLineInput = {
   variant_id: string; unit_id: string | null; quantity: string; unit_cost: string;
   batch_number: string; production_date: string | null; expiration_date: string | null; batch_id: string | null;
   serials: string[]; description: string;
+  receipt_specification_values?: SpecificationValues;
+  receipt_specification_definitions?: SpecificationDefinition[];
 };
 
 export type SaveTransactionRequest = {

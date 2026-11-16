@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { Check, Lock, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Lock, Pencil, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { INVENTORY_PRODUCT_TYPES, PRODUCT_TYPE_LABELS } from '@/features/inventory/helpers';
@@ -13,7 +13,7 @@ import {
 } from './actions';
 import type {
   Attribute, BarcodeInput, CatalogUnit, PriceInput, PriceList, ProductDetail, SaveProductRequest, StructureType, TaxProfile,
-  TrackingType, UnitGroup, VariantInput,
+  TrackingType, UnitGroup, VariantInput, SpecificationDefinition, SpecificationValues,
 } from './types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { itemCodesAction, setProductTaxMappingAction, unitCodesAction } from '@/features/tax/moadian/actions';
@@ -88,13 +88,14 @@ function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxe
       base_unit_id: units.find((u) => u.name === 'عدد')?.id ?? units[0]?.id ?? '', structure_type: 'simple', tracking_type: 'none',
       reorder_point: '0', tax_profile_id: taxes.find((t) => t.is_default)?.id ?? null, is_active: true, units: [], parametric: null,
       sku: null, barcodes: [], attribute_ids: [], variants: [],
+      specification_definitions: [], specification_values: {},
       prices: defaultList ? [{ price_list_id: defaultList.id, unit_id: null, price: '', start_date: null, end_date: null, is_active: true }] : [],
     };
   }
   const simple = p.structure_type === 'simple';
   const def = p.variants.find((v) => v.is_default) ?? p.variants[0];
   const strip = (v: (typeof p.variants)[number]): VariantInput => ({
-    id: v.id, sku: v.sku, is_active: v.is_active, values: v.values,
+    id: v.id, sku: v.sku, is_active: v.is_active, values: v.values, specification_values: v.specification_values ?? {},
     barcodes: v.barcodes.map((b) => ({ barcode: b.barcode, unit_id: b.unit_id, is_primary: b.is_primary })),
     prices: v.prices.map((x) => ({ price_list_id: x.price_list_id, unit_id: x.unit_id, price: x.price, start_date: x.start_date, end_date: x.end_date, is_active: x.is_active })),
   });
@@ -108,6 +109,7 @@ function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxe
     prices: simple && def ? strip(def).prices : [],
     attribute_ids: simple ? [] : p.attributes.map((a) => a.id),
     variants: simple ? [] : p.variants.filter((v) => v.is_active || v.has_transactions).map(strip),
+    specification_definitions: p.specification_definitions ?? [], specification_values: p.specification_values ?? {},
   };
 }
 
@@ -162,6 +164,11 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
   const save = () => start(async () => {
     setMsg(null);
     if (!f.code.trim() || !f.name.trim()) return setMsg({ kind: 'err', text: 'کد و نام کالا الزامی است' });
+    if (f.specification_definitions.some((definition) => !definition.label.trim())) return setMsg({ kind: 'err', text: 'عنوان همه مشخصات اختصاصی را وارد کنید' });
+    const missingProductSpec = f.specification_definitions.find((definition) => definition.scope === 'product' && definition.required && !f.specification_values[definition.id]?.trim());
+    if (missingProductSpec) return setMsg({ kind: 'err', text: `مقدار مشخصه «${missingProductSpec.label}» الزامی است` });
+    const missingVariantSpec = f.structure_type === 'variable' && f.specification_definitions.find((definition) => definition.scope === 'variant' && definition.required && f.variants.some((variant) => !variant.specification_values?.[definition.id]?.trim()));
+    if (missingVariantSpec) return setMsg({ kind: 'err', text: `مقدار مشخصه «${missingVariantSpec.label}» برای همه گونه‌ها الزامی است` });
     const body = normalize(f);
     const r = editing ? await updateProductAction(tenantId, product!.id, body) : await createProductAction(tenantId, body);
     if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
@@ -277,6 +284,9 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         })()}
         {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
       </Section>
+
+      <SpecificationsSection definitions={f.specification_definitions} values={f.specification_values}
+        onDefinitions={(definitions) => set('specification_definitions', definitions)} onValues={(values) => set('specification_values', values)} />
 
       {f.structure_type === 'simple' ? (
         <>
@@ -453,6 +463,64 @@ function PricesSection({ rows, onChange, productUnits, unitName, priceLists }: {
   );
 }
 
+function SpecificationValueField({ definition, value, onChange }: {
+  definition: SpecificationDefinition; value: string; onChange: (value: string) => void;
+}) {
+  if (definition.kind === 'select') return (
+    <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— انتخاب —</option>
+      {definition.options.map((option) => <option key={option} value={option}>{option}</option>)}
+    </select>
+  );
+  if (definition.kind === 'boolean') return (
+    <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— انتخاب —</option><option value="true">بله</option><option value="false">خیر</option>
+    </select>
+  );
+  return <Input type={definition.kind === 'number' ? 'number' : definition.kind === 'date' ? 'date' : 'text'} value={value}
+    onChange={(e) => onChange(e.target.value)} dir={definition.kind === 'number' ? 'ltr' : undefined}
+    placeholder={definition.unit ? `بر حسب ${definition.unit}` : undefined} />;
+}
+
+function SpecificationsSection({ definitions, values, onDefinitions, onValues }: {
+  definitions: SpecificationDefinition[]; values: SpecificationValues;
+  onDefinitions: (definitions: SpecificationDefinition[]) => void; onValues: (values: SpecificationValues) => void;
+}) {
+  const add = () => onDefinitions([...definitions, { id: crypto.randomUUID(), label: '', kind: 'text', scope: 'product', unit: '', required: false, options: [] }]);
+  const update = (i: number, patch: Partial<SpecificationDefinition>) => onDefinitions(definitions.map((d, j) => j === i ? { ...d, ...patch } : d));
+  const remove = (i: number) => {
+    const id = definitions[i].id;
+    onDefinitions(definitions.filter((_, j) => j !== i));
+    const next = { ...values }; delete next[id]; onValues(next);
+  };
+  return (
+    <Section title="مشخصات اختصاصی کالا" hint="هر مشخصه را برای خود کالا، گونه‌ها یا هنگام ورود به انبار تعریف کنید"
+      aside={<button type="button" onClick={add} className="flex items-center gap-1 text-xs text-[var(--color-brand-600)] hover:underline"><Plus size={13} /> افزودن مشخصه</button>}>
+      {definitions.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">هنوز مشخصه‌ای برای این کالا تعریف نشده است.</p>}
+      <div className="space-y-3">
+        {definitions.map((d, i) => (
+          <div key={d.id} className="grid gap-2 rounded-lg border border-[var(--border-primary)] p-3 md:grid-cols-[1.3fr_.8fr_.9fr_.7fr_auto]">
+            <FormField label="عنوان مشخصه" required><Input value={d.label} placeholder="مثلاً مدل پردازنده" onChange={(e) => update(i, { label: e.target.value })} /></FormField>
+            <FormField label="نوع مقدار"><select className={selectCls} value={d.kind} onChange={(e) => update(i, { kind: e.target.value as SpecificationDefinition['kind'] })}>
+              <option value="text">متن</option><option value="number">عدد</option><option value="select">انتخابی</option><option value="boolean">بله / خیر</option><option value="date">تاریخ</option>
+            </select></FormField>
+            <FormField label="محل مقداردهی"><select className={selectCls} value={d.scope} onChange={(e) => update(i, { scope: e.target.value as SpecificationDefinition['scope'] })}>
+              <option value="product">خود کالا</option><option value="variant">هر گونه</option><option value="receipt">هنگام ورود انبار</option>
+            </select></FormField>
+            <FormField label="واحد"><Input value={d.unit} placeholder="گیگابایت" onChange={(e) => update(i, { unit: e.target.value })} /></FormField>
+            <div className="flex items-end gap-2 pb-1"><label className="flex h-10 items-center gap-1 text-xs"><input type="checkbox" checked={d.required} onChange={(e) => update(i, { required: e.target.checked })} /> اجباری</label>
+              <button type="button" aria-label="حذف مشخصه" onClick={() => remove(i)} className="flex h-10 w-9 items-center justify-center text-[var(--danger)]"><Trash2 size={14} /></button></div>
+            {d.kind === 'select' && <FormField label="گزینه‌ها (با ویرگول)" className="md:col-span-2"><Input value={d.options.join('، ')} onChange={(e) => update(i, { options: e.target.value.split(/[،,]/).map((x) => x.trim()).filter(Boolean) })} /></FormField>}
+            {d.scope === 'product' && <FormField label="مقدار" className={d.kind === 'select' ? 'md:col-span-3' : 'md:col-span-5'}>
+              <SpecificationValueField definition={d} value={values[d.id] ?? ''} onChange={(value) => onValues({ ...values, [d.id]: value })} />
+            </FormField>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 // ── کالای متغیر: ویژگی‌ها ← مقادیر ← تولید گونه‌ها ← SKU / بارکد / قیمت ──
 
 function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLists, product }: {
@@ -467,6 +535,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
     return m;
   });
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [editingVariant, setEditingVariant] = useState<number | null>(null);
   const [bulkPrice, setBulkPrice] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -490,7 +559,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
     if (!attrs.length) return setErr('دست‌کم یک مقدار از یک ویژگی انتخاب کنید');
     const r = await generateVariantsAction(tenantId, attrs, f.variants);
     if (r.status === 'error') return setErr(r.message);
-    set('variants', r.data.map((v) => ({ ...v, barcodes: v.barcodes ?? [], prices: v.prices ?? [] })));
+    set('variants', r.data.map((v) => ({ ...v, barcodes: v.barcodes ?? [], prices: v.prices ?? [], specification_values: v.specification_values ?? {} })));
     setChecked(new Set());
   });
   const createAttr = () => start(async () => {
@@ -504,6 +573,20 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
   });
 
   const updV = (i: number, patch: Partial<VariantInput>) => set('variants', f.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)));
+  const setVariantValue = (variantIndex: number, attributeId: string, valueId: string) => {
+    const variant = f.variants[variantIndex];
+    const values = variant.values.map((value) => value.attribute_id === attributeId ? { ...value, value_id: valueId } : value);
+    updV(variantIndex, { values });
+  };
+  const removeVariant = async (i: number) => {
+    const variant = f.variants[i];
+    const used = !!variant.id && txVariant.has(variant.id);
+    if (used || f.variants.length <= 1) return;
+    if (!(await confirmAction(`گونه‌ی «${label(variant) || 'بدون نام'}» حذف شود؟`, { danger: true, confirmLabel: 'حذف گونه' }))) return;
+    set('variants', f.variants.filter((_, j) => j !== i));
+    setChecked(new Set());
+    setEditingVariant(null);
+  };
   const basePrice = (v: VariantInput) => v.prices.find((p) => p.price_list_id === defaultList?.id && !p.unit_id)?.price ?? '';
   const setBasePrice = (v: VariantInput, price: string): PriceInput[] => {
     const others = v.prices.filter((p) => !(p.price_list_id === defaultList?.id && !p.unit_id));
@@ -572,7 +655,32 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
                   <tr key={v.id ?? i} className={`border-t border-[var(--border-primary)] ${v.is_active ? '' : 'opacity-50'}`}>
                     <td className="px-3 py-1.5"><input type="checkbox" checked={checked.has(i)} onChange={() => { const n = new Set(checked); if (n.has(i)) n.delete(i); else n.add(i); setChecked(n); }} aria-label="انتخاب" /></td>
                     <td className="px-3 py-1.5 font-medium">
-                      {label(v)}
+                      {editingVariant === i ? (
+                        <div className="flex min-w-56 flex-wrap gap-2">
+                          {f.attribute_ids.map((attributeId) => {
+                            const attribute = attributes.find((a) => a.id === attributeId);
+                            const current = v.values.find((value) => value.attribute_id === attributeId)?.value_id ?? '';
+                            return (
+                              <label key={attributeId} className="space-y-1 text-xs font-normal">
+                                <span className="block text-[var(--text-tertiary)]">{attribute?.name}</span>
+                                <select className={`${selectCls} h-9 min-w-28`} value={current}
+                                  onChange={(e) => setVariantValue(i, attributeId, e.target.value)}>
+                                  {attribute?.values.filter((value) => value.is_active || value.id === current).map((value) => (
+                                    <option key={value.id} value={value.id}>{value.value}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            );
+                          })}
+                          {f.specification_definitions.filter((definition) => definition.scope === 'variant').map((definition) => (
+                            <FormField key={definition.id} label={`${definition.label}${definition.unit ? ` (${definition.unit})` : ''}`} required={definition.required}>
+                              <div className="min-w-36"><SpecificationValueField definition={definition}
+                                value={v.specification_values?.[definition.id] ?? ''}
+                                onChange={(value) => updV(i, { specification_values: { ...(v.specification_values ?? {}), [definition.id]: value } })} /></div>
+                            </FormField>
+                          ))}
+                        </div>
+                      ) : label(v)}
                       {v.id && txVariant.has(v.id) && <span className="ms-2 text-[10px] text-[var(--text-tertiary)]">(استفاده‌شده)</span>}
                       {!v.id && <span className="ms-2 text-[10px] text-[var(--color-brand-600)]">جدید</span>}
                     </td>
@@ -581,19 +689,26 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
                     <td className="px-3 py-1.5"><input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" value={basePrice(v)} onChange={(e) => updV(i, { prices: setBasePrice(v, e.target.value) })} /></td>
                     <td className="px-3 py-1.5"><input type="checkbox" checked={v.is_active} onChange={(e) => updV(i, { is_active: e.target.checked })} aria-label="فعال" /></td>
                     <td className="px-1 py-1.5">
-                      {(() => {
-                        const used = !!v.id && txVariant.has(v.id);
-                        const last = f.variants.length <= 1;
-                        const why = used ? 'در اسناد انبار استفاده شده؛ حذف نمی‌شود — تیک «فعال» را بردارید'
-                          : last ? 'کالای متغیر دست‌کم یک گونه لازم دارد' : 'حذف گونه';
-                        return (
-                          <button type="button" aria-label="حذف گونه" title={why} disabled={used || last}
-                            onClick={() => { set('variants', f.variants.filter((_, j) => j !== i)); setChecked(new Set()); }}
-                            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[var(--text-tertiary)]">
-                            <Trash2 size={14} />
-                          </button>
-                        );
-                      })()}
+                      <div className="flex items-center">
+                        <button type="button" aria-label={editingVariant === i ? 'پایان ویرایش گونه' : 'ویرایش گونه'}
+                          title={editingVariant === i ? 'پایان ویرایش' : 'ویرایش ترکیب گونه'} onClick={() => setEditingVariant(editingVariant === i ? null : i)}
+                          className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--color-brand-600)]">
+                          {editingVariant === i ? <Check size={14} /> : <Pencil size={14} />}
+                        </button>
+                        {(() => {
+                          const used = !!v.id && txVariant.has(v.id);
+                          const last = f.variants.length <= 1;
+                          const why = used ? 'در اسناد انبار استفاده شده؛ حذف نمی‌شود — تیک «فعال» را بردارید'
+                            : last ? 'کالای متغیر دست‌کم یک گونه لازم دارد' : 'حذف گونه';
+                          return (
+                            <button type="button" aria-label="حذف گونه" title={why} disabled={used || last}
+                              onClick={() => void removeVariant(i)}
+                              className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[var(--text-tertiary)]">
+                              <Trash2 size={14} />
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </td>
                   </tr>
                 ))}

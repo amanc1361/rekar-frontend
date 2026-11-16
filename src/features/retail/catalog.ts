@@ -29,7 +29,7 @@ export const openingInput = z.object({
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
   }, 'تاریخ نامعتبر است.'),
   quantity: decimal.refine((value) => /[1-9]/.test(value), 'مقدار باید بیشتر از صفر باشد.'),
-  unitCost: decimal, description: text(1000),
+  unitCost: decimal, description: text(1000), receiptSpecificationValues: z.record(z.string(), z.string()).default({}),
 });
 export type OpeningInput = z.input<typeof openingInput>;
 
@@ -40,7 +40,7 @@ export function simpleProductBody(input: z.output<typeof productInput>): SavePro
     tax_profile_id: input.taxProfileId || null, is_active: true, units: [], parametric: null, sku: null,
     barcodes: input.barcode ? [{ barcode: input.barcode, unit_id: null, is_primary: true }] : [],
     prices: [{ price_list_id: input.priceListId, price: input.price, unit_id: null, start_date: null, end_date: null, is_active: true }],
-    attribute_ids: [], variants: [],
+    attribute_ids: [], variants: [], specification_definitions: [], specification_values: {},
   };
 }
 
@@ -75,7 +75,7 @@ export function withSimplePrice(product: ProductDetail, priceListId: string, pri
     units: product.units.filter((u) => !u.is_base).map((u) => ({ unit_id: u.unit_id, conversion_factor: u.conversion_factor, is_active: u.is_active })),
     sku: variant.sku, barcodes: variant.barcodes.map((b) => ({ barcode: b.barcode, unit_id: b.unit_id, is_primary: b.is_primary })),
     prices: [...retained, { price_list_id: priceListId, price, unit_id: null, start_date: null, end_date: null, is_active: true }],
-    attribute_ids: [], variants: [],
+    attribute_ids: [], variants: [], specification_definitions: product.specification_definitions ?? [], specification_values: product.specification_values ?? {},
   };
 }
 

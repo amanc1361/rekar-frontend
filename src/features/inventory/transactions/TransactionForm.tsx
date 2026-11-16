@@ -6,7 +6,7 @@ import { CheckCircle2, Plus, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { VariantPicker } from '@/features/inventory/components/VariantPicker';
 import { getProductDetailAction, getVariantAction } from '@/features/inventory/catalog/actions';
-import type { VariantInfo } from '@/features/inventory/catalog/types';
+import type { SpecificationDefinition, SpecificationValues, VariantInfo } from '@/features/inventory/catalog/types';
 import type { Tafsili, Warehouse } from '@/types/api';
 import type { CostCenter } from '@/features/accounting/api';
 import type { FiscalYearAccounting } from '@/types/api';
@@ -41,11 +41,13 @@ type Line = {
   batches: AvailableBatch[];
   serials: string;
   description: string;
+  receiptSpecifications: SpecificationDefinition[];
+  receiptSpecificationValues: SpecificationValues;
 };
 
 let seq = 0;
 const blank = (): Line => ({ key: `l${++seq}`, variant: null, units: [], unit_id: '', quantity: '', unit_cost: '', batch_number: '',
-  production_date: '', expiration_date: '', batch_id: '', batches: [], serials: '', description: '' });
+  production_date: '', expiration_date: '', batch_id: '', batches: [], serials: '', description: '', receiptSpecifications: [], receiptSpecificationValues: {} });
 
 const selectCls = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm';
 const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm tabular-nums outline-none focus:border-[var(--color-brand-500)]';
@@ -89,6 +91,7 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const unitCache = useRef(new Map<string, UnitOpt[]>());
+  const specificationCache = useRef(new Map<string, SpecificationDefinition[]>());
   const type = types.find((t) => t.id === typeId);
   const finalized = existing?.status === 'finalized';
 
@@ -107,6 +110,14 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
     const r = await availableBatchesAction(tenantId, variantId, warehouseId);
     return r.status === 'success' ? r.data : [];
   };
+  const receiptSpecificationsFor = async (productId: string) => {
+    const hit = specificationCache.current.get(productId);
+    if (hit) return hit;
+    const result = await getProductDetailAction(tenantId, productId);
+    const definitions = result.status === 'success' ? (result.data.specification_definitions ?? []).filter((definition) => definition.scope === 'receipt') : [];
+    specificationCache.current.set(productId, definitions);
+    return definitions;
+  };
 
   // ویرایش پیش‌نویس: ردیف‌ها با اطلاعات گونه و واحدها (یک درخواست برای هر گونه‌ی متمایز)
   useEffect(() => {
@@ -120,7 +131,9 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
         out.push({ ...blank(), variant, units: variant ? await unitsFor(variant.product_id) : [], unit_id: l.unit_id,
           quantity: l.quantity, unit_cost: l.unit_cost ?? '', batch_number: l.batch_number, production_date: l.production_date ?? '',
           expiration_date: l.expiration_date ?? '', batch_id: l.batch_id ?? '', batches: variant ? await batchesFor(variant.variant_id) : [],
-          serials: l.serials.join('\n'), description: l.description });
+          serials: l.serials.join('\n'), description: l.description,
+          receiptSpecifications: l.receipt_specification_definitions ?? (variant ? await receiptSpecificationsFor(variant.product_id) : []),
+          receiptSpecificationValues: l.receipt_specification_values ?? {} });
       }
       if (alive) setLines(out);
     })();
@@ -131,8 +144,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pickVariant = async (key: string, v: VariantInfo | null) => {
     if (!v) return update(key, { variant: null, units: [], unit_id: '', batches: [] });
-    const [units, batches] = await Promise.all([unitsFor(v.product_id), batchesFor(v.variant_id)]);
-    update(key, { variant: v, units, unit_id: units.find((u) => u.is_base)?.unit_id ?? units[0]?.unit_id ?? '', batches, batch_id: '' });
+    const [units, batches, receiptSpecifications] = await Promise.all([unitsFor(v.product_id), batchesFor(v.variant_id), receiptSpecificationsFor(v.product_id)]);
+    update(key, { variant: v, units, unit_id: units.find((u) => u.is_base)?.unit_id ?? units[0]?.unit_id ?? '', batches, batch_id: '', receiptSpecifications, receiptSpecificationValues: {} });
   };
 
   const totals = useMemo(() => lines.reduce((acc, l) => {
@@ -154,6 +167,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
       batch_id: l.variant!.tracking_type === 'batch' && !receipt ? l.batch_id || null : null,
       serials: l.variant!.tracking_type === 'serial' ? l.serials.split(/[\n,،]/).map((s) => s.trim()).filter(Boolean) : [],
       description: l.description.trim(),
+      receipt_specification_values: receipt ? l.receiptSpecificationValues : {},
+      receipt_specification_definitions: receipt ? l.receiptSpecifications : [],
     })),
   });
 
@@ -161,6 +176,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
     setError(null);
     if (!fyOpen) return setError('دوره مالی فعالِ باز انتخاب نشده است؛ از سوییچر بالای صفحه یک دوره مالی باز انتخاب کنید.');
     if (!dateInFY) return setError(`تاریخ برگه در محدوده‌ی دوره مالی فعال (${fiscalYear!.name}) نیست.`);
+    const missingReceiptSpecification = receipt && lines.flatMap((line) => line.receiptSpecifications.filter((definition) => definition.required && !line.receiptSpecificationValues[definition.id]?.trim()).map((definition) => definition.label))[0];
+    if (missingReceiptSpecification) return setError(`مقدار مشخصه «${missingReceiptSpecification}» هنگام ورود کالا الزامی است.`);
     const r = existing ? await updateTransactionAction(tenantId, existing.id, body()) : await createTransactionAction(tenantId, body());
     if (r.status === 'error') return setError(r.message);
     if (finalize) {
@@ -280,7 +297,33 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
               return (
                 <tr key={l.key} className="border-t border-[var(--border-primary)] align-top">
                   <td className="px-2 py-2 text-center text-xs text-[var(--text-tertiary)]">{fmt(i + 1)}</td>
-                  <td className="px-2 py-1.5"><VariantPicker tenantId={tenantId} value={l.variant} onChange={(v) => pickVariant(l.key, v)} /></td>
+                  <td className="px-2 py-1.5">
+                    <VariantPicker tenantId={tenantId} value={l.variant} onChange={(v) => pickVariant(l.key, v)} />
+                    {receipt && l.receiptSpecifications.length > 0 && (
+                      <div className="mt-2 grid gap-2 rounded-md bg-[var(--bg-secondary)] p-2 sm:grid-cols-2">
+                        {l.receiptSpecifications.map((definition) => (
+                          <label key={definition.id} className="space-y-1 text-xs">
+                            <span className="block text-[var(--text-secondary)]">{definition.label}{definition.required ? ' *' : ''}{definition.unit ? ` (${definition.unit})` : ''}</span>
+                            {definition.kind === 'select' ? (
+                              <select className={cellCls} value={l.receiptSpecificationValues[definition.id] ?? ''}
+                                onChange={(e) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: e.target.value } })}>
+                                <option value="">— انتخاب —</option>{definition.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                              </select>
+                            ) : definition.kind === 'boolean' ? (
+                              <select className={cellCls} value={l.receiptSpecificationValues[definition.id] ?? ''}
+                                onChange={(e) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: e.target.value } })}>
+                                <option value="">— انتخاب —</option><option value="true">بله</option><option value="false">خیر</option>
+                              </select>
+                            ) : (
+                              <input className={cellCls} type={definition.kind === 'number' ? 'number' : definition.kind === 'date' ? 'date' : 'text'}
+                                value={l.receiptSpecificationValues[definition.id] ?? ''}
+                                onChange={(e) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: e.target.value } })} />
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-2 py-1.5">
                     <select className={cellCls} value={l.unit_id} disabled={!l.variant} onChange={(e) => update(l.key, { unit_id: e.target.value })}>
                       {l.units.map((u) => <option key={u.unit_id} value={u.unit_id}>{u.unit_name}{u.is_base ? '' : ` (${fmt(u.factor)})`}</option>)}

@@ -72,6 +72,8 @@ export async function createRetailOpeningAction(tenantId: string, input: Opening
   if (fiscalYear.status === 'error') return fiscalYear;
   const variant = simpleVariant(product.data);
   if (!variant) return fail('برای کالای گونه‌دار یا دارای ردیابی از رسید انبار در محیط کامل استفاده کنید.');
+  const missingSpecification = (product.data.specification_definitions ?? []).find((definition) => definition.scope === 'receipt' && definition.required && !data.receiptSpecificationValues[definition.id]?.trim());
+  if (missingSpecification) return fail(`مقدار مشخصه «${missingSpecification.label}» الزامی است.`);
   const type = openingType(types.data);
   if (!type) return fail('نوع رسید موجودی اول دوره با اتصال حسابداری آماده نیست؛ تنظیمات را در محیط کامل بررسی کنید.');
   const fy = fiscalYear.data;
@@ -82,7 +84,9 @@ export async function createRetailOpeningAction(tenantId: string, input: Opening
     transaction_type_id: type.id, warehouse_id: data.warehouseId, document_date: data.date, description: data.description,
     destination_warehouse_id: null, counterparty_detail_id: null, project_detail_id: null, cost_center_id: null, fiscal_year_id: fy.id,
     lines: [{ variant_id: variant.id, unit_id: null, quantity: data.quantity, unit_cost: data.unitCost,
-      batch_number: '', production_date: null, expiration_date: null, batch_id: null, serials: [], description: '' }],
+      batch_number: '', production_date: null, expiration_date: null, batch_id: null, serials: [], description: '',
+      receipt_specification_values: data.receiptSpecificationValues,
+      receipt_specification_definitions: (product.data.specification_definitions ?? []).filter((definition) => definition.scope === 'receipt') }],
   });
   if (result.status === 'success') refresh(tenantId);
   return result;

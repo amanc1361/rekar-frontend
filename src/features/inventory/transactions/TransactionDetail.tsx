@@ -137,7 +137,12 @@ export function TransactionDetail({ tenantId, tx, companyName, initialError }: {
               <tr key={l.id} className="border-t border-[var(--border-primary)]">
                 <td className="px-3 py-2 text-[var(--text-tertiary)]">{fmt(String(l.line_no))}</td>
                 <td className="px-3 py-2 font-mono text-xs" dir="ltr">{l.product_code}</td>
-                <td className="px-3 py-2">{l.product_name}{l.description && <p className="text-xs text-[var(--text-tertiary)]">{l.description}</p>}</td>
+                <td className="px-3 py-2">{l.product_name}{l.description && <p className="text-xs text-[var(--text-tertiary)]">{l.description}</p>}
+                  {(l.receipt_specification_definitions ?? []).map((definition) => {
+                    const value = l.receipt_specification_values?.[definition.id];
+                    return value ? <p key={definition.id} className="text-xs text-[var(--text-tertiary)]">{definition.label}: {value}{definition.unit ? ` ${definition.unit}` : ''}</p> : null;
+                  })}
+                </td>
                 <td className="px-3 py-2">{l.unit_name}</td>
                 <td className="px-3 py-2 tabular-nums">{fmt(l.quantity)}</td>
                 <td className="px-3 py-2 tabular-nums">{fmt(l.base_quantity)}</td>

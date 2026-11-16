@@ -28,6 +28,17 @@ export type Attribute = { id: string; code: string; name: string; is_active: boo
 
 export type VariantValue = { attribute_id: string; value_id: string };
 
+export type SpecificationDefinition = {
+  id: string;
+  label: string;
+  kind: 'text' | 'number' | 'select' | 'boolean' | 'date';
+  scope: 'product' | 'variant' | 'receipt';
+  unit: string;
+  required: boolean;
+  options: string[];
+};
+export type SpecificationValues = Record<string, string>;
+
 export type BarcodeInput = { barcode: string; unit_id: string | null; is_primary: boolean };
 export type PriceInput = {
   price_list_id: string; unit_id: string | null; price: string;
@@ -41,6 +52,7 @@ export type VariantInput = {
   values: VariantValue[];
   barcodes: BarcodeInput[];
   prices: PriceInput[];
+  specification_values?: SpecificationValues;
 };
 
 export type ProductUnitInput = { unit_id: string; conversion_factor: string; is_active: boolean };
@@ -69,6 +81,8 @@ export type SaveProductRequest = {
   // کالای متغیر
   attribute_ids: string[];
   variants: VariantInput[];
+  specification_definitions: SpecificationDefinition[];
+  specification_values: SpecificationValues;
 };
 
 export type ProductUnit = { id: string; unit_id: string; unit_name: string; conversion_factor: string; is_base: boolean; is_active: boolean };
@@ -78,6 +92,7 @@ export type VariantDetail = {
   values: VariantValue[];
   barcodes: (BarcodeInput & { id: string; is_active: boolean })[];
   prices: (PriceInput & { id: string })[];
+  specification_values: SpecificationValues;
 };
 
 export type ProductImage = {
@@ -97,6 +112,8 @@ export type ProductDetail = {
   variants: VariantDetail[];
   images: ProductImage[];
   parametric: ParametricPricing | null;
+  specification_definitions?: SpecificationDefinition[];
+  specification_values?: SpecificationValues;
   created_at: string; updated_at: string;
 };
 

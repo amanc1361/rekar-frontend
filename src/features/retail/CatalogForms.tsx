@@ -110,8 +110,9 @@ export function OpeningForm({ tenantId, product, warehouses, minDate, maxDate }:
   const [date, setDate] = useState(todayIsoDate() >= minDate && todayIsoDate() <= maxDate ? todayIsoDate() : minDate);
   return <form className={panel} onSubmit={(event) => {
     event.preventDefault(); const f = values(event.currentTarget);
+    const receiptSpecificationValues = Object.fromEntries(Object.entries(f).filter(([key]) => key.startsWith('spec:')).map(([key, value]) => [key.slice(5), value]));
     void save.run(async () => {
-      const result = await createRetailOpeningAction(tenantId, { productId: product.id, warehouseId: f.warehouseId, date, quantity: f.quantity, unitCost: f.unitCost, description: f.description });
+      const result = await createRetailOpeningAction(tenantId, { productId: product.id, warehouseId: f.warehouseId, date, quantity: f.quantity, unitCost: f.unitCost, description: f.description, receiptSpecificationValues });
       if (result.status === 'error') return save.setError(result.message);
       router.push(`${retailBase(tenantId)}/inventory/${result.data.id}`); router.refresh();
       return true;
@@ -124,6 +125,13 @@ export function OpeningForm({ tenantId, product, warehouses, minDate, maxDate }:
     <FormField label="تاریخ رسید" htmlFor="opening-date" required><JalaliDateInput id="opening-date" value={date} onChange={setDate} min={minDate} max={maxDate} required /></FormField>
     <FormField label={`موجودی اولیه (${product.base_unit_name})`} htmlFor="opening-quantity" required><Input id="opening-quantity" name="quantity" inputMode="decimal" required /></FormField>
     <FormField label={`بهای خرید هر ${product.base_unit_name} (ریال)`} htmlFor="opening-cost" required><Input id="opening-cost" name="unitCost" inputMode="decimal" required /></FormField>
+    {(product.specification_definitions ?? []).filter((definition) => definition.scope === 'receipt').map((definition) => (
+      <FormField key={definition.id} label={`${definition.label}${definition.unit ? ` (${definition.unit})` : ''}`} required={definition.required}>
+        {definition.kind === 'select' ? <select name={`spec:${definition.id}`} className={select} required={definition.required}><option value="">— انتخاب —</option>{definition.options.map((option) => <option key={option} value={option}>{option}</option>)}</select>
+          : definition.kind === 'boolean' ? <select name={`spec:${definition.id}`} className={select} required={definition.required}><option value="">— انتخاب —</option><option value="true">بله</option><option value="false">خیر</option></select>
+            : <Input name={`spec:${definition.id}`} type={definition.kind === 'number' ? 'number' : definition.kind === 'date' ? 'date' : 'text'} required={definition.required} />}
+      </FormField>
+    ))}
     <FormField label="توضیحات" htmlFor="opening-description"><Input id="opening-description" name="description" maxLength={1000} /></FormField>
     <Button type="submit" loading={save.busy} disabled={!warehouses.length || !date}>ثبت پیش‌نویس موجودی اولیه</Button>
     <Link href={`${retailBase(tenantId)}/inventory`} className="ms-4 text-sm underline">فهرست رسیدها</Link>
