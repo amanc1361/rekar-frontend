@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { BottomBlock, Paper, TemplateConfig } from './types';
 
 const BOTTOM: BottomBlock[] = [
-  { id: 'words', visible: true }, { id: 'meta', visible: true }, { id: 'description', visible: true }, { id: 'balance', visible: true },
-  { id: 'bank', visible: false, text: '' }, { id: 'terms', visible: false, text: '' }, { id: 'thanks', visible: true, text: '' },
+  { id: 'words', visible: true }, { id: 'meta', visible: true }, { id: 'description', visible: true }, { id: 'balance', visible: false },
+  { id: 'bank', visible: false, text: '' }, { id: 'terms', visible: false, text: '' }, { id: 'thanks', visible: false, text: '' },
 ];
 
 /** پیکربندی پایه = همان ظاهر رسمی فعلی (پیش‌فرض‌ها دقیقاً مثل چاپ کنونی) */
@@ -49,7 +49,7 @@ export const PRESETS: Preset[] = [
       c.theme = { accent: '#111111', headBg: '#f1f3f5', fontScale: 1.05, grid: 'rows', zebra: false };
       c.parties.fields = { code: false, nationalId: false, economicCode: false, phone: true, postalCode: false, address: false };
       c.items.fillRows = false;
-      c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' || b.id === 'thanks' }));
+      c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' }));
       c.signatures.visible = false;
       return c;
     },

@@ -290,7 +290,7 @@ function BlocksPanel({ cfg, set, doc, defs, attributes, attributesLoading, attri
               <Check label={BOTTOM_LABELS[b.id]} checked={b.visible} onChange={(v) => upd({ ...b, visible: v })} />
               {b.visible && TEXT_BLOCKS.includes(b.id) && (
                 <TextArea value={b.text ?? ''} onChange={(v) => upd({ ...b, text: v })}
-                  placeholder={b.id === 'bank' ? 'مثلاً: بانک ملت — شبا IR12 0120 0000 0000 1234 5678 90 — به نام شرکت …' : b.id === 'terms' ? 'مثلاً: کالای فروخته‌شده تا ۷ روز با فاکتور قابل تعویض است.' : 'خالی = «سپاس از خرید شما»'} />
+                  placeholder={b.id === 'bank' ? 'مثلاً: بانک ملت — شبا IR12 0120 0000 0000 1234 5678 90 — به نام شرکت …' : b.id === 'terms' ? 'مثلاً: کالای فروخته‌شده تا ۷ روز با فاکتور قابل تعویض است.' : 'متن دلخواه پایانی را وارد کنید'} />
               )}
             </div>
           )} />
@@ -306,9 +306,9 @@ function BlocksPanel({ cfg, set, doc, defs, attributes, attributesLoading, attri
       </Section>
 
       <Section title="امضا و مهر" toggle={{ checked: cfg.signatures.visible, onChange: (v) => set('signatures', { ...cfg.signatures, visible: v }) }}>
-        <Field label="برچسب‌ها" hint="هر خط یک امضا؛ خالی = «مهر و امضای فروشنده / خریدار»">
+        <Field label="برچسب‌ها" hint="هر خط یک امضا؛ خالی = «مهر و امضای خریدار / فروشنده»">
           <TextArea value={cfg.signatures.labels.join('\n')} rows={3}
-            onChange={(v) => set('signatures', { ...cfg.signatures, labels: v.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5) })} placeholder={'مهر و امضای فروشنده\nمهر و امضای خریدار'} />
+            onChange={(v) => set('signatures', { ...cfg.signatures, labels: v.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5) })} placeholder={'مهر و امضای خریدار\nمهر و امضای فروشنده'} />
         </Field>
         <div className="grid grid-cols-2 gap-2">
           <ImagePick label="تصویر مهر" value={cfg.signatures.stamp} onChange={(v) => set('signatures', { ...cfg.signatures, stamp: v })} />
@@ -365,7 +365,7 @@ function ReceiptPanel({ cfg, set, doc }: { cfg: TemplateConfig; set: SetFn; doc:
         </div>
       </Section>
       <Section title="پایین فیش" defaultOpen>
-        <TextArea value={R.footerText} onChange={(v) => set('receipt', { ...R, footerText: v })} placeholder="خالی = «سپاس از خرید شما»" />
+        <TextArea value={R.footerText} onChange={(v) => set('receipt', { ...R, footerText: v })} placeholder="متن دلخواه پایانی را وارد کنید" />
       </Section>
     </>
   );

@@ -115,8 +115,11 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
   const buyerBox = partyIsSeller ? companyBox('خریدار') : partyBox;
   const sellerBox = partyIsSeller ? partyBox : companyBox('فروشنده');
   const visiblePartyCount = Number(tpl.parties.showBuyer) + Number(tpl.parties.showSeller);
+  const partyGridColumns = size === 'a4'
+    ? (visiblePartyCount === 2 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)')
+    : (tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))');
   const parties = tpl.parties.visible && visiblePartyCount > 0 ? (
-    <div className="ps-parties" style={tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? { gridTemplateColumns: '1fr' } : undefined}>
+    <div className="ps-parties" style={{ width: '100%', gridTemplateColumns: partyGridColumns }}>
       {tpl.parties.showBuyer && buyerBox}
       {tpl.parties.showSeller && sellerBox}
     </div>
@@ -127,21 +130,20 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     </div>
   ) : null;
   const topText = tpl.topText.visible && tpl.topText.text.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}>{tpl.topText.text}</div> : null;
-  const bal = (v: number) => (v === 0 ? '۰' : `${fa(Math.abs(v))} ${v > 0 ? 'بدهکار' : 'بستانکار'}`);
   const blockEl = (id: string, text?: string) => {
     switch (id) {
       case 'words': return <div className="ps-box"><b>مبلغ نهایی به حروف:</b> {amountToPersianWords(doc.finalAmount)}</div>;
       case 'meta': return doc.meta.length > 0 ? <div className="ps-box">{doc.meta.map((m, i) => <span key={m.k}>{i > 0 && ' — '}<b>{m.k}:</b> {m.v}</span>)}</div> : null;
-      case 'description': return doc.description ? <div className="ps-box"><b>توضیحات:</b> {doc.description}</div> : null;
-      case 'balance': return doc.balance ? <div className="ps-box"><b>مانده‌ی حساب شما:</b> پیش از این فاکتور {bal(doc.balance.prev)} — پس از این فاکتور <b>{bal(doc.balance.after)}</b></div> : null;
+      case 'description': return <div className="ps-box"><b>توضیحات فاکتور:</b>{doc.description ? ` ${doc.description}` : ''}</div>;
+      case 'balance': return null;
       case 'bank': return text?.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}><b>اطلاعات حساب بانکی:</b> {text}</div> : null;
       case 'terms': return text?.trim() ? <div className="ps-box" style={{ whiteSpace: 'pre-line' }}><b>شرایط و مقررات:</b> {text}</div> : null;
-      case 'thanks': { const t = text?.trim() || doc.thanks; return t ? <div style={{ marginTop: '2mm', textAlign: 'center', color: '#333', whiteSpace: 'pre-line' }}>{t}</div> : null; }
+      case 'thanks': { const t = text?.trim(); return t ? <div style={{ marginTop: '2mm', textAlign: 'center', color: '#333', whiteSpace: 'pre-line' }}>{t}</div> : null; }
     }
     return null;
   };
   const totals = tpl.totals.visible ? doc.totals.filter((t) => !isTotalHidden(tpl.totals.hidden, t.k)) : [];
-  const labels = tpl.signatures.labels.length ? tpl.signatures.labels : ['مهر و امضای فروشنده', 'مهر و امضای خریدار'];
+  const labels = tpl.signatures.labels.length ? tpl.signatures.labels : ['مهر و امضای خریدار', 'مهر و امضای فروشنده'];
   const after = (
     <>
       <div className="ps-sum" style={totals.length === 0 ? { gridTemplateColumns: '1fr' } : undefined}>

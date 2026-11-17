@@ -1,6 +1,6 @@
 import type { Party } from '@/features/store/parties/types';
 import type { Invoice, InvoiceKind, InvoiceLine } from '@/features/store/invoices/types';
-import { KIND, SETTLEMENT_LABEL } from '@/features/store/invoices/types';
+import { KIND } from '@/features/store/invoices/types';
 import type { Return, ReturnKind, ReturnLine } from '@/features/store/returns/types';
 import { RETURN_KIND } from '@/features/store/returns/types';
 import { formatDate } from '@/lib/utils/format';
@@ -27,7 +27,6 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
   const balance = kind === 'sale' && currentBalance !== null ? { prev: currentBalance - final, after: currentBalance } : null;
   const meta = [
     ...(kind === 'proforma' && inv.valid_until ? [{ k: 'معتبر تا', v: formatDate(inv.valid_until) }] : []),
-    { k: 'نوع تسویه', v: SETTLEMENT_LABEL[inv.settlement_type] },
     ...(kind === 'purchase' && inv.supplier_invoice_number ? [{ k: 'شماره فاکتور فروشنده', v: inv.supplier_invoice_number }] : []),
   ];
   return {
@@ -41,9 +40,11 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
     receiptLines: (inv.lines ?? []).map((l) => ({ name: l.item_name, qtyText: `${l.length && l.width ? `${fa(l.length, 4)} × ${fa(l.width, 4)} × ${fa(l.piece_count ?? '1')} عدد = ` : ''}${fa(l.quantity, 4)} ${l.unit_name}`, price: n(l.unit_price), amount: n(l.net_amount), discount: n(l.discount_amount) })),
     totals: [
       { k: 'جمع کالا و خدمات', v: fa(inv.gross_total) }, { k: 'تخفیف', v: fa(inv.line_discount_total) }, { k: 'مالیات و عوارض ارزش افزوده', v: fa(inv.vat_total) },
-      { k: 'اضافات', v: fa(inv.additions_total) }, { k: 'کسورات', v: fa(inv.deductions_total) }, { k: 'مبلغ نهایی فاکتور', v: fa(final), strong: true },
+      { k: 'اضافات', v: fa(inv.additions_total) }, { k: 'کسورات', v: fa(inv.deductions_total) },
+      ...(balance ? [{ k: `مانده قبلی${balance.prev === 0 ? '' : ` (${balance.prev > 0 ? 'بدهکار' : 'بستانکار'})`}`, v: fa(Math.abs(balance.prev)) }] : []),
+      { k: 'مبلغ نهایی فاکتور', v: fa(final), strong: true },
     ],
-    finalAmount: final, description: inv.description, thanks: kind === 'sale' ? 'سپاس از خرید شما' : undefined, balance,
+    finalAmount: final, description: inv.description, balance,
   };
 }
 
