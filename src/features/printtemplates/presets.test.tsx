@@ -49,7 +49,7 @@ describe('print template compatibility and invoice wiring', () => {
   });
   it('applies receipt appearance and visibility to the shared preview/print body', () => {
     const cfg = baseConfig();
-    cfg.theme = { accent: '#b91c1c', headBg: '#fee2e2', fontScale: 1.25, grid: 'rows', zebra: true };
+    cfg.theme = { accent: '#b91c1c', headBg: '#fee2e2', fontScale: 1.25, grid: 'rows', zebra: true, variant: 'standard' };
     cfg.totals.visible = false;
     const html = renderToStaticMarkup(<DocumentPreview size="receipt" company={{ name: 'شرکت' }} doc={sampleDoc('sale', 4)} template={cfg} />);
     expect(html).toContain('font-size:11.25px');
