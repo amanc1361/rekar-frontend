@@ -127,7 +127,7 @@ export function syncColumns(cfg: TemplateConfig, docColumns: { key?: string; hea
 export function isTotalHidden(hidden: string[], label: string): boolean {
   const aliases: Record<string, string> = {
     'جمع کالا و خدمات': 'gross', 'جمع اقلام برگشتی': 'gross',
-    'مبلغ نهایی فاکتور': 'final', 'مبلغ نهایی برگشت': 'final',
+    'مبلغ نهایی فاکتور': 'final', 'جمع فاکتور': 'final', 'مبلغ نهایی برگشت': 'final',
   };
   const key = (v: string) => aliases[v] ?? v;
   return hidden.some((v) => key(v) === key(label));

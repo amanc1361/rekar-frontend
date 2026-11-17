@@ -79,7 +79,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
   }));
   // ستون‌ها به ترتیب، برچسب، پهنا و نمایش قالب
   const columns: SheetColumn<T>[] = syncColumns(tpl, docColumns)
-    .filter((c) => c.visible)
+    .filter((c) => c.visible && !(size === 'a5' && (c.key === 'discount' || c.key === 'vat')))
     .map((c) => {
       const b = base[docColumns.findIndex((x) => (x.key ?? x.header) === c.key)];
       const configuredWidth = c.width > 0 ? c.width : b.width;

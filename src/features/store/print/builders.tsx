@@ -41,8 +41,11 @@ export function invoicePrintDoc(kind: InvoiceKind, inv: Invoice, party: Party | 
     totals: [
       { k: 'جمع کالا و خدمات', v: fa(inv.gross_total) }, { k: 'تخفیف', v: fa(inv.line_discount_total) }, { k: 'مالیات و عوارض ارزش افزوده', v: fa(inv.vat_total) },
       { k: 'اضافات', v: fa(inv.additions_total) }, { k: 'کسورات', v: fa(inv.deductions_total) },
-      ...(balance ? [{ k: `مانده قبلی${balance.prev === 0 ? '' : ` (${balance.prev > 0 ? 'بدهکار' : 'بستانکار'})`}`, v: fa(Math.abs(balance.prev)) }] : []),
-      { k: 'مبلغ نهایی فاکتور', v: fa(final), strong: true },
+      { k: 'جمع فاکتور', v: fa(final), strong: true },
+      ...(balance && balance.prev !== 0 ? [{
+        k: `مانده جهت تسویه${balance.after === 0 ? '' : ` (${balance.after > 0 ? 'بدهکار' : 'بستانکار'})`}`,
+        v: fa(Math.abs(balance.after)), strong: true,
+      }] : []),
     ],
     finalAmount: final, description: inv.description, balance,
   };
