@@ -7,10 +7,12 @@ import { Alert, Button } from '@/components/ui';
 import { DocumentPrintSheets, PRINT_SIZES, type PrintCompany, type PrintDoc, type PrintSize } from './DocumentPrintSheets';
 import { listTemplatesAction } from '@/features/printtemplates/actions';
 import { getFieldValuesAction, listFieldDefsAction } from '@/features/customfields/actions';
-import { normalizeConfig } from '@/features/printtemplates/presets';
+import { normalizeConfig, taxOfficialConfig } from '@/features/printtemplates/presets';
 import type { DocType, PrintTemplate } from '@/features/printtemplates/types';
 
 const KEY = 'rekar.store.print-size';
+const TAX_OFFICIAL_ID = '__rekar_tax_official__';
+const STANDARD_ID = '__rekar_standard_invoice__';
 
 /**
  * کنترل چاپ صفحه‌ی مشاهده: انتخاب اندازه + «چاپ» (F1). نسخه‌ی کاغذی جدا ساخته و مستقیم چاپ می‌شود.
@@ -80,8 +82,10 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
   }, [auto, ready, sizeReady, sourceKey, print, size]);
   const choose = (s: PrintSize) => { setSize(s); try { localStorage.setItem(KEY, s); } catch { /* */ } };
   const forSize = useMemo(() => templates.filter((t) => t.paper === size), [templates, size]);
+  const showTaxOfficial = size === 'a4' && docType === 'sale';
   const current = forSize.find((t) => t.id === chosen[size]) ?? forSize.find((t) => t.is_default) ?? forSize[0];
   const templateFor = (s: PrintSize) => {
+    if (s === 'a4' && docType === 'sale' && chosen[s] === TAX_OFFICIAL_ID) return taxOfficialConfig();
     const list = templates.filter((t) => t.paper === s);
     const t = list.find((x) => x.id === chosen[s]) ?? list.find((x) => x.is_default) ?? list[0];
     return t ? normalizeConfig(t.config) : null;
@@ -89,6 +93,8 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
   const pick = (id: string) => {
     const next = { ...chosen, [size]: id };
     setChosen(next);
+    // قالب رسمی یک انتخاب موردی است؛ پیش‌فرض ذخیره‌شده‌ی چاپ فاکتور را تغییر نمی‌دهد.
+    if (id === TAX_OFFICIAL_ID) return;
     try { localStorage.setItem(choiceKey, JSON.stringify(next)); } catch { /* */ }
   };
   return (
@@ -100,10 +106,12 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
           </label>
         ))}
       </div>
-      {forSize.length > 1 && (
-        <select aria-label="قالب چاپ" value={current?.id ?? ''} onChange={(e) => pick(e.target.value)}
+      {(forSize.length > 1 || showTaxOfficial) && (
+        <select aria-label="قالب چاپ" value={chosen[size] === TAX_OFFICIAL_ID && showTaxOfficial ? TAX_OFFICIAL_ID : (current?.id ?? STANDARD_ID)} onChange={(e) => pick(e.target.value)}
           className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs">
+          {forSize.length === 0 && <option value={STANDARD_ID}>فاکتور (پیش‌فرض)</option>}
           {forSize.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (پیش‌فرض)' : ''}</option>)}
+          {showTaxOfficial && <option value={TAX_OFFICIAL_ID}>فاکتور رسمی دارایی</option>}
         </select>
       )}
       <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => print(size)} disabled={!ready || !sizeReady || !!job} title={!ready ? 'در حال دریافت قالب و اطلاعات چاپ' : 'چاپ'}>چاپ</Button>

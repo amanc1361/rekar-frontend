@@ -26,6 +26,17 @@ export function baseConfig(): TemplateConfig {
 
 export type Preset = { key: string; name: string; description: string; papers: Paper[]; build: () => TemplateConfig };
 
+export function taxOfficialConfig(): TemplateConfig {
+  const c = baseConfig();
+  c.theme = { accent: '#111111', headBg: '#d9d9d9', fontScale: .9, grid: 'full', zebra: false, variant: 'tax-official' };
+  c.header = { showLogo: true, showCompanyName: true, title: 'صورتحساب فروش کالا و خدمات' };
+  c.parties = { ...c.parties, showBuyer: true, showSeller: true, layout: 'stack' };
+  c.items = { ...c.items, carry: false, fillRows: false, totalRow: true };
+  c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' || b.id === 'description' }));
+  c.signatures.labels = ['مهر و امضای خریدار', 'مهر و امضای فروشنده'];
+  return c;
+}
+
 export const PRESETS: Preset[] = [
   {
     key: 'official', name: 'رسمی', description: 'کادر مستقل خریدار و فروشنده، جدول با خطوط کامل و امضاها — فروشنده در شروع پنهان است',
@@ -34,16 +45,7 @@ export const PRESETS: Preset[] = [
   {
     key: 'tax-official', name: 'فاکتور رسمی دارایی', description: 'A4 افقی با مشخصات کامل فروشنده و خریدار، جدول رسمی و محل مهر و امضا',
     papers: ['a4'],
-    build: () => {
-      const c = baseConfig();
-      c.theme = { accent: '#111111', headBg: '#d9d9d9', fontScale: .9, grid: 'full', zebra: false, variant: 'tax-official' };
-      c.header = { showLogo: true, showCompanyName: true, title: 'صورتحساب فروش کالا و خدمات' };
-      c.parties = { ...c.parties, showBuyer: true, showSeller: true, layout: 'stack' };
-      c.items = { ...c.items, carry: false, fillRows: false, totalRow: true };
-      c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' || b.id === 'description' }));
-      c.signatures.labels = ['مهر و امضای خریدار', 'مهر و امضای فروشنده'];
-      return c;
-    },
+    build: taxOfficialConfig,
   },
   {
     key: 'modern', name: 'مدرن', description: 'رنگ سازمانی، جدول با خطوط افقی، ظاهر سبک و امروزی',
