@@ -76,7 +76,7 @@ export type PrintSheetProps<T> = {
   /** پس از بستن پنجره‌ی چاپ */
   onDone: () => void;
 };
-export type SheetTheme = { accent?: string; headBg?: string; fontScale?: number; grid?: 'full' | 'rows'; zebra?: boolean };
+export type SheetTheme = { accent?: string; headBg?: string; fontScale?: number; grid?: 'full' | 'rows'; zebra?: boolean; variant?: 'standard' | 'tax-official' };
 
 const faDigits = (s: string) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 /** عدد فارسی با جداکننده‌ی هزارگان (منفی داخل پرانتز) */
@@ -336,7 +336,7 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
   const totalRow = p.totalLabel !== false && hasCarry ? carryRowEl(p.totalLabel ?? 'جمع کل', grand, 'ps-total') : null;
 
   return (
-    <div className={`ps-doc${p.theme?.grid === 'rows' ? ' ps-rows' : ''}${p.theme?.zebra === false ? ' ps-nozebra' : ''}`}
+    <div className={`ps-doc${p.theme?.grid === 'rows' ? ' ps-rows' : ''}${p.theme?.zebra === false ? ' ps-nozebra' : ''}${p.theme?.variant === 'tax-official' ? ' ps-tax-official' : ''}`}
       style={{ ...(p.theme?.accent ? { '--ps-accent': p.theme.accent } : {}), ...(p.theme?.headBg ? { '--ps-head-bg': p.theme.headBg } : {}),
         ...(p.theme?.fontScale ? { '--ps-fs': String(p.theme.fontScale) } : {}) } as React.CSSProperties}>
       {!pages && (
@@ -539,6 +539,19 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-parties-single .ps-party-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; gap: 1mm 5mm; }
 .ps-parties-single .ps-party-b > div { white-space: nowrap; min-width: 0; }
 .ps-parties-single .ps-party-b .ps-wide { flex: 0 1 auto; }
+.ps-tax-official .ps-hd { border-bottom: 1pt solid #111; padding-bottom: 1mm; }
+.ps-tax-official .ps-ti { font-size: 15pt; }
+.ps-tax-official .ps-sub { border-bottom: 1pt solid #111; margin-bottom: 1mm; }
+.ps-tax-official .ps-parties { grid-template-columns: minmax(0, 1fr); gap: 1mm; }
+.ps-tax-official .ps-party { border: 1pt solid #111; }
+.ps-tax-official .ps-party-h { padding: .55mm 1mm; text-align: center; border-bottom: 1pt solid #111; background: #d9d9d9; }
+.ps-tax-official .ps-party-b { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45mm 3mm; padding: .8mm 1.2mm; }
+.ps-tax-official .ps-party-b .ps-wide { grid-column: auto; }
+.ps-tax-official .ps-party-b .ps-party-name, .ps-tax-official .ps-party-b .ps-party-address { grid-column: span 2; }
+.ps-tax-official .ps-table th, .ps-tax-official .ps-table td { border-color: #111; }
+.ps-tax-official .ps-table thead th { background: #e0e0e0; }
+.ps-tax-official .ps-sum { grid-template-columns: 1fr 78mm; gap: 1mm; }
+.ps-tax-official .ps-box { border-color: #111; }
 .ps-sum { display: grid; grid-template-columns: 1fr ${paper === 'a5' ? '50mm' : '68mm'}; gap: 3mm; align-items: start; }
 .ps-sum .ps-box:first-child { margin-top: 0; }
 .ps-sum table td { height: 5.2mm; }

@@ -62,6 +62,7 @@ export function DocumentPrintSheets<T>(props: DocProps<T>) {
  *  صفحه‌بندی، انتقال جمع‌ها و جای بلوک‌ها همیشه با موتور چاپ. چاپ واقعی و پیش‌نمایش قالب‌ساز از همین سازنده. */
 export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc: PrintDoc<T>, template?: TemplateConfig | null): Omit<PrintSheetProps<T>, 'onDone'> {
   const tpl = template ?? baseConfig();
+  const taxOfficial = tpl.theme.variant === 'tax-official';
   const companyName = company?.legal_name || company?.name || '';
   const docColumns: PrintColumn<T>[] = [...doc.columns];
   for (const c of tpl.items.columns) {
@@ -95,7 +96,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     <div className="ps-party">
       <div className="ps-party-h">مشخصات {role}</div>
       <div className="ps-party-b">
-        <div className="ps-wide"><b>نام:</b>{companyName}</div>
+        <div className="ps-wide ps-party-name"><b>نام:</b>{companyName}</div>
         {F.nationalId && <div><b>شناسه‌ی ملی:</b>{dash(company?.national_id)}</div>}
         {F.economicCode && <div><b>کد اقتصادی:</b>{dash(company?.tax_id)}</div>}
       </div>
@@ -105,19 +106,19 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     <div className="ps-party">
       <div className="ps-party-h">مشخصات {P.role}</div>
       <div className="ps-party-b">
-        <div className="ps-wide"><b>نام:</b>{P.name}{F.code && <span style={{ color: '#555' }}> ({P.code})</span>}</div>
+        <div className="ps-wide ps-party-name"><b>نام:</b>{P.name}{F.code && <span style={{ color: '#555' }}> ({P.code})</span>}</div>
         {F.nationalId && <div><b>{P.idLabel}:</b>{dash(P.nationalId)}</div>}
         {F.economicCode && <div><b>کد اقتصادی:</b>{dash(P.economicCode)}</div>}
         {F.phone && <div><b>تلفن:</b>{dash(P.phone)}</div>}
         {F.postalCode && <div><b>کد پستی:</b>{dash(P.postalCode)}</div>}
-        {F.address && P.address && <div className="ps-wide"><b>نشانی:</b>{P.address}</div>}
+        {F.address && P.address && <div className="ps-wide ps-party-address"><b>نشانی:</b>{P.address}</div>}
       </div>
     </div>
   );
   const buyerBox = partyIsSeller ? companyBox('خریدار') : partyBox;
   const sellerBox = partyIsSeller ? partyBox : companyBox('فروشنده');
   const visiblePartyCount = Number(tpl.parties.showBuyer) + Number(tpl.parties.showSeller);
-  const partyGridColumns = size === 'a4'
+  const partyGridColumns = taxOfficial ? 'minmax(0, 1fr)' : size === 'a4'
     ? (visiblePartyCount === 2 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)')
     : (tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))');
   const parties = tpl.parties.visible && visiblePartyCount > 0 ? (
@@ -174,7 +175,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     </>
   );
   return {
-    title: tpl.header.title.trim() || doc.title, paper: size === 'a5' ? 'a5' : 'a4', columns, rows: doc.rows,
+    title: tpl.header.title.trim() || doc.title, paper: size === 'a5' ? 'a5' : 'a4', orientation: taxOfficial ? 'landscape' : 'portrait', columns, rows: doc.rows,
     totalLabel: tpl.items.totalRow ? 'جمع' : false, fillRows: tpl.items.fillRows, afterAtBottom: true, hideCarryRows: !tpl.items.carry,
     company: company ? { name: tpl.header.showCompanyName ? companyName : '', logo: tpl.header.showLogo ? company.logo_url : null } : undefined,
     meta: [<>شماره: <b>{fa(doc.number)}</b></>, '', <>تاریخ: <b>{formatDate(doc.date)}</b></>],

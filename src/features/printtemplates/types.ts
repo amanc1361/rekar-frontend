@@ -11,7 +11,7 @@ export type TemplateColumn = { key: string; label: string; visible: boolean; wid
 
 export type TemplateConfig = {
   version: 1;
-  theme: { accent: string; headBg: string; fontScale: number; grid: 'full' | 'rows'; zebra: boolean };
+  theme: { accent: string; headBg: string; fontScale: number; grid: 'full' | 'rows'; zebra: boolean; variant?: 'standard' | 'tax-official' };
   header: { showLogo: boolean; showCompanyName: boolean; title: string };
   parties: {
     visible: boolean; showBuyer: boolean; showSeller: boolean; layout: 'side' | 'stack';

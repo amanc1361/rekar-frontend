@@ -10,7 +10,7 @@ const BOTTOM: BottomBlock[] = [
 export function baseConfig(): TemplateConfig {
   return {
     version: 1,
-    theme: { accent: '#111111', headBg: '#e8ebef', fontScale: 1, grid: 'full', zebra: true },
+    theme: { accent: '#111111', headBg: '#e8ebef', fontScale: 1, grid: 'full', zebra: true, variant: 'standard' },
     header: { showLogo: true, showCompanyName: true, title: '' },
     parties: { visible: true, showBuyer: true, showSeller: false, layout: 'side', fields: { code: true, nationalId: true, economicCode: true, phone: true, postalCode: true, address: true } },
     topText: { visible: false, text: '' },
@@ -32,11 +32,25 @@ export const PRESETS: Preset[] = [
     papers: ['a4', 'a5'], build: baseConfig,
   },
   {
+    key: 'tax-official', name: 'فاکتور رسمی دارایی', description: 'A4 افقی با مشخصات کامل فروشنده و خریدار، جدول رسمی و محل مهر و امضا',
+    papers: ['a4'],
+    build: () => {
+      const c = baseConfig();
+      c.theme = { accent: '#111111', headBg: '#d9d9d9', fontScale: .9, grid: 'full', zebra: false, variant: 'tax-official' };
+      c.header = { showLogo: true, showCompanyName: true, title: 'صورتحساب فروش کالا و خدمات' };
+      c.parties = { ...c.parties, showBuyer: true, showSeller: true, layout: 'stack' };
+      c.items = { ...c.items, carry: false, fillRows: false, totalRow: true };
+      c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' || b.id === 'description' }));
+      c.signatures.labels = ['مهر و امضای خریدار', 'مهر و امضای فروشنده'];
+      return c;
+    },
+  },
+  {
     key: 'modern', name: 'مدرن', description: 'رنگ سازمانی، جدول با خطوط افقی، ظاهر سبک و امروزی',
     papers: ['a4', 'a5'],
     build: () => {
       const c = baseConfig();
-      c.theme = { accent: '#1d4ed8', headBg: '#dbe7ff', fontScale: 1, grid: 'rows', zebra: true };
+      c.theme = { accent: '#1d4ed8', headBg: '#dbe7ff', fontScale: 1, grid: 'rows', zebra: true, variant: 'standard' };
       c.items.fillRows = false;
       return c;
     },
@@ -46,7 +60,7 @@ export const PRESETS: Preset[] = [
     papers: ['a4', 'a5'],
     build: () => {
       const c = baseConfig();
-      c.theme = { accent: '#111111', headBg: '#f1f3f5', fontScale: 1.05, grid: 'rows', zebra: false };
+      c.theme = { accent: '#111111', headBg: '#f1f3f5', fontScale: 1.05, grid: 'rows', zebra: false, variant: 'standard' };
       c.parties.fields = { code: false, nationalId: false, economicCode: false, phone: true, postalCode: false, address: false };
       c.items.fillRows = false;
       c.bottom = c.bottom.map((b) => ({ ...b, visible: b.id === 'words' }));
@@ -70,7 +84,7 @@ export function normalizeConfig(raw: unknown): TemplateConfig {
   const b = baseConfig();
   const schema = z.object({
     version: z.literal(1).catch(1),
-    theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true) }).catch(b.theme),
+    theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true), variant: z.enum(['standard', 'tax-official']).catch('standard') }).catch(b.theme),
     header: z.object({ showLogo: z.boolean().catch(true), showCompanyName: z.boolean().catch(true), title: text.catch('') }).catch(b.header),
     parties: z.object({
       visible: z.boolean().catch(true), showBuyer: z.boolean().catch(true), showSeller: z.boolean().catch(false), layout: z.enum(['side', 'stack']).catch('side'),
