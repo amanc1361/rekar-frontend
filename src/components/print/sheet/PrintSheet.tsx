@@ -278,13 +278,13 @@ function SheetDoc<T>(p: PrintSheetProps<T> & { onReady: () => void }) {
               return acc;
             }, []).map((g) => {
               const col = p.columns.find((c) => c.key === g.key)!;
-              return g.label ? <th key={g.key} colSpan={g.span} className="ps-grp">{g.label}</th> : <th key={g.key} rowSpan={2}>{col.header}</th>;
+              return g.label ? <th key={g.key} colSpan={g.span} className="ps-grp">{g.label}</th> : <th key={g.key} rowSpan={2} className={g.key === 'line' ? 'ps-line-head' : undefined}>{col.header}</th>;
             })}
           </tr>
-          <tr>{p.columns.filter((c) => c.group).map((c) => <th key={c.key}>{c.header}</th>)}</tr>
+          <tr>{p.columns.filter((c) => c.group).map((c) => <th key={c.key} className={c.key === 'line' ? 'ps-line-head' : undefined}>{c.header}</th>)}</tr>
         </>
       ) : (
-        <tr>{p.columns.map((c) => <th key={c.key}>{c.header}</th>)}</tr>
+        <tr>{p.columns.map((c) => <th key={c.key} className={c.key === 'line' ? 'ps-line-head' : undefined}>{c.header}</th>)}</tr>
       )}
     </thead>
   );
@@ -515,6 +515,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-table th, .ps-table td { line-height: 1.35; font-size: ${paper === 'a4' ? '9pt' : '8.25pt'}; word-break: normal; overflow-wrap: ${paper === 'a5' ? 'anywhere' : 'normal'}; color: #111; border: 0.4pt solid #555; padding: 0.45mm ${paper === 'a5' ? '.65mm' : '1mm'}; white-space: ${paper === 'a5' ? 'normal' : 'nowrap'}; overflow: hidden; text-overflow: ${paper === 'a5' ? 'clip' : 'ellipsis'}; }
 .ps-table td { height: 4.9mm; }
 .ps-table thead th { background: var(--ps-head-bg, #e8ebef); font-weight: 700; font-size: ${paper === 'a4' ? '8.6pt' : '8pt'}; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.ps-table thead th.ps-line-head { writing-mode: ${paper === 'a4' ? 'vertical-rl' : 'horizontal-tb'}; text-orientation: mixed; white-space: nowrap; }
 .ps-table thead th.ps-grp { background: #dde2e8; }
 .ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total):not(.ps-fill) td { background: #f7f8fa; }
 .ps-num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
@@ -534,6 +535,9 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-party-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; padding: 1mm 1.6mm; }
 .ps-party-b .ps-wide { grid-column: 1 / -1; }
 .ps-party-b b { color: #444; font-weight: 600; margin-left: 1.2mm; }
+.ps-parties-single .ps-party-b { display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 5mm; }
+.ps-parties-single .ps-party-b > div { white-space: nowrap; min-width: 0; }
+.ps-parties-single .ps-party-b .ps-wide { flex: 0 1 auto; }
 .ps-sum { display: grid; grid-template-columns: 1fr 68mm; gap: 3mm; align-items: start; }
 .ps-sum .ps-box:first-child { margin-top: 0; }
 .ps-sum table td { height: 5.2mm; }

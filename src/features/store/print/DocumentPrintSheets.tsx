@@ -82,7 +82,9 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     .filter((c) => c.visible)
     .map((c) => {
       const b = base[docColumns.findIndex((x) => (x.key ?? x.header) === c.key)];
-      return { ...b, header: c.label || b.header, width: c.width > 0 ? c.width : b.width };
+      const configuredWidth = c.width > 0 ? c.width : b.width;
+      const width = size === 'a4' && c.key === 'gross' ? Math.max(configuredWidth, 14) : configuredWidth;
+      return { ...b, header: c.label || b.header, width };
     })
     .filter(Boolean);
   const P = doc.party;
@@ -119,7 +121,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     ? (visiblePartyCount === 2 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)')
     : (tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))');
   const parties = tpl.parties.visible && visiblePartyCount > 0 ? (
-    <div className="ps-parties" style={{ width: '100%', gridTemplateColumns: partyGridColumns }}>
+    <div className={`ps-parties${size === 'a4' && visiblePartyCount === 1 ? ' ps-parties-single' : ''}`} style={{ width: '100%', gridTemplateColumns: partyGridColumns }}>
       {tpl.parties.showBuyer && buyerBox}
       {tpl.parties.showSeller && sellerBox}
     </div>
@@ -142,7 +144,9 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     }
     return null;
   };
-  const totals = tpl.totals.visible ? doc.totals.filter((t) => !isTotalHidden(tpl.totals.hidden, t.k)) : [];
+  const totals = tpl.totals.visible ? doc.totals.filter((t) => !isTotalHidden(tpl.totals.hidden, t.k)).map((t) => (
+    size === 'a4' && t.k === 'مالیات و عوارض ارزش افزوده' ? { ...t, k: 'مالیات و عوارض' } : t
+  )) : [];
   const labels = tpl.signatures.labels.length ? tpl.signatures.labels : ['مهر و امضای خریدار', 'مهر و امضای فروشنده'];
   const after = (
     <>
