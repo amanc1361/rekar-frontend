@@ -14,7 +14,7 @@ export type TemplateConfig = {
   theme: { accent: string; headBg: string; fontScale: number; grid: 'full' | 'rows'; zebra: boolean };
   header: { showLogo: boolean; showCompanyName: boolean; title: string };
   parties: {
-    visible: boolean; layout: 'side' | 'stack';
+    visible: boolean; showBuyer: boolean; showSeller: boolean; layout: 'side' | 'stack';
     fields: { code: boolean; nationalId: boolean; economicCode: boolean; phone: boolean; postalCode: boolean; address: boolean };
   };
   topText: { visible: boolean; text: string };

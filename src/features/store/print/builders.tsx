@@ -57,11 +57,11 @@ function lineColumns<L extends { line_no: number; item_code: string; item_name: 
       key: 'description', header: 'شرح کالا / خدمات', width: 25, wrap: true,
       render: (l) => {
         const sub = [extra(l), l.description].filter(Boolean).join(' — ');
-        return <>{l.item_name}{sub && <div style={{ fontSize: '7pt', color: '#555' }}>{sub}</div>}</>;
+        return <>{l.item_name}{sub && <div style={{ fontSize: '.9em', color: '#444', lineHeight: 1.35 }}>{sub}</div>}</>;
       },
     },
     { key: 'quantity', header: qtyHeader, width: 7, align: 'center', render: (l) => fa(l.quantity, 4) },
-    { key: 'unit', header: 'واحد', width: 6, align: 'center', render: (l) => l.unit_name },
+    { key: 'unit', header: 'واحد', width: 7, align: 'center', wrap: true, render: (l) => l.unit_name },
     { key: 'price', header: 'فی', width: 9.5, align: 'left', render: (l) => fa(l.unit_price) },
     { key: 'gross', header: 'مبلغ', width: 10.5, align: 'left', render: (l) => fa(l.gross_amount), sum: (l) => n(l.gross_amount) },
     { key: 'discount', header: 'تخفیف', width: 8.5, align: 'left', render: (l) => (n(l.discount_amount) ? fa(l.discount_amount) : ''), sum: (l) => n(l.discount_amount) },

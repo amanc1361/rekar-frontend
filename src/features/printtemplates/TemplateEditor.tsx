@@ -231,7 +231,11 @@ function BlocksPanel({ cfg, set, doc, defs, attributes, attributesLoading, attri
         </Field>
       </Section>
 
-      <Section title="فروشنده و خریدار" toggle={{ checked: P.visible, onChange: (v) => set('parties', { ...P, visible: v }) }}>
+      <Section title="مشخصات خریدار و فروشنده" toggle={{ checked: P.visible, onChange: (v) => set('parties', { ...P, visible: v }) }}>
+        <div className="grid grid-cols-2 gap-1">
+          <Check label="نمایش خریدار" checked={P.showBuyer} onChange={(v) => set('parties', { ...P, showBuyer: v })} />
+          <Check label="نمایش فروشنده" checked={P.showSeller} onChange={(v) => set('parties', { ...P, showSeller: v })} />
+        </div>
         <Field label="چیدمان">
           <Seg value={P.layout} onChange={(v) => set('parties', { ...P, layout: v })} options={[['side', 'کنار هم'], ['stack', 'زیر هم']]} />
         </Field>

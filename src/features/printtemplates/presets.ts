@@ -12,7 +12,7 @@ export function baseConfig(): TemplateConfig {
     version: 1,
     theme: { accent: '#111111', headBg: '#e8ebef', fontScale: 1, grid: 'full', zebra: true },
     header: { showLogo: true, showCompanyName: true, title: '' },
-    parties: { visible: true, layout: 'side', fields: { code: true, nationalId: true, economicCode: true, phone: true, postalCode: true, address: true } },
+    parties: { visible: true, showBuyer: true, showSeller: false, layout: 'side', fields: { code: true, nationalId: true, economicCode: true, phone: true, postalCode: true, address: true } },
     topText: { visible: false, text: '' },
     items: { columns: [], carry: true, fillRows: true, totalRow: true },
     bottom: BOTTOM.map((b) => ({ ...b })),
@@ -28,7 +28,7 @@ export type Preset = { key: string; name: string; description: string; papers: P
 
 export const PRESETS: Preset[] = [
   {
-    key: 'official', name: 'رسمی', description: 'کادر کامل فروشنده و خریدار، جدول با خطوط کامل، امضاها — مطابق صورتحساب رسمی',
+    key: 'official', name: 'رسمی', description: 'کادر مستقل خریدار و فروشنده، جدول با خطوط کامل و امضاها — فروشنده در شروع پنهان است',
     papers: ['a4', 'a5'], build: baseConfig,
   },
   {
@@ -73,7 +73,7 @@ export function normalizeConfig(raw: unknown): TemplateConfig {
     theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true) }).catch(b.theme),
     header: z.object({ showLogo: z.boolean().catch(true), showCompanyName: z.boolean().catch(true), title: text.catch('') }).catch(b.header),
     parties: z.object({
-      visible: z.boolean().catch(true), layout: z.enum(['side', 'stack']).catch('side'),
+      visible: z.boolean().catch(true), showBuyer: z.boolean().catch(true), showSeller: z.boolean().catch(false), layout: z.enum(['side', 'stack']).catch('side'),
       fields: z.object({ code: z.boolean().catch(true), nationalId: z.boolean().catch(true), economicCode: z.boolean().catch(true), phone: z.boolean().catch(true), postalCode: z.boolean().catch(true), address: z.boolean().catch(true) }).catch(b.parties.fields),
     }).catch(b.parties),
     topText: z.object({ visible: z.boolean().catch(false), text: text.catch('') }).catch(b.topText),

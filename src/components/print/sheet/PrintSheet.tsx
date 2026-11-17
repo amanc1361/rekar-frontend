@@ -487,10 +487,10 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 }
 .ps-root { position: fixed; top: 0; left: -10000px; width: ${contentW}mm; visibility: hidden; z-index: -1; }
 .ps-root, .ps-root * { box-sizing: border-box; }
-.ps-root { direction: rtl; color: #111; font-family: "Vazir", "Vazirmatn", Tahoma, sans-serif; font-size: 8pt; line-height: 1.35; }
+.ps-root { direction: rtl; color: #111; font-family: "Vazir", "Vazirmatn", Tahoma, sans-serif; font-size: ${paper === 'a4' ? '9pt' : '8.25pt'}; line-height: 1.35; }
 .ps-measure { width: ${contentW}mm; }
-.ps-doc { font-size: calc(8pt * var(--ps-fs, 1)); }
-.ps-doc .ps-table, .ps-doc .ps-table th, .ps-doc .ps-table td, .ps-doc .ps-info { font-size: calc(8pt * var(--ps-fs, 1)); }
+.ps-doc { font-size: calc(${paper === 'a4' ? '9pt' : '8.25pt'} * var(--ps-fs, 1)); }
+.ps-doc .ps-table, .ps-doc .ps-table th, .ps-doc .ps-table td, .ps-doc .ps-info { font-size: calc(${paper === 'a4' ? '9pt' : '8.25pt'} * var(--ps-fs, 1)); }
 .ps-doc.ps-rows .ps-table th, .ps-doc.ps-rows .ps-table td { border-left-color: transparent; border-right-color: transparent; }
 .ps-doc.ps-nozebra .ps-table tbody tr td { background: transparent; }
 .ps-doc.ps-nozebra .ps-table tbody tr.ps-carry td, .ps-doc.ps-nozebra .ps-table tbody tr.ps-total td { background: #eef0f3; }
@@ -512,9 +512,9 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-sub > :nth-child(2) { text-align: center; } .ps-sub > :last-child { text-align: left; }
 .ps-info { margin-bottom: 1.6mm; font-size: 8pt; }
 .ps-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 8pt; page-break-inside: auto; }
-.ps-table th, .ps-table td { line-height: 1.35; font-size: 8pt; word-break: normal; overflow-wrap: normal; color: #111; border: 0.4pt solid #555; padding: 0.35mm 1.1mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-table th, .ps-table td { line-height: 1.35; font-size: ${paper === 'a4' ? '9pt' : '8.25pt'}; word-break: normal; overflow-wrap: ${paper === 'a5' ? 'anywhere' : 'normal'}; color: #111; border: 0.4pt solid #555; padding: 0.45mm ${paper === 'a5' ? '.65mm' : '1mm'}; white-space: ${paper === 'a5' ? 'normal' : 'nowrap'}; overflow: hidden; text-overflow: ${paper === 'a5' ? 'clip' : 'ellipsis'}; }
 .ps-table td { height: 4.9mm; }
-.ps-table thead th { background: var(--ps-head-bg, #e8ebef); font-weight: 700; font-size: 7.8pt; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.ps-table thead th { background: var(--ps-head-bg, #e8ebef); font-weight: 700; font-size: ${paper === 'a4' ? '8.6pt' : '8pt'}; text-align: center; border-color: #444; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
 .ps-table thead th.ps-grp { background: #dde2e8; }
 .ps-table tbody tr:nth-child(even):not(.ps-carry):not(.ps-total):not(.ps-group):not(.ps-sub-total):not(.ps-fill) td { background: #f7f8fa; }
 .ps-num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }

@@ -112,9 +112,13 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
       </div>
     </div>
   );
-  const parties = tpl.parties.visible ? (
-    <div className="ps-parties" style={tpl.parties.layout === 'stack' ? { gridTemplateColumns: '1fr' } : undefined}>
-      {partyIsSeller ? <>{partyBox}{companyBox('خریدار')}</> : <>{companyBox('فروشنده')}{partyBox}</>}
+  const buyerBox = partyIsSeller ? companyBox('خریدار') : partyBox;
+  const sellerBox = partyIsSeller ? partyBox : companyBox('فروشنده');
+  const visiblePartyCount = Number(tpl.parties.showBuyer) + Number(tpl.parties.showSeller);
+  const parties = tpl.parties.visible && visiblePartyCount > 0 ? (
+    <div className="ps-parties" style={tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? { gridTemplateColumns: '1fr' } : undefined}>
+      {tpl.parties.showBuyer && buyerBox}
+      {tpl.parties.showSeller && sellerBox}
     </div>
   ) : null;
   const customBox = doc.custom?.length && tpl.custom.position !== 'hidden' ? (
@@ -167,7 +171,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     title: tpl.header.title.trim() || doc.title, paper: size === 'a5' ? 'a5' : 'a4', columns, rows: doc.rows,
     totalLabel: tpl.items.totalRow ? 'جمع' : false, fillRows: tpl.items.fillRows, afterAtBottom: true, hideCarryRows: !tpl.items.carry,
     company: company ? { name: tpl.header.showCompanyName ? companyName : '', logo: tpl.header.showLogo ? company.logo_url : null } : undefined,
-    meta: [<>شماره: <b>{fa(doc.number)}</b></>, <>تاریخ: <b>{formatDate(doc.date)}</b></>, ''],
+    meta: [<>شماره: <b>{fa(doc.number)}</b></>, '', <>تاریخ: <b>{formatDate(doc.date)}</b></>],
     info: parties || topText || (customBox && tpl.custom.position === 'top') ? <>{parties}{tpl.custom.position === 'top' && customBox}{topText}</> : undefined,
     after, theme: tpl.theme, footerNote: tpl.footerNote.trim() || undefined,
   };
