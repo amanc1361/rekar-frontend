@@ -121,7 +121,7 @@ export function sheetProps<T>(size: PrintSize, company: PrintCompany | null, doc
     ? (visiblePartyCount === 2 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)')
     : (tpl.parties.layout === 'stack' || visiblePartyCount === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))');
   const parties = tpl.parties.visible && visiblePartyCount > 0 ? (
-    <div className={`ps-parties${size === 'a4' && visiblePartyCount === 1 ? ' ps-parties-single' : ''}`} style={{ width: '100%', gridTemplateColumns: partyGridColumns }}>
+    <div className={`ps-parties${visiblePartyCount === 1 ? ' ps-parties-single' : ''}`} style={{ width: '100%', gridTemplateColumns: partyGridColumns }}>
       {tpl.parties.showBuyer && buyerBox}
       {tpl.parties.showSeller && sellerBox}
     </div>
