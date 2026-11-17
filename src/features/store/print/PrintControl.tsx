@@ -83,6 +83,7 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
   const choose = (s: PrintSize) => { setSize(s); try { localStorage.setItem(KEY, s); } catch { /* */ } };
   const forSize = useMemo(() => templates.filter((t) => t.paper === size), [templates, size]);
   const showTaxOfficial = size === 'a4' && docType === 'sale';
+  const hasStoredTaxOfficial = useMemo(() => forSize.some((t) => normalizeConfig(t.config).theme.variant === 'tax-official'), [forSize]);
   const current = forSize.find((t) => t.id === chosen[size]) ?? forSize.find((t) => t.is_default) ?? forSize[0];
   const templateFor = (s: PrintSize) => {
     if (s === 'a4' && docType === 'sale' && chosen[s] === TAX_OFFICIAL_ID) return taxOfficialConfig();
@@ -111,7 +112,7 @@ export function PrintControl<T>({ company, doc: baseDoc, tenantId, docType, docI
           className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs">
           {forSize.length === 0 && <option value={STANDARD_ID}>فاکتور (پیش‌فرض)</option>}
           {forSize.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (پیش‌فرض)' : ''}</option>)}
-          {showTaxOfficial && <option value={TAX_OFFICIAL_ID}>فاکتور رسمی دارایی</option>}
+          {showTaxOfficial && !hasStoredTaxOfficial && <option value={TAX_OFFICIAL_ID}>فاکتور رسمی دارایی</option>}
         </select>
       )}
       <Button type="button" variant="secondary" size="sm" iconStart={<Printer size={14} />} onClick={() => print(size)} disabled={!ready || !sizeReady || !!job} title={!ready ? 'در حال دریافت قالب و اطلاعات چاپ' : 'چاپ'}>چاپ</Button>
