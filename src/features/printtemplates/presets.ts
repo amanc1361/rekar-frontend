@@ -82,9 +82,10 @@ const image = z.string().max(1 << 20).refine((v) => !v || /^data:image\/(png|jpe
 /** Malformed legacy data is repaired field by field before it reaches the renderer. */
 export function normalizeConfig(raw: unknown): TemplateConfig {
   const b = baseConfig();
+  const defaultTheme = { ...b.theme, variant: b.theme.variant ?? 'standard' } as const;
   const schema = z.object({
     version: z.literal(1).catch(1),
-    theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true), variant: z.enum(['standard', 'tax-official']).catch('standard') }).catch(b.theme),
+    theme: z.object({ accent: color.catch(b.theme.accent), headBg: color.catch(b.theme.headBg), fontScale: z.number().min(.85).max(1.25).catch(1), grid: z.enum(['full', 'rows']).catch('full'), zebra: z.boolean().catch(true), variant: z.enum(['standard', 'tax-official']).catch('standard') }).catch(defaultTheme),
     header: z.object({ showLogo: z.boolean().catch(true), showCompanyName: z.boolean().catch(true), title: text.catch('') }).catch(b.header),
     parties: z.object({
       visible: z.boolean().catch(true), showBuyer: z.boolean().catch(true), showSeller: z.boolean().catch(false), layout: z.enum(['side', 'stack']).catch('side'),
