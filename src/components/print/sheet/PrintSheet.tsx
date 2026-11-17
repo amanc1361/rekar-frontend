@@ -530,6 +530,7 @@ const RAW_CSS = (orientation: 'portrait' | 'landscape', contentW: number, pageH:
 .ps-after { margin-top: 2mm; }
 .ps-table tr.ps-fill td { background: transparent; border-top-color: transparent; border-bottom-color: transparent; }
 .ps-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+.ps-parties.ps-parties-single { width: 100%; grid-template-columns: minmax(0, 1fr); }
 .ps-party { border: 0.6pt solid #333; }
 .ps-party-h { background: var(--ps-head-bg, #e8ebef); font-weight: 700; padding: 0.8mm 1.6mm; border-bottom: 0.6pt solid #333; }
 .ps-party-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; padding: 1mm 1.6mm; }
