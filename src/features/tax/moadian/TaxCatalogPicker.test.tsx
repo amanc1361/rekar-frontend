@@ -13,18 +13,14 @@ const item = (code: string, description: string) => ({
   run_date: 14030101, expiration_date: null, identifier_type: 'کالا', pricing_description: '',
 });
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  mocks.units.mockResolvedValue({ status: 'success', data: [] });
-});
+beforeEach(() => { mocks.units.mockResolvedValue({ status: 'success', data: [] }); });
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
-it('shows 50 ranked results at a time and loads the next page', async () => {
+it('searches on Enter, shows 50 ranked results at a time and loads the next page', async () => {
   mocks.search
     .mockResolvedValueOnce({ status: 'success', data: { items: [item('1', 'شیر پرچرب')], has_more: true, next_offset: 50 } })
     .mockResolvedValueOnce({ status: 'success', data: { items: [item('2', 'شیر کم چرب')], has_more: false, next_offset: 100 } });
@@ -32,7 +28,7 @@ it('shows 50 ranked results at a time and loads the next page', async () => {
   render(<TaxCatalogPicker tenantId="tenant-a" productName="شیر" unitName="عدد"
     value={{ item: null, code: '', unitCode: '' }} onChange={vi.fn()} />);
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(201); });
+  await act(async () => { fireEvent.keyDown(screen.getByLabelText('جست‌وجوی کاتالوگ رسمی'), { key: 'Enter' }); });
   expect(screen.getByText('شیر پرچرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(1, 'tenant-a', 'شیر', 50, 0);
 

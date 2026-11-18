@@ -58,25 +58,26 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
     });
   }, [tenantId, value, onChange]);
 
-  useEffect(() => {
+  const search = () => {
     const sequence = ++searchSequence.current;
     setResults([]); setHasMore(false); setNextOffset(0); setLoadingMore(false);
-    if (query.trim().length < 2) { setLoading(false); return; }
-    const timer = window.setTimeout(() => {
-      setLoading(true); setError('');
-      void searchOfficialCatalogAction(tenantId, query.trim(), 50, 0).then((r) => {
-        if (sequence !== searchSequence.current) return;
-        setLoading(false);
-        if (r.status === 'error') { setError(r.message); setResults([]); }
-        else {
-          setResults(r.data.items);
-          setHasMore(r.data.has_more);
-          setNextOffset(r.data.next_offset);
-        }
-      });
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [tenantId, query]);
+    if (query.trim().length < 2) {
+      setLoading(false);
+      setError('برای جست‌وجو حداقل دو حرف یا رقم وارد کنید');
+      return;
+    }
+    setLoading(true); setError('');
+    void searchOfficialCatalogAction(tenantId, query.trim(), 50, 0).then((r) => {
+      if (sequence !== searchSequence.current) return;
+      setLoading(false);
+      if (r.status === 'error') { setError(r.message); setResults([]); }
+      else {
+        setResults(r.data.items);
+        setHasMore(r.data.has_more);
+        setNextOffset(r.data.next_offset);
+      }
+    });
+  };
 
   const loadMore = () => {
     if (loadingMore || !hasMore) return;
@@ -99,8 +100,12 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
   return (
     <div className="space-y-3">
       <FormField label="جست‌وجوی کاتالوگ رسمی" htmlFor="tax_catalog_search" hint="نام، برند، وزن یا شناسه ۱۳ رقمی را وارد کنید؛ انتخاب نهایی همیشه با تأیید شماست.">
-        <div className="relative"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
-          <Input id="tax_catalog_search" value={query} onChange={(e) => setQuery(e.target.value)} className="pe-9" />
+        <div className="flex gap-2">
+          <div className="relative flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
+            <Input id="tax_catalog_search" value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} className="pe-9" />
+          </div>
+          <Button type="button" loading={loading} onClick={search}>جست‌وجو</Button>
         </div>
       </FormField>
       {loading && <p className="text-xs text-[var(--text-secondary)]">در حال جست‌وجو…</p>}
