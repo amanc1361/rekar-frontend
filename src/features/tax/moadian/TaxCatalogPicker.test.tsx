@@ -32,7 +32,7 @@ it('shows 50 ranked results at a time and loads the next page', async () => {
   render(<TaxCatalogPicker tenantId="tenant-a" productName="شیر" unitName="عدد"
     value={{ item: null, code: '', unitCode: '' }} onChange={vi.fn()} />);
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(401); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(201); });
   expect(screen.getByText('شیر پرچرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(1, 'tenant-a', 'شیر', 50, 0);
 

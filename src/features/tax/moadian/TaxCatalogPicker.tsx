@@ -74,7 +74,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
           setNextOffset(r.data.next_offset);
         }
       });
-    }, 400);
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [tenantId, query]);
 
