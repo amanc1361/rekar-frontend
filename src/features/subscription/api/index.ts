@@ -141,6 +141,8 @@ export type ModuleStatusResult = {
   active_modules: number;
   expires_at: string | null;
   days_left: number | null;
+  subscription_ends_at: string | null;
+  subscription_days_left: number | null;
   is_trial: boolean;
   /** ماژول‌های فعال و پایان طرح فعلی هر کدام (تمدید از همین تاریخ) */
   modules: Array<{ code: string; expires_at: string | null; is_trial: boolean }>;

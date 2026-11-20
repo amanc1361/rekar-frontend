@@ -18,24 +18,27 @@ export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
   const canBuy = canBuySubscription({ permissions: perms.permissions, isOwner: perms.isOwner });
   if (result.status !== 'success') return null;
 
-  const { days_left: daysLeft, is_trial: isTrial } = result.data;
-
-  // بدون تاریخ انقضا یا هنوز وقت زیاد است
-  if (daysLeft === null || daysLeft === undefined) return null;
-  if (daysLeft > 14) return null;
-
-  const expired = daysLeft <= 0;
-  const urgent = daysLeft <= 3;
+  const { active_modules: activeModules, days_left: daysLeft, is_trial: isTrial, expires_at: nearest, subscription_ends_at: end } = result.data;
+  const inactive = activeModules === 0;
+  let message = 'شرکت در حال حاضر اشتراک فعالی ندارد.';
+  if (!inactive) {
+    if (daysLeft == null || daysLeft > 14) return null;
+    const subject = nearest === end ? (isTrial ? 'دوره‌ی آزمایشی شرکت' : 'اشتراک شرکت') : 'اعتبار برخی ماژول‌های شرکت';
+    message = daysLeft <= 0
+      ? `${subject} تا کمتر از یک روز دیگر به پایان می‌رسد.`
+      : `${toFa(daysLeft)} روز تا پایان ${subject} باقی مانده است.`;
+  }
+  const urgent = inactive || (daysLeft != null && daysLeft <= 3);
 
   return (
     <div
       className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm"
       style={{
-        background: expired || urgent ? 'var(--danger-bg, #fef2f2)' : 'var(--warning-bg, #fff7ed)',
+        background: urgent ? 'var(--danger-bg, #fef2f2)' : 'var(--warning-bg, #fff7ed)',
         borderBottom: '1px solid var(--border-primary)',
       }}
     >
-      {expired || urgent ? (
+      {urgent ? (
         <AlertTriangle size={16} className="shrink-0 text-[var(--danger)]" />
       ) : (
         <Clock size={16} className="shrink-0 text-[var(--warning)]" />
@@ -43,24 +46,18 @@ export async function SubscriptionBanner({ tenantId }: { tenantId: string }) {
 
       <span
         className="min-w-0 flex-1"
-        style={{ color: expired || urgent ? 'var(--danger)' : 'var(--warning)' }}
+        style={{ color: urgent ? 'var(--danger)' : 'var(--warning)' }}
       >
-        {expired
-          ? isTrial
-            ? 'دوره‌ی آزمایشی شما به پایان رسیده است'
-            : 'اشتراک شما منقضی شده است'
-          : isTrial
-            ? `${toFa(daysLeft)} روز از دوره‌ی آزمایشی باقی مانده`
-            : `اشتراک شما تا ${toFa(daysLeft)} روز دیگر منقضی می‌شود`}
+        {message}
       </span>
 
       {canBuy ? (
       <Link
         href={`/tenants/${tenantId}/subscription/modules`}
         className="shrink-0 rounded-lg px-3 py-1 text-xs font-medium text-white"
-        style={{ background: expired || urgent ? 'var(--danger)' : 'var(--warning)' }}
+        style={{ background: urgent ? 'var(--danger)' : 'var(--warning)' }}
       >
-        {isTrial ? 'خرید اشتراک' : 'تمدید'}
+        {inactive || isTrial ? 'خرید اشتراک' : 'تمدید'}
       </Link>
       ) : (
         <span className="shrink-0 text-xs text-[var(--text-secondary)]">تمدید با مالک یا مدیر شرکت است</span>

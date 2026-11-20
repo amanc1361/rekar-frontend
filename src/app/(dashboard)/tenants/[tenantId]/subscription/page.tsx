@@ -3,27 +3,18 @@ import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout
 import { Card, CardContent, Badge, Alert, Button } from '@/components/ui';
 import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 import { Calendar, CheckCircle2, AlertCircle, History, Sparkles } from 'lucide-react';
-import {
-  getMySubscriptionAction, listMyPaymentsAction, moduleStatusAction,
-} from '@/features/subscription/actions';
-import {
-  subscriptionStatusLabel, subscriptionStatusColor,
-  formatPriceTomanFromIRR,
-} from '@/features/subscription/helpers';
-import { PlanCard } from '@/features/subscription/components/PlanCard';
+import { listMyPaymentsAction, moduleStatusAction } from '@/features/subscription/actions';
+import { formatPriceTomanFromIRR } from '@/features/subscription/helpers';
 
 type Params = { tenantId: string };
 
 export default async function SubscriptionPage({ params }: { params: Promise<Params> }) {
   const { tenantId } = await params;
-  const [subResult, paymentsResult, statusResult] = await Promise.all([
-    getMySubscriptionAction(tenantId),
+  const [paymentsResult, statusResult] = await Promise.all([
     listMyPaymentsAction(tenantId, { per_page: 5 }),
     moduleStatusAction(tenantId),
   ]);
 
-  // ردیف اشتراک قدیمی (پلنی) برای شرکت‌های قدیمی‌تر وجود ندارد؛ وضعیت از مدل ماژولی (moduleStatus) نمایش داده می‌شود
-  const sub = subResult.status === 'success' ? subResult.data : null;
   const mod = statusResult.status === 'success' ? statusResult.data : null;
   const payments = paymentsResult.status === 'success' ? paymentsResult.data.data : [];
 
@@ -41,88 +32,40 @@ export default async function SubscriptionPage({ params }: { params: Promise<Par
       </div>
 
       {/* وضعیت فعلی */}
-      {sub ? (
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <h2 className="text-lg font-semibold">وضعیت اشتراک شما</h2>
-                  <Badge variant={subscriptionStatusColor(sub.status)} size="md">
-                    {subscriptionStatusLabel(sub.status)}
-                  </Badge>
-                </div>
-
-                {sub.plan ? (
-                  <p className="text-sm">
-                    پلن فعال: <span className="font-semibold">{sub.plan.name}</span> ({formatPriceTomanFromIRR(sub.plan.price_irr)} در ماه)
-                  </p>
-                ) : sub.status === 'trial' ? (
-                  <p className="text-sm text-[var(--text-secondary)]">
-                    در دوره آزمایشی ۱۵ روزه هستید — پس از پایان، باید یکی از پلن‌ها را خریداری کنید.
-                  </p>
-                ) : (
-                  <p className="text-sm text-[var(--text-secondary)]">پلن فعالی ندارید.</p>
-                )}
-
-                {sub.is_active && sub.days_remaining > 0 && (
-                  <p className="text-sm text-[var(--text-secondary)] mt-2 flex items-center gap-2">
-                    <Calendar size={14} />
-                    <span>
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {sub.days_remaining} روز
-                      </span>{' '}
-                      تا پایان اشتراک باقی مانده
-                    </span>
-                  </p>
-                )}
-
-                {!sub.is_active && (
-                  <Alert variant="danger" className="mt-3">
-                    اشتراک شما منقضی شده است. برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید.
-                  </Alert>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <h2 className="text-lg font-semibold">وضعیت اشتراک شما</h2>
-              {mod && (
-                <Badge variant={mod.is_trial ? 'info' : mod.active_modules > 0 ? 'success' : 'danger'} size="md">
-                  {mod.is_trial ? 'دوره‌ی آزمایشی' : mod.active_modules > 0 ? 'فعال' : 'بدون ماژول فعال'}
-                </Badge>
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center gap-3 mb-3">
+            <h2 className="text-lg font-semibold">وضعیت اشتراک شما</h2>
+            {mod && (
+              <Badge variant={mod.is_trial ? 'info' : mod.active_modules > 0 ? 'success' : 'danger'} size="md">
+                {mod.is_trial ? 'دوره‌ی آزمایشی' : mod.active_modules > 0 ? 'فعال' : 'بدون ماژول فعال'}
+              </Badge>
+            )}
+          </div>
+          {mod ? (
+            <div className="space-y-2 text-sm text-[var(--text-secondary)]">
+              <p>
+                ماژول‌های فعال: <span className="font-semibold text-[var(--text-primary)]">{mod.active_modules.toLocaleString('fa-IR')}</span>
+              </p>
+              {mod.subscription_days_left != null && mod.subscription_days_left > 0 && (
+                <p className="flex items-center gap-2">
+                  <Calendar size={14} />
+                  <span>
+                    <span className="font-semibold text-[var(--text-primary)]">{mod.subscription_days_left.toLocaleString('fa-IR')} روز</span>{' '}
+                    تا پایان {mod.is_trial ? 'دوره‌ی آزمایشی' : 'اشتراک'} باقی مانده
+                    {mod.subscription_ends_at && <> ({formatIsoJalali(mod.subscription_ends_at.slice(0, 10))})</>}
+                  </span>
+                </p>
+              )}
+              {mod.active_modules === 0 && (
+                <Alert variant="danger" className="mt-3">ماژول فعالی ندارید. برای ادامه‌ی استفاده، ماژول‌های لازم را خریداری کنید.</Alert>
               )}
             </div>
-            {mod ? (
-              <div className="space-y-2 text-sm text-[var(--text-secondary)]">
-                <p>
-                  ماژول‌های فعال: <span className="font-semibold text-[var(--text-primary)]">{mod.active_modules.toLocaleString('fa-IR')}</span>
-                </p>
-                {mod.days_left !== null && mod.days_left > 0 && (
-                  <p className="flex items-center gap-2">
-                    <Calendar size={14} />
-                    <span>
-                      <span className="font-semibold text-[var(--text-primary)]">{mod.days_left.toLocaleString('fa-IR')} روز</span>{' '}
-                      تا پایان {mod.is_trial ? 'دوره‌ی آزمایشی' : 'اشتراک'} باقی مانده
-                      {mod.expires_at && <> ({formatIsoJalali(mod.expires_at.slice(0, 10))})</>}
-                    </span>
-                  </p>
-                )}
-                {mod.active_modules === 0 && (
-                  <Alert variant="danger" className="mt-3">ماژول فعالی ندارید. برای ادامه‌ی استفاده، ماژول‌های لازم را خریداری کنید.</Alert>
-                )}
-              </div>
-            ) : (
-              <Alert variant="danger">{subResult.status === 'error' ? subResult.message : 'وضعیت اشتراک در دسترس نیست'}</Alert>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
+          ) : (
+            <Alert variant="danger">{statusResult.status === 'error' ? statusResult.message : 'وضعیت اشتراک در دسترس نیست'}</Alert>
+          )}
+        </CardContent>
+      </Card>
 
       {/* فروش ماژولی است: هر ماژول جدا خریداری می‌شود، نه در قالب بسته */}
       <Card>
