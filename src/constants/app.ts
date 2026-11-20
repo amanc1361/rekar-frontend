@@ -246,7 +246,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
         },
         {
           href: `/tenants/${tenantId}/store/dashboard`,
-          label: 'فروشگاه',
+          label: 'فروش',
           moduleCode: 'SAL',
           icon: Receipt,
           accentKey: 'sales',
@@ -412,7 +412,7 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
       items: [
         {
           href: `/tenants/${tenantId}/members`,
-          label: 'اعضا',
+          label: 'تعریف کاربر',
           perm: 'tenant:member:read',
           icon: Users,
           accentKey: 'management',
