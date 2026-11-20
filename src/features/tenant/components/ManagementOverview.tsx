@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getWorkspaceNavigation } from '../workspace-navigation';
 import {
   Wallet, TrendingUp, TrendingDown, ArrowUpLeft, ArrowDownLeft,
   AlertTriangle, ChevronLeft, LayoutDashboard,
@@ -20,7 +21,9 @@ const SEVERITY_STYLE: Record<string, { bg: string; border: string; text: string 
 
 // خلاصه‌ی مدیریتی — یک‌نگاه به سلامت مالی کسب‌وکار، بالای ناوبری ماژول‌ها
 export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
-  const result = await getDashboardAction(tenantId, fiscalYearId);
+  const [result, navigation] = await Promise.all([getDashboardAction(tenantId, fiscalYearId), getWorkspaceNavigation(tenantId)]);
+  const allowed = new Set(navigation.links.map(link => link.href));
+  const base = `/tenants/${tenantId}`;
   if (result.status === 'error') {
     return null; // در صورت خطا، صفحه‌ی ناوبری بدون خلاصه نمایش داده می‌شود
   }
@@ -33,12 +36,14 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
   const kpis = [
     {
       label: 'نقدینگی (نقد و بانک)',
+      href: `${base}/treasury/reports/liquidity`,
       value: formatNumber(k.cash_and_bank_balance),
       icon: Wallet,
       tone: 'text-[var(--brand,#6366f1)]',
     },
     {
       label: 'سود خالص امسال',
+      href: `${base}/accounting/reports/profit-loss`,
       value: formatNumber(k.net_profit_ytd),
       icon: profitPositive ? TrendingUp : TrendingDown,
       tone: profitPositive ? 'text-[var(--success,#16a34a)]' : 'text-[var(--danger,#dc2626)]',
@@ -46,12 +51,14 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
     },
     {
       label: 'مطالبات (طلب از مشتریان)',
+      href: `${base}/accounting/reports/aging?direction=receivable`,
       value: formatNumber(k.total_receivables),
       icon: ArrowDownLeft,
       tone: 'text-[var(--success,#16a34a)]',
     },
     {
       label: 'بدهی‌ها (پرداختنی)',
+      href: `${base}/accounting/reports/aging?direction=payable`,
       value: formatNumber(k.total_payables),
       icon: ArrowUpLeft,
       tone: 'text-[var(--danger,#dc2626)]',
@@ -81,8 +88,9 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
-          return (
-            <Card key={kpi.label}>
+          const clickable = allowed.has(kpi.href.split('?')[0]);
+          const card = (
+            <Card key={kpi.label} variant={clickable ? 'interactive' : 'default'}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between">
                   <p className="text-xs text-[var(--text-muted)] leading-snug">{kpi.label}</p>
@@ -93,6 +101,7 @@ export async function ManagementOverview({ tenantId, fiscalYearId }: Props) {
               </CardContent>
             </Card>
           );
+          return clickable ? <Link key={kpi.label} href={kpi.href}>{card}</Link> : card;
         })}
       </div>
 

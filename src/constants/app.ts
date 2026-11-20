@@ -107,7 +107,7 @@ export const MODULE_ACCENTS: Record<ModuleAccentKey, ModuleAccentDefinition> = {
   home: { label: 'پیشخوان', icon: LayoutDashboard, color: 'var(--module-home)' },
   accounting: { label: 'حسابداری', icon: BookOpen, color: 'var(--module-accounting)' },
   inventory: { label: 'انبارداری', icon: Package, color: 'var(--module-inventory)' },
-  sales: { label: 'فروشگاه', icon: Receipt, color: 'var(--module-sales)' },
+  sales: { label: 'فروش', icon: Receipt, color: 'var(--module-sales)' },
   treasury: { label: 'خزانه‌داری', icon: Wallet, color: 'var(--module-treasury)' },
   tax: { label: 'سامانه مالیاتی', icon: Landmark, color: 'var(--module-tax)' },
   manufacturing: { label: 'تولید', icon: Factory, color: 'var(--module-manufacturing)' },
@@ -123,7 +123,7 @@ export function getModuleAccentKeyFromPath(pathname: string): ModuleAccentKey {
   if (pathname.includes('/accounting')) return 'accounting';
   if (pathname.includes('/inventory')) return 'inventory';
   if (pathname.includes('/tax/')) return 'tax';
-  if (pathname.includes('/sales')) return 'sales';
+  if (pathname.includes('/store/') || pathname.includes('/sales')) return 'sales';
   if (pathname.includes('/purchases')) return 'sales'; // خرید بخشی از فروشگاه است
   if (pathname.includes('/treasury')) return 'treasury';
   if (pathname.includes('/manufacturing')) return 'manufacturing';
@@ -250,13 +250,13 @@ export function getTenantNavSections(tenantId: string): AppNavSection[] {
           moduleCode: 'SAL',
           icon: Receipt,
           accentKey: 'sales',
-          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode, disabled, navPerm }) => ({
+          children: getSalesHubSections(tenantId).map(({ href, icon, title, featureCode, disabled, navPerm, perm }) => ({
             href,
             icon,
             label: title,
             featureCode,
             disabled,
-            perm: navPerm,
+            perm: navPerm ?? perm,
           })),
         },
         {
@@ -535,7 +535,7 @@ export const ERROR_PAGE_COPY = {
 } as const;
 
 export const TENANT_DETAIL_COPY = {
-  metadataTitle: 'جزئیات شرکت',
+  metadataTitle: 'میز کار شرکت',
   breadcrumbsRoot: 'شرکت‌ها',
   ownerBadge: 'مالک',
   activeFiscalYear: 'دوره مالی فعال',
@@ -573,9 +573,9 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       moduleCode: 'INV',
     },
     {
-      href: `/tenants/${tenantId}/sales`,
+      href: `/tenants/${tenantId}/store/dashboard`,
       icon: Receipt,
-      title: 'فروشگاه',
+      title: 'فروش',
       description: 'خرید، فروش، طرف حساب‌ها، دریافت و پرداخت',
       moduleCode: 'SAL',
     },
@@ -584,7 +584,7 @@ export function getTenantModuleSections(tenantId: string): HubSection[] {
       icon: Wallet,
       title: 'خزانه‌داری',
       description: 'صندوق، بانک، چک و تراکنش‌ها',
-      moduleCode: 'SAL',
+      moduleCode: 'TREASURY',
     },
     {
       href: `/tenants/${tenantId}/manufacturing`,
@@ -622,7 +622,7 @@ export function getTenantManagementSections(tenantId: string, language: string):
     {
       href: `/tenants/${tenantId}/members`,
       icon: Users,
-      title: 'اعضا',
+      title: 'تعریف کاربر',
       description: 'مدیریت اعضای شرکت',
       variant: 'muted',
     },

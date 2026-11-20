@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { SubscriptionBanner } from '@/components/layout/SubscriptionBanner';
 import { PermissionsProvider } from '@/features/rbac/hooks/PermissionsContext';
-import { loadPermissions } from '@/features/rbac/server/guard';
+import { getWorkspaceNavigation } from '@/features/tenant/workspace-navigation';
+import { WorkspaceShortcuts } from '@/features/tenant/components/WorkspaceShortcuts';
 import { TenantShellSync } from '@/components/layout/TenantShellContext';
 import { listFiscalYearsAction, getActiveFiscalYearAction } from '@/features/accounting/actions';
 
@@ -12,7 +13,7 @@ type Props = {
 
 export default async function TenantLayout({ children, params }: Props) {
   const { tenantId } = await params;
-  const { permissions, isOwner, tenantDetails } = await loadPermissions(tenantId);
+  const { access: { permissions, isOwner, tenantDetails }, links } = await getWorkspaceNavigation(tenantId);
 
   // دوره مالی جاری (انتخاب کاربر یا فعال بک‌اند) + لیست همه — برای سوییچر سراسری در سایدبار
   const [allResult, activeResult] = await Promise.all([
@@ -28,6 +29,7 @@ export default async function TenantLayout({ children, params }: Props) {
         <TenantShellSync
           tenant={{
             id: tenantDetails.tenant.id,
+            shortcuts: links,
             name: tenantDetails.tenant.name,
             legalName: tenantDetails.tenant.legal_name,
             logoUrl: tenantDetails.tenant.logo_url,
@@ -44,7 +46,7 @@ export default async function TenantLayout({ children, params }: Props) {
         />
       )}
       <SubscriptionBanner tenantId={tenantId} />
-      {children}
+      <WorkspaceShortcuts tenantId={tenantId} links={links}>{children}</WorkspaceShortcuts>
     </PermissionsProvider>
   );
 }

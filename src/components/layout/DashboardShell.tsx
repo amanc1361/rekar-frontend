@@ -15,7 +15,7 @@ type DashboardShellProps = {
 
 export function DashboardShell({ user, children }: DashboardShellProps) {
   return (
-    <TenantShellProvider>
+    <TenantShellProvider userId={user.id}>
       <CommandPalette />
       <InstallPrompt />
       <a

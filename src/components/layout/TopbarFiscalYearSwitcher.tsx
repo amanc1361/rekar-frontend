@@ -73,7 +73,7 @@ export function TopbarFiscalYearSwitcher() {
   if (all.length === 0) {
     return (
       <Link
-        href={`/tenants/${tenantId}/accounting/fiscal-years/new`}
+        href={`/tenants/${tenantId}/accounting/fiscal-years`}
         className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--interactive-hover)] sm:px-3"
         aria-label="افزودن دوره مالی"
       >
@@ -123,7 +123,7 @@ export function TopbarFiscalYearSwitcher() {
           id="fiscal-year-switcher-list"
           role="listbox"
           aria-label="انتخاب دوره مالی فعال"
-          className="absolute end-0 top-[calc(100%+6px)] z-50 w-[min(18rem,calc(100vw-1rem))] overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg"
+          className="absolute end-0 top-[calc(100%+6px)] z-50 w-[min(18rem,calc(100vw-1rem))] max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] shadow-lg"
         >
           <div className="px-3 py-2.5 text-xs font-medium text-[var(--text-muted)] border-b border-[var(--border-primary)]">
             انتخاب دوره مالی فعال

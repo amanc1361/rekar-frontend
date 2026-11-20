@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Search, Users, Package, Truck, FileText, LayoutDashboard,
   Wallet, Receipt, BookOpen, Boxes, CornerDownLeft, Loader2,
@@ -11,6 +11,7 @@ import {
 import { useTenantShell } from './TenantShellContext';
 import { globalSearchAction, type SearchHit } from '@/features/search/actions';
 import { toEn } from '@/lib/utils';
+import { GLOBAL_NAV_ITEMS, MODULE_ACCENTS } from '@/constants/app';
 
 type Cmd = {
   id: string;
@@ -92,7 +93,6 @@ function normalize(s: string): string {
 }
 
 export function CommandPalette() {
-  const router = useRouter();
   const { tenant } = useTenantShell();
   const tenantId = tenant?.id ?? '';
 
@@ -108,7 +108,7 @@ export function CommandPalette() {
   // باز/بسته با Ctrl+K یا Cmd+K
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         setOpen((o) => !o);
       }
@@ -133,7 +133,15 @@ export function CommandPalette() {
 
   // جستجوی سراسری (debounced) + فیلتر دستورهای ناوبری با تطبیق عادی‌سازی‌شده
   const runSearch = useCallback((q: string) => {
-    const navs = navCommands(tenantId);
+    const reqId = ++reqIdRef.current;
+    const commands = new Map(navCommands(tenantId).map(cmd => [cmd.href, cmd]));
+    const navs: Nav[] = tenantId ? (tenant?.shortcuts ?? []).map(link => {
+      const known = commands.get(link.href);
+      const Icon = MODULE_ACCENTS[link.accent].icon;
+      return known ?? { id: link.href, href: link.href, label: link.label, icon: <Icon size={16} />, group: 'رفتن به' };
+    }) : GLOBAL_NAV_ITEMS.map(item => ({
+      id: item.href, href: item.href, label: item.label, icon: <item.icon size={16} />, group: 'رفتن به',
+    }));
     const trimmed = q.trim();
 
     if (!trimmed) {
@@ -148,7 +156,7 @@ export function CommandPalette() {
       return hay.includes(nq);
     });
 
-    const reqId = ++reqIdRef.current;
+    if (!tenantId) { setResults(filteredNavs); setActive(0); setLoading(false); return; }
     setLoading(true);
     globalSearchAction(tenantId, trimmed).then((res) => {
       if (reqId !== reqIdRef.current) return; // نتیجه‌ی قدیمی را نادیده بگیر
@@ -174,7 +182,7 @@ export function CommandPalette() {
       setResults(filteredNavs);
       setLoading(false);
     });
-  }, [tenantId]);
+  }, [tenantId, tenant?.shortcuts]);
 
   useEffect(() => {
     if (!open) return;
@@ -183,18 +191,15 @@ export function CommandPalette() {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, [query, open, runSearch]);
 
-  function go(cmd: Cmd) {
-    setOpen(false);
-    router.push(cmd.href);
-  }
+  const listRef = useRef<HTMLDivElement>(null);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    if (e.key === 'Enter' && results[active]) { e.preventDefault(); go(results[active]); }
+    if (e.key === 'Enter' && results[active]) { e.preventDefault(); listRef.current?.querySelectorAll<HTMLAnchorElement>('a')[active]?.click(); }
   }
 
-  if (!open || !tenantId) return null;
+  if (!open) return null;
 
   // گروه‌بندی نتایج
   const groups: { name: string; items: Cmd[] }[] = [];
@@ -222,7 +227,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="جستجوی طرف حساب، کالا، فاکتور، سند، چک، حساب یا رفتن به صفحه..."
+              placeholder={tenantId ? "جستجوی کالا، فاکتور، حساب یا صفحه…" : "جستجوی صفحه…"}
               dir="rtl"
               style={{ outline: 'none', boxShadow: 'none' }}
               className="min-w-0 flex-1 bg-transparent text-start text-sm"
@@ -231,7 +236,7 @@ export function CommandPalette() {
           <kbd className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-primary)] text-[var(--text-muted)]">ESC</kbd>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto py-2">
+        <div ref={listRef} className="max-h-[55vh] overflow-y-auto py-2">
           {results.length === 0 && !loading && (
             <p className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">نتیجه‌ای یافت نشد</p>
           )}
@@ -242,10 +247,11 @@ export function CommandPalette() {
                 flatIndex += 1;
                 const idx = flatIndex;
                 return (
-                  <button
+                  <Link
+                    href={item.href}
                     key={item.id}
                     onMouseEnter={() => setActive(idx)}
-                    onClick={() => go(item)}
+                    onClick={() => setOpen(false)}
                     className={`w-full flex items-center gap-3 px-4 py-2 text-start text-sm ${
                       idx === active ? 'bg-[var(--bg-secondary)]' : ''
                     }`}
@@ -254,7 +260,7 @@ export function CommandPalette() {
                     <span className="flex-1 truncate">{item.label}</span>
                     {item.sublabel && <span className="text-xs text-[var(--text-muted)] truncate">{item.sublabel}</span>}
                     {idx === active && <CornerDownLeft size={13} className="text-[var(--text-muted)]" />}
-                  </button>
+                  </Link>
                 );
               })}
             </div>

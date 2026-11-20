@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
+import Link from 'next/link';
 import { listDrafts } from '@/lib/drafts/useFormDraft';
 import { labelsBySection, rootLabels } from './RouteBreadcrumbs';
 
@@ -37,7 +38,7 @@ const ID_LIKE = /^[0-9a-f-]{16,}$|^\d+$/i;
 // رنگ ماژول هر تب — همان رنگ‌هایی که منو و هاب ماژول‌ها دارند
 const MODULE_COLOR: Record<string, string> = {
   accounting: 'accounting', inventory: 'inventory', sales: 'sales', purchases: 'purchases',
-  treasury: 'treasury', manufacturing: 'manufacturing', payroll: 'payroll',
+  store: 'sales', tax: 'tax', treasury: 'treasury', manufacturing: 'manufacturing', payroll: 'payroll',
   'fixed-assets': 'fixed-assets', storefront: 'storefront', ticketing: 'ticketing',
   settings: 'management', members: 'management', roles: 'management',
   'permission-matrix': 'management', 'activity-log': 'management', notifications: 'management',
@@ -236,19 +237,9 @@ export function WorkspaceTabs() {
           const active = t.href === currentHref;
           const dirty = draftHrefs.has(t.href) || draftHrefs.has(t.href.split('?')[0]);
           return (
-            <a
+            <div
               key={t.href}
-              href={t.href}
-              role="tab"
-              aria-selected={active}
               data-active={active}
-              title={`${t.title}${i < 9 ? ` — Alt+${i + 1}` : ''}${dirty ? ' — کار نیمه‌تمام' : ''}`}
-              onClick={(e) => {
-                // کلیک عادی: جابه‌جایی داخل برنامه. Ctrl/کلیک وسط: تب مرورگر.
-                if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                router.push(t.href);
-              }}
               onAuxClick={(e) => {
                 // کلیک وسط روی تب = بستن (رفتار آشنای مرورگرها)
                 if (e.button === 1) {
@@ -268,13 +259,15 @@ export function WorkspaceTabs() {
                 borderBottomColor: active ? 'color-mix(in srgb, var(--tab-c) 14%, var(--bg-primary))' : undefined,
               }}
               className={[
-                'group relative flex max-w-[13rem] shrink-0 items-center gap-1.5 rounded-t-lg border px-3 py-1.5 text-[13px] transition-[background-color,color] duration-150',
+                'group relative flex max-w-[13rem] shrink-0 items-center gap-1.5 rounded-t-lg border ps-1 pe-2 text-[13px] transition-[background-color,color] duration-150',
                 active
                   ? '-mb-px border-t-2 border-[var(--border-primary)] font-medium text-[var(--text-primary)]'
                   : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:[filter:saturate(1.6)]',
               ].join(' ')}
             >
-              <span className="truncate">{t.title}</span>
+              <Link href={t.href} role="tab" aria-selected={active}
+                title={`${t.title}${i < 9 ? ` — Alt+${i + 1}` : ''}${dirty ? ' — کار نیمه‌تمام' : ''}`}
+                className="min-w-0 truncate px-2 py-1.5">{t.title}</Link>
               {dirty && (
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
@@ -296,7 +289,7 @@ export function WorkspaceTabs() {
               >
                 <X size={12} />
               </button>
-            </a>
+            </div>
           );
         })}
       </div>

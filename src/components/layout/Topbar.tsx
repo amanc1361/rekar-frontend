@@ -30,7 +30,7 @@ export function Topbar({ user }: TopbarProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const { setMobileNavOpen } = useTenantShell();
+  const { tenant, setMobileNavOpen } = useTenantShell();
   const moduleAccentKey = getModuleAccentKeyFromPath(pathname);
   const moduleAccent = MODULE_ACCENTS[moduleAccentKey];
 
@@ -61,7 +61,7 @@ export function Topbar({ user }: TopbarProps) {
   }, [pathname]);
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 sm:gap-2 sm:px-4 xl:px-6">
+    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 sm:gap-2 sm:px-4 xl:px-6">
       {/* دکمه منوی موبایل */}
       <button
         type="button"
@@ -73,11 +73,11 @@ export function Topbar({ user }: TopbarProps) {
       </button>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <div className="hidden min-w-0 items-center gap-2 xl:flex">
+        <Link href={tenant ? `/tenants/${tenant.id}` : '/dashboard'} title="رفتن به میز کار" className="hidden min-w-0 items-center gap-2 rounded-md hover:bg-[var(--interactive-hover)] xl:flex">
           <ModuleIconBadge accentKey={moduleAccentKey} size="sm" />
           <div className="min-w-0">
             <span className="block text-[10px] leading-none text-[var(--text-tertiary)]">
-              فضای کاری
+              میز کار
             </span>
             <span className="mt-1 block truncate text-xs font-medium text-[var(--text-primary)]">
               {moduleAccent.label}
@@ -87,7 +87,7 @@ export function Topbar({ user }: TopbarProps) {
             className="mx-2 h-6 w-px bg-[var(--border-primary)]"
             aria-hidden="true"
           />
-        </div>
+        </Link>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('rekar:open-search'))}
@@ -158,7 +158,7 @@ export function Topbar({ user }: TopbarProps) {
                   {SHELL_COPY.profile}
                 </Link>
                 <Link
-                  href="/dashboard"
+                  href={tenant ? `/tenants/${tenant.id}` : '/dashboard'}
                   onClick={() => setMenuOpen(false)}
                   role="menuitem"
                   className="flex items-center gap-2.5 px-3 h-9 text-sm text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)] rounded-md transition-colors"

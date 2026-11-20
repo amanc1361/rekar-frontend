@@ -14,6 +14,7 @@ export type ShellFiscalYear = {
 };
 
 export type ShellTenant = {
+  shortcuts?: import('@/features/tenant/components/WorkspaceShortcuts').Shortcut[];
   id: string;
   name: string;
   legalName: string | null;
@@ -26,6 +27,7 @@ export type ShellTenant = {
 };
 
 type TenantShellContextValue = {
+  userId: string;
   tenant: ShellTenant | null;
   setTenant: (tenant: ShellTenant | null) => void;
   mobileNavOpen: boolean;
@@ -34,12 +36,12 @@ type TenantShellContextValue = {
 
 const TenantShellContext = createContext<TenantShellContextValue | null>(null);
 
-export function TenantShellProvider({ children }: { children: ReactNode }) {
+export function TenantShellProvider({ children, userId }: { children: ReactNode; userId: string }) {
   const [tenant, setTenant] = useState<ShellTenant | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const value = useMemo(
-    () => ({ tenant, setTenant, mobileNavOpen, setMobileNavOpen }),
-    [tenant, mobileNavOpen],
+    () => ({ userId, tenant, setTenant, mobileNavOpen, setMobileNavOpen }),
+    [userId, tenant, mobileNavOpen],
   );
 
   return (

@@ -18,6 +18,7 @@ import type { FiscalYearAccounting, LedgerAccount, TafsiliType, AgingReport } fr
 const typeParam = (v: string) => (v === '' ? null : Number(v));
 
 type Props = {
+  initialDirection: 'receivable' | 'payable';
   tenantId: string;
   fiscalYears: FiscalYearAccounting[];
   tafsiliTypes: TafsiliType[];
@@ -27,10 +28,10 @@ type Props = {
  * سن مطالبات (بدهکاران) / سن بدهی‌ها (بستانکاران) — روی سرفصل و تفصیلی.
  * بازه‌ها: جاری ۰-۳۰ | ۳۱-۶۰ | ۶۱-۹۰ | ۹۱-۱۸۰ | بیش از ۱۸۰ روز.
  */
-export function AgingClient({ tenantId, fiscalYears, tafsiliTypes }: Props) {
+export function AgingClient({ initialDirection, tenantId, fiscalYears, tafsiliTypes }: Props) {
   const activeFY = fiscalYears.find((f) => f.status === 'open');
   const [fyId, setFyId] = useState<string>(activeFY?.id ?? fiscalYears[0]?.id ?? '');
-  const [direction, setDirection] = useState<'receivable' | 'payable'>('receivable');
+  const [direction, setDirection] = useState<'receivable' | 'payable'>(initialDirection);
   const [account, setAccount] = useState<LedgerAccount | null>(null);
   const [dimensionTypeId, setDimensionTypeId] = useState<string>('11');
   const [asOfDate, setAsOfDate] = useState<string>(todayIsoDate());
