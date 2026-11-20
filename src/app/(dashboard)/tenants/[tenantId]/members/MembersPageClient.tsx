@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Card, CardContent, CardHeader, CardTitle, Avatar, Badge, Button, Alert,
@@ -32,6 +33,7 @@ type Props = {
   isOwner: boolean;
   /** تغییر نقش اعضا (مالک یا دارنده‌ی tenant:role:assign) */
   canAssign?: boolean;
+  canManageCompanies: boolean;
   invitations?: TenantInvitation[];
 };
 
@@ -41,7 +43,7 @@ type Props = {
  * برای هر عضو، نقش‌های فعلی به‌صورت inline نمایش داده می‌شود (lazy load).
  * مالک شرکت می‌تواند نقش‌های هر عضو را تغییر دهد.
  */
-export function MembersPageClient({ tenantId, members, isOwner, canAssign = isOwner, invitations = [] }: Props) {
+export function MembersPageClient({ tenantId, members, isOwner, canManageCompanies, canAssign = isOwner, invitations = [] }: Props) {
   const router = useRouter();
   // memberId → roles map (lazy loaded)
   const [memberRoles, setMemberRoles] = useState<Record<string, Role[]>>({});
@@ -204,7 +206,7 @@ export function MembersPageClient({ tenantId, members, isOwner, canAssign = isOw
               const roles = memberRoles[m.id] ?? [];
               return (
                 <li key={m.id} className="px-6 py-4">
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <Avatar name={m.full_name} src={m.avatar_url} size={40} />
 
                     <div className="flex-1 min-w-0">
@@ -222,6 +224,14 @@ export function MembersPageClient({ tenantId, members, isOwner, canAssign = isOw
                       <span className="text-xs text-[var(--text-tertiary)] hidden sm:inline">
                         عضو از {formatDate(m.joined_at)}
                       </span>
+                      {canManageCompanies && !m.is_owner && (
+                        <Link
+                          href={`/tenants/${tenantId}/members/${m.id}#company-access`}
+                          className="rounded-md border border-[var(--border-primary)] px-3 py-1.5 text-sm hover:bg-[var(--bg-tertiary)]"
+                        >
+                          دسترسی شرکت‌ها
+                        </Link>
+                      )}
                       {canAssign && !m.is_owner && (
                         <Button
                           variant="outline"

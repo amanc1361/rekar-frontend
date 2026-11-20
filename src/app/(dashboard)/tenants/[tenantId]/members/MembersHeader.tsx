@@ -25,7 +25,7 @@ export function MembersHeader({ tenantId, isOwner, seats }: Props) {
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">اعضای شرکت</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            مدیریت کاربران، نقش‌ها و دسترسی‌ها
+            دعوت و تعریف کاربر برای همین شرکت انجام می‌شود. مالک می‌تواند از «دسترسی شرکت‌ها» کنار نام هر کاربر، شرکت‌های او را انتخاب کند.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">

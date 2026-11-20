@@ -52,6 +52,7 @@ export default async function MembersPage({ params }: Props) {
           tenantId={tenantId}
           members={membersResult.data}
           isOwner={perms.isOwner || perms.permissions.has('tenant:member:invite')}
+          canManageCompanies={perms.isOwner}
           canAssign={perms.isOwner || perms.permissions.has('tenant:role:assign')}
           invitations={invitationsResult.status === 'success' ? invitationsResult.data : []}
         />

@@ -102,8 +102,14 @@ export async function getTenantAction(tenantId: string): Promise<ActionResult<Te
 
 export async function listMembersAction(tenantId: string): Promise<ActionResult<TenantMember[]>> {
   try {
-    const data = await apiAuthed<TenantMember[]>(`/tenants/${tenantId}/members`, { tenantId });
-    return { status: 'success', data };
+    const members = new Map<string, TenantMember>();
+    const limit = 100;
+    for (let page = 1; ; page++) {
+      const batch = await apiAuthed<TenantMember[]>(`/tenants/${tenantId}/members?page=${page}&limit=${limit}`, { tenantId });
+      for (const member of batch) members.set(member.id, member);
+      if (batch.length < limit) break;
+    }
+    return { status: 'success', data: [...members.values()] };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }
