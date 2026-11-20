@@ -5,9 +5,15 @@ import { SlidersHorizontal, X } from 'lucide-react';
 
 const defaults = { size: 'normal', density: 'auto', lines: 'normal' };
 const controls = [
-  { key: 'size', label: 'اندازهٔ متن و اعداد', options: [['normal', 'معمولی'], ['large', 'بزرگ'], ['larger', 'خیلی بزرگ']] },
+  { key: 'size', label: 'اندازهٔ متن و اعداد', options: [
+    ['normal', '۱۰۰٪ (معمولی)'], ['slightly-large', '۱۰۶٪'], ['large', '۱۱۲٫۵٪'],
+    ['larger', '۱۲۵٪'], ['extra-large', '۱۳۷٫۵٪'], ['largest', '۱۵۰٪'],
+  ] },
   { key: 'density', label: 'فاصلهٔ ردیف‌ها و فیلدها', options: [['auto', 'خودکار'], ['compact', 'فشرده'], ['comfortable', 'راحت']] },
-  { key: 'lines', label: 'وضوح خطوط', options: [['normal', 'معمولی'], ['strong', 'پررنگ']] },
+  { key: 'lines', label: 'وضوح خطوط', options: [
+    ['normal', 'معمولی'], ['medium', 'متوسط'], ['strong', 'پررنگ'],
+    ['very-strong', 'خیلی پررنگ'], ['maximum', 'بیشترین وضوح'],
+  ] },
 ] as const;
 
 export function DisplaySettings({ userId }: { userId: string }) {
