@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { officialTaxUnitsAction, searchOfficialCatalogAction } from './actions';
@@ -18,7 +18,9 @@ const dateLabel = (n: number | null) => n ? `${String(n).slice(0, 4)}/${String(n
 export function TaxCatalogPicker({ tenantId, productName, unitName, value, onChange }: {
   tenantId: string; productName: string; unitName: string; value: TaxMappingDraft; onChange: (next: TaxMappingDraft) => void;
 }) {
-  const [query, setQuery] = useState(value.code || productName);
+  const [typedQuery, setQuery] = useState<string | null>(null);
+  const query = typedQuery ?? (value.code || productName);
+  const [emptyResult, setEmptyResult] = useState(false);
   const [results, setResults] = useState<OfficialCatalogItem[]>([]);
   const [units, setUnits] = useState<OfficialTaxUnit[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,17 +32,11 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
   const submittedQuery = useRef('');
 
   useEffect(() => {
+    let current = true;
     void officialTaxUnitsAction(tenantId).then((r) => {
-      if (r.status === 'error') return;
-      setUnits(r.data.filter((x) => x.active));
-      if (!value.unitCode) {
-        const exact = r.data.find((x) => normalize(x.name) === normalize(unitName));
-        if (exact) onChange({ ...value, unitCode: exact.code });
-      }
+      if (current && r.status === 'success') setUnits(r.data.filter((x) => x.active));
     });
-  // Loading the authoritative unit list once is intentional; value changes
-  // are handled by the separate unit-name effect below.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { current = false; };
   }, [tenantId]);
 
   useEffect(() => {
@@ -51,16 +47,19 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
 
   useEffect(() => {
     if (value.item || !value.code) return;
+    let current = true;
     void searchOfficialCatalogAction(tenantId, value.code, 5).then((r) => {
-      if (r.status === 'success') {
+      if (current && r.status === 'success') {
         const exact = r.data.items.find((x) => x.code === value.code);
         if (exact) onChange({ ...value, item: exact });
       }
     });
+    return () => { current = false; };
   }, [tenantId, value, onChange]);
 
   const search = () => {
     const sequence = ++searchSequence.current;
+    setEmptyResult(false);
     setResults([]); setHasMore(false); setNextOffset(0); setLoadingMore(false);
     if (query.trim().length < 2) {
       setLoading(false);
@@ -75,6 +74,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
       if (r.status === 'error') { setError(r.message); setResults([]); }
       else {
         setResults(r.data.items);
+        setEmptyResult(r.data.items.length === 0);
         setHasMore(r.data.has_more);
         setNextOffset(r.data.next_offset);
       }
@@ -98,23 +98,28 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
     });
   };
 
-  const selectedUnit = useMemo(() => units.find((x) => x.code === value.unitCode), [units, value.unitCode]);
+
   return (
     <div className="space-y-3">
-      <FormField label="جست‌وجوی کاتالوگ رسمی" htmlFor="tax_catalog_search" hint="نام، برند، وزن یا شناسه ۱۳ رقمی را وارد کنید؛ انتخاب نهایی همیشه با تأیید شماست.">
+      <FormField label="جست‌وجوی کاتالوگ رسمی" htmlFor="tax_catalog_search" >
         <div className="flex gap-2">
-          <div className="relative flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
-            <Input id="tax_catalog_search" value={query} onChange={(e) => setQuery(e.target.value)}
+          <div className="relative min-w-0 flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
+            <Input id="tax_catalog_search" value={query} placeholder="نام کالا یا شناسه ۱۳ رقمی" onChange={(e) => { setTypedQuery(e.target.value); setEmptyResult(false); }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} className="pe-9" />
           </div>
           <Button type="button" loading={loading} onClick={search}>جست‌وجو</Button>
         </div>
       </FormField>
+      {emptyResult && <p role="status" className="text-xs text-[var(--text-secondary)]">شناسه‌ای پیدا نشد. نام کوتاه‌تر یا شناسه ۱۳ رقمی را جست‌وجو کنید.</p>}
       {loading && <p className="text-xs text-[var(--text-secondary)]">در حال جست‌وجو…</p>}
       {error && <Alert variant="danger">{error}</Alert>}
-      {!!results.length && <div className="max-h-72 space-y-1 overflow-auto rounded-lg border border-[var(--border-primary)] p-2">
+      {!!results.length && <div className="max-h-[min(16rem,40dvh)] space-y-1 overflow-auto rounded-lg border border-[var(--border-primary)] p-2">
         {results.map((item) => <button key={`${item.code}:${item.run_date}`} type="button"
-          onClick={() => onChange({ ...value, code: item.code, item })}
+          onClick={() => {
+            ++searchSequence.current;
+            setResults([]); setHasMore(false); setLoadingMore(false);
+            onChange({ ...value, code: item.code, item });
+          }}
           className={`block w-full rounded-md border px-3 py-2 text-start text-xs ${value.code === item.code ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)]' : 'border-transparent hover:bg-[var(--bg-secondary)]'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2"><b dir="ltr">{item.code}</b><span>{item.taxable_label} — نرخ {Number(item.vat_rate).toLocaleString('fa-IR')}٪</span></div>
           <div className="mt-1 leading-5 text-[var(--text-secondary)]">{item.description}</div>
@@ -125,16 +130,16 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
         نمایش نتایج بیشتر
       </Button>}
       {value.code && <div className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs">
+        {value.item && <div className="mb-1 leading-5">{value.item.description}</div>}
         شناسه انتخاب‌شده: <b dir="ltr">{value.code}</b>{value.item && <> — نرخ رسمی {Number(value.item.vat_rate).toLocaleString('fa-IR')}٪</>}
       </div>}
-      <FormField label="واحد رسمی سامانه مودیان" htmlFor="tax_official_unit" hint={`واحد داخلی فعلی: ${unitName || 'تعیین نشده'}`}>
+      {value.code && <FormField label="واحد رسمی سامانه مودیان" htmlFor="tax_official_unit" hint={`واحد داخلی فعلی: ${unitName || 'تعیین نشده'}`}>
         <select id="tax_official_unit" value={value.unitCode} onChange={(e) => onChange({ ...value, unitCode: e.target.value })}
           className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
           <option value="">— انتخاب واحد رسمی —</option>
           {units.map((u) => <option key={u.code} value={u.code}>{u.name} — {u.code}</option>)}
         </select>
-      </FormField>
-      {selectedUnit && <p className="text-xs text-[var(--text-tertiary)]">مرجع: {selectedUnit.document_version}، تاریخ سند {dateLabel(selectedUnit.document_date)}</p>}
+      </FormField>}
     </div>
   );
 }

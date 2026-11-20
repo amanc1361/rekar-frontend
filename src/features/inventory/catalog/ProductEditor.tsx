@@ -35,7 +35,7 @@ const TRACKING: { v: TrackingType; label: string; hint: string }[] = [
   { v: 'serial', label: 'شماره سریال', hint: 'موبایل، لپ‌تاپ، تجهیزات — هر واحد یک سریال' },
 ];
 
-const card = 'space-y-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))] p-5';
+const card = 'min-w-0 space-y-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))] p-3 sm:p-4';
 const selectCls = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm disabled:opacity-60';
 const numCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm tabular-nums outline-none focus:border-[var(--color-brand-500)]';
 
@@ -78,6 +78,7 @@ type Props = {
   priceLists: PriceList[];
   attributes: Attribute[];
   nextCode?: string;
+  openTax?: boolean;
 };
 
 function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxes: TaxProfile[], lists: PriceList[], nextCode?: string): SaveProductRequest {
@@ -113,7 +114,7 @@ function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxe
   };
 }
 
-export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode }: Props) {
+export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode, openTax = false }: Props) {
   const router = useRouter();
   const editing = !!product;
   const locked = !!product?.has_transactions;
@@ -130,14 +131,17 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
 
   useEffect(() => {
     if (!product) return;
+    let current = true;
     void Promise.all([itemCodesAction(tenantId), unitCodesAction(tenantId)]).then(([items, mappedUnits]) => {
+      if (!current) return;
       const code = items.status === 'success'
         ? product.variants.map((v) => items.data[`goods:${v.id}`]).find(Boolean) ?? ''
         : '';
       const baseName = units.find((u) => u.id === f.base_unit_id)?.name ?? '';
       const unitCode = mappedUnits.status === 'success' ? mappedUnits.data[baseName] ?? '' : '';
-      setTaxMapping((old) => ({ ...old, code, unitCode }));
+      setTaxMapping((old) => ({ ...old, code: old.item ? old.code : code, unitCode: unitCode || old.unitCode }));
     });
+    return () => { current = false; };
   // Initial persisted mapping is loaded once for this product revision.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id, tenantId]);
@@ -169,27 +173,27 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
     if (missingProductSpec) return setMsg({ kind: 'err', text: `مقدار مشخصه «${missingProductSpec.label}» الزامی است` });
     const missingVariantSpec = f.structure_type === 'variable' && f.specification_definitions.find((definition) => definition.scope === 'variant' && definition.required && f.variants.some((variant) => !variant.specification_values?.[definition.id]?.trim()));
     if (missingVariantSpec) return setMsg({ kind: 'err', text: `مقدار مشخصه «${missingVariantSpec.label}» برای همه گونه‌ها الزامی است` });
+    if (taxMapping.code && !taxMapping.unitCode) return setMsg({ kind: 'err', text: 'برای ثبت شناسه مالیاتی، واحد رسمی سامانه را انتخاب کنید.' });
     const body = normalize(f);
     const r = editing ? await updateProductAction(tenantId, product!.id, body) : await createProductAction(tenantId, body);
     if (r.status === 'error') return setMsg({ kind: 'err', text: r.message });
     if (taxMapping.code) {
-      if (!taxMapping.unitCode) {
-        setMsg({ kind: 'err', text: 'کالا ذخیره شد، اما برای ثبت نگاشت مالیاتی باید واحد رسمی سامانه را انتخاب کنید.' });
-        if (!editing) router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1&tax_mapping_error=1`);
-        return;
-      }
       const mapping = await setProductTaxMappingAction(tenantId, {
         item_type: 'goods', item_ids: r.data.variants.filter((v) => v.is_active).map((v) => v.id), item_code: taxMapping.code,
         unit_name: units.find((u) => u.id === body.base_unit_id)?.name ?? '', unit_code: taxMapping.unitCode,
       });
       if (mapping.status === 'error') {
-        if (!editing) router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1&tax_mapping_error=1`);
+        if (!editing) router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1&tax_mapping_error=1#product-tax`);
         else setMsg({ kind: 'err', text: `کالا ذخیره شد، اما نگاشت مالیاتی ذخیره نشد: ${mapping.message}` });
         return;
       }
     }
     if (!editing) {
-      router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1`);
+      router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1${taxMapping.code ? '' : '&tax=1#product-tax'}`);
+      return;
+    }
+    if (openTax && taxMapping.code) {
+      router.replace(`/tenants/${tenantId}/inventory/products/${r.data.id}?tax_saved=1#product-tax`);
       return;
     }
     setF(initial(r.data, units, taxProfiles, priceLists));
@@ -204,7 +208,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
   });
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="min-w-0 space-y-2.5 pb-20">
       {msg && <Alert variant={msg.kind === 'ok' ? 'success' : 'danger'}>{msg.text}</Alert>}
       {locked && (
         <p className="flex items-center gap-2 rounded-lg bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text-secondary)]">
@@ -212,107 +216,126 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         </p>
       )}
 
-      <Section title="اطلاعات پایه">
-        <div className="grid gap-4 md:grid-cols-[10rem_1fr_14rem]">
+      <Section title="اطلاعات اصلی کالا">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(6rem,1fr)_minmax(6rem,1fr)]">
+          <div className="col-span-2 lg:col-span-1">
+            <FormField label="نام کالا" required htmlFor="p_name">
+              <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} />
+            </FormField>
+          </div>
           <FormField label="کد کالا" required htmlFor="p_code">
             <Input id="p_code" value={f.code} onChange={(e) => set('code', e.target.value)} dir="ltr" />
           </FormField>
-          <FormField label="نام کالا" required htmlFor="p_name">
-            <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} autoFocus={!editing} />
+          <FormField label="واحد اصلی" required htmlFor="product_base_unit">
+            <UnitSelect id="product_base_unit" units={units} value={f.base_unit_id} disabled={locked} exclude={f.units.map((u) => u.unit_id)}
+              onChange={(v) => { set('base_unit_id', v); setTaxMapping((old) => ({ ...old, unitCode: '' })); }} />
           </FormField>
-          <FormField label="نوع کالا" required htmlFor="p_type">
-            <select id="p_type" className={selectCls} value={f.product_type} onChange={(e) => set('product_type', e.target.value)}>
-              {INVENTORY_PRODUCT_TYPES.map((t) => <option key={t} value={t}>{PRODUCT_TYPE_LABELS[t as ProductType]}</option>)}
-            </select>
-          </FormField>
-        </div>
-        <div className="grid gap-4 md:grid-cols-[1fr_14rem]">
-          <FormField label="توضیحات" htmlFor="p_desc">
-            <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
-          </FormField>
-          <FormField label="دسته‌بندی" htmlFor="p_cat">
-            <select id="p_cat" className={selectCls} value={f.category_id ?? ''} onChange={(e) => set('category_id', e.target.value || null)}>
-              <option value="">— بدون دسته —</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.level ?? 0)}{c.name}</option>)}
-            </select>
-          </FormField>
-        </div>
-        <div className="flex flex-wrap items-center gap-6">
-          <FormField label="ساختار کالا">
-            <Segmented<StructureType> value={f.structure_type} disabled={locked}
-              options={[{ v: 'simple', label: 'ساده' }, { v: 'variable', label: 'متغیر (رنگ، سایز، …)' }]}
-              onChange={(v) => set('structure_type', v)} />
-          </FormField>
-          <label className="flex items-center gap-2 pt-6 text-sm">
-            <input type="checkbox" checked={f.is_active} onChange={(e) => set('is_active', e.target.checked)} /> فعال
-          </label>
         </div>
       </Section>
 
-      <UnitsSection tenantId={tenantId} f={f} set={set} units={units} setUnits={setUnits} locked={locked} />
-
-      <Section title="موجودی، ردیابی و مالیات">
-        <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
-          <FormField label="نقطه سفارش" htmlFor="p_reorder" hint={`بر حسب ${unitName(null) || 'واحد اصلی'}`}>
-            <input id="p_reorder" className={numCls} dir="ltr" inputMode="decimal" value={f.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />
-          </FormField>
-          <FormField label="مالیات" htmlFor="p_tax">
-            <select id="p_tax" className={selectCls} value={f.tax_profile_id ?? ''} onChange={(e) => set('tax_profile_id', e.target.value || null)}>
-              <option value="">بدون مالیات</option>
-              {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
-            </select>
-          </FormField>
+      <details id="product-tax" open={openTax || undefined} className="scroll-mt-16 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)]">
+        <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">شناسه مالیاتی سامانه مودیان <span className="ms-2 text-xs font-normal text-[var(--text-secondary)]">{taxMapping.code || 'انتخاب شناسه'}</span></summary>
+        <div className="space-y-2 px-3 pb-3">
+          <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
+          {taxMapping.item && f.tax_profile_id && (() => {
+            const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
+            const officialRate = Number(taxMapping.item.vat_rate);
+            return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
+          })()}
+          {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
         </div>
-        <FormField label="ردیابی">
-          <Segmented<TrackingType> value={f.tracking_type} options={TRACKING.map((t) => ({ v: t.v, label: t.label }))} onChange={(v) => set('tracking_type', v)} />
-        </FormField>
-        {f.tracking_type !== 'none' && (
-          <p className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-            {TRACKING.find((t) => t.v === f.tracking_type)?.hint}. {f.tracking_type === 'batch'
-              ? 'شماره‌ی بچ و تاریخ تولید و انقضا در رسید انبار ثبت می‌شود.'
-              : 'شماره سریال هر واحد در رسید انبار ثبت می‌شود و در خروج، تعداد سریال‌ها باید با مقدار برابر باشد.'}
-          </p>
-        )}
-      </Section>
-
-      <Section title="شناسه مالیاتی سامانه مودیان" hint="این نگاشت یک‌بار برای کالا ذخیره می‌شود و در تمام صورتحساب‌ها استفاده خواهد شد.">
-        <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
-        {taxMapping.item && f.tax_profile_id && (() => {
-          const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
-          const officialRate = Number(taxMapping.item.vat_rate);
-          return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
-        })()}
-        {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
-      </Section>
-
-      <SpecificationsSection definitions={f.specification_definitions} values={f.specification_values}
-        onDefinitions={(definitions) => set('specification_definitions', definitions)} onValues={(values) => set('specification_values', values)} />
+      </details>
 
       {f.structure_type === 'simple' ? (
-        <>
-          <BarcodesSection rows={f.barcodes} onChange={(rows) => set('barcodes', rows)} productUnits={productUnits} unitName={unitName} />
-          <PricesSection rows={f.prices} onChange={(rows) => set('prices', rows)} productUnits={productUnits} unitName={unitName} priceLists={priceLists} />
-        </>
+        <details className="rounded-xl border border-[var(--border-primary)]">
+          <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">قیمت و بارکد</summary>
+          <div className="space-y-2 px-2 pb-2">
+            <BarcodesSection rows={f.barcodes} onChange={(rows) => set('barcodes', rows)} productUnits={productUnits} unitName={unitName} />
+            <PricesSection rows={f.prices} onChange={(rows) => set('prices', rows)} productUnits={productUnits} unitName={unitName} priceLists={priceLists} />
+          </div>
+        </details>
       ) : (
         <VariantsSection tenantId={tenantId} f={f} set={set} attributes={attributes} setAttributes={setAttributes}
           priceLists={priceLists} product={product} />
       )}
 
-      {editing ? (
+      <details className="rounded-xl border border-[var(--border-primary)]">
+        <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">تنظیمات بیشتر کالا</summary>
+        <div className="space-y-3 px-2 pb-2 sm:px-3">
+          <Section title="نوع، دسته‌بندی و ساختار">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <FormField label="نوع کالا" required htmlFor="p_type">
+                <select id="p_type" className={selectCls} value={f.product_type} onChange={(e) => set('product_type', e.target.value)}>
+                  {INVENTORY_PRODUCT_TYPES.map((t) => <option key={t} value={t}>{PRODUCT_TYPE_LABELS[t as ProductType]}</option>)}
+                </select>
+              </FormField>
+
+              <FormField label="توضیحات" htmlFor="p_desc">
+                <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
+              </FormField>
+              <FormField label="دسته‌بندی" htmlFor="p_cat">
+                <select id="p_cat" className={selectCls} value={f.category_id ?? ''} onChange={(e) => set('category_id', e.target.value || null)}>
+                  <option value="">— بدون دسته —</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.level ?? 0)}{c.name}</option>)}
+                </select>
+              </FormField>
+            </div>
+            <div className="flex flex-wrap items-center gap-6">
+              <FormField label="ساختار کالا">
+                <Segmented<StructureType> value={f.structure_type} disabled={locked}
+                  options={[{ v: 'simple', label: 'ساده' }, { v: 'variable', label: 'متغیر (رنگ، سایز، …)' }]}
+                  onChange={(v) => set('structure_type', v)} />
+              </FormField>
+              <label className="flex items-center gap-2 pt-6 text-sm">
+                <input type="checkbox" checked={f.is_active} onChange={(e) => set('is_active', e.target.checked)} /> فعال
+              </label>
+            </div>
+          </Section>
+
+          <UnitsSection tenantId={tenantId} f={f} set={set} units={units} setUnits={setUnits} />
+
+          <Section title="موجودی، ردیابی و مالیات">
+            <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
+              <FormField label="نقطه سفارش" htmlFor="p_reorder" hint={`بر حسب ${unitName(null) || 'واحد اصلی'}`}>
+                <input id="p_reorder" className={numCls} dir="ltr" inputMode="decimal" value={f.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />
+              </FormField>
+              <FormField label="مالیات" htmlFor="p_tax">
+                <select id="p_tax" className={selectCls} value={f.tax_profile_id ?? ''} onChange={(e) => set('tax_profile_id', e.target.value || null)}>
+                  <option value="">بدون مالیات</option>
+                  {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
+                </select>
+              </FormField>
+            </div>
+            <FormField label="ردیابی">
+              <Segmented<TrackingType> value={f.tracking_type} options={TRACKING.map((t) => ({ v: t.v, label: t.label }))} onChange={(v) => set('tracking_type', v)} />
+            </FormField>
+            {f.tracking_type !== 'none' && (
+              <p className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                {TRACKING.find((t) => t.v === f.tracking_type)?.hint}. {f.tracking_type === 'batch'
+                  ? 'شماره‌ی بچ و تاریخ تولید و انقضا در رسید انبار ثبت می‌شود.'
+                  : 'شماره سریال هر واحد در رسید انبار ثبت می‌شود و در خروج، تعداد سریال‌ها باید با مقدار برابر باشد.'}
+              </p>
+            )}
+          </Section>
+
+          <SpecificationsSection definitions={f.specification_definitions} values={f.specification_values}
+            onDefinitions={(definitions) => set('specification_definitions', definitions)} onValues={(values) => set('specification_values', values)} />
+
+        </div>
+      </details>
+
+      {editing && <details className="rounded-xl border border-[var(--border-primary)]">
+        <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">تصاویر کالا</summary>
         <ProductGalleryPanel tenantId={tenantId} productId={product!.id} />
-      ) : (
-        <p className="rounded-xl border border-dashed border-[var(--border-primary)] p-4 text-center text-sm text-[var(--text-tertiary)]">
-          تصاویر پس از ذخیره‌ی کالا اضافه می‌شوند.
-        </p>
-      )}
+      </details>}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:px-6">
           {editing && !locked && (
             <Button type="button" variant="ghost" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
           )}
           <Button type="button" variant="primary" className="ms-auto" iconStart={<Save size={15} />} loading={pending} onClick={save}>
-            {editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا'}
+            {taxMapping.code ? (editing ? 'ذخیره تغییرات و شناسه' : 'ثبت کالا و شناسه') : (editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا')}
           </Button>
         </div>
       </div>
@@ -322,12 +345,12 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
 
 // ── واحدها: اصلی از فهرست شرکت، فرعی با ضریب تبدیل ────────────────────
 
-function UnitSelect({ units, value, onChange, disabled, exclude = [] }: {
-  units: CatalogUnit[]; value: string; onChange: (id: string) => void; disabled?: boolean; exclude?: string[];
+function UnitSelect({ id, units, value, onChange, disabled, exclude = [] }: {
+  id?: string; units: CatalogUnit[]; value: string; onChange: (id: string) => void; disabled?: boolean; exclude?: string[];
 }) {
   const groups = (Object.keys(GROUP_LABEL) as UnitGroup[]).map((g) => [g, units.filter((u) => u.group === g && u.is_active && (u.id === value || !exclude.includes(u.id)))] as const);
   return (
-    <select className={selectCls} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <select id={id} className={selectCls} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {groups.filter(([, list]) => list.length).map(([g, list]) => (
         <optgroup key={g} label={GROUP_LABEL[g]}>
           {list.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -337,9 +360,9 @@ function UnitSelect({ units, value, onChange, disabled, exclude = [] }: {
   );
 }
 
-function UnitsSection({ tenantId, f, set, units, setUnits, locked }: {
+function UnitsSection({ tenantId, f, set, units, setUnits }: {
   tenantId: string; f: SaveProductRequest; set: <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => void;
-  units: CatalogUnit[]; setUnits: (u: CatalogUnit[]) => void; locked: boolean;
+  units: CatalogUnit[]; setUnits: (u: CatalogUnit[]) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -368,14 +391,11 @@ function UnitsSection({ tenantId, f, set, units, setUnits, locked }: {
           {err && <span className="text-xs text-[var(--danger)]">{err}</span>}
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
-        <FormField label="واحد اصلی" required>
-          <UnitSelect units={units} value={f.base_unit_id} disabled={locked} exclude={f.units.map((u) => u.unit_id)} onChange={(v) => set('base_unit_id', v)} />
-        </FormField>
+      <div>
         <div className="space-y-2">
           <span className="text-sm font-medium">واحدهای فرعی</span>
           {f.units.map((u, i) => (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="flex flex-wrap items-center gap-2">
               <div className="w-40"><UnitSelect units={units} value={u.unit_id} exclude={used} onChange={(v) => set('units', f.units.map((x, j) => (j === i ? { ...x, unit_id: v } : x)))} /></div>
               <span className="text-sm text-[var(--text-tertiary)]">=</span>
               <input className={`${numCls} w-28`} dir="ltr" inputMode="decimal" value={u.conversion_factor} placeholder="ضریب"

@@ -6,12 +6,12 @@ import { loadEditorData } from '../editorData';
 
 export const metadata = { title: 'ویرایش کالا' };
 
-type Props = { params: Promise<{ tenantId: string; productId: string }>; searchParams: Promise<{ created?: string; tax_mapping_error?: string }> };
+type Props = { params: Promise<{ tenantId: string; productId: string }>; searchParams: Promise<{ created?: string; tax?: string; tax_saved?: string; tax_mapping_error?: string }> };
 
 /** ویرایش کالا — همان فرم تعریف */
 export default async function ProductPage({ params, searchParams }: Props) {
   const { tenantId, productId } = await params;
-  const { created, tax_mapping_error: taxMappingError } = await searchParams;
+  const { created, tax, tax_saved: taxSaved, tax_mapping_error: taxMappingError } = await searchParams;
   const [data, product] = await Promise.all([loadEditorData(tenantId), getProductDetailAction(tenantId, productId)]);
   return (
     <TenantModulePageContainer>
@@ -21,11 +21,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
           {product.status === 'success' ? product.data.name : 'کالا'}
         </h1>
       </div>
-      {created && <Alert variant="success" className="mb-4">کالا ثبت شد. حالا می‌توانید تصویر اضافه کنید.</Alert>}
+      {created && <Alert variant="success" className="mb-4">کالا ثبت شد.{tax === '1' && ' شناسه مالیاتی را می‌توانید همین‌جا ثبت کنید.'}</Alert>}
+      {taxSaved === '1' && <Alert variant="success" className="mb-3">شناسه مالیاتی کالا ذخیره شد.</Alert>}
       {taxMappingError && <Alert variant="danger" className="mb-4">کالا ثبت شد، اما نگاشت مالیاتی ذخیره نشد. شناسه و واحد رسمی را بررسی و دوباره ذخیره کنید.</Alert>}
       {product.status === 'error' ? <Alert variant="danger">{product.message}</Alert>
         : data.error ? <Alert variant="danger">{data.error}</Alert> : (
-          <ProductEditor key={product.data.updated_at} tenantId={tenantId} product={product.data} units={data.units}
+          <ProductEditor openTax={tax === '1' || !!taxMappingError} key={product.data.updated_at} tenantId={tenantId} product={product.data} units={data.units}
             categories={data.categories} taxProfiles={data.taxProfiles} priceLists={data.priceLists} attributes={data.attributes} />
         )}
     </TenantModulePageContainer>

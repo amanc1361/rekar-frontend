@@ -13,7 +13,7 @@ export default async function NewProductPage({ params }: Props) {
   const [data, nextCode] = await Promise.all([loadEditorData(tenantId), nextProductCodeAction(tenantId)]);
   return (
     <TenantModulePageContainer>
-      <div className="mb-6">
+      <div className="mb-3 sm:mb-4">
         <RouteBreadcrumbs tenantId={tenantId} />
         <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">کالای جدید</h1>
       </div>
