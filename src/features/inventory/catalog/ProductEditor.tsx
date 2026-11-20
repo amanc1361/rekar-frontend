@@ -208,7 +208,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
   });
 
   return (
-    <div className="min-w-0 space-y-2.5 pb-20">
+    <div className="min-w-0 space-y-2.5">
       {msg && <Alert variant={msg.kind === 'ok' ? 'success' : 'danger'}>{msg.text}</Alert>}
       {locked && (
         <p className="flex items-center gap-2 rounded-lg bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text-secondary)]">
@@ -323,15 +323,13 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         <ProductGalleryPanel tenantId={tenantId} productId={product!.id} />
       </details>}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:px-6">
-          {editing && !locked && (
-            <Button type="button" variant="ghost" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
-          )}
-          <Button type="button" variant="primary" className="ms-auto" iconStart={<Save size={15} />} loading={pending} onClick={save}>
-            {taxMapping.code ? (editing ? 'ذخیره تغییرات و شناسه' : 'ثبت کالا و شناسه') : (editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا')}
-          </Button>
-        </div>
+      <div className="flex flex-col items-stretch gap-2 pt-1 sm:flex-row sm:items-center">
+        <Button type="button" variant="primary" iconStart={<Save size={15} />} loading={pending} onClick={save}>
+          {taxMapping.code ? (editing ? 'ذخیره تغییرات و شناسه' : 'ثبت کالا و شناسه') : (editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا')}
+        </Button>
+        {editing && !locked && (
+          <Button type="button" variant="ghost" className="self-end sm:ms-auto" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
+        )}
       </div>
     </div>
   );
