@@ -23,13 +23,19 @@ export const getWorkspaceNavigation = cache(async (tenantId: string) => {
         if (child.disabled || (child.ownerOnly && !access.isOwner) || !hasAnyPerm(access, child.perm)) continue;
         if (module?.features?.some(f => f.feature_code === child.featureCode && !f.enabled)) continue;
         if (child.href !== item.href) add(child.href, child.label);
-        if (child.href === base + '/inventory/products' && hasAnyPerm(access, 'inv:product:create')) add(child.href + '/new', 'کالای جدید');
-        if (child.href === base + '/store/invoices' && hasAnyPerm(access, 'store:sale:create')) add(child.href + '/sale/new', 'فاکتور فروش جدید');
+
       }
     }
   }
   // Detail reports and create forms inherit their parent module and feature gates.
   const extra = [
+    ['/store/invoices', '/store/invoices/sale/new', 'ثبت فاکتور فروش', 'store:sale:create'],
+    ['/store/invoices', '/store/invoices/purchase/new', 'ثبت فاکتور خرید', 'store:purchase:create'],
+    ['/store/invoices', '/store/invoices/proforma/new', 'ثبت پیش‌فاکتور', 'store:proforma:create'],
+    ['/inventory/products', '/inventory/products/new', 'ثبت کالا', 'inv:product:create'],
+    ['/accounting/journal', '/accounting/journal/new', 'ثبت سند حسابداری', 'acc:journal:create'],
+    ['/treasury/receipts/new', '/treasury/receipts/new', 'ثبت قبض دریافت', 'treasury:receipt:create'],
+    ['/treasury/payments/new', '/treasury/payments/new', 'ثبت قبض پرداخت', 'treasury:payment:create'],
     ['/accounting/reports', '/accounting/reports/profit-loss', 'صورت سود و زیان', 'acc:report:read'],
     ['/accounting/reports', '/accounting/reports/aging', 'سن مطالبات و بدهی‌ها', 'acc:report:read'],
     ['/treasury/reports', '/treasury/reports/liquidity', 'گزارش نقدینگی', 'treasury:report:read'],
@@ -38,11 +44,15 @@ export const getWorkspaceNavigation = cache(async (tenantId: string) => {
     ['/inventory/reports', '/inventory/reports/kardex', 'کاردکس کالا', 'inv:report:read'],
     ['/inventory/products', '/inventory/stock', 'موجودی انبار', 'inv:stock:read'],
   ];
+  const destinations: Shortcut[] = [];
   for (const [parent, path, label, perm] of extra) {
     const section = links.get(base + parent);
-    if (section && hasAnyPerm(access, perm)) links.set(base + path, { href: base + path, label, accent: section.accent });
+    if (!section || !hasAnyPerm(access, perm)) continue;
+    const destination = { href: base + path, label, accent: section.accent };
+    links.set(destination.href, destination);
+    destinations.push(destination);
   }
   const defaults = ['/store/invoices', '/inventory/products', '/accounting/journal', '/store/parties', '/inventory/products/new', '/treasury/vouchers'];
   const ordered = new Map(defaults.map(path => base + path).filter(path => links.has(path)).map(path => [path, links.get(path)!]));
-  return { access, links: [...new Map([...ordered, ...links]).values()] };
+  return { access, destinations, links: [...new Map([...ordered, ...links]).values()] };
 });

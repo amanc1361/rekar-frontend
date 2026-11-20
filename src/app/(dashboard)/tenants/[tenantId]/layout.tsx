@@ -13,7 +13,7 @@ type Props = {
 
 export default async function TenantLayout({ children, params }: Props) {
   const { tenantId } = await params;
-  const { access: { permissions, isOwner, tenantDetails }, links } = await getWorkspaceNavigation(tenantId);
+  const { access: { permissions, isOwner, tenantDetails }, links, destinations } = await getWorkspaceNavigation(tenantId);
 
   // دوره مالی جاری (انتخاب کاربر یا فعال بک‌اند) + لیست همه — برای سوییچر سراسری در سایدبار
   const [allResult, activeResult] = await Promise.all([
@@ -46,7 +46,7 @@ export default async function TenantLayout({ children, params }: Props) {
         />
       )}
       <SubscriptionBanner tenantId={tenantId} />
-      <WorkspaceShortcuts tenantId={tenantId} links={links}>{children}</WorkspaceShortcuts>
+      <WorkspaceShortcuts tenantId={tenantId} links={destinations}>{children}</WorkspaceShortcuts>
     </PermissionsProvider>
   );
 }

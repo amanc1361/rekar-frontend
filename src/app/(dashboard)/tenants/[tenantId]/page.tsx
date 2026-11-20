@@ -8,7 +8,6 @@ import {
 } from '@/constants/app';
 import { getActiveFiscalYearAction } from '@/features/accounting/actions';
 import { getWorkspaceNavigation } from '@/features/tenant/workspace-navigation';
-import { QuickAccessPanel } from '@/features/tenant/components/WorkspaceShortcuts';
 import { getTenantAction } from '@/features/tenant/actions';
 import { Alert, Card, CardContent } from '@/components/ui';
 import {
@@ -56,7 +55,6 @@ export default async function TenantDetailPage({ params }: Props) {
         className="mb-4"
       />
 
-      <QuickAccessPanel />
 
       {/* Active fiscal year detail or alert */}
       {fiscalYear ? (
