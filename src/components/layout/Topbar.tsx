@@ -11,6 +11,7 @@ import {
 } from '@/constants/app';
 import { Avatar } from '@/components/ui';
 import { setPrintContext } from '@/components/print/sheet/PrintSheet';
+import { DisplaySettings } from './DisplaySettings';
 import { ThemeToggle } from './ThemeToggle';
 import { ModuleIconBadge } from './ModuleIconBadge';
 import { NotificationBell } from '@/features/notification/components/NotificationBell';
@@ -107,6 +108,7 @@ export function Topbar({ user }: TopbarProps) {
         <div className="w-px h-5 bg-[var(--border-primary)] mx-1 hidden sm:block" aria-hidden="true" />
         <NotificationBell />
         <ThemeToggle />
+        <DisplaySettings key={user.id} userId={user.id} />
 
         <div ref={menuRef} className="relative">
           <button

@@ -635,3 +635,42 @@ input:-webkit-autofill:active {
 [data-storefront-dark="true"] select {
   color: inherit;
 }
+
+@media screen {
+  html[data-display-size="large"] { font-size: 112.5%; }
+  html[data-display-size="larger"] { font-size: 125%; }
+  html[data-display-lines="strong"] {
+    --border-primary: #8492a5;
+    --border-secondary: #64748b;
+  }
+  html[data-display-lines="strong"][data-theme="dark"] {
+    --border-primary: #718096;
+    --border-secondary: #94a3b8;
+  }
+  html[data-display-density="compact"] {
+    --work-cell-y: .28rem;
+    --work-field-height: 2.1rem;
+  }
+  html[data-display-density="comfortable"] {
+    --work-cell-y: .75rem;
+    --work-field-height: 2.75rem;
+  }
+}
+@media screen and (hover: hover) and (max-height: 820px) {
+  html[data-display-density="auto"] {
+    --work-cell-y: .28rem;
+    --work-field-height: 2.1rem;
+  }
+}
+@media screen {
+  html:is([data-display-density="comfortable"], [data-display-density="compact"]) :is(#dashboard-main table, .display-preview) :is(td, th) {
+    padding-block: var(--work-cell-y);
+  }
+  html:is([data-display-density="comfortable"], [data-display-density="compact"]) #dashboard-main :is(input, select).h-10 {
+    height: var(--work-field-height);
+  }
+}
+@media screen and (hover: hover) and (max-height: 820px) {
+  html[data-display-density="auto"] :is(#dashboard-main table, .display-preview) :is(td, th) { padding-block: var(--work-cell-y); }
+  html[data-display-density="auto"] #dashboard-main :is(input, select).h-10 { height: var(--work-field-height); }
+}
