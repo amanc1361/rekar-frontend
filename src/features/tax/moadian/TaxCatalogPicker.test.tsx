@@ -32,6 +32,7 @@ it('searches on Enter, shows 50 ranked results at a time and loads the next page
   expect(screen.getByText('شیر پرچرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(1, 'tenant-a', 'شیر', 50, 0);
 
+  fireEvent.change(screen.getByLabelText('جست‌وجوی کاتالوگ رسمی'), { target: { value: 'روغن' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'نمایش نتایج بیشتر' })); });
   expect(screen.getByText('شیر کم چرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(2, 'tenant-a', 'شیر', 50, 50);

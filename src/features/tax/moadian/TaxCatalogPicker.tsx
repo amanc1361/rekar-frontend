@@ -27,6 +27,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
   const [nextOffset, setNextOffset] = useState(0);
   const [error, setError] = useState('');
   const searchSequence = useRef(0);
+  const submittedQuery = useRef('');
 
   useEffect(() => {
     void officialTaxUnitsAction(tenantId).then((r) => {
@@ -67,7 +68,8 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
       return;
     }
     setLoading(true); setError('');
-    void searchOfficialCatalogAction(tenantId, query.trim(), 50, 0).then((r) => {
+    submittedQuery.current = query.trim();
+    void searchOfficialCatalogAction(tenantId, submittedQuery.current, 50, 0).then((r) => {
       if (sequence !== searchSequence.current) return;
       setLoading(false);
       if (r.status === 'error') { setError(r.message); setResults([]); }
@@ -83,7 +85,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
     if (loadingMore || !hasMore) return;
     const sequence = searchSequence.current;
     setLoadingMore(true); setError('');
-    void searchOfficialCatalogAction(tenantId, query.trim(), 50, nextOffset).then((r) => {
+    void searchOfficialCatalogAction(tenantId, submittedQuery.current, 50, nextOffset).then((r) => {
       if (sequence !== searchSequence.current) return;
       setLoadingMore(false);
       if (r.status === 'error') { setError(r.message); return; }
