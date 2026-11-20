@@ -52,12 +52,13 @@ type Props<T> = {
   footer?: ReactNode;
   emptyText?: string;
   pageSize?: number;
+  refreshKey?: number;
   /** ردیف‌های صفحه‌ی جاری پس از هر بارگذاری (مثلاً برای «انتخاب همه‌ی این صفحه») */
   onItems?: (items: T[]) => void;
   /** چاپ: سطر اطلاعات سربرگ (بازه، فیلترها) */
   printMeta?: ReactNode[];
   /** نمایش فیلترها در شبکه‌ی واکنش‌گرا به‌جای یک ردیف عریض داخل جدول */
-  filterLayout?: 'table' | 'panel';
+  filterLayout?: 'table' | 'panel' | 'collapsible';
 };
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
@@ -73,8 +74,9 @@ type XlsxLike = {
 
 export function ServerDataTable<T>({
   columns, fetchPage, rowKey, defaultSort, defaultDir = 'asc', title, extra, toolbar, footer,
-  emptyText = 'موردی یافت نشد', pageSize = 50, onItems, printMeta, filterLayout = 'table',
+  emptyText = 'موردی یافت نشد', pageSize = 50, onItems, printMeta, filterLayout = 'table', refreshKey,
 }: Props<T>) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(defaultSort);
   const [dir, setDir] = useState<'asc' | 'desc'>(defaultDir);
@@ -122,7 +124,7 @@ export function ServerDataTable<T>({
       }
       setLoading(false);
     });
-  }, [fetchPage, params]);
+  }, [fetchPage, params, refreshKey]);
 
   const toggleSort = (key: string) => {
     if (sort === key) setDir(dir === 'asc' ? 'desc' : 'asc');
@@ -222,12 +224,12 @@ export function ServerDataTable<T>({
   const inputCls = 'h-8 w-full min-w-0 rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-xs font-normal outline-none focus:border-[var(--color-brand-500)]';
   const filterControl = (c: ServerColumn<T>) => c.filterable === false ? null : c.kind === 'number' || c.kind === 'date' ? (
     c.kind === 'date' ? (
-      <div className={filterLayout === 'panel' || c.rangeFilterLayout !== 'row' ? 'flex min-w-0 flex-col gap-1' : 'grid min-w-[19rem] grid-cols-2 gap-2'}>
+      <div className={filterLayout !== 'table' || c.rangeFilterLayout !== 'row' ? 'flex min-w-0 flex-col gap-1' : 'grid min-w-[19rem] grid-cols-2 gap-2'}>
         <JalaliDateInput value={filterInputs[`${c.key}.min`] ?? ''} onChange={(v) => setFilter(`${c.key}.min`, v)} placeholder="از تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
         <JalaliDateInput value={filterInputs[`${c.key}.max`] ?? ''} onChange={(v) => setFilter(`${c.key}.max`, v)} placeholder="تا تاریخ" className="h-8 text-xs [&_input]:h-8 [&_input]:text-xs" />
       </div>
     ) : (
-      <div className={filterLayout === 'panel' ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
+      <div className={filterLayout !== 'table' ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
         <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="از"
           value={filterInputs[`${c.key}.min`] ?? ''} onChange={(e) => setFilter(`${c.key}.min`, e.target.value)} aria-label={`${c.header} از`} />
         <input className={inputCls} dir="ltr" inputMode="decimal" placeholder="تا"
@@ -249,6 +251,8 @@ export function ServerDataTable<T>({
       <div className="flex flex-wrap items-center gap-2">
         {toolbar}
         <div className="ms-auto flex items-center gap-2">
+          {filterLayout === 'collapsible' && <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}
+            className="h-9 rounded-md border border-[var(--border-primary)] px-3 text-sm hover:bg-[var(--interactive-hover)]">فیلترها{activeFilters > 0 && ` (${fa(activeFilters)})`}</button>}
           {activeFilters > 0 && (
             <button type="button" onClick={() => setFilterInputs({})}
               className="flex h-9 items-center gap-1 rounded-md px-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)]">
@@ -268,7 +272,7 @@ export function ServerDataTable<T>({
 
       {error && <p className="rounded-md bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
 
-      {filterLayout === 'panel' && (
+      {(filterLayout === 'panel' || (filterLayout === 'collapsible' && filtersOpen)) && (
         <section aria-label="فیلترهای جدول" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-2 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/45 p-3">
           {columns.filter((c) => c.filterable !== false).map((c) => (
             <label key={c.key} className="min-w-0 space-y-1 text-[11px] font-medium text-[var(--text-secondary)]">

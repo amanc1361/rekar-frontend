@@ -11,7 +11,7 @@ import { deleteItemCodeAction, getSubmissionAction, inquireSubmissionsAction, in
 import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, OfficialInquiry, Submission, SubmissionStatus, TaxpayerResult, WorkbenchStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
 
-const money = (v: string) => Number(v).toLocaleString('fa-IR');
+const money = (v: string) => v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v).toLocaleString('fa-IR') : '—';
 const VARIANT: Record<SubmissionStatus, 'success' | 'warning' | 'danger' | 'default'> = {
   ready: 'default', sending: 'warning', submitted: 'success', accepted: 'success', rejected: 'danger', send_error: 'danger', withdrawn: 'default',
 };
@@ -42,10 +42,25 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const [taxpayer, setTaxpayer] = useState<TaxpayerResult | null>(null);
   const [mappingMessage, setMappingMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [reportRange, setReportRange] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [moreActions, setMoreActions] = useState(false);
   const fetchPage = useCallback((p: ListParams) => listSubmissionsAction(tenantId, p), [tenantId]);
-  useEffect(() => { void Promise.all([moadianReportAction(tenantId), invoiceCatalogAction(tenantId)]).then(([r,c]) => {
-    if (r.status === 'success') setReport(r.data); if (c.status === 'success') setCatalog(c.data);
-  }); }, [tenantId, refresh]);
+  useEffect(() => {
+    let current = true;
+    setReport(null); setReportError('');
+    void moadianReportAction(tenantId, reportRange).then((r) => {
+      if (!current) return;
+      if (r.status === 'success') setReport(r.data);
+      else setReportError(r.message);
+    });
+    return () => { current = false; };
+  }, [tenantId, refresh, reportRange]);
+  useEffect(() => {
+    let current = true;
+    void invoiceCatalogAction(tenantId).then((r) => { if (current && r.status === 'success') setCatalog(r.data); });
+    return () => { current = false; };
+  }, [tenantId]);
 
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const allOnPage = pageItems.length > 0 && pageItems.every((i) => selected.has(i.id));
@@ -120,12 +135,11 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     const uid = String(f.get('uid') ?? '').trim(); if (uid) q.append('uid', uid);
     refreshOfficialInquiries(q.toString());
   };
-  const filterReport = (e: React.FormEvent<HTMLFormElement>) => start(async () => {
+  const filterReport = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); const q = new URLSearchParams();
     for (const k of ['from', 'to']) { const v = String(f.get(k) ?? '').trim(); if (v) q.set(k, v); }
-    const r = await moadianReportAction(tenantId, q.toString()); if (r.status === 'error') return setError(r.message);
-    setReport(r.data); setError(null);
-  });
+    setReportRange(q.toString());
+  };
   const lookupTaxpayer = (e: React.FormEvent<HTMLFormElement>) => start(async () => {
     e.preventDefault(); const code = String(new FormData(e.currentTarget).get('economic_code') ?? '').trim();
     if (!code) return setError('کد اقتصادی را وارد کنید');
@@ -179,32 +193,37 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const columns: ServerColumn<Submission>[] = [
     { key: 'select', header: '', sortable: false, filterable: false, width: '2.5rem', value: () => '',
       render: (s) => <input type="checkbox" aria-label={`انتخاب ${s.source_number}`} checked={selected.has(s.id)} onChange={() => toggle(s.id)} /> },
-    { key: 'source_date', header: 'تاریخ صورتحساب', kind: 'date', width: '20rem', rangeFilterLayout: 'row', render: (s) => formatDate(s.source_date), value: (s) => formatDate(s.source_date) },
-    { key: 'send_rule', header: 'قاعده ارسال', sortable: false, filterable: false, width: '9rem', value: (s) => isArticle9(s) ? 'ماده ۹' : 'عادی',
-      render: (s) => <Badge size="sm" variant={isArticle9(s) ? 'warning' : 'success'}>{isArticle9(s) ? `ماده ۹ · ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز` : 'داخل مهلت عادی'}</Badge> },
-    { key: 'source_type', header: 'نوع سند', kind: 'enum', width: '7rem', options: Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label })),
-      render: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type, value: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type },
-    { key: 'source_number', header: 'شماره فاکتور', width: '7rem', render: (s) => <span className="tabular-nums">{s.source_number}</span> },
-    { key: 'party_name', header: 'طرف حساب', width: '13rem' },
-    { key: 'total_amount', header: 'مبلغ', kind: 'number', align: 'end', width: '9rem', render: (s) => <span className="tabular-nums">{money(s.total_amount)}</span> },
-    { key: 'tax_amount', header: 'مالیات', kind: 'number', align: 'end', width: '8rem', render: (s) => <span className="tabular-nums">{money(s.tax_amount)}</span> },
-    { key: 'status', header: 'وضعیت', kind: 'enum', width: '8rem', options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })),
+    { key: 'source_number', header: 'شماره فاکتور', width: '5rem', render: (s) => <span className="tabular-nums">{s.source_number}</span> },
+    { key: 'source_date', header: 'تاریخ صورتحساب', kind: 'date', width: '6.5rem', render: (s) => formatDate(s.source_date), value: (s) => formatDate(s.source_date) },
+    { key: 'party_name', header: 'طرف حساب', width: '6rem' },
+    { key: 'status', header: 'وضعیت', kind: 'enum', width: '5rem', options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })),
       render: (s) => <Badge variant={VARIANT[s.status]} size="sm" title={s.last_response_message || undefined}>{STATUS_LABEL[s.status]}</Badge>,
       value: (s) => STATUS_LABEL[s.status] },
+    { key: 'total_amount', header: 'مبلغ', kind: 'number', align: 'end', width: '6rem', render: (s) => <span className="tabular-nums">{money(s.total_amount)}</span> },
+    { key: 'tax_amount', header: 'مالیات', kind: 'number', align: 'end', width: '5rem', render: (s) => <span className="tabular-nums">{money(s.tax_amount)}</span> },
+    { key: 'source_type', header: 'نوع سند', kind: 'enum', width: '5rem', options: Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label })),
+      render: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type, value: (s) => SOURCE_LABEL[s.source_type] ?? s.source_type },
+    { key: 'send_rule', header: 'قاعده ارسال', sortable: false, filterable: false, width: '7.25rem', value: (s) => isArticle9(s) ? 'ماده ۹' : 'عادی',
+      render: (s) => <Badge size="sm" variant={isArticle9(s) ? 'warning' : 'success'}>{isArticle9(s) ? `ماده ۹ · ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز` : 'داخل مهلت عادی'}</Badge> },
     { key: 'actions', header: '', sortable: false, filterable: false, width: '3rem', value: () => '',
       render: (s) => <button type="button" title="مشاهده جزئیات" aria-label="مشاهده جزئیات" onClick={() => openDetail(s.id)}
         className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"><Eye size={14} /></button> },
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {error && <Alert variant="danger">{error}</Alert>}
-      {report && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {[['کل صورتحساب‌ها', report.total], ['نیازمند اقدام', report.needs_action], ['در انتظار بیش از ۲۴ ساعت', report.pending_over_24_hours],
-          ['مبلغ صورتحساب‌ها', money(report.amount)], ['مالیات', money(report.tax_amount)]].map(([label, value]) =>
-          <div key={String(label)} className="rounded-xl border border-[var(--border-primary)] p-3"><div className="text-xs text-[var(--text-tertiary)]">{label}</div><div className="mt-1 text-lg font-semibold tabular-nums">{typeof value === 'number' ? value.toLocaleString('fa-IR') : value}</div></div>)}</section>}
-      <details className="rounded-xl border border-[var(--border-primary)] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">گزارش و استعلام‌های رسمی</summary>
+      <section aria-label="خلاصه صورتحساب‌ها" className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-[var(--border-primary)] px-3 py-2 text-xs">
+        <span className="font-semibold">{reportRange ? 'خلاصه بازه گزارش' : 'خلاصه یک ماه اخیر'}</span>
+        {reportError ? <span role="alert">{reportError}</span> : !report ? <span role="status">در حال دریافت آمار…</span> :
+          [['کل صورتحساب‌ها', report.total], ['نیازمند اقدام', report.needs_action], ['در انتظار بیش از ۲۴ ساعت', report.pending_over_24_hours],
+            ['مبلغ صورتحساب‌ها', money(report.amount)], ['مالیات', money(report.tax_amount)]].map(([label, value]) =>
+            <span key={label} className="inline-flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-[var(--text-secondary)]">{label}</span>
+              <b className="tabular-nums">{typeof value === 'number' ? value.toLocaleString('fa-IR') : value ?? '—'}</b></span>)}
+      </section>
+      <div className="flex flex-wrap items-start gap-2">
+      <details className="min-w-0 rounded-lg border border-[var(--border-primary)] px-3 py-1.5 open:w-full">
+        <summary className="cursor-pointer text-xs font-medium">گزارش و استعلام‌های رسمی</summary>
         <div className="mt-3 grid gap-3 xl:grid-cols-3">
           <form className="space-y-2 rounded-lg bg-[var(--bg-secondary)] p-3" onSubmit={filterReport}>
             <b className="text-xs">بازه گزارش داخلی</b><div className="flex gap-2"><Input type="date" name="from" aria-label="از تاریخ گزارش" /><Input type="date" name="to" aria-label="تا تاریخ گزارش" /></div>
@@ -223,8 +242,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           </form>
         </div>
       </details>
-      {catalog && <details className="rounded-xl border border-[var(--border-primary)] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">انواع و الگوهای صورتحساب V7.9</summary>
+      {catalog && <details className="min-w-0 rounded-lg border border-[var(--border-primary)] px-3 py-1.5 open:w-full">
+        <summary className="cursor-pointer text-xs font-medium">انواع و الگوهای صورتحساب V7.9</summary>
         <div className="mt-3 grid gap-2 md:grid-cols-3">{catalog.types.map((t) => <div key={t.type} className="rounded-lg border border-[var(--border-primary)] p-2 text-xs">
           <div className="flex items-center justify-between"><b>{t.title}</b><Badge size="sm" variant={t.available ? 'success' : 'default'}>{t.available ? 'قابل تولید' : 'منتظر منبع واقعی'}</Badge></div>
           <div className="mt-1 text-[var(--text-tertiary)]">{t.description}</div>
@@ -235,6 +254,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           {p.adapter_available && <div className="mt-1 text-[var(--success)]">قابل تولید اکنون: نوع {p.available_types.join('، ')} · {p.available_subjects.map((x) => catalog.subjects.find((s) => s.value === x)?.title).join('، ')}</div>}
         </div>)}</div>
       </details>}
+      </div>
       {workbench && <Alert variant="info"><div className="space-y-1 text-xs"><b>وضعیت در کارپوشه مودیان</b>{workbench.map((x) => <div key={x.tax_id} dir="rtl">
         <span dir="ltr">{x.tax_id}</span>: {x.invoice_status || x.error || 'بدون وضعیت'}{x.article6_status ? ` — ماده ۶: ${x.article6_status}` : ''}</div>)}</div></Alert>}
       {officialInquiries && <details open className="rounded-xl border border-[var(--border-primary)] p-3">
@@ -257,26 +277,30 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
         </Alert>
       )}
       <ServerDataTable<Submission>
-        key={refresh}
+        refreshKey={refresh}
         title="صورتحساب‌های سامانه مودیان"
         columns={columns}
         fetchPage={fetchPage}
         rowKey={(s) => s.id}
-        defaultSort="source_date"
+        filterLayout="collapsible"
+        defaultSort="source_number"
         defaultDir="desc"
         onItems={setPageItems}
         emptyText="صورتحسابی در صف نیست"
         toolbar={
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={allOnPage} onChange={togglePage} /> انتخاب همه‌ی این صفحه</label>
-            <span className="text-xs text-[var(--text-tertiary)]">{selected.size.toLocaleString('fa-IR')} انتخاب</span>
-            <Button type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={sendOrdinary}>ارسال عادی</Button>
-            <Button type="button" variant="secondary" size="sm" iconStart={<AlertTriangle size={14} />} loading={pending} onClick={() => void sendArticle9()}>ارسال با قاعده ماده ۹</Button>
-            <Button type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={() => run((ids) => inquireSubmissionsAction(tenantId, ids), [...selected])}>استعلام وضعیت</Button>
-            <Button type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={refreshWorkbench}>وضعیت کارپوشه</Button>
-            <Button type="button" variant="secondary" size="sm" iconStart={<History size={14} />} disabled={pending} onClick={() => refreshOfficialInquiries()}>سوابق رسمی ۲۴ ساعت</Button>
-            <Button type="button" variant="ghost" size="sm" iconStart={<RotateCcw size={14} />} disabled={pending} onClick={retryErrors}>تلاش مجدد خطادارهای عادی</Button>
-            <Button type="button" variant="ghost" size="sm" iconStart={<RefreshCw size={14} />} onClick={() => setRefresh((n) => n + 1)}>تازه‌سازی</Button>
+          <div className="contents">
+            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={allOnPage} onChange={togglePage} /> انتخاب صفحه</label>
+            {selected.size > 0 && <span className="text-xs text-[var(--text-tertiary)]">{selected.size.toLocaleString('fa-IR')} انتخاب</span>}
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={sendOrdinary}>ارسال عادی</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<AlertTriangle size={14} />} loading={pending} onClick={() => void sendArticle9()}>ارسال با قاعده ماده ۹</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={() => run((ids) => inquireSubmissionsAction(tenantId, ids), [...selected])}>استعلام وضعیت</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="ghost" size="sm" iconStart={<RefreshCw size={14} />} onClick={() => setRefresh((n) => n + 1)}>تازه‌سازی</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" size="sm" variant="ghost" aria-expanded={moreActions} onClick={() => setMoreActions(!moreActions)}>عملیات بیشتر</Button>
+            {moreActions && <div className="flex w-full flex-wrap gap-1">
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={refreshWorkbench}>وضعیت کارپوشه</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<History size={14} />} disabled={pending} onClick={() => refreshOfficialInquiries()}>سوابق رسمی ۲۴ ساعت</Button>
+            <Button className="h-8 px-2.5 text-xs" type="button" variant="ghost" size="sm" iconStart={<RotateCcw size={14} />} disabled={pending} onClick={retryErrors}>تلاش مجدد خطادارهای عادی</Button>
+            </div>}
           </div>
         }
       />
