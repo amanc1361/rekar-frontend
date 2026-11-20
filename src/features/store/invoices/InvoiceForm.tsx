@@ -23,6 +23,10 @@ import { fmt, preview } from './calc';
 import { getErrorMessage } from '@/lib/api';
 import { amountToPersianWords } from '@/lib/utils/amountToWords';
 import { QuickServiceCreate } from './QuickServiceCreate';
+import { usePermission } from '@/features/rbac/hooks/PermissionsContext';
+import { PurchaseImport, type PurchaseImportDraft } from './PurchaseImport';
+import { PurchaseTaxSuggestion } from './PurchaseTaxSuggestion';
+import { itemCodesAction } from '@/features/tax/moadian/actions';
 import { ChargesEditor } from './ChargesEditor';
 import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
 import { KIND, SETTLEMENT_LABEL } from './types';
@@ -36,7 +40,7 @@ type FormLine = LineInput & {
 /** ردیف کالای فاکتور فروش با واحد از گروه سطحی (تشخیص با گروه واحد، نه نام) */
 const isSurface = (l: FormLine) => l.line_type === 'goods' && l.units.find((u) => u.id === l.unit_id)?.group === 'area';
 
-const MAX_FILE = 400 * 1024;
+
 const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm';
 let seq = 0;
 const key = () => `l${++seq}`;
@@ -92,6 +96,16 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const router = useRouter();
   // فروش‌گونه: انبار پیش‌فرض، بارکد، هشدار موجودی (فروش و پیش‌فاکتور)؛ پیش‌فاکتور بی‌اثر و بدون دوره‌ی مالی
   const sale = kind !== 'purchase';
+  const MAX_FILE = sale ? 400 * 1024 : 10 * 1024 * 1024;
+  const sizeLabel = sale ? '۴۰۰ کیلوبایت' : '۱۰ مگابایت';
+  const canMap = usePermission('moadian:config:update');
+  const [reviewing,setReviewing] = useState(false);
+  const [imported,setImported] = useState<PurchaseImportDraft|null>(null);
+  const [sourceRows,setSourceRows] = useState<Record<string,PurchaseImportDraft['rows'][number]>>({});
+  const [confirmed,setConfirmed] = useState<Record<string,string>>({});
+  const [itemCodes,setItemCodes] = useState<Record<string,string>|null>(null);
+  const mappingKey=(l:FormLine)=>[l.key,l.variant_id||l.service_id,l.unit_id||l.unit_name].join('/');
+  const clearConfirmation=(k:string)=>setConfirmed(old=>Object.fromEntries(Object.entries(old).filter(([id])=>!id.startsWith(k+'/'))));
   // فقط فاکتور فروش (نه پیش‌فاکتور): کارکن انجام‌دهنده‌ی خدمت و ابعاد واحد سطحی
   const saleInvoice = kind === 'sale';
   const surface = (l: FormLine) => saleInvoice && isSurface(l);
@@ -179,20 +193,22 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     }).catch((e) => { if (isLatest()) setError(`دریافت فهرست خدمات ناموفق بود: ${getErrorMessage(e)}`); }));
 
   const pickGoods = (l: FormLine, id: string | null) => {
+    clearConfirmation(l.key);
     const g = id ? goodsCache.current.get(id) : undefined;
     if (!g) return setLine(l.key, { variant_id: null, item_label: '', unit_id: null, units: [] });
     if (g.tracking_type !== 'none') return setError(`کالای «${g.name}» ردیابی بچ/سریال دارد؛ فعلاً با سند انبار ثبت کنید`);
     const next = lineFromGoods(g, l.warehouse_id ?? defaultWh);
     // کالای سطحی: مقدار فقط از طول × عرض × تعداد (ابعاد تازه)
     const quantity = saleInvoice && isSurface(next) ? '' : l.quantity;
-    setLine(l.key, { ...next, key: l.key, quantity, unit_price: l.unit_price || next.unit_price, description: l.description });
+    setLine(l.key, { ...next, key: l.key, quantity, unit_price: l.unit_price || next.unit_price, description: l.description, ...(sourceRows[l.key] ? {discount_amount:l.discount_amount,discount_percent:l.discount_percent,discount_mode:l.discount_mode} : {}) });
   };
   const pickService = (l: FormLine, id: string | null) => {
+    clearConfirmation(l.key);
     const s = id ? serviceCache.current.get(id) : undefined;
     if (!s) return setLine(l.key, { service_id: null, item_label: '' });
     setLine(l.key, { service_id: id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
   };
-  const setType = (l: FormLine, t: LineType) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...emptyLine(t, l.warehouse_id ?? defaultWh), key: l.key, quantity: l.quantity } : x)));
+  const setType = (l: FormLine, t: LineType) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...emptyLine(t, l.warehouse_id ?? defaultWh), key: l.key, quantity: l.quantity, ...(sourceRows[l.key]?{description:l.description,unit_price:l.unit_price,discount_amount:l.discount_amount}: {}) } : x)));
 
   // ── اسکن بارکد (فروش): کالا + انبار پیش‌فرض فعلی؛ ادغام فقط با همان کالا و همان انبار ──
   const onScan = async () => {
@@ -252,7 +268,26 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const goodsUnits = new Set(goodsLines.map((l) => l.unit_name));
   const goodsQty = goodsLines.reduce((a, l) => a + num(l.quantity), 0);
 
+  function applyImport(draft:PurchaseImportDraft) {
+    if (draft.rows.some(row => row.vatAmount && BigInt(row.vatAmount) > 0n)) setVat(true);
+    setImported(draft); setAdvanced(true); setFile(draft.file); setRemoveAttachment(false); setError(null);
+    if(draft.number)setSupplierNo(draft.number);
+    if(draft.date)setDate(draft.date);
+    if(draft.supplier)searchParties(draft.supplier);
+    const added=draft.rows.map(row=>({...emptyLine('goods',defaultWh),description:row.name,quantity:row.quantity,unit_price:row.price,discount_amount:row.discount}));
+    setSourceRows(Object.fromEntries(added.map((line,i)=>[line.key,draft.rows[i]])));
+    setLines(old=>[...old.filter(l=>l.variant_id||l.service_id||l.quantity||l.unit_price||l.description),...added]);
+    added.forEach(l=>searchGoods(l,l.description));
+    if (draft.rows.some(row => row.taxCode)) {
+      void itemCodesAction(tenantId).then(result => {
+        if (result.status === 'success') setItemCodes(result.data);
+      }).catch(() => setItemCodes(null));
+    }
+  }
   const clientError = (): string | null => {
+    if(reviewing)return 'ابتدا بررسی فایل را تمام کنید یا انصراف بزنید.';
+    if(imported && lines.some(l=>sourceRows[l.key]&&!l.variant_id&&!l.service_id))return 'برای هر ردیف خوانده‌شده کالا یا خدمت متناظر را انتخاب کنید.';
+    if(imported && pv.final.toString()!==imported.total)return 'جمع نهایی فرم با اصل سند برابر نیست. مبلغ، تخفیف، مالیات و ردیف‌ها را بررسی کنید.';
     if (proforma) {
       if (!validUntil) return 'تاریخ اعتبار پیش‌فاکتور را وارد کنید';
       if (validUntil < date) return 'تاریخ اعتبار نمی‌تواند پیش از تاریخ پیش‌فاکتور باشد';
@@ -270,7 +305,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (surface(l) && !surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1')) return `ردیف ${i + 1}: طول و عرض مثبت و تعداد صحیح بزرگ‌تر از صفر را وارد کنید (واحد سطحی)`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
-    if (file && file.size > MAX_FILE) return 'حجم پیوست بیش از ۴۰۰ کیلوبایت است';
+    if (file && file.size > MAX_FILE) return 'حداکثر حجم پیوست '+sizeLabel+' است';
     if (!proforma && dueDate && dueDate < date) return 'تاریخ سررسید نمی‌تواند قبل از تاریخ فاکتور باشد';
     if (pv.final < 0n) return 'جمع کسورات از مبلغ فاکتور بیشتر است';
     return null;
@@ -282,6 +317,11 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (ce) return setError(ce);
       setError(null);
       const body: InvoiceInput = {
+        ...(imported ? {import_total:imported.total} : {}),
+        ...(!savedInvoiceId && imported ? {tax_mappings:lines.filter(l=>l.variant_id||l.service_id).flatMap((l,i)=>{
+          const unit=confirmed[mappingKey(l)],code=sourceRows[l.key]?.taxCode;
+          return unit&&code?[{line_index:i,item_code:code,unit_code:unit}]:[];
+        })}:{}),
         client_request_id: savedInvoiceId ? undefined : requestId, fiscal_year_id: fiscalYear?.id ?? '', invoice_date: date, due_date: proforma ? undefined : dueDate,
         party_id: partyId!, settlement_type: settlement, vat_enabled: vat, description,
         lines: lines.filter((l) => l.variant_id || l.service_id).map((fl) => ({ fl, surf: surface(fl) })).map(({ fl: { key: _k, item_label: _a, item_code: _b, unit_name: _c, units: _d, vat_rate: _e, performer_label: _f, ...l }, surf }) => ({
@@ -351,6 +391,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       onGridKeyDown(e);
     }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
+      {kind==='purchase'&&!source&&<PurchaseImport applied={!!imported} onApply={applyImport} onReview={setReviewing}/>}
+      {imported&&<div className="rounded-lg border p-3 text-sm">
+        {imported.supplier && <p>فروشنده روی سند: {imported.supplier}</p>}
+        <label>جمع اصل سند (ریال)<MoneyInput value={imported.total} onChange={total=>{if (/^\d{0,19}$/.test(total)) setImported({...imported,total});}}/></label>
+        جمع فرم: {fmt(pv.final)} ریال
+        {BigInt(imported.total)!==pv.final&&<p role="status">اختلاف: {fmt(BigInt(imported.total)-pv.final)} ریال</p>}
+      </div>}
 
       <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,1.1fr)_7rem_minmax(6rem,0.45fr)_minmax(8rem,0.8fr)_minmax(8rem,0.8fr)_minmax(10rem,1fr)]">
         <div className="min-w-0">
@@ -427,11 +474,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                 <tr className="border-t border-[var(--border-primary)] align-top">
                   <td className="px-2 py-1.5 text-xs text-[var(--text-tertiary)] tabular-nums">{(i + 1).toLocaleString('fa-IR')}</td>
                   <td className="w-24 px-1 py-1" data-grid-row={i} data-grid-col={0}>
-                    <select className={cellCls} value={l.line_type} onChange={(e) => setType(l, e.target.value as LineType)} aria-label="نوع ردیف">
+                    <select className={cellCls} value={l.line_type} onChange={(e) => {clearConfirmation(l.key);setType(l, e.target.value as LineType);}} aria-label="نوع ردیف">
                       <option value="goods">کالا</option><option value="service">خدمت</option>
                     </select>
                   </td>
                   <td className="w-64 px-1 py-1" data-grid-row={i} data-grid-col={1}>
+                    {sourceRows[l.key]&&<p className="text-xs">صفحه {sourceRows[l.key].page} · {sourceRows[l.key].evidence}</p>}
                     {l.line_type === 'goods'
                       ? <SearchableSelect advanceOnEnter aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
                           selectedLabel={l.item_label} onSearch={(q) => searchGoods(l, q)} onChange={(id) => pickGoods(l, id)} />
@@ -442,6 +490,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       setServiceOptions((o) => ({ ...o, [l.key]: [{ id: s.id, name: s.description, hint: s.code }, ...(o[l.key] ?? [])] }));
                       setLine(l.key, { service_id: s.id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
                     }} />}
+                    {sourceRows[l.key]?.taxCode&&(l.variant_id||l.service_id)&&<PurchaseTaxSuggestion key={mappingKey(l)} tenantId={tenantId} code={sourceRows[l.key].taxCode} unit={l.unit_name} name={l.item_label}
+                      canSave={canMap} existing={itemCodes?(itemCodes[l.line_type+':'+(l.variant_id||l.service_id)]||''):undefined} confirmed={confirmed[mappingKey(l)]||''}
+                      onConfirm={unit=>setConfirmed(old=>({...old,[mappingKey(l)]:unit}))}/>}
                     {warnings[i]
                       ? <p className="mt-1 flex items-start gap-1 text-[11px] leading-5 text-[var(--warning)]"><AlertTriangle size={12} className="mt-1 shrink-0" />{warnings[i]}</p>
                       : l.line_type === 'goods' && l.variant_id && l.warehouse_id && stock[`${l.variant_id}|${l.warehouse_id}`] !== undefined
@@ -464,6 +515,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     {l.line_type === 'goods' && l.units.length > 1
                       ? <select className={cellCls} value={l.unit_id ?? ''} aria-label="واحد"
                           onChange={(e) => {
+                            clearConfirmation(l.key);
                             const u = l.units.find((x) => x.id === e.target.value);
                             const toSurface = saleInvoice && u?.group === 'area';
                             // به سطحی: مقدار از ابعاد؛ به غیرسطحی: ابعاد پاک (اثری بر محاسبه ندارد) و مقدار قابل ویرایش
@@ -549,12 +601,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
                 </label>
               )}
-              <FormField label="پیوست" htmlFor="iv_file" hint="حداکثر ۴۰۰ کیلوبایت؛ PDF، JPG، PNG، WebP، DOCX یا XLSX">
+              <FormField label="پیوست" htmlFor="iv_file" hint={sizeLabel + "؛ PDF، JPG، PNG، WebP، DOCX یا XLSX"}>
                 <div className="flex items-center gap-2 text-sm">
                   <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[var(--border-primary)] px-3 hover:bg-[var(--bg-secondary)]">
                     <Paperclip size={14} /> {file ? file.name : existing?.attachment_name && !removeAttachment ? existing.attachment_name : 'انتخاب فایل'}
                     <input id="iv_file" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx"
-                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حجم پیوست بیش از ۴۰۰ کیلوبایت است'); return; } setFile(f); setRemoveAttachment(false); }} />
+                      onChange={(e) => { const f = e.target.files?.[0] ?? null; if (f && f.size > MAX_FILE) { setError('حداکثر حجم پیوست '+sizeLabel+' است'); return; } setFile(f); setRemoveAttachment(false); }} />
                   </label>
                   {(file || (existing?.attachment_name && !removeAttachment)) && (
                     <button type="button" aria-label="برداشتن پیوست" onClick={() => { setFile(null); setRemoveAttachment(true); }}

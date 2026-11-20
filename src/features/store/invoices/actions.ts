@@ -45,7 +45,7 @@ export async function invoicePartyInfoAction(kind: InvoiceKind, tenantId: string
   return run(() => apiAuthed<PartyInfo>(`${BASE[kind]}/party-info/${partyId}`, { tenantId }));
 }
 export async function createInvoiceAction(kind: InvoiceKind, tenantId: string, body: InvoiceInput) {
-  const r = await run(() => apiAuthed<Invoice>(BASE[kind], { tenantId, method: 'POST', body }));
+  const r = await run(() => apiAuthed<Invoice>(kind === 'purchase' && body.tax_mappings?.length ? BASE.purchase + '/with-tax-mappings' : BASE[kind], { tenantId, method: 'POST', body }));
   if (r.status === 'success') refresh(tenantId);
   return r;
 }

@@ -11,7 +11,7 @@ export function invoiceAttachmentUrl(kind: InvoiceKind, tenantId: string, id: st
   return `/api/store/invoices/${kind}/${encodeURIComponent(id)}/attachment?${new URLSearchParams({ tenantId })}`;
 }
 
-function PdfPreview({ data }: { data: ArrayBuffer }) {
+export function PdfPreview({ data }: { data: ArrayBuffer }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function InvoiceAttachmentPreview({ kind, tenantId, invoice, onClose }: {
         if (!res.ok) { const body = await res.json().catch(() => null); throw new Error(body?.error ?? 'دریافت پیوست ناموفق بود'); }
         const type = (res.headers.get('content-type') ?? '').split(';')[0].trim();
         const data = await res.arrayBuffer();
-        if (data.byteLength > 400 * 1024) throw new Error('حجم پیوست بیش از حد مجاز است');
+        if (data.byteLength > (kind === 'purchase' ? 10 * 1024 * 1024 : 400 * 1024)) throw new Error('حجم پیوست بیش از حد مجاز است');
         if (abort.signal.aborted) return;
         if (['image/jpeg', 'image/png', 'image/webp'].includes(type)) {
           objectUrl = URL.createObjectURL(new Blob([data], { type })); setImageUrl(objectUrl);
@@ -95,7 +95,7 @@ export function InvoiceAttachmentPreview({ kind, tenantId, invoice, onClose }: {
       } catch (e) { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'دریافت پیوست ناموفق بود'); }
     })();
     return () => { abort.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [url]);
+  }, [url, kind]);
   return createPortal(<dialog ref={dialog} aria-labelledby={titleId} onCancel={onClose}
     className="m-auto max-h-[90vh] w-[min(70rem,95vw)] rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] p-0 text-[var(--text-primary)] shadow-2xl backdrop:bg-black/50">
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-[var(--border-primary)] bg-[var(--bg-primary)] p-3">

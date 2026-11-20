@@ -72,6 +72,8 @@ export type LineInput = {
 export type ChargeInput = { kind: ChargeKind; description: string; calc_type: CalcType; percent: string; amount: string };
 
 export type InvoiceInput = {
+  import_total?: string;
+  tax_mappings?: { line_index: number; item_code: string; unit_code: string }[];
   client_request_id?: string; fiscal_year_id: string; invoice_date: string; due_date?: string; party_id: string;
   settlement_type: Settlement; vat_enabled: boolean; description: string; lines: LineInput[]; charges: ChargeInput[];
   supplier_invoice_number?: string;                                  // خرید

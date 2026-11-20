@@ -10,7 +10,7 @@ vi.mock('@/features/accounting/components/JalaliCalender', () => ({ JalaliDateIn
 vi.mock('@/features/store/parties/actions', () => ({ listPartiesAction: mocks.parties }));
 vi.mock('@/features/store/services/actions', () => ({ listServicesAction: mocks.serviceList, createServiceAction: mocks.serviceCreate }));
 vi.mock('./actions', () => ({ createInvoiceAction: mocks.create, updateInvoiceAction: mocks.update, uploadInvoiceAttachmentAction: mocks.upload,
-  deleteInvoiceAttachmentAction: vi.fn(), invoicePartyInfoAction: async () => ({ status: 'error' }), invoiceStockLevelsAction: vi.fn(), invoiceBarcodeAction: vi.fn(), searchInvoiceGoodsAction: vi.fn() }));
+  deleteInvoiceAttachmentAction: vi.fn(), invoicePartyInfoAction: async () => ({ status: 'error' }), invoiceStockLevelsAction: vi.fn(), invoiceBarcodeAction: vi.fn(), searchInvoiceGoodsAction: async () => ({status:'success',data:[]}) }));
 import { InvoiceForm } from './InvoiceForm';
 import { PermissionsProvider } from '@/features/rbac/hooks/PermissionsContext';
 const fy = { id: 'fy', name: '1405', start_date: '2026-03-21', end_date: '2027-03-20', status: 'open' } as FiscalYearAccounting;
@@ -126,4 +126,36 @@ it.each(['sale', 'purchase'] as const)('defaults a new %s invoice to cash settle
 });
 it('preserves the selected settlement when copying an existing invoice', () => {
   form('sale', serviceInvoice); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('credit');
+});
+
+it('reviews an imported row, converts toman, and blocks posting until the source total matches', async () => {
+  const extractor = await import('./purchaseDocument');
+  const read = vi.spyOn(extractor, 'readPurchaseDocument').mockResolvedValue({
+    text: 'شماره فاکتور: 17', rows: [{ name: 'نصب', quantity: '2', price: '100', discount: '', taxCode: '', evidence: 'نصب 2 100', page: 1, selected: true }],
+  });
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:invoice' });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+  mocks.serviceList.mockResolvedValue({items:[{id:'service',code:'1',description:'نصب',unit:'مورد',unit_price:'0'}],total:1});
+  mocks.upload.mockResolvedValue({status:'success',data:{attachment_name:'scan.png'}});
+  try {
+    form();
+    fireEvent.mouseDown(await screen.findByRole('option', {name:/مشتری آزمایشی/}));
+    const source = new File(['sample'], 'scan.png', {type:'image/png'});
+    fireEvent.change(screen.getByLabelText(/خواندن فاکتور خرید/), {target:{files:[source]}});
+    fireEvent.change(await screen.findByLabelText(/واحد پول سند/), {target:{value:'toman'}});
+    fireEvent.change(screen.getByLabelText(/جمع نهایی روی اصل سند/), {target:{value:'201'}});
+    fireEvent.click(screen.getByRole('button', {name:/انتقال ردیف/}));
+    fireEvent.click(screen.getByRole('button', {name:'ذخیره'}));
+    await screen.findAllByText(/برای هر ردیف خوانده‌شده/);
+    fireEvent.change(screen.getByLabelText('نوع ردیف'), {target:{value:'service'}});
+    fireEvent.focus(screen.getByRole('combobox',{name:'خدمت'}));
+    fireEvent.mouseDown(await screen.findByRole('option',{name:/نصب/}));
+    fireEvent.click(screen.getByRole('button',{name:'ذخیره'}));
+    await screen.findAllByText(/جمع نهایی فرم با اصل سند برابر نیست/);
+    expect(mocks.create).not.toHaveBeenCalled();
+    fireEvent.input(screen.getByLabelText('جمع اصل سند (ریال)'), {target:{value:'2000'}});
+    fireEvent.click(screen.getByRole('button',{name:'ذخیره'}));
+    await waitFor(()=>expect(mocks.upload).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][2]).toMatchObject({supplier_invoice_number:'17',import_total:'2000',lines:[{quantity:'2',unit_price:'1000',service_id:'service'}]});
+  } finally {read.mockRestore();}
 });
