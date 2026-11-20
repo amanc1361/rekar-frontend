@@ -18,7 +18,7 @@ const dateLabel = (n: number | null) => n ? `${String(n).slice(0, 4)}/${String(n
 export function TaxCatalogPicker({ tenantId, productName, unitName, value, onChange }: {
   tenantId: string; productName: string; unitName: string; value: TaxMappingDraft; onChange: (next: TaxMappingDraft) => void;
 }) {
-  const [typedQuery, setQuery] = useState<string | null>(null);
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const query = typedQuery ?? (value.code || productName);
   const [emptyResult, setEmptyResult] = useState(false);
   const [results, setResults] = useState<OfficialCatalogItem[]>([]);
