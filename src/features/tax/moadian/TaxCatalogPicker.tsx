@@ -101,15 +101,24 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
 
   return (
     <div className="space-y-3">
-      <FormField label="جست‌وجوی کاتالوگ رسمی" htmlFor="tax_catalog_search" >
-        <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
-            <Input id="tax_catalog_search" value={query} placeholder="نام کالا یا شناسه ۱۳ رقمی" onChange={(e) => { setTypedQuery(e.target.value); setEmptyResult(false); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} className="pe-9" />
+      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <FormField label="شناسه مالیاتی کالا" htmlFor="tax_catalog_search">
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
+              <Input id="tax_catalog_search" value={query} placeholder="نام کالا یا شناسه ۱۳ رقمی" onChange={(e) => { setTypedQuery(e.target.value); setEmptyResult(false); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} className="pe-9" />
+            </div>
+            <Button type="button" loading={loading} onClick={search}>جست‌وجو</Button>
           </div>
-          <Button type="button" loading={loading} onClick={search}>جست‌وجو</Button>
-        </div>
-      </FormField>
+        </FormField>
+        <FormField label="واحد رسمی سامانه مودیان" htmlFor="tax_official_unit" hint={`واحد داخلی فعلی: ${unitName || 'تعیین نشده'}`}>
+          <select id="tax_official_unit" value={value.unitCode} onChange={(e) => onChange({ ...value, unitCode: e.target.value })}
+            className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
+            <option value="">— انتخاب واحد رسمی —</option>
+            {units.map((u) => <option key={u.code} value={u.code}>{u.name} — {u.code}</option>)}
+          </select>
+        </FormField>
+      </div>
       {emptyResult && <p role="status" className="text-xs text-[var(--text-secondary)]">شناسه‌ای پیدا نشد. نام کوتاه‌تر یا شناسه ۱۳ رقمی را جست‌وجو کنید.</p>}
       {loading && <p className="text-xs text-[var(--text-secondary)]">در حال جست‌وجو…</p>}
       {error && <Alert variant="danger">{error}</Alert>}
@@ -133,13 +142,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
         {value.item && <div className="mb-1 leading-5">{value.item.description}</div>}
         شناسه انتخاب‌شده: <b dir="ltr">{value.code}</b>{value.item && <> — نرخ رسمی {Number(value.item.vat_rate).toLocaleString('fa-IR')}٪</>}
       </div>}
-      {value.code && <FormField label="واحد رسمی سامانه مودیان" htmlFor="tax_official_unit" hint={`واحد داخلی فعلی: ${unitName || 'تعیین نشده'}`}>
-        <select id="tax_official_unit" value={value.unitCode} onChange={(e) => onChange({ ...value, unitCode: e.target.value })}
-          className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm">
-          <option value="">— انتخاب واحد رسمی —</option>
-          {units.map((u) => <option key={u.code} value={u.code}>{u.name} — {u.code}</option>)}
-        </select>
-      </FormField>}
+
     </div>
   );
 }

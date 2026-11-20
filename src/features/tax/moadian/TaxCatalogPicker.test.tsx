@@ -28,11 +28,11 @@ it('searches on Enter, shows 50 ranked results at a time and loads the next page
   render(<TaxCatalogPicker tenantId="tenant-a" productName="شیر" unitName="عدد"
     value={{ item: null, code: '', unitCode: '' }} onChange={vi.fn()} />);
 
-  await act(async () => { fireEvent.keyDown(screen.getByLabelText('جست‌وجوی کاتالوگ رسمی'), { key: 'Enter' }); });
+  await act(async () => { fireEvent.keyDown(screen.getByLabelText('شناسه مالیاتی کالا'), { key: 'Enter' }); });
   expect(screen.getByText('شیر پرچرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(1, 'tenant-a', 'شیر', 50, 0);
 
-  fireEvent.change(screen.getByLabelText('جست‌وجوی کاتالوگ رسمی'), { target: { value: 'روغن' } });
+  fireEvent.change(screen.getByLabelText('شناسه مالیاتی کالا'), { target: { value: 'روغن' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'نمایش نتایج بیشتر' })); });
   expect(screen.getByText('شیر کم چرب')).toBeTruthy();
   expect(mocks.search).toHaveBeenNthCalledWith(2, 'tenant-a', 'شیر', 50, 50);

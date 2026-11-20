@@ -217,34 +217,51 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
       )}
 
       <Section title="اطلاعات اصلی کالا">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(6rem,1fr)_minmax(6rem,1fr)]">
-          <div className="col-span-2 lg:col-span-1">
-            <FormField label="نام کالا" required htmlFor="p_name">
-              <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} />
-            </FormField>
-          </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)] [&>*]:min-w-0">
           <FormField label="کد کالا" required htmlFor="p_code">
             <Input id="p_code" value={f.code} onChange={(e) => set('code', e.target.value)} dir="ltr" />
+          </FormField>
+          <FormField label="نام کالا" required htmlFor="p_name">
+            <Input id="p_name" value={f.name} onChange={(e) => set('name', e.target.value)} />
           </FormField>
           <FormField label="واحد اصلی" required htmlFor="product_base_unit">
             <UnitSelect id="product_base_unit" units={units} value={f.base_unit_id} disabled={locked} exclude={f.units.map((u) => u.unit_id)}
               onChange={(v) => { set('base_unit_id', v); setTaxMapping((old) => ({ ...old, unitCode: '' })); }} />
           </FormField>
+          <FormField label="نوع کالا" required htmlFor="p_type">
+            <select id="p_type" className={selectCls} value={f.product_type} onChange={(e) => set('product_type', e.target.value)}>
+              {INVENTORY_PRODUCT_TYPES.map((t) => <option key={t} value={t}>{PRODUCT_TYPE_LABELS[t as ProductType]}</option>)}
+            </select>
+          </FormField>
+          <FormField label="دسته‌بندی" htmlFor="p_cat">
+            <select id="p_cat" className={selectCls} value={f.category_id ?? ''} onChange={(e) => set('category_id', e.target.value || null)}>
+              <option value="">— بدون دسته —</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.level ?? 0)}{c.name}</option>)}
+            </select>
+          </FormField>
+        </div>
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-2 sm:gap-3 [&>*]:min-w-0">
+          <FormField label="توضیحات کالا" htmlFor="p_desc">
+            <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
+          </FormField>
+          <FormField label="مالیات بر ارزش افزوده" htmlFor="p_tax">
+            <select id="p_tax" className={selectCls} value={f.tax_profile_id ?? ''} onChange={(e) => set('tax_profile_id', e.target.value || null)}>
+              <option value="">بدون مالیات</option>
+              {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
+            </select>
+          </FormField>
         </div>
       </Section>
 
-      <details id="product-tax" open={openTax || undefined} className="scroll-mt-16 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)]">
-        <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">شناسه مالیاتی سامانه مودیان <span className="ms-2 text-xs font-normal text-[var(--text-secondary)]">{taxMapping.code || 'انتخاب شناسه'}</span></summary>
-        <div className="space-y-2 px-3 pb-3">
-          <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
-          {taxMapping.item && f.tax_profile_id && (() => {
-            const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
-            const officialRate = Number(taxMapping.item.vat_rate);
-            return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
-          })()}
-          {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
-        </div>
-      </details>
+      <section id="product-tax" aria-label="شناسه مالیاتی سامانه مودیان" className={`scroll-mt-16 ${card}`}>
+        <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
+        {taxMapping.item && f.tax_profile_id && (() => {
+          const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
+          const officialRate = Number(taxMapping.item.vat_rate);
+          return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
+        })()}
+        {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
+      </section>
 
       {f.structure_type === 'simple' ? (
         <details className="rounded-xl border border-[var(--border-primary)]">
@@ -262,24 +279,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
       <details className="rounded-xl border border-[var(--border-primary)]">
         <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">تنظیمات بیشتر کالا</summary>
         <div className="space-y-3 px-2 pb-2 sm:px-3">
-          <Section title="نوع، دسته‌بندی و ساختار">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <FormField label="نوع کالا" required htmlFor="p_type">
-                <select id="p_type" className={selectCls} value={f.product_type} onChange={(e) => set('product_type', e.target.value)}>
-                  {INVENTORY_PRODUCT_TYPES.map((t) => <option key={t} value={t}>{PRODUCT_TYPE_LABELS[t as ProductType]}</option>)}
-                </select>
-              </FormField>
-
-              <FormField label="توضیحات" htmlFor="p_desc">
-                <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
-              </FormField>
-              <FormField label="دسته‌بندی" htmlFor="p_cat">
-                <select id="p_cat" className={selectCls} value={f.category_id ?? ''} onChange={(e) => set('category_id', e.target.value || null)}>
-                  <option value="">— بدون دسته —</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.level ?? 0)}{c.name}</option>)}
-                </select>
-              </FormField>
-            </div>
+          <Section title="ساختار و وضعیت کالا">
             <div className="flex flex-wrap items-center gap-6">
               <FormField label="ساختار کالا">
                 <Segmented<StructureType> value={f.structure_type} disabled={locked}
@@ -294,16 +294,10 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
 
           <UnitsSection tenantId={tenantId} f={f} set={set} units={units} setUnits={setUnits} />
 
-          <Section title="موجودی، ردیابی و مالیات">
-            <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
+          <Section title="موجودی و ردیابی">
+            <div className="max-w-48">
               <FormField label="نقطه سفارش" htmlFor="p_reorder" hint={`بر حسب ${unitName(null) || 'واحد اصلی'}`}>
                 <input id="p_reorder" className={numCls} dir="ltr" inputMode="decimal" value={f.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />
-              </FormField>
-              <FormField label="مالیات" htmlFor="p_tax">
-                <select id="p_tax" className={selectCls} value={f.tax_profile_id ?? ''} onChange={(e) => set('tax_profile_id', e.target.value || null)}>
-                  <option value="">بدون مالیات</option>
-                  {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
-                </select>
               </FormField>
             </div>
             <FormField label="ردیابی">
