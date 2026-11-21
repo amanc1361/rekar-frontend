@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Input } from '@/components/ui';
 import { jalaliToIso, parseJalaliInput, toEnglishDigits } from '@/lib/utils/jalali';
-import { numeric, readPurchaseDocument, type ImportRow } from './purchaseDocument';
+import { numeric, purchaseHeader, readPurchaseDocument, type ImportRow } from './purchaseDocument';
 import { PdfPreview } from './InvoiceAttachmentPreview';
 
 export type PurchaseImportDraft = {
   rows: ImportRow[];
   total: string;
+  vat?: string;
   number: string;
   date: string;
   supplier: string;
@@ -30,6 +31,7 @@ export function PurchaseImport({
     [status, setStatus] = useState(''),
     [error, setError] = useState('');
   const [total, setTotal] = useState(''),
+    [vat, setVat] = useState(''),
     [currency, setCurrency] = useState(''),
     [number, setNumber] = useState(''),
     [date, setDate] = useState(''),
@@ -61,6 +63,7 @@ export function PurchaseImport({
     setStatus('آماده‌سازی فایل…');
     onReview(true);
     setTotal('');
+    setVat('');
     setCurrency('');
     setDate('');
     setNumber('');
@@ -69,11 +72,13 @@ export function PurchaseImport({
       const result = await readPurchaseDocument(file, setStatus);
       setRows(result.rows);
       setRaw(result.text);
-      const header = (re: RegExp) => result.text.match(re)?.[1]?.trim() ?? '';
-      setNumber(header(/شماره\s*(?:فاکتور|صورتحساب)\s*[:：]?\s*([\d/-]+)/));
-      setDate(header(/تاریخ\s*(?:فاکتور|صدور)?\s*[:：]?\s*(1[34]\d{2}\/\d{1,2}\/\d{1,2})/));
-      setSupplier(header(/(?:نام فروشنده|فروشنده)\s*[:：]\s*([^\n:]{2,60})/));
-      setTotal(numeric(header(/(?:قابل پرداخت|جمع نهایی)\s*[:：]?\s*([\d,٬]+)/)));
+      const header = purchaseHeader(result.text, result.supplier);
+      setNumber(header.number);
+      setDate(header.date);
+      setSupplier(header.supplier);
+      setTotal(header.total);
+      setVat(header.vat);
+      setCurrency(header.currency);
       if (!result.rows.length) setError('ردیف قابل تشخیص پیدا نشد. ردیف‌ها را از روی اصل سند اضافه کنید.');
     } catch {
       setError('خواندن فایل کامل نشد. می‌توانید از روی اصل سند ردیف اضافه کنید یا فایل دیگری انتخاب کنید.');
@@ -119,6 +124,7 @@ export function PurchaseImport({
     onApply({
       file: source,
       total: money(total),
+      vat: money(vat),
       date: parsedDate ? jalaliToIso(parsedDate) : '',
       number,
       supplier,
@@ -173,7 +179,9 @@ export function PurchaseImport({
           {raw && (
             <details>
               <summary>متن خوانده‌شده</summary>
-              <pre className="whitespace-pre-wrap">{raw}</pre>
+              <div dir="rtl" className="whitespace-pre-wrap break-words text-start leading-7">
+                {raw}
+              </div>
             </details>
           )}
         </details>
@@ -206,6 +214,7 @@ export function PurchaseImport({
               <Input value={total} onChange={(e) => setTotal(e.target.value)} />
             </label>
           </div>
+          {vat && <p>مالیات خوانده‌شده از جمع سند: {vat}</p>}
           {rows.map((r, i) => (
             <div key={i} className="space-y-1 border-t py-2">
               <label>
@@ -231,7 +240,11 @@ export function PurchaseImport({
                   ).map(([field, label]) => (
                     <label key={field}>
                       {label}
-                      <Input value={r[field]} onChange={(e) => edit(i, { [field]: e.target.value })} />
+                      <Input
+                        dir={field === 'name' ? 'rtl' : 'ltr'}
+                        value={r[field]}
+                        onChange={(e) => edit(i, { [field]: e.target.value })}
+                      />
                     </label>
                   ))}
                 </div>

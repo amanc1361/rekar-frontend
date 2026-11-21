@@ -269,7 +269,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const goodsQty = goodsLines.reduce((a, l) => a + num(l.quantity), 0);
 
   function applyImport(draft:PurchaseImportDraft) {
-    if (draft.rows.some(row => row.vatAmount && BigInt(row.vatAmount) > 0n)) setVat(true);
+    if ((draft.vat && BigInt(draft.vat) > 0n) || draft.rows.some(row => row.vatAmount && BigInt(row.vatAmount) > 0n)) setVat(true);
     setImported(draft); setAdvanced(true); setFile(draft.file); setRemoveAttachment(false); setError(null);
     if(draft.number)setSupplierNo(draft.number);
     if(draft.date)setDate(draft.date);
