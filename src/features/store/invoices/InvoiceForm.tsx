@@ -31,6 +31,8 @@ import { ChargesEditor } from './ChargesEditor';
 import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
 import { KIND, SETTLEMENT_LABEL } from './types';
 
+const showPurchaseDocumentImport = false;
+
 type Warehouse = { id: string; name: string; is_default?: boolean };
 type FormLine = LineInput & {
   key: string; item_label: string; item_code: string; unit_name: string; performer_label?: string;
@@ -398,7 +400,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       onGridKeyDown(e);
     }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
-      {kind==='purchase'&&!source&&<PurchaseImport tenantId={tenantId} defaultVatRate={defaultVatRate} applied={!!imported} onApply={applyImport} onReview={setReviewing}/>}
+      {showPurchaseDocumentImport && kind==='purchase'&&!source&&<PurchaseImport tenantId={tenantId} defaultVatRate={defaultVatRate} applied={!!imported} onApply={applyImport} onReview={setReviewing}/>}
       {imported&&<div className="rounded-lg border p-3 text-sm">
         {imported.supplier && <p>فروشنده روی سند: {imported.supplier}</p>}
         <label>جمع اصل سند (ریال)<MoneyInput value={imported.total} onChange={total=>{if (/^\d{0,19}$/.test(total)) setImported({...imported,total});}}/></label>
