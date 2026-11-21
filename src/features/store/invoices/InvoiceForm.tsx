@@ -200,13 +200,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     const next = lineFromGoods(g, l.warehouse_id ?? defaultWh);
     // کالای سطحی: مقدار فقط از طول × عرض × تعداد (ابعاد تازه)
     const quantity = saleInvoice && isSurface(next) ? '' : l.quantity;
-    setLine(l.key, { ...next, key: l.key, quantity, unit_price: l.unit_price || next.unit_price, description: l.description, ...(sourceRows[l.key] ? {discount_amount:l.discount_amount,discount_percent:l.discount_percent,discount_mode:l.discount_mode} : {}) });
+    setLine(l.key, { ...next, key: l.key, quantity, unit_price: sourceRows[l.key] ? l.unit_price : l.unit_price || next.unit_price, description: l.description, ...(sourceRows[l.key] ? {discount_amount:l.discount_amount,discount_percent:l.discount_percent,discount_mode:l.discount_mode} : {}) });
   };
   const pickService = (l: FormLine, id: string | null) => {
     clearConfirmation(l.key);
     const s = id ? serviceCache.current.get(id) : undefined;
     if (!s) return setLine(l.key, { service_id: null, item_label: '' });
-    setLine(l.key, { service_id: id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
+    setLine(l.key, { service_id: id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: sourceRows[l.key] ? l.unit_price : l.unit_price || s.unit_price });
   };
   const setType = (l: FormLine, t: LineType) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...emptyLine(t, l.warehouse_id ?? defaultWh), key: l.key, quantity: l.quantity, ...(sourceRows[l.key]?{description:l.description,unit_price:l.unit_price,discount_amount:l.discount_amount}: {}) } : x)));
 
@@ -274,10 +274,15 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     if(draft.number)setSupplierNo(draft.number);
     if(draft.date)setDate(draft.date);
     if(draft.supplier)searchParties(draft.supplier);
-    const added=draft.rows.map(row=>({...emptyLine('goods',defaultWh),description:row.name,quantity:row.quantity,unit_price:row.price,discount_amount:row.discount}));
+    const added = draft.rows.map(row => {
+      if (row.goods) goodsCache.current.set(row.goods.variant_id, row.goods);
+      const line = row.goods ? lineFromGoods(row.goods, defaultWh) : emptyLine('goods',defaultWh);
+      const unit = row.goods?.units.find(u=>u.id===row.unitId);
+      return {...line,...(unit ? {unit_id:unit.id,unit_name:unit.name}:{}),description:row.name,quantity:row.quantity,unit_price:row.price,discount_amount:row.discount};
+    });
     setSourceRows(Object.fromEntries(added.map((line,i)=>[line.key,draft.rows[i]])));
     setLines(old=>[...old.filter(l=>l.variant_id||l.service_id||l.quantity||l.unit_price||l.description),...added]);
-    added.forEach(l=>searchGoods(l,l.description));
+    added.filter(l => !l.variant_id).forEach(l=>searchGoods(l,l.description));
     if (draft.rows.some(row => row.taxCode)) {
       void itemCodesAction(tenantId).then(result => {
         if (result.status === 'success') setItemCodes(result.data);
@@ -287,6 +292,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const clientError = (): string | null => {
     if(reviewing)return 'ابتدا بررسی فایل را تمام کنید یا انصراف بزنید.';
     if(imported && lines.some(l=>sourceRows[l.key]&&!l.variant_id&&!l.service_id))return 'برای هر ردیف خوانده‌شده کالا یا خدمت متناظر را انتخاب کنید.';
+    if(imported && !imported.total)return 'جمع نهایی روی اصل سند را به ریال وارد کنید.';
     if(imported && pv.final.toString()!==imported.total)return 'جمع نهایی فرم با اصل سند برابر نیست. مبلغ، تخفیف، مالیات و ردیف‌ها را بررسی کنید.';
     if (proforma) {
       if (!validUntil) return 'تاریخ اعتبار پیش‌فاکتور را وارد کنید';
@@ -301,6 +307,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       : 'فاکتور دست‌کم یک ردیف انتخاب‌شده لازم دارد';
     for (const [i, l] of lines.entries()) {
       if (!l.variant_id && !l.service_id) continue;
+      if (sourceRows[l.key] && !l.unit_price.trim()) return `فی ردیف ${i + 1} را از روی سند وارد کنید.`;
       if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
       if (surface(l) && !surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1')) return `ردیف ${i + 1}: طول و عرض مثبت و تعداد صحیح بزرگ‌تر از صفر را وارد کنید (واحد سطحی)`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
@@ -391,12 +398,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       onGridKeyDown(e);
     }} onSubmit={(e) => { e.preventDefault(); save(); }}>
       {error && <Alert variant="danger">{error}</Alert>}
-      {kind==='purchase'&&!source&&<PurchaseImport applied={!!imported} onApply={applyImport} onReview={setReviewing}/>}
+      {kind==='purchase'&&!source&&<PurchaseImport tenantId={tenantId} defaultVatRate={defaultVatRate} applied={!!imported} onApply={applyImport} onReview={setReviewing}/>}
       {imported&&<div className="rounded-lg border p-3 text-sm">
         {imported.supplier && <p>فروشنده روی سند: {imported.supplier}</p>}
         <label>جمع اصل سند (ریال)<MoneyInput value={imported.total} onChange={total=>{if (/^\d{0,19}$/.test(total)) setImported({...imported,total});}}/></label>
         جمع فرم: {fmt(pv.final)} ریال
-        {BigInt(imported.total)!==pv.final&&<p role="status">اختلاف: {fmt(BigInt(imported.total)-pv.final)} ریال</p>}
+        {imported.total && BigInt(imported.total)!==pv.final&&<p role="status">اختلاف: {fmt(BigInt(imported.total)-pv.final)} ریال</p>}
       </div>}
 
       <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,1.1fr)_7rem_minmax(6rem,0.45fr)_minmax(8rem,0.8fr)_minmax(8rem,0.8fr)_minmax(10rem,1fr)]">
@@ -479,7 +486,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     </select>
                   </td>
                   <td className="w-64 px-1 py-1" data-grid-row={i} data-grid-col={1}>
-                    {sourceRows[l.key]&&<p className="text-xs">صفحه {sourceRows[l.key].page} · {sourceRows[l.key].evidence}</p>}
+                    {sourceRows[l.key]&&<p className="text-xs">صفحه {sourceRows[l.key].page} · {sourceRows[l.key].name} {sourceRows[l.key].unitName} {sourceRows[l.key].lineTotal && ' · مبلغ روی سند: '+sourceRows[l.key].lineTotal+' ریال'}</p>}
                     {l.line_type === 'goods'
                       ? <SearchableSelect advanceOnEnter aria-label="کالا" placeholder="کد، بارکد یا نام کالا" options={goodsOptions[l.key] ?? []} value={l.variant_id}
                           selectedLabel={l.item_label} onSearch={(q) => searchGoods(l, q)} onChange={(id) => pickGoods(l, id)} />
@@ -488,7 +495,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     {l.line_type === 'service' && <QuickServiceCreate tenantId={tenantId} unitPrice={l.unit_price} onCreated={(s) => {
                       serviceCache.current.set(s.id, s);
                       setServiceOptions((o) => ({ ...o, [l.key]: [{ id: s.id, name: s.description, hint: s.code }, ...(o[l.key] ?? [])] }));
-                      setLine(l.key, { service_id: s.id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: l.unit_price || s.unit_price });
+                      setLine(l.key, { service_id: s.id, item_label: s.description, item_code: s.code, unit_name: s.unit, vat_rate: defaultVatRate, unit_price: sourceRows[l.key] ? l.unit_price : l.unit_price || s.unit_price });
                     }} />}
                     {sourceRows[l.key]?.taxCode&&(l.variant_id||l.service_id)&&<PurchaseTaxSuggestion key={mappingKey(l)} tenantId={tenantId} code={sourceRows[l.key].taxCode} unit={l.unit_name} name={l.item_label}
                       canSave={canMap} existing={itemCodes?(itemCodes[l.line_type+':'+(l.variant_id||l.service_id)]||''):undefined} confirmed={confirmed[mappingKey(l)]||''}

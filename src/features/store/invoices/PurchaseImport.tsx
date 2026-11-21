@@ -2,11 +2,19 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Input } from '@/components/ui';
 import { jalaliToIso, parseJalaliInput, toEnglishDigits } from '@/lib/utils/jalali';
-import { numeric, purchaseHeader, readPurchaseDocument, type ImportRow } from './purchaseDocument';
+import {
+  numeric,
+  purchaseHeader,
+  readPurchaseDocument,
+  type ImportRow,
+  type SourceCell,
+} from './purchaseDocument';
+import type { GoodsItem } from './types';
+import { ImportGoodsPicker } from './ImportGoodsPicker';
 import { PdfPreview } from './InvoiceAttachmentPreview';
 
 export type PurchaseImportDraft = {
-  rows: ImportRow[];
+  rows: (ImportRow & { goods?: GoodsItem; unitId?: string })[];
   total: string;
   vat?: string;
   number: string;
@@ -14,19 +22,37 @@ export type PurchaseImportDraft = {
   supplier: string;
   file: File;
 };
+const fields = [
+  ['name', 'نام کالا'],
+  ['quantity', 'تعداد'],
+  ['price', 'فی'],
+  ['discount', 'مبلغ تخفیف'],
+  ['vatAmount', 'مالیات ردیف'],
+  ['lineTotal', 'مبلغ ردیف روی سند'],
+  ['taxCode', 'شناسه کالا/خدمت'],
+  ['unitName', 'واحد روی سند'],
+  ['supplierCode', 'کد کالای فروشنده'],
+] as const;
+type Field = (typeof fields)[number][0];
+
 export function PurchaseImport({
+  tenantId,
+  defaultVatRate,
   onApply,
   onReview,
   applied,
 }: {
+  tenantId: string;
+  defaultVatRate: string;
   onApply: (draft: PurchaseImportDraft) => void;
   onReview: (open: boolean) => void;
   applied: boolean;
 }) {
+  const [savingProduct, setSavingProduct] = useState(false);
   const [source, setSource] = useState<File | null>(null),
     [preview, setPreview] = useState(''),
     [pdf, setPdf] = useState<ArrayBuffer | null>(null);
-  const [rows, setRows] = useState<ImportRow[]>([]),
+  const [rows, setRows] = useState<PurchaseImportDraft['rows']>([]),
     [raw, setRaw] = useState(''),
     [status, setStatus] = useState(''),
     [error, setError] = useState('');
@@ -86,8 +112,48 @@ export function PurchaseImport({
       setStatus('');
     }
   }
-  const edit = (i: number, patch: Partial<ImportRow>) =>
-    setRows((old) => old.map((row, j) => (j === i ? { ...row, ...patch } : row)));
+  const edit = (i: number, patch: Partial<PurchaseImportDraft['rows'][number]>) =>
+    setRows((old) =>
+      old.map((row, j) =>
+        j === i
+          ? {
+              ...row,
+              ...(patch.name !== undefined && patch.name !== row.name
+                ? { goods: undefined, unitId: undefined }
+                : {}),
+              ...(patch.unitName !== undefined ? { unitId: undefined } : {}),
+              ...patch,
+            }
+          : row,
+      ),
+    );
+  function assignColumn(page: number, sourceCell: SourceCell, field: Field) {
+    setRows((old) =>
+      old.map((row) => {
+        if (row.page !== page) return row;
+        const nearby = row.cells?.filter(
+          (c) => Math.abs(c.x - sourceCell.x) <= Math.min(c.width, sourceCell.width) / 2 + c.height / 2,
+        );
+        if (nearby?.length !== 1) return row;
+        const text = nearby[0].text;
+        const value =
+          field === 'taxCode'
+            ? /^\d{13}$/.test(text)
+              ? text
+              : ''
+            : ['name', 'unitName', 'supplierCode'].includes(field)
+              ? text
+              : numeric(text);
+        if (!value) return row;
+        return {
+          ...row,
+          [field]: value,
+          ...(field === 'name' && row.name !== value ? { goods: undefined, unitId: undefined } : {}),
+          ...(field === 'unitName' ? { unitId: undefined } : {}),
+        };
+      }),
+    );
+  }
   function apply() {
     if (!source) return;
     const selected = rows.filter((r) => r.selected),
@@ -104,21 +170,36 @@ export function PurchaseImport({
       setError('تاریخ شمسی را بررسی کنید.');
       return;
     }
-    if (!currency || !money(total) || !selected.length) {
-      setError('واحد پول، جمع نهایی سند و دست‌کم یک ردیف را مشخص کنید.');
+    if ((total.trim() && !money(total)) || (vat.trim() && !money(vat))) {
+      setError('جمع یا مالیات سند را در واحد پول انتخابی بررسی کنید.');
+      return;
+    }
+    if (!currency || !selected.length) {
+      setError('واحد پول و حداقل یک ردیف را انتخاب کنید. جمع سند را می‌توانید در فرم خرید وارد کنید.');
       return;
     }
     if (
       selected.some(
         (r) =>
           !r.name.trim() ||
-          !Number(numeric(r.quantity)) ||
-          !money(r.price) ||
+          (r.quantity && !(Number(numeric(r.quantity)) > 0)) ||
+          (r.price && !money(r.price)) ||
+          (r.vatAmount && !money(r.vatAmount)) ||
+          (r.lineTotal && !money(r.lineTotal)) ||
           (r.discount && !money(r.discount)) ||
           (r.taxCode && !/^\d{13}$/.test(toEnglishDigits(r.taxCode))),
       )
     ) {
       setError('نام، تعداد، فی، تخفیف و شناسه اختیاری ۱۳ رقمی ردیف‌های انتخابی را بررسی کنید.');
+      return;
+    }
+    if (
+      selected.some(
+        (r) =>
+          r.goods && r.unitName && !r.unitId && !r.goods.units.some((u) => u.name === r.unitName?.trim()),
+      )
+    ) {
+      setError('واحد متناظر کالا را برای واحد خوانده‌شده از سند انتخاب کنید.');
       return;
     }
     onApply({
@@ -130,6 +211,8 @@ export function PurchaseImport({
       supplier,
       rows: selected.map((r) => ({
         ...r,
+        unitId: r.unitId || r.goods?.units.find((u) => u.name === r.unitName?.trim())?.id,
+        lineTotal: money(r.lineTotal ?? ''),
         quantity: numeric(r.quantity),
         price: money(r.price),
         discount: money(r.discount),
@@ -141,7 +224,8 @@ export function PurchaseImport({
     setError('');
   }
   return (
-    <section
+    <fieldset
+      disabled={savingProduct}
       className="space-y-3 rounded-xl border p-3 text-sm"
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -214,7 +298,10 @@ export function PurchaseImport({
               <Input value={total} onChange={(e) => setTotal(e.target.value)} />
             </label>
           </div>
-          {vat && <p>مالیات خوانده‌شده از جمع سند: {vat}</p>}
+          <label>
+            مالیات کل روی سند
+            <Input value={vat} onChange={(e) => setVat(e.target.value)} />
+          </label>
           {rows.map((r, i) => (
             <div key={i} className="space-y-1 border-t py-2">
               <label>
@@ -223,31 +310,81 @@ export function PurchaseImport({
                   checked={r.selected}
                   onChange={(e) => edit(i, { selected: e.target.checked })}
                 />{' '}
-                صفحه {r.page} — {r.evidence}
+                ردیف {i + 1} · صفحه {r.page}
                 {r.vatAmount && <span> · مالیات روی ردیف {r.vatAmount}</span>}
                 {r.warning && <strong className="block">{r.warning}</strong>}
               </label>
+              <details>
+                <summary>متن روی سند و تعیین ستون‌های صفحه</summary>
+                <p dir="rtl">{r.evidence}</p>
+                {!!r.cells?.length && (
+                  <div className="flex flex-wrap gap-2">
+                    {r.cells.map((cell, index) => (
+                      <label key={index}>
+                        {cell.text}{' '}
+                        <select
+                          aria-label={'تعیین ستون ' + cell.text}
+                          value=""
+                          onChange={(e) => assignColumn(r.page, cell, e.target.value as Field)}
+                        >
+                          <option value="" disabled>
+                            تخصیص ستون در این صفحه
+                          </option>
+                          {fields.map(([field, label]) => (
+                            <option key={field} value={field}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </details>
+              <div className="grid gap-1 sm:grid-cols-5">
+                {fields.map(([field, label]) => (
+                  <label key={field}>
+                    {label}
+                    <Input
+                      dir={field === 'name' || field === 'unitName' ? 'rtl' : 'ltr'}
+                      value={r[field] ?? ''}
+                      onChange={(e) => edit(i, { [field]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
               {r.selected && (
-                <div className="grid gap-1 sm:grid-cols-5">
-                  {(
-                    [
-                      ['name', 'شرح'],
-                      ['quantity', 'تعداد'],
-                      ['price', 'فی'],
-                      ['discount', 'مبلغ تخفیف'],
-                      ['taxCode', 'شناسه کالا/خدمت'],
-                    ] as const
-                  ).map(([field, label]) => (
-                    <label key={field}>
-                      {label}
-                      <Input
-                        dir={field === 'name' ? 'rtl' : 'ltr'}
-                        value={r[field]}
-                        onChange={(e) => edit(i, { [field]: e.target.value })}
-                      />
-                    </label>
-                  ))}
-                </div>
+                <ImportGoodsPicker
+                  tenantId={tenantId}
+                  name={r.name}
+                  defaultVatRate={defaultVatRate}
+                  goods={r.goods}
+                  onSaving={setSavingProduct}
+                  onPick={(goods) => edit(i, { goods, unitId: undefined })}
+                />
+              )}
+              {r.selected && r.goods && (
+                <label>
+                  واحد ثبت در فاکتور{' '}
+                  <select
+                    value={
+                      r.unitId ??
+                      (r.unitName
+                        ? (r.goods.units.find((u) => u.name === r.unitName?.trim())?.id ?? '')
+                        : r.goods.base_unit_id)
+                    }
+                    onChange={(e) => edit(i, { unitId: e.target.value })}
+                  >
+                    <option value="" disabled>
+                      انتخاب واحد
+                    </option>
+                    {r.goods.units.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
             </div>
           ))}
@@ -290,6 +427,6 @@ export function PurchaseImport({
           </div>
         </>
       )}
-    </section>
+    </fieldset>
   );
 }

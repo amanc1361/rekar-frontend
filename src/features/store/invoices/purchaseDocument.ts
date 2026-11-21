@@ -10,7 +10,12 @@ export type Word = {
   confidence?: number;
   secondReading?: string;
 };
+export type SourceCell = { text: string; x: number; width: number; height: number };
 export type ImportRow = {
+  cells?: SourceCell[];
+  lineTotal?: string;
+  unitName?: string;
+  supplierCode?: string;
   name: string;
   quantity: string;
   price: string;
@@ -38,9 +43,12 @@ export function numeric(text: string) {
 }
 const headers = {
   name: /^(?:شرح(?: کالا| خدمات| کالا (?:(?:و|یا) )?خدمات)?|نام کالا|کالا|شرح محصول|نام محصول)$/,
+  unitName: /^(?:واحد|واحد سنجش|واحد اندازه گیری)$/,
+  supplierCode: /^(?:کد کالا|کد محصول|کد فروشنده)$/,
   quantity: /^(?:تعداد|مقدار|تعداد مقدار|مقدار تعداد)$/,
   price: /^(?:فی|(?:قیمت|بهای|مبلغ|نرخ) واحد)$/,
   vatAmount: /^(?:مبلغ مالیات|مالیات و عوارض|مالیات بر ارزش افزوده|مالیات|مبلغ ارزش افزوده)$/,
+  lineTotal: /^(?:مبلغ ردیف|جمع ردیف|مبلغ کل|جمع کل)$/,
   discount: /^(?:مبلغ تخفیف|تخفیف)$/,
   taxCode: /^(?:شناسه (?:کالا(?: (?:و |یا )?(?:خدمت|خدمات))?|خدمت|مالیاتی)|کد مالیاتی)$/,
 };
@@ -77,6 +85,59 @@ function joinGlyphs(band: Word[], words = false) {
   }
   return result;
 }
+// Keep ambiguous numeric columns available for explicit mapping in the review.
+function readUnlabelledRow(row: ImportRow, numbered: boolean, serialColumn?: number) {
+  const cells = (row.cells ?? []).filter(
+    (cell) => serialColumn === undefined || Math.abs(cell.x - serialColumn) > cell.height,
+  );
+  const names = cells.filter(
+    (cell) => /[آ-یa-z]{2}/i.test(cell.text) && !/^(عدد|کیلوگرم|بسته|کارتن)$/.test(cell.text),
+  );
+  const letters = (cell: SourceCell) => cell.text.replace(/[^آ-یa-z]/gi, '').length;
+  const candidate = names.sort((a, b) => letters(b) - letters(a))[0];
+  if (!candidate) return;
+  row.name = candidate.text;
+  row.selected = numbered;
+  row.warning = 'ستون‌های این ردیف را با تصویر مقایسه کنید.';
+}
+
+function recoverTable(rows: ImportRow[]) {
+  const numbered = rows.flatMap((row, index) =>
+    (row.cells ?? []).filter((c) => /^\d{1,4}$/.test(c.text)).map((c) => ({ index, c, n: Number(c.text) })),
+  );
+  const sequences = numbered
+    .filter((first) => first.n === 1)
+    .map((first) => {
+      const members = [first];
+      for (const next of numbered) {
+        if (
+          next.index > members.at(-1)!.index &&
+          next.n === members.length + 1 &&
+          Math.abs(next.c.x - first.c.x) <= first.c.height
+        )
+          members.push(next);
+      }
+      return members;
+    })
+    .sort((a, b) => b.length - a.length);
+  const series = sequences[0];
+  const hasSeries = series && series.length >= 2;
+  for (const row of rows) {
+    if (
+      /شماره (?:اقتصادی|فاکتور|منحصر)|قابل پرداخت|کد پستی|نشانی|آدرس|مشخصات|جمع کل|جمع کالا|تاریخ|مالیات نمونه/.test(
+        row.evidence,
+      )
+    )
+      continue;
+    const inSeries = hasSeries && series.some((item) => rows[item.index] === row);
+    const cells = row.cells ?? [];
+    if (inSeries || cells.filter((c) => numeric(c.text)).length >= 2)
+      readUnlabelledRow(row, !!inSeries, hasSeries ? series[0].c.x : undefined);
+  }
+  const candidates = rows.filter((r) => r.name);
+  return candidates.length ? candidates : rows;
+}
+
 export function parsePage(words: Word[], page: number, pdfGlyphs = false) {
   const bands: Word[][] = [];
   for (const w of words.filter((w) => w.text.trim()).sort((a, b) => a.y - b.y)) {
@@ -174,6 +235,24 @@ export function parsePage(words: Word[], page: number, pdfGlyphs = false) {
       page,
       selected: false,
     };
+    const cellGroups: Word[][] = [];
+    for (const word of band) {
+      const previous = cellGroups.at(-1)?.at(-1);
+      const gap = previous ? previous.x - previous.width / 2 - (word.x + word.width / 2) : Infinity;
+      const leadingNumber = previous === band[0] && /^\d{1,4}$/.test(clean(previous.text));
+      if (previous && !leadingNumber && gap < word.height * 0.8) cellGroups.at(-1)!.push(word);
+      else cellGroups.push([word]);
+    }
+    row.cells = cellGroups.map((group) => {
+      const left = group.at(-1)!.x - group.at(-1)!.width / 2,
+        right = group[0].x + group[0].width / 2;
+      return {
+        text: clean(group.map((w) => w.text).join(' ')),
+        x: (left + right) / 2,
+        width: right - left,
+        height: group[0].height,
+      };
+    });
     if (columns.length) {
       for (const w of joinGlyphs(band, true)) {
         const anchor = columns.reduce((best, a) => (Math.abs(a.x - w.x) < Math.abs(best.x - w.x) ? a : best));
@@ -202,7 +281,7 @@ export function parsePage(words: Word[], page: number, pdfGlyphs = false) {
     }
     rows.push(row);
   }
-  return { rows, text, supplier };
+  return { rows: foundTable ? rows : recoverTable(rows), text, supplier };
 }
 
 export function purchaseHeader(text: string, seller?: string) {
@@ -379,7 +458,8 @@ export async function readPurchaseDocument(
             }
           const parsed = parsePage(words, i, true);
           const needsRepair = parsed.rows.some((row) => row.evidence.includes('�'));
-          if (!needsRepair && parsed.rows.some((r) => r.selected)) pages.push(parsed);
+          if (!needsRepair && parsed.rows.some((r) => r.selected && r.quantity && r.price))
+            pages.push(parsed);
           else {
             const viewport = page.getViewport({
               scale: Math.min(3, 3000 / Math.max(base.width, base.height)),
