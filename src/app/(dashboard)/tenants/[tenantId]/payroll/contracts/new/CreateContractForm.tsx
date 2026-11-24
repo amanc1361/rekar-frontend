@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Plus, Trash2, Info } from 'lucide-react';
@@ -251,19 +252,19 @@ export function CreateContractForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="حقوق پایه" required>
-              <Input type="number" value={baseSalary} onChange={(e) => setBaseSalary(e.target.value)} dir="ltr" min={0} required />
+              <MoneyInput value={baseSalary} onChange={(value) => setBaseSalary(value)} required />
             </FormField>
             <FormField label="حق مسکن">
-              <Input type="number" value={housing} onChange={(e) => setHousing(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={housing} onChange={(value) => setHousing(value)} />
             </FormField>
             <FormField label="بن خواروبار">
-              <Input type="number" value={food} onChange={(e) => setFood(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={food} onChange={(value) => setFood(value)} />
             </FormField>
             <FormField label="حق ایاب و ذهاب">
-              <Input type="number" value={transportation} onChange={(e) => setTransportation(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={transportation} onChange={(value) => setTransportation(value)} />
             </FormField>
             <FormField label="حق اولاد (به ازای هر فرزند)" hint="در فیش با تعداد فرزندان پرسنل ضرب می‌شود">
-              <Input type="number" value={child} onChange={(e) => setChild(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={child} onChange={(value) => setChild(value)} />
             </FormField>
           </div>
 
@@ -287,13 +288,10 @@ export function CreateContractForm({
                       placeholder="عنوان مزیت"
                       className="flex-1"
                     />
-                    <Input
-                      type="number"
+                    <MoneyInput
                       value={o.amount}
-                      onChange={(e) => updateOther(o.uid, { amount: e.target.value })}
+                      onChange={(value) => updateOther(o.uid, { amount: value })}
                       placeholder="مبلغ"
-                      dir="ltr"
-                      min={0}
                       className="w-40"
                     />
                     <button

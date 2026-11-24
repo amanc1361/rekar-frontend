@@ -118,7 +118,7 @@ export function ExpandTemplateDialog({ tenantId, template, fiscalYears, onClose 
                   htmlFor={`var_${v.key}`}
                 >
                   {v.type === 'number' ? (
-                    <MoneyInput
+                    <MoneyInput currency=""
                       value={values[v.key] ?? ''}
                       onChange={(val) => setValues({ ...values, [v.key]: val })}
                     />

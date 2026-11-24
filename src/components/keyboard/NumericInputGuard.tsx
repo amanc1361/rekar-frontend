@@ -6,6 +6,7 @@ import { toEn } from '@/lib/utils';
 type NumericMode = 'digits' | 'decimal';
 
 function getNumericMode(input: HTMLInputElement): NumericMode | null {
+  if (input.hasAttribute('data-money-input')) return null;
   const type = input.type.toLowerCase();
   const inputMode = input.inputMode.toLowerCase();
 

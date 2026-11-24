@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useRef, useState } from 'react';
 import { Input, SearchableSelect, type SearchableOption } from '@/components/ui';
 import { listPartiesAction } from '../parties/actions';
@@ -46,8 +47,8 @@ export function EmployeeShareRow({ tenantId, line, net, onChange }: {
             onChange={(e) => onChange({ employee_share_percent: e.target.value })} />
         )}
         {type === 'fixed_amount' && (
-          <Input aria-label="مبلغ سهم کارکن" inputMode="numeric" dir="ltr" className="h-8 w-32" value={line.employee_share_amount ?? ''}
-            onChange={(e) => onChange({ employee_share_amount: e.target.value })} />
+          <MoneyInput aria-label="مبلغ سهم کارکن" className="h-8 w-32" value={line.employee_share_amount ?? ''}
+            onChange={(value) => onChange({ employee_share_amount: value })} />
         )}
         {type && (
           <span className={over || pct > 100 ? 'text-[var(--danger)]' : ''}>

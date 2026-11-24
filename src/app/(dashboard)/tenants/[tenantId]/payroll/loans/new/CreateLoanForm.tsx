@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Calculator } from 'lucide-react';
@@ -153,7 +154,7 @@ export function CreateLoanForm({ tenantId, employees, presetEmployeeId }: Props)
         <CardContent className="p-5 space-y-4">
           <h2 className="font-semibold">مبالغ و اقساط (ریال)</h2>
           <FormField label="اصل وام" required>
-            <Input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} dir="ltr" min={0} required />
+            <MoneyInput value={principal} onChange={(value) => setPrincipal(value)} required />
           </FormField>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="تعداد اقساط" required hint="معمولاً ۱۲ تا ۳۶ ماه">
@@ -161,7 +162,7 @@ export function CreateLoanForm({ tenantId, employees, presetEmployeeId }: Props)
             </FormField>
             <FormField label="مبلغ هر قسط" required>
               <div className="flex gap-2">
-                <Input type="number" value={installmentAmount} onChange={(e) => setInstallmentAmount(e.target.value)} dir="ltr" min={0} required className="flex-1" />
+                <MoneyInput value={installmentAmount} onChange={(value) => setInstallmentAmount(value)} required className="flex-1" />
                 <Button type="button" variant="outline" size="sm" onClick={fillSuggested} iconStart={<Calculator size={11} />}>
                   پیشنهاد
                 </Button>

@@ -1,12 +1,18 @@
 'use client';
 
-import { forwardRef, useEffect, useRef } from 'react';
-import { cn, toEn, toFa } from '@/lib/utils';
+import { forwardRef, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from "react-dom";
+import { amountToPersianWords, cn, toEn, toFa } from '@/lib/utils';
 
 type Props = {
   value: string;          // raw decimal string
   onChange: (value: string) => void;
   placeholder?: string;
+  id?: string;
+  currency?: string;
+  required?: boolean;
+  integer?: boolean;
+  "aria-label"?: string;
   error?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
@@ -61,10 +67,28 @@ function caretAfterDigits(formatted: string, n: number): number {
  * هندلر مکان‌نما را سرِ جای محاسبه‌ی خودش می‌برد.
  */
 export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInput(
-  { value, onChange, placeholder = '0', error, disabled, autoFocus, className },
+  { value, onChange, placeholder = '0', error, disabled, autoFocus, className, id, currency, required, integer, "aria-label": label },
   ref
 ) {
   const innerRef = useRef<HTMLInputElement | null>(null);
+  const tooltipId = useId();
+  const [focused, setFocused] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const words = value ? amountToPersianWords(value, currency) : '';
+  useEffect(() => {
+    if (!focused) return;
+    function place() {
+      const rect = innerRef.current?.getBoundingClientRect();
+      if (rect) setPosition({ top: rect.bottom + 4, left: Math.max(8, Math.min(rect.left, window.innerWidth - 288)) });
+    }
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [focused]);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -73,7 +97,9 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
     if (!el) return;
 
     const handleInput = () => {
-      const cleaned = rawOf(el.value);
+      const raw = rawOf(el.value.replace(/٫/g, '.'));
+      const [whole, ...fraction] = raw.split('.');
+      const cleaned = integer ? raw.replace(/\./g, '') : fraction.length ? whole + '.' + fraction.join('') : whole;
       const formatted = formatDisplay(cleaned);
       const digitsBeforeCaret = countValueChars(el.value.slice(0, el.selectionStart ?? el.value.length));
       const caret = caretAfterDigits(formatted, digitsBeforeCaret);
@@ -92,7 +118,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
 
     el.addEventListener('input', handleInput);
     return () => el.removeEventListener('input', handleInput);
-  }, []);
+  }, [integer]);
 
   // مقدار اولیه و هر تغییر بیرونی (ذخیره، انصراف، بارگذاری دوباره)
   useEffect(() => {
@@ -100,21 +126,29 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
     if (el && rawOf(el.value) !== value) el.value = formatDisplay(value);
   }, [value]);
 
-  return (
+  return (<>
     <input
       ref={(node) => {
         innerRef.current = node;
         if (typeof ref === 'function') ref(node);
         else if (ref) ref.current = node;
       }}
+      id={id}
+      aria-label={label}
+      required={required}
+      data-money-input
+      title={focused ? undefined : words || undefined}
+      aria-describedby={focused && words ? tooltipId : undefined}
+      onBlur={() => setFocused(false)}
       type="text"
-      inputMode="decimal"
+      inputMode={integer ? "numeric" : "decimal"}
       dir="ltr"
       autoFocus={autoFocus}
       disabled={disabled}
       placeholder={placeholder}
       defaultValue={formatDisplay(value)}
       onFocus={(e) => {
+        setFocused(true);
         e.target.select();
       }}
       className={cn(
@@ -128,5 +162,10 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
         className
       )}
     />
-  );
+    {focused && words && createPortal(
+      <span id={tooltipId} dir="rtl" role="tooltip" style={position}
+        className="pointer-events-none fixed z-[9999] max-w-72 rounded bg-[var(--text-primary)] px-2 py-1 text-xs text-[var(--bg-primary)] shadow">
+        {words}
+      </span>, document.body)}
+  </>);
 });

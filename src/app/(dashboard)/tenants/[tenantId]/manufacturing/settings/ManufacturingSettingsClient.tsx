@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition } from 'react';
 import { Card, CardContent, Button, Alert, FormField, Input } from '@/components/ui';
 import { Save } from 'lucide-react';
@@ -41,7 +42,7 @@ export function ManufacturingSettingsClient({ tenantId, initial }: Props) {
           </FormField>
 
           <FormField label="نرخ پیش‌فرض دستمزد" hint="مبلغ ثابت به ازای هر واحد تولید (ریال)">
-            <Input type="number" value={laborPerUnit} onChange={(e) => setLaborPerUnit(e.target.value)} dir="ltr" className="max-w-[220px]" />
+            <MoneyInput value={laborPerUnit} onChange={setLaborPerUnit} className="max-w-[220px]" />
           </FormField>
 
           <div className="flex items-center justify-between py-2 border-t border-[var(--border-primary)]">

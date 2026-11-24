@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useEffect, useTransition, useCallback } from 'react';
 import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { Plus, Trash2, Wand2, Layers } from 'lucide-react';
@@ -126,7 +127,7 @@ export function OrderCostingPanel({ tenantId, order }: Props) {
             </div>
             <div>
               <label className="text-xs mb-1 block text-[var(--text-muted)]">مبلغ (ریال)</label>
-              <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr"
+              <MoneyInput value={amount} onChange={(value) => setAmount(value)}
                 className="w-full px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] text-sm" />
             </div>
             <div className="md:col-span-3 flex gap-2">

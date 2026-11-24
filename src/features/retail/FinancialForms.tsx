@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useRef, useState } from 'react';
 import { Alert, Button, FormField, Input, SearchableSelect } from '@/components/ui';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
@@ -69,7 +70,7 @@ export function PurchaseForm({ tenantId, userId, fiscalYear, warehouses }: { ten
       <div className="space-y-3">{lines.map((line, index) => <div key={line.key} className="grid items-end gap-3 rounded-lg border border-[var(--border-primary)] p-4 md:grid-cols-[1fr_10rem_12rem_auto]">
         <p className="self-center text-sm font-bold">{line.item.name} — {line.item.code}</p>
         <FormField label={`مقدار (${line.item.units.find((u) => u.id === line.item.base_unit_id)?.name ?? 'واحد اصلی'})`} htmlFor={`purchase-qty-${index}`} required><Input id={`purchase-qty-${index}`} inputMode="decimal" value={line.quantity} onChange={(e) => setLines((old) => old.map((l) => l.key === line.key ? { ...l, quantity: e.target.value } : l))} required /></FormField>
-        <FormField label="بهای خرید هر واحد (ریال)" htmlFor={`purchase-price-${index}`} required><Input id={`purchase-price-${index}`} inputMode="decimal" value={line.unitPrice} onChange={(e) => setLines((old) => old.map((l) => l.key === line.key ? { ...l, unitPrice: e.target.value } : l))} required /></FormField>
+        <FormField label="بهای خرید هر واحد (ریال)" htmlFor={`purchase-price-${index}`} required><MoneyInput id={`purchase-price-${index}`} value={line.unitPrice} onChange={(value) => setLines((old) => old.map((l) => l.key === line.key ? { ...l, unitPrice: value } : l))} required /></FormField>
         <Button type="button" variant="ghost" onClick={() => setLines((old) => old.filter((l) => l.key !== line.key))}>حذف ردیف</Button>
       </div>)}</div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات ارزش افزوده طبق تنظیمات کالا و شرکت</label>
@@ -111,7 +112,7 @@ export function VoucherForm({ tenantId, userId, kind, accounts, initialParty, in
       <div className="space-y-3">{lines.map((line, index) => <div key={line.key} className="grid gap-3 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
         <FormField label="روش جابه‌جایی پول" htmlFor={`voucher-method-${index}`}><select id={`voucher-method-${index}`} className={select} value={line.method} onChange={(e) => patch(line.key, { method: e.target.value as Method, accountId: e.target.value === 'cash' && selectedShift ? selectedShift.cash_account_id : '' })}>{simpleMethods[kind].map((method) => <option key={method} value={method}>{METHOD_LABEL[method]}</option>)}</select></FormField>
         <FormField label={line.method === 'cash' ? 'صندوق نقدی' : 'حساب بانکی'} htmlFor={`voucher-account-${index}`} required><select id={`voucher-account-${index}`} className={select} value={line.accountId} onChange={(e) => patch(line.key, { accountId: e.target.value })} disabled={!!selectedShift && line.method === 'cash'} required><option value="">انتخاب حساب</option>{accounts.filter((account) => account.is_active && account.kind === (line.method === 'cash' ? 'cash' : 'bank')).map((account) => <option key={account.id} value={account.id}>{account.title}</option>)}</select></FormField>
-        <FormField label="مبلغ (ریال)" htmlFor={`voucher-amount-${index}`} required><Input id={`voucher-amount-${index}`} inputMode="decimal" value={line.amount} onChange={(e) => patch(line.key, { amount: e.target.value })} required /></FormField>
+        <FormField label="مبلغ (ریال)" htmlFor={`voucher-amount-${index}`} required><MoneyInput id={`voucher-amount-${index}`} value={line.amount} onChange={(value) => patch(line.key, { amount: value })} required /></FormField>
         <FormField label="شماره پیگیری (اختیاری)" htmlFor={`voucher-reference-${index}`}><Input id={`voucher-reference-${index}`} value={line.reference} onChange={(e) => patch(line.key, { reference: e.target.value })} maxLength={100} /></FormField>
         {lines.length > 1 && <Button type="button" variant="ghost" onClick={() => setLines((old) => old.filter((l) => l.key !== line.key))}>حذف ردیف</Button>}
       </div>)}</div>

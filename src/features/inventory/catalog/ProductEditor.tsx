@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Check, Lock, Pencil, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
@@ -79,6 +80,7 @@ type Props = {
   attributes: Attribute[];
   nextCode?: string;
   openTax?: boolean;
+  saveNotice?: { kind: 'ok' | 'err'; text: string };
 };
 
 function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxes: TaxProfile[], lists: PriceList[], nextCode?: string): SaveProductRequest {
@@ -114,7 +116,7 @@ function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxe
   };
 }
 
-export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode, openTax = false }: Props) {
+export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode, openTax = false, saveNotice }: Props) {
   const router = useRouter();
   const editing = !!product;
   const locked = !!product?.has_transactions;
@@ -200,6 +202,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
     setMsg({ kind: 'ok', text: 'ذخیره شد' });
     router.refresh();
   });
+  const notice = msg ?? saveNotice;
   const remove = () => start(async () => {
     if (!(await confirmAction(`کالای «${product!.name}» حذف شود؟`, { danger: true, confirmLabel: 'حذف' }))) return;
     const r = await deleteProductAction(tenantId, product!.id);
@@ -209,7 +212,6 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
 
   return (
     <div className="min-w-0 space-y-2.5">
-      {msg && <Alert variant={msg.kind === 'ok' ? 'success' : 'danger'}>{msg.text}</Alert>}
       {locked && (
         <p className="flex items-center gap-2 rounded-lg bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text-secondary)]">
           <Lock size={15} /> این کالا گردش انبار دارد؛ واحد اصلی و ساختار (ساده/متغیر) قابل تغییر نیستند.
@@ -263,7 +265,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
       </section>
 
-      {f.structure_type === 'simple' ? (
+      {f.structure_type === 'simple' && (
         <details className="rounded-xl border border-[var(--border-primary)]">
           <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">قیمت و بارکد</summary>
           <div className="space-y-2 px-2 pb-2">
@@ -271,9 +273,6 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
             <PricesSection rows={f.prices} onChange={(rows) => set('prices', rows)} productUnits={productUnits} unitName={unitName} priceLists={priceLists} />
           </div>
         </details>
-      ) : (
-        <VariantsSection tenantId={tenantId} f={f} set={set} attributes={attributes} setAttributes={setAttributes}
-          priceLists={priceLists} product={product} />
       )}
 
       <details className="rounded-xl border border-[var(--border-primary)]">
@@ -291,6 +290,11 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
               </label>
             </div>
           </Section>
+
+          {f.structure_type === 'variable' && (
+            <VariantsSection tenantId={tenantId} f={f} set={set} attributes={attributes} setAttributes={setAttributes}
+              priceLists={priceLists} product={product} />
+          )}
 
           <UnitsSection tenantId={tenantId} f={f} set={set} units={units} setUnits={setUnits} />
 
@@ -327,6 +331,7 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         <Button type="button" variant="primary" iconStart={<Save size={15} />} loading={pending} onClick={save}>
           {taxMapping.code ? (editing ? 'ذخیره تغییرات و شناسه' : 'ثبت کالا و شناسه') : (editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا')}
         </Button>
+        {notice && <Alert variant={notice.kind === 'ok' ? 'success' : 'danger'}>{notice.text}</Alert>}
         {editing && !locked && (
           <Button type="button" variant="ghost" className="self-end sm:ms-auto" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
         )}
@@ -455,7 +460,7 @@ function PricesSection({ rows, onChange, productUnits, unitName, priceLists }: {
           <select className={`${selectCls} w-32`} value={p.unit_id ?? productUnits[0]} onChange={(e) => upd(i, { unit_id: e.target.value })}>
             {productUnits.map((u) => <option key={u} value={u}>{unitName(u)}</option>)}
           </select>
-          <input className={`${numCls} w-40`} dir="ltr" inputMode="decimal" value={p.price} placeholder="قیمت" onChange={(e) => upd(i, { price: e.target.value })} />
+          <MoneyInput className={`${numCls} w-40`} currency={priceLists.find((list) => list.id === p.price_list_id)?.currency_code?.replace(/^IRR$/, 'ریال')} value={p.price} placeholder="قیمت" onChange={(value) => upd(i, { price: value })} />
           {dated && (
             <>
               <JalaliDateInput className={`${numCls} w-36`} value={p.start_date ?? ''} onChange={(isoDate) => upd(i, { start_date: isoDate || null })} />
@@ -647,7 +652,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
           {checked.size > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-md bg-[var(--color-brand-500)]/10 px-3 py-2 text-sm">
               <span>{fa(checked.size)} گونه انتخاب شده</span>
-              <input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" placeholder="قیمت یکسان" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
+              <MoneyInput className={`${numCls} w-36`} placeholder="قیمت یکسان" currency={defaultList?.currency_code?.replace(/^IRR$/, 'ریال')} value={bulkPrice} onChange={(value) => setBulkPrice(value)} />
               <Button type="button" size="sm" variant="secondary" disabled={!bulkPrice.trim()} onClick={() => bulk((v) => ({ ...v, prices: setBasePrice(v, bulkPrice) }))}>اعمال قیمت</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => bulk((v) => ({ ...v, is_active: true }))}>فعال</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => bulk((v) => ({ ...v, is_active: false }))}>غیرفعال</Button>
@@ -698,7 +703,7 @@ function VariantsSection({ tenantId, f, set, attributes, setAttributes, priceLis
                     </td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-36 font-mono`} dir="ltr" value={v.sku ?? ''} onChange={(e) => updV(i, { sku: e.target.value })} /></td>
                     <td className="px-3 py-1.5"><input className={`${numCls} w-44 font-mono`} dir="ltr" value={baseBarcode(v)} onChange={(e) => updV(i, { barcodes: setBaseBarcode(v, e.target.value) })} /></td>
-                    <td className="px-3 py-1.5"><input className={`${numCls} w-36`} dir="ltr" inputMode="decimal" value={basePrice(v)} onChange={(e) => updV(i, { prices: setBasePrice(v, e.target.value) })} /></td>
+                    <td className="px-3 py-1.5"><MoneyInput className={`${numCls} w-36`} currency={defaultList?.currency_code?.replace(/^IRR$/, 'ریال')} value={basePrice(v)} onChange={(value) => updV(i, { prices: setBasePrice(v, value) })} /></td>
                     <td className="px-3 py-1.5"><input type="checkbox" checked={v.is_active} onChange={(e) => updV(i, { is_active: e.target.checked })} aria-label="فعال" /></td>
                     <td className="px-1 py-1.5">
                       <div className="flex items-center">

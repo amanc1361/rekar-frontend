@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Plus, Trash2, Calendar, AlertCircle } from 'lucide-react';
@@ -189,16 +190,16 @@ export function SettingsClient({ tenantId, year, initialSettings, availableYears
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="حداقل حقوق ماهانه">
-              <Input type="number" value={minWage} onChange={(e) => setMinWage(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={minWage} onChange={(value) => setMinWage(value)} />
             </FormField>
             <FormField label="حق مسکن">
-              <Input type="number" value={minHousing} onChange={(e) => setMinHousing(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={minHousing} onChange={(value) => setMinHousing(value)} />
             </FormField>
             <FormField label="بن خواروبار">
-              <Input type="number" value={minFood} onChange={(e) => setMinFood(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={minFood} onChange={(value) => setMinFood(value)} />
             </FormField>
             <FormField label="حق اولاد (به ازای هر فرزند)">
-              <Input type="number" value={childAllow} onChange={(e) => setChildAllow(e.target.value)} dir="ltr" min={0} />
+              <MoneyInput value={childAllow} onChange={(value) => setChildAllow(value)} />
             </FormField>
           </div>
         </CardContent>
@@ -242,7 +243,7 @@ export function SettingsClient({ tenantId, year, initialSettings, availableYears
           </p>
 
           <FormField label="سقف معافیت مالیاتی ماهانه (ریال)">
-            <Input type="number" value={taxExempt} onChange={(e) => setTaxExempt(e.target.value)} dir="ltr" min={0} />
+            <MoneyInput value={taxExempt} onChange={(value) => setTaxExempt(value)} />
           </FormField>
 
           <div className="rounded-md border border-[var(--border-secondary)] overflow-x-auto">
@@ -267,12 +268,9 @@ export function SettingsClient({ tenantId, year, initialSettings, availableYears
                     <tr key={b.uid} className="border-t border-[var(--border-secondary)]">
                       <td className="px-3 py-2 text-[var(--text-tertiary)] tabular-nums">{toFa(idx + 1)}</td>
                       <td className="px-3 py-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           value={b.up_to_amount}
-                          onChange={(e) => updateBracket(b.uid, { up_to_amount: e.target.value })}
-                          dir="ltr"
-                          min={0}
+                          onChange={(value) => updateBracket(b.uid, { up_to_amount: value })}
                           placeholder="0 = نامحدود"
                         />
                       </td>

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -228,19 +229,19 @@ export function ContractActions({ tenantId, contract }: Props) {
           <Input type="number" value={workingHours} onChange={(e) => setWorkingHours(e.target.value)} dir="ltr" min={0} step="0.5" />
         </FormField>
         <FormField label="حقوق پایه">
-          <Input type="number" value={baseSalary} onChange={(e) => setBaseSalary(e.target.value)} dir="ltr" min={0} />
+          <MoneyInput value={baseSalary} onChange={(value) => setBaseSalary(value)} />
         </FormField>
         <FormField label="حق مسکن">
-          <Input type="number" value={housing} onChange={(e) => setHousing(e.target.value)} dir="ltr" min={0} />
+          <MoneyInput value={housing} onChange={(value) => setHousing(value)} />
         </FormField>
         <FormField label="بن خواروبار">
-          <Input type="number" value={food} onChange={(e) => setFood(e.target.value)} dir="ltr" min={0} />
+          <MoneyInput value={food} onChange={(value) => setFood(value)} />
         </FormField>
         <FormField label="حق اولاد (هر فرزند)">
-          <Input type="number" value={child} onChange={(e) => setChild(e.target.value)} dir="ltr" min={0} />
+          <MoneyInput value={child} onChange={(value) => setChild(value)} />
         </FormField>
         <FormField label="ایاب و ذهاب">
-          <Input type="number" value={transportation} onChange={(e) => setTransportation(e.target.value)} dir="ltr" min={0} />
+          <MoneyInput value={transportation} onChange={(value) => setTransportation(value)} />
         </FormField>
       </div>
 
@@ -259,7 +260,7 @@ export function ContractActions({ tenantId, contract }: Props) {
             {others.map((o) => (
               <div key={o.uid} className="flex gap-2 items-center">
                 <Input value={o.title} onChange={(e) => updateOther(o.uid, { title: e.target.value })} placeholder="عنوان" className="flex-1" />
-                <Input type="number" value={o.amount} onChange={(e) => updateOther(o.uid, { amount: e.target.value })} placeholder="مبلغ" dir="ltr" min={0} className="w-40" />
+                <MoneyInput value={o.amount} onChange={(value) => updateOther(o.uid, { amount: value })} placeholder="مبلغ" className="w-40" />
                 <button type="button" onClick={() => removeOther(o.uid)} className="p-2 rounded text-[var(--text-tertiary)] hover:text-[var(--brand-danger)] hover:bg-[var(--interactive-hover)]">
                   <Trash size={13} />
                 </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CheckCircle2, Plus, Save, Trash2 } from 'lucide-react';
@@ -337,8 +338,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
                   </td>
                   {receipt && (
                     <td className="px-2 py-1.5">
-                      <input className={cellCls} dir="ltr" inputMode="decimal" value={l.unit_cost} placeholder={unit ? `هر ${unit.unit_name}` : ''}
-                        onChange={(e) => update(l.key, { unit_cost: e.target.value })} />
+                      <MoneyInput className={cellCls} value={l.unit_cost} placeholder={unit ? `هر ${unit.unit_name}` : ''}
+                        onChange={(value) => update(l.key, { unit_cost: value })} />
                     </td>
                   )}
                   <td className="px-2 py-2 tabular-nums">{receipt ? (amount ? fmt(amount) : '—') : <span className="text-xs text-[var(--text-tertiary)]">به بهای میانگین</span>}</td>

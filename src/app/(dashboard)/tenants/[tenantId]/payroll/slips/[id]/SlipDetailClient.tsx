@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -251,7 +252,7 @@ export function SlipDetailClient({ tenantId, slip }: Props) {
                 <Input type="number" value={overtimeHours} onChange={(e) => setOvertimeHours(e.target.value)} dir="ltr" min={0} step="0.5" />
               </FormField>
               <FormField label="پاداش (ریال)">
-                <Input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={bonus} onChange={(value) => setBonus(value)} />
               </FormField>
             </div>
           </div>
@@ -260,10 +261,10 @@ export function SlipDetailClient({ tenantId, slip }: Props) {
             <h4 className="text-sm font-semibold mb-2">کسورات</h4>
             <div className="grid grid-cols-2 gap-3 mb-2">
               <FormField label="قسط وام">
-                <Input type="number" value={loanDed} onChange={(e) => setLoanDed(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={loanDed} onChange={(value) => setLoanDed(value)} />
               </FormField>
               <FormField label="مساعده">
-                <Input type="number" value={advanceDed} onChange={(e) => setAdvanceDed(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={advanceDed} onChange={(value) => setAdvanceDed(value)} />
               </FormField>
             </div>
 
@@ -280,7 +281,7 @@ export function SlipDetailClient({ tenantId, slip }: Props) {
                 {otherDeds.map((o) => (
                   <div key={o.uid} className="flex gap-2 items-center">
                     <Input value={o.title} onChange={(e) => updateOther(o.uid, { title: e.target.value })} placeholder="عنوان" className="flex-1" />
-                    <Input type="number" value={o.amount} onChange={(e) => updateOther(o.uid, { amount: e.target.value })} placeholder="مبلغ" dir="ltr" min={0} className="w-40" />
+                    <MoneyInput value={o.amount} onChange={(value) => updateOther(o.uid, { amount: value })} placeholder="مبلغ" className="w-40" />
                     <button type="button" onClick={() => removeOther(o.uid)} className="p-2 rounded text-[var(--text-tertiary)] hover:text-[var(--brand-danger)] hover:bg-[var(--interactive-hover)]">
                       <Trash size={13} />
                     </button>

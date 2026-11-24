@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -165,9 +166,9 @@ export function ShippingMethodsManager({ tenantId, methods }: Props) {
               {form.cost_type !== 'free' && (
                 <div>
                   <label className={labelClass}>هزینه پایه (ریال)</label>
-                  <input
-                    className={inputClass} type="number" value={form.base_cost}
-                    onChange={(e) => setForm({ ...form, base_cost: e.target.value })}
+                  <MoneyInput
+                    className={inputClass} value={form.base_cost}
+                    onChange={(value) => setForm({ ...form, base_cost: value })}
                   />
                 </div>
               )}
@@ -176,9 +177,9 @@ export function ShippingMethodsManager({ tenantId, methods }: Props) {
                   <label className={labelClass}>
                     رایگان برای سفارش بالای (ریال) {form.cost_type === 'flat' ? '(اختیاری)' : ''}
                   </label>
-                  <input
-                    className={inputClass} type="number" value={form.free_above ?? ''}
-                    onChange={(e) => setForm({ ...form, free_above: e.target.value })}
+                  <MoneyInput
+                    className={inputClass} value={form.free_above ?? ''}
+                    onChange={(value) => setForm({ ...form, free_above: value })}
                     placeholder="خالی = بدون آستانه"
                   />
                 </div>

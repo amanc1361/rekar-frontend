@@ -21,12 +21,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
           {product.status === 'success' ? product.data.name : 'کالا'}
         </h1>
       </div>
-      {created && <Alert variant="success" className="mb-4">کالا ثبت شد.{tax === '1' && ' شناسه مالیاتی را می‌توانید همین‌جا ثبت کنید.'}</Alert>}
-      {taxSaved === '1' && <Alert variant="success" className="mb-3">شناسه مالیاتی کالا ذخیره شد.</Alert>}
-      {taxMappingError && <Alert variant="danger" className="mb-4">کالا ثبت شد، اما نگاشت مالیاتی ذخیره نشد. شناسه و واحد رسمی را بررسی و دوباره ذخیره کنید.</Alert>}
       {product.status === 'error' ? <Alert variant="danger">{product.message}</Alert>
         : data.error ? <Alert variant="danger">{data.error}</Alert> : (
-          <ProductEditor openTax={tax === '1' || !!taxMappingError} key={product.data.updated_at} tenantId={tenantId} product={product.data} units={data.units}
+          <ProductEditor saveNotice={taxMappingError
+            ? { kind: 'err', text: 'کالا ثبت شد، اما نگاشت مالیاتی ذخیره نشد. شناسه و واحد رسمی را بررسی و دوباره ذخیره کنید.' }
+            : taxSaved === '1' ? { kind: 'ok', text: 'شناسه مالیاتی کالا ذخیره شد.' }
+            : created ? { kind: 'ok', text: tax === '1' ? 'کالا ثبت شد. شناسه مالیاتی را می‌توانید همین‌جا ثبت کنید.' : 'کالا ثبت شد.' } : undefined}
+            openTax={tax === '1' || !!taxMappingError} key={product.data.updated_at} tenantId={tenantId} product={product.data} units={data.units}
             categories={data.categories} taxProfiles={data.taxProfiles} priceLists={data.priceLists} attributes={data.attributes} />
         )}
     </TenantModulePageContainer>

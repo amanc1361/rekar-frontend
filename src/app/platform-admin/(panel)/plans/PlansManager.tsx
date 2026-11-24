@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -198,12 +199,9 @@ export function PlansManager({ initialPlans, modules, features = [] }: Props) {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <FormField label="قیمت (تومان)" hint="قیمت پایه">
-                  <Input
-                    type="number"
+                  <MoneyInput currency="تومان"
                     value={String(Math.round(form.price_irr / 10))}
-                    onChange={(e) => setForm({ ...form, price_irr: Number(e.target.value) * 10 })}
-                    dir="ltr"
-                    min={0}
+                    onChange={(value) => setForm({ ...form, price_irr: Number(value) * 10 })}
                   />
                 </FormField>
                 <FormField label="تخفیف (درصد)" hint="۰ تا ۱۰۰">

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -313,11 +314,12 @@ function LineRow({
               value={line.quantity}
               onChange={(v) => onChange({ ...line, quantity: v })}
             />
-            <NumField
-              label="قیمت واحد"
-              value={line.unit_price}
-              onChange={(v) => onChange({ ...line, unit_price: v })}
-            />
+            <label className="block text-xs text-[var(--text-tertiary)]">قیمت واحد
+              <MoneyInput
+                value={line.unit_price}
+                onChange={(v) => onChange({ ...line, unit_price: v })}
+              />
+            </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <NumField

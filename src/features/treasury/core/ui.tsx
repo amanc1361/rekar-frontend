@@ -1,9 +1,9 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button, SearchableSelect, type SearchableOption } from '@/components/ui';
-import { toEnglishDigits } from '@/lib/utils/jalali';
 import { listAccountsAction, partyInfoAction, searchPartiesAction } from './actions';
 import { KIND_LABEL, type AccountKind, type CashAccount, type PartyRef } from './types';
 
@@ -29,30 +29,8 @@ export function BalanceText({ value, className = '' }: { value: string | number;
 export function AmountInput({ value, onChange, id, placeholder, disabled, ...aria }: {
   value: string; onChange: (v: string) => void; id?: string; placeholder?: string; disabled?: boolean; 'aria-label'?: string;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const shown = value === '' ? '' : Number(value).toLocaleString('en-US');
-  return (
-    <input ref={ref} id={id} inputMode="numeric" dir="ltr" disabled={disabled} placeholder={placeholder} aria-label={aria['aria-label']}
-      value={shown}
-      onChange={(e) => {
-        const el = e.target;
-        const before = toEnglishDigits(el.value.slice(0, el.selectionStart ?? el.value.length)).replace(/[^\d]/g, '').length;
-        const raw = toEnglishDigits(el.value).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
-        onChange(raw);
-        window.requestAnimationFrame(() => {
-          const input = ref.current;
-          if (!input || document.activeElement !== input) return;
-          let digits = 0;
-          let pos = input.value.length;
-          for (let i = 0; i < input.value.length; i++) {
-            if (digits === before) { pos = i; break; }
-            if (/\d/.test(input.value[i])) digits++;
-          }
-          input.setSelectionRange(pos, pos);
-        });
-      }}
-      className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm outline-none focus:border-[var(--color-brand-500,#6366f1)] disabled:opacity-60" />
-  );
+  return <MoneyInput integer id={id} value={value} onChange={onChange} placeholder={placeholder}
+    disabled={disabled} aria-label={aria['aria-label']} className="h-9" />;
 }
 
 /** انتخاب طرف حساب با جست‌وجو و نمایش مانده از Accounting */

@@ -27,7 +27,7 @@ it('locks the cash account and uses the shift date when a linked drawer is selec
   const account=screen.getByLabelText(/صندوق نقدی/) as HTMLSelectElement;
   expect(account.value).toBe(ids.warehouse);expect(account.disabled).toBe(true);
   expect((screen.getByLabelText(/تاریخ قبض/) as HTMLInputElement).disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText(/مبلغ \(ریال\)/),{target:{value:'۳۰'}});
+  fireEvent.input(screen.getByLabelText(/مبلغ \(ریال\)/),{target:{value:'۳۰'}});
   fireEvent.submit(screen.getByRole('button',{name:'ثبت دریافت پول'}).closest('form')!);
   await waitFor(()=>expect(mocks.save).toHaveBeenCalledTimes(1));
   const sent=mocks.save.mock.calls[0][2];

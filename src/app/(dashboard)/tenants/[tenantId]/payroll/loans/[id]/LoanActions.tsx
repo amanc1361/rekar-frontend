@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -142,7 +143,7 @@ export function LoanActions({ tenantId, loan }: Props) {
         </FormField>
         <div className="grid grid-cols-2 gap-3">
           <FormField label="مبلغ هر قسط" required>
-            <Input type="number" value={installmentAmount} onChange={(e) => setInstallmentAmount(e.target.value)} dir="ltr" min={0} required />
+            <MoneyInput value={installmentAmount} onChange={(value) => setInstallmentAmount(value)} required />
           </FormField>
           <FormField label="تعداد اقساط" required>
             <Input type="number" value={installmentCount} onChange={(e) => setInstallmentCount(e.target.value)} dir="ltr" min={loan.paid_installments || 1} required />

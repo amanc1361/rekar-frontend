@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -14,6 +15,14 @@ import { retailBase } from './access';
 const select = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm';
 const panel = 'max-w-3xl space-y-5 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-primary)] p-5';
 const ri = (lists: PriceList[]) => lists.filter((l) => l.is_active && l.currency_code === 'IRR' && !l.base_price_list_id);
+function FormMoneyInput({ id, name, defaultValue = '' }: { id: string; name: string; defaultValue?: string }) {
+  const [value, setValue] = useState(defaultValue);
+  return <>
+    <MoneyInput id={id} value={value} onChange={setValue} required />
+    <input type="hidden" name={name} value={value} />
+  </>;
+}
+
 function useSave() {
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +52,6 @@ export function SimpleProductForm({ tenantId, units, priceLists, taxes, nextCode
       return true;
     });
   }}>
-    {save.error && <Alert variant="danger">{save.error}</Alert>}
     {!activeUnits.length && <Alert variant="warning">ابتدا واحد کالا را در محیط کامل تعریف کنید.</Alert>}
     {!lists.length && <Alert variant="warning">ابتدا یک فهرست قیمت مستقل و فعال با واحد ریال در محیط کامل تعریف کنید.</Alert>}
     <div className="grid gap-4 sm:grid-cols-2">
@@ -51,12 +59,15 @@ export function SimpleProductForm({ tenantId, units, priceLists, taxes, nextCode
       <FormField label="کد کالا" htmlFor="retail-code" required><Input id="retail-code" name="code" defaultValue={nextCode} required maxLength={50} /></FormField>
       <FormField label="واحد کالا" htmlFor="retail-unit" required><select id="retail-unit" name="unitId" className={select} defaultValue={activeUnits.find((u) => u.name === 'عدد')?.id ?? activeUnits[0]?.id} required><option value="">انتخاب واحد</option>{activeUnits.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></FormField>
       <FormField label="بارکد (اختیاری)" htmlFor="retail-barcode"><Input id="retail-barcode" name="barcode" dir="ltr" maxLength={100} /></FormField>
-      <FormField label="قیمت فروش (ریال)" htmlFor="retail-price" required><Input id="retail-price" name="price" inputMode="decimal" required /></FormField>
+      <FormField label="قیمت فروش (ریال)" htmlFor="retail-price" required><FormMoneyInput id="retail-price" name="price" /></FormField>
       <FormField label="فهرست قیمت فروش" htmlFor="retail-list" required><select id="retail-list" name="priceListId" className={select} defaultValue={lists.find((l) => l.is_default)?.id ?? lists[0]?.id} required><option value="">انتخاب فهرست</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></FormField>
       <FormField label="مالیات کالا" htmlFor="retail-tax"><select id="retail-tax" name="taxProfileId" className={select} defaultValue={taxes.find((t) => t.is_default && t.is_active)?.id ?? ''}><option value="">بدون پروفایل مالیات</option>{taxes.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {Number(t.rate).toLocaleString('fa-IR')}٪</option>)}</select></FormField>
     </div>
     <p className="text-sm leading-7 text-[var(--text-secondary)]">این فرم کالای عادی می‌سازد. پس از ذخیره، موجودی اولیه را با رسید انبار وارد کنید. برای کالاهای سطحی، گونه‌دار یا دارای سریال از محیط کامل استفاده کنید.</p>
-    <Button type="submit" loading={save.busy} disabled={!lists.length || !activeUnits.length}>ذخیره کالا</Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="submit" loading={save.busy} disabled={!lists.length || !activeUnits.length}>ذخیره کالا</Button>
+      {save.error && <Alert variant="danger">{save.error}</Alert>}
+    </div>
   </form>;
 }
 
@@ -98,7 +109,7 @@ export function SimplePriceForm({ tenantId, product, priceLists }: { tenantId: s
     {save.error && <Alert variant="danger">{save.error}</Alert>}{done && <Alert variant="success">قیمت فروش ذخیره شد.</Alert>}
     <FormField label="فهرست قیمت" htmlFor="price-list"><select id="price-list" className={select} value={listId} onChange={(e) => { setListId(e.target.value); setDone(false); }}>{lists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></FormField>
     {blocked ? <Alert variant="info">این قیمت دارای بازه زمانی یا چند ردیف است؛ آن را در محیط کامل ویرایش کنید.</Alert> :
-      <FormField label={`قیمت هر ${product.base_unit_name} (ریال)`} htmlFor="sale-price" required><Input key={`${listId}:${matching[0]?.price ?? ''}`} id="sale-price" name="price" defaultValue={matching[0]?.price ?? ''} inputMode="decimal" required /></FormField>}
+      <FormField label={`قیمت هر ${product.base_unit_name} (ریال)`} htmlFor="sale-price" required><FormMoneyInput key={`${listId}:${matching[0]?.price ?? ''}`} id="sale-price" name="price" defaultValue={matching[0]?.price ?? ''} /></FormField>}
     <Button type="submit" loading={save.busy} disabled={blocked || !listId}>ذخیره قیمت</Button>
   </form>;
 }
@@ -124,7 +135,7 @@ export function OpeningForm({ tenantId, product, warehouses, minDate, maxDate }:
     <FormField label="انبار" htmlFor="opening-warehouse" required><select id="opening-warehouse" name="warehouseId" className={select} defaultValue={warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id} required><option value="">انتخاب انبار</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></FormField>
     <FormField label="تاریخ رسید" htmlFor="opening-date" required><JalaliDateInput id="opening-date" value={date} onChange={setDate} min={minDate} max={maxDate} required /></FormField>
     <FormField label={`موجودی اولیه (${product.base_unit_name})`} htmlFor="opening-quantity" required><Input id="opening-quantity" name="quantity" inputMode="decimal" required /></FormField>
-    <FormField label={`بهای خرید هر ${product.base_unit_name} (ریال)`} htmlFor="opening-cost" required><Input id="opening-cost" name="unitCost" inputMode="decimal" required /></FormField>
+    <FormField label={`بهای خرید هر ${product.base_unit_name} (ریال)`} htmlFor="opening-cost" required><FormMoneyInput id="opening-cost" name="unitCost" /></FormField>
     {(product.specification_definitions ?? []).filter((definition) => definition.scope === 'receipt').map((definition) => (
       <FormField key={definition.id} label={`${definition.label}${definition.unit ? ` (${definition.unit})` : ''}`} required={definition.required}>
         {definition.kind === 'select' ? <select name={`spec:${definition.id}`} className={select} required={definition.required}><option value="">— انتخاب —</option>{definition.options.map((option) => <option key={option} value={option}>{option}</option>)}</select>

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition } from 'react';
 import { Calculator, Play, RefreshCw, FileText, AlertCircle } from 'lucide-react';
 import {
@@ -132,7 +133,7 @@ export function CalculatorClient({ tenantId, employees, presetEmployeeId }: Prop
                 <Input type="number" value={overtimeHours} onChange={(e) => setOvertimeHours(e.target.value)} dir="ltr" min={0} step="0.5" />
               </FormField>
               <FormField label="پاداش (ریال)">
-                <Input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={bonus} onChange={(value) => setBonus(value)} />
               </FormField>
             </div>
           </CardContent>
@@ -143,13 +144,13 @@ export function CalculatorClient({ tenantId, employees, presetEmployeeId }: Prop
             <h2 className="font-semibold">کسورات (ریال)</h2>
             <div className="grid grid-cols-1 gap-3">
               <FormField label="قسط وام">
-                <Input type="number" value={loanDed} onChange={(e) => setLoanDed(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={loanDed} onChange={(value) => setLoanDed(value)} />
               </FormField>
               <FormField label="مساعده">
-                <Input type="number" value={advanceDed} onChange={(e) => setAdvanceDed(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={advanceDed} onChange={(value) => setAdvanceDed(value)} />
               </FormField>
               <FormField label="سایر کسورات">
-                <Input type="number" value={otherDed} onChange={(e) => setOtherDed(e.target.value)} dir="ltr" min={0} />
+                <MoneyInput value={otherDed} onChange={(value) => setOtherDed(value)} />
               </FormField>
             </div>
           </CardContent>

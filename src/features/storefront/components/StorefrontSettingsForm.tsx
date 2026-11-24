@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from '@/features/accounting/components/MoneyInput';
 import { useState, useTransition } from "react";
 import {
   ArrowDown,
@@ -500,12 +501,11 @@ export function StorefrontSettingsForm({
               />
             </FormField>
             <FormField label="حداقل سفارش" hint="صفر = بدون محدودیت">
-              <Input
+              <MoneyInput
                 value={minOrderAmount}
-                onChange={(e) =>
-                  setMinOrderAmount(e.target.value.replace(/[^0-9.,]/g, ""))
+                onChange={(value) =>
+                  setMinOrderAmount(value.replace(/[^0-9.,]/g, ""))
                 }
-                dir="ltr"
                 placeholder="0"
               />
             </FormField>

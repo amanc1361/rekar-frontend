@@ -317,7 +317,7 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
 
                 {frequency === 'monthly' && (
                   <FormField label="روز ماه (۱-۳۱)" required htmlFor="rec_dom">
-                    <MoneyInput value={dayOfMonth} onChange={setDayOfMonth} />
+                    <Input id="rec_dom" inputMode="numeric" value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)} />
                   </FormField>
                 )}
 
@@ -357,7 +357,7 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
                   {selectedTemplate.variables.map((v) => (
                     <FormField key={v.key} label={v.label} htmlFor={`rec_var_${v.key}`}>
                       {v.type === 'number' ? (
-                        <MoneyInput
+                        <MoneyInput currency=""
                           value={varValues[v.key] ?? ''}
                           onChange={(val) => setVarValues({ ...varValues, [v.key]: val })}
                         />
