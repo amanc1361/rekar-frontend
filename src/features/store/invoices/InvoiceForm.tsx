@@ -556,7 +556,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                       className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
                   </td>
                 </tr>
-                {num(l.unit_price) > 0 && (
+                {!saleInvoice && num(l.unit_price) > 0 && (
                   <tr className="border-t border-[var(--border-primary)]/50">
                     <td colSpan={warehoused ? 6 : 5} />
                     <td colSpan={6} className="px-2 pb-1.5 pt-0.5">

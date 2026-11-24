@@ -38,8 +38,14 @@ it.each(['purchase', 'sale'] as const)('saves a %s invoice with services and no 
   expect(body.lines[0]).toMatchObject({ line_type: 'service', service_id: 'service', warehouse_id: null, unit_id: null, variant_id: null, quantity: '2' });
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/store/invoices/${kind}/saved`));
 });
-it('shows the unit price in Persian words directly below the price input', () => {
-  form('sale', serviceInvoice);
+it('shows the sale unit price in words only in the tooltip', () => {
+  const { container } = form('sale', serviceInvoice);
+  expect(screen.queryByText(/فی به حروف/)).toBeNull();
+  fireEvent.focus(container.querySelector('[data-grid-col="5"] input')!);
+  expect(screen.getByRole('tooltip').textContent).toBe('یک هزار ریال');
+});
+it('shows the purchase unit price in Persian words directly below the price input', () => {
+  form('purchase', serviceInvoice);
   const words = screen.getByText(/یک هزار ریال/);
   expect(words.textContent).toContain('فی به حروف:');
   expect(words.className).toContain('whitespace-nowrap');
