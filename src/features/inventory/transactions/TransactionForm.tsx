@@ -315,8 +315,12 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
                                 onChange={(e) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: e.target.value } })}>
                                 <option value="">— انتخاب —</option><option value="true">بله</option><option value="false">خیر</option>
                               </select>
+                            ) : definition.kind === 'date' ? (
+                              <JalaliDateInput aria-label={definition.label} required={definition.required}
+                                value={l.receiptSpecificationValues[definition.id] ?? ''}
+                                onChange={(date) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: date } })} />
                             ) : (
-                              <input className={cellCls} type={definition.kind === 'number' ? 'number' : definition.kind === 'date' ? 'date' : 'text'}
+                              <input className={cellCls} type={definition.kind === 'number' ? 'number' : 'text'}
                                 value={l.receiptSpecificationValues[definition.id] ?? ''}
                                 onChange={(e) => update(l.key, { receiptSpecificationValues: { ...l.receiptSpecificationValues, [definition.id]: e.target.value } })} />
                             )}
@@ -349,8 +353,8 @@ export function TransactionForm({ tenantId, direction, types, warehouses, projec
                         <div className="space-y-1">
                           <input className={cellCls} dir="ltr" placeholder="شماره‌ی بچ" value={l.batch_number} onChange={(e) => update(l.key, { batch_number: e.target.value })} />
                           <div className="grid grid-cols-2 gap-1">
-                            <JalaliDateInput value={l.production_date} onChange={(isoDate) => update(l.key, { production_date: isoDate })} />
-                            <JalaliDateInput value={l.expiration_date} onChange={(isoDate) => update(l.key, { expiration_date: isoDate })} />
+                            <JalaliDateInput aria-label="تاریخ تولید" value={l.production_date} onChange={(isoDate) => update(l.key, { production_date: isoDate })} />
+                            <JalaliDateInput aria-label="تاریخ انقضا" value={l.expiration_date} onChange={(isoDate) => update(l.key, { expiration_date: isoDate })} />
                           </div>
                         </div>
                       ) : (

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { useCalendarFormat } from '@/features/tenant/CalendarPreference';
 import { cn } from '@/lib/utils';
 import {
   addJalaliMonths,
@@ -22,6 +23,7 @@ import {
 } from '@/lib/utils/jalali';
 
 type JalaliDateInputProps = {
+  'aria-label'?: string;
   id?: string;
   name?: string;
   value: string;
@@ -108,7 +110,23 @@ function addJalaliDays(date: JalaliDate, amount: number): JalaliDate {
   return isoToJalali(nextIso) ?? date;
 }
 
-export function JalaliDateInput({
+export function JalaliDateInput(props: JalaliDateInputProps) {
+  const format = useCalendarFormat();
+  if (format === 'jalali') return <PersianDateInput {...props} />;
+
+  const { onChange, value, error, className, ...attributes } = props;
+  return (
+    <div className={cn('relative', className)}>
+      <input {...attributes} type="date" dir="ltr" value={value.slice(0, 10)}
+        aria-invalid={error || undefined} onChange={(event) => onChange(event.target.value)}
+        className={cn('h-11 w-full rounded-md border bg-[var(--bg-primary)] px-3 text-sm',
+          error ? 'border-[var(--danger)]' : 'border-[var(--border-primary)]')} />
+    </div>
+  );
+}
+
+function PersianDateInput({
+  'aria-label': ariaLabel,
   id,
   name,
   value,
@@ -484,7 +502,7 @@ export function JalaliDateInput({
 
   return (
     <div ref={rootRef} onBlur={handleBlur} className={cn('relative', className)}>
-      {name && <input type="hidden" name={name} value={value} />}
+      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
       <div className="relative min-w-[7.5rem]">
         <button
           type="button"
@@ -504,6 +522,7 @@ export function JalaliDateInput({
         <input
           ref={inputRef}
           id={id}
+          aria-label={ariaLabel}
           value={textValue}
           onChange={(event) => handleTextChange(event.target)}
           onFocus={() => setIsOpen(true)}

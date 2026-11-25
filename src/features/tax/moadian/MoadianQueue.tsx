@@ -182,9 +182,10 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     e.preventDefault();
     if (!detail) return;
     const f = new FormData(e.currentTarget);
-    const localDate = String(f.get('payment_date'));
+    const localDate = new Date(`${f.get('payment_date')}T${f.get('payment_time')}`);
+    if (!Number.isFinite(localDate.getTime())) return setError('تاریخ و ساعت پرداخت را بررسی کنید.');
     const r = await sendMoadianPaymentAction(tenantId, detail.id, { amount: String(f.get('amount')), method: String(f.get('method')),
-      payment_date: new Date(localDate).toISOString(), terminal_number: String(f.get('terminal_number') ?? ''), reference_number: String(f.get('reference_number') ?? '') });
+      payment_date: localDate.toISOString(), terminal_number: String(f.get('terminal_number') ?? ''), reference_number: String(f.get('reference_number') ?? '') });
     if (r.status === 'error') return setError(r.message);
     setError(null); setResults([{ id: detail.id, number: detail.source_number, outcome: 'sent', status: detail.status, messages: [`پرداخت رسمی: ${r.data.status}${r.data.message ? ` — ${r.data.message}` : ''}`] }]);
     const p = await moadianPaymentsAction(tenantId, detail.id); if (p.status === 'success') setPayments(p.data);
@@ -343,7 +344,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                 <option value="TRANSFER">انتقال به حساب</option><option value="CHEQUE">چک</option><option value="CASH">نقد</option><option value="POS">پوز</option>
                 <option value="INTERNET">درگاه اینترنتی</option><option value="CARD">کارت‌به‌کارت</option><option value="BARTER">تهاتر</option><option value="OTHER">سایر</option>
               </select>
-              <Input required type="datetime-local" name="payment_date" aria-label="تاریخ پرداخت" />
+              <Input required type="date" name="payment_date" aria-label="تاریخ پرداخت" />
+              <Input required type="time" name="payment_time" aria-label="ساعت پرداخت" />
               <Input name="terminal_number" dir="ltr" placeholder="شماره پایانه (اختیاری)" aria-label="شماره پایانه" />
               <Input name="reference_number" dir="ltr" placeholder="شماره مرجع" aria-label="شماره مرجع پرداخت" />
               <Button type="submit" size="sm" variant="primary" loading={pending}>ارسال پرداخت</Button>

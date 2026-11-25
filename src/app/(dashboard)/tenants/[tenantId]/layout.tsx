@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SubscriptionBanner } from '@/components/layout/SubscriptionBanner';
+import { CalendarPreference } from '@/features/tenant/CalendarPreference';
 import { PermissionsProvider } from '@/features/rbac/hooks/PermissionsContext';
 import { getWorkspaceNavigation } from '@/features/tenant/workspace-navigation';
 import { WorkspaceShortcuts } from '@/features/tenant/components/WorkspaceShortcuts';
@@ -46,7 +47,9 @@ export default async function TenantLayout({ children, params }: Props) {
         />
       )}
       <SubscriptionBanner tenantId={tenantId} />
-      <WorkspaceShortcuts tenantId={tenantId} links={destinations}>{children}</WorkspaceShortcuts>
+      <CalendarPreference format={tenantDetails?.settings?.date_format}>
+        <WorkspaceShortcuts tenantId={tenantId} links={destinations}>{children}</WorkspaceShortcuts>
+      </CalendarPreference>
     </PermissionsProvider>
   );
 }

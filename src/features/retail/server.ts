@@ -19,7 +19,7 @@ export const loadRetailContext = cache(async (tenantId: string) => {
   const access = { isOwner: permissions.isOwner, permissions: permissions.permissions,
     modules: entitlements.data, activeSubscriptions: status.data.active_modules };
   if (!permissions.tenantDetails.tenant.is_active || !canUseRetail(access)) redirect('/retail?unavailable=1');
-  return { user, tenant: permissions.tenantDetails.tenant, access };
+  return { user, dateFormat: permissions.tenantDetails.settings?.date_format, tenant: permissions.tenantDetails.tenant, access };
 });
 
 export async function requireRetailArea(tenantId: string, area: RetailArea) {

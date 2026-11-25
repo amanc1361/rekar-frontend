@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import {
   forwardRef,
+  useState,
   type ChangeEvent,
   type InputHTMLAttributes,
   type ReactNode,
@@ -20,17 +21,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { error, iconStart, iconEnd, className, wrapperClassName, ...rest },
   ref
 ) {
+  const [localDate, setLocalDate] = useState(typeof rest.defaultValue === 'string' ? rest.defaultValue : '');
   if (rest.type === 'date') {
-    const value = typeof rest.value === 'string' ? rest.value : '';
+    const value = typeof rest.value === 'string' ? rest.value : localDate;
     const min = typeof rest.min === 'string' ? rest.min : undefined;
     const max = typeof rest.max === 'string' ? rest.max : undefined;
 
     return (
       <JalaliDateInput
+        aria-label={rest['aria-label']}
         id={rest.id}
         name={rest.name}
         value={value}
         onChange={(nextValue) => {
+          if (rest.value === undefined) setLocalDate(nextValue);
           const event = {
             target: { value: nextValue, name: rest.name, id: rest.id },
             currentTarget: { value: nextValue, name: rest.name, id: rest.id },

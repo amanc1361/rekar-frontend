@@ -61,6 +61,7 @@ export function PurchaseImport({
     [currency, setCurrency] = useState(''),
     [number, setNumber] = useState(''),
     [date, setDate] = useState(''),
+    [unrecognizedDate, setUnrecognizedDate] = useState(''),
     [supplier, setSupplier] = useState('');
   useEffect(() => {
     if (!source) return;
@@ -92,6 +93,7 @@ export function PurchaseImport({
     setVat('');
     setCurrency('');
     setDate('');
+    setUnrecognizedDate('');
     setNumber('');
     setSupplier('');
     try {
@@ -100,7 +102,9 @@ export function PurchaseImport({
       setRaw(result.text);
       const header = purchaseHeader(result.text, result.supplier);
       setNumber(header.number);
-      setDate(header.date);
+      const parsedDate = parseJalaliInput(header.date);
+      setDate(parsedDate ? jalaliToIso(parsedDate) : '');
+      setUnrecognizedDate(parsedDate ? '' : header.date);
       setSupplier(header.supplier);
       setTotal(header.total);
       setVat(header.vat);
@@ -156,6 +160,10 @@ export function PurchaseImport({
   }
   function apply() {
     if (!source) return;
+    if (unrecognizedDate) {
+      setError('تاریخ خوانده‌شده از فاکتور را اصلاح کنید.');
+      return;
+    }
     const selected = rows.filter((r) => r.selected),
       factor = currency === 'toman' ? 10n : 1n;
     const money = (s: string) => {
@@ -165,11 +173,6 @@ export function PurchaseImport({
       const scaled = BigInt(whole + fraction) * factor;
       return scaled % scale === 0n ? (scaled / scale).toString() : '';
     };
-    const parsedDate = date ? parseJalaliInput(toEnglishDigits(date)) : null;
-    if (date && !parsedDate) {
-      setError('تاریخ شمسی را بررسی کنید.');
-      return;
-    }
     if ((total.trim() && !money(total)) || (vat.trim() && !money(vat))) {
       setError('جمع یا مالیات سند را در واحد پول انتخابی بررسی کنید.');
       return;
@@ -206,7 +209,7 @@ export function PurchaseImport({
       file: source,
       total: money(total),
       vat: money(vat),
-      date: parsedDate ? jalaliToIso(parsedDate) : '',
+      date,
       number,
       supplier,
       rows: selected.map((r) => ({
@@ -282,8 +285,12 @@ export function PurchaseImport({
               <Input value={number} onChange={(e) => setNumber(e.target.value)} />
             </label>
             <label>
-              تاریخ فاکتور (شمسی)
-              <Input value={date} onChange={(e) => setDate(e.target.value)} />
+              تاریخ فاکتور
+              <Input type="date" value={date} onChange={(e) => {
+                setDate(e.target.value);
+                setUnrecognizedDate('');
+              }} />
+              {unrecognizedDate && <span>تاریخ خوانده‌شده نامعتبر است ({unrecognizedDate}). تاریخ صحیح را وارد کنید.</span>}
             </label>
             <label>
               واحد پول سند{' '}
