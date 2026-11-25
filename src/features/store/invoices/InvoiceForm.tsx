@@ -48,6 +48,11 @@ const cellCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-
 let seq = 0;
 const key = () => `l${++seq}`;
 const num = (v: string) => Number(normalizeSurfaceNumber((v || '0').replace(/,/g, '')));
+const expirationSpecification = (line: FormLine) => line.receipt_specification_definitions?.find((definition) =>
+  definition.id === 'builtin-expiration-date' ||
+  (definition.label.trim() === 'تاریخ مصرف' && definition.kind === 'date' && definition.scope === 'receipt'));
+const otherReceiptSpecifications = (line: FormLine) =>
+  line.receipt_specification_definitions?.filter((definition) => definition !== expirationSpecification(line)) ?? [];
 
 function ReceiptSpecificationInput({ definition, value, onChange }: {
   definition: SpecificationDefinition; value: string; onChange: (value: string) => void;
@@ -501,9 +506,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       {retail && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> جزئیات بیشتر: تخفیف، انبار هر ردیف، هزینه‌ها و پیوست</label>}
       <section className="rounded-xl border border-[var(--border-primary)]">
         <div className="overflow-x-auto">
-          <table className={`w-full text-sm ${advanced ? "min-w-[1100px]" : "min-w-[700px]"}`}>
+          <table className={`w-full text-sm ${advanced ? (kind === 'purchase' ? "min-w-[1250px]" : "min-w-[1100px]") : "min-w-[700px]"}`}>
             <thead className="bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary)]">
-              <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ''].map((h, i) => (
+              <tr>{['#', 'نوع', 'کالا / خدمت', ...(warehoused ? ['انبار'] : []), 'مقدار', 'واحد', 'فی', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف', 'خالص', ...(kind === 'purchase' ? ['تاریخ مصرف'] : []), ''].map((h, i) => (
                 <th key={i} className={`${!advanced && ['انبار', 'تخفیف ٪', 'تخفیف (مبلغ)', 'شرح ردیف'].includes(h) ? "hidden" : ""} px-2 py-2 text-start font-medium`}>{h}</th>))}</tr>
             </thead>
             <tbody>
@@ -580,6 +585,17 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
                   <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>
+                  {kind === 'purchase' && (
+                    <td className="w-44 min-w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(9)}>
+                      {l.line_type === 'goods' && expirationSpecification(l)
+                        ? <ReceiptSpecificationInput definition={expirationSpecification(l)!}
+                            value={l.receipt_specification_values?.[expirationSpecification(l)!.id] ?? ''}
+                            onChange={(value) => setLine(l.key, { receipt_specification_values: {
+                              ...l.receipt_specification_values, [expirationSpecification(l)!.id]: value,
+                            } })} />
+                        : <span className="flex h-9 items-center justify-center text-[var(--text-tertiary)]">—</span>}
+                    </td>
+                  )}
                   <td className="px-1 py-1">
                     <button type="button" aria-label="حذف ردیف" title="حذف ردیف (Ctrl+Delete)" onClick={() => removeLine(i)} tabIndex={-1}
                       className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-tertiary)] hover:text-[var(--danger)]"><Trash2 size={14} /></button>
@@ -588,7 +604,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                 {!saleInvoice && num(l.unit_price) > 0 && (
                   <tr className="border-t border-[var(--border-primary)]/50">
                     <td colSpan={warehoused ? 6 : 5} />
-                    <td colSpan={6} className="px-2 pb-1.5 pt-0.5">
+                    <td colSpan={kind === 'purchase' ? 7 : 6} className="px-2 pb-1.5 pt-0.5">
                       <p className="whitespace-nowrap text-[10px] leading-4 text-[var(--text-tertiary)]" title={amountToPersianWords(num(l.unit_price))}>
                         <span className="font-medium">فی به حروف: </span>{amountToPersianWords(num(l.unit_price))}
                       </p>
@@ -604,12 +620,12 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     </td>
                   </tr>
                 )}
-                {kind === 'purchase' && l.line_type === 'goods' && (l.receipt_specification_definitions?.length ?? 0) > 0 && (
+                {kind === 'purchase' && l.line_type === 'goods' && otherReceiptSpecifications(l).length > 0 && (
                   <tr className="bg-[var(--bg-secondary)]/40">
                     <td />
-                    <td colSpan={11} className="px-2 pb-2 pt-1">
+                    <td colSpan={12} className="px-2 pb-2 pt-1">
                       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {l.receipt_specification_definitions!.map((definition) => (
+                        {otherReceiptSpecifications(l).map((definition) => (
                           <FormField key={definition.id} label={definition.label} required={definition.required}>
                             <ReceiptSpecificationInput definition={definition} value={l.receipt_specification_values?.[definition.id] ?? ''}
                               onChange={(value) => setLine(l.key, { receipt_specification_values: { ...l.receipt_specification_values, [definition.id]: value } })} />

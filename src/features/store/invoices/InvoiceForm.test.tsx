@@ -138,6 +138,7 @@ it('shows and saves the purchase receipt expiration date configured on the produ
   fireEvent.focus(screen.getByRole('combobox', { name: 'کالا' }));
   fireEvent.mouseDown(await screen.findByRole('option', { name: /کالای تاریخ‌دار/ }));
   fireEvent.change(screen.getByLabelText('مقدار'), { target: { value: '2' } });
+  expect(screen.getByLabelText('تاریخ مصرف').closest('tr')).toBe(screen.getByRole('combobox', { name: 'کالا' }).closest('tr'));
   fireEvent.change(screen.getByLabelText('تاریخ مصرف'), { target: { value: '2027-01-15' } });
   fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
