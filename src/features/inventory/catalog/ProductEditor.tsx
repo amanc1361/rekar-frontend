@@ -36,6 +36,11 @@ const TRACKING: { v: TrackingType; label: string; hint: string }[] = [
   { v: 'serial', label: 'شماره سریال', hint: 'موبایل، لپ‌تاپ، تجهیزات — هر واحد یک سریال' },
 ];
 
+const EXPIRATION_SPECIFICATION_ID = 'builtin-expiration-date';
+const isExpirationSpecification = (definition: SpecificationDefinition) =>
+  definition.id === EXPIRATION_SPECIFICATION_ID ||
+  (definition.label.trim() === 'تاریخ مصرف' && definition.kind === 'date' && definition.scope === 'receipt');
+
 const card = 'min-w-0 space-y-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated,var(--bg-primary))] p-3 sm:p-4';
 const selectCls = 'h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 text-sm disabled:opacity-60';
 const numCls = 'h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm tabular-nums outline-none focus:border-[var(--color-brand-500)]';
@@ -127,6 +132,24 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
   const [taxMapping, setTaxMapping] = useState<TaxMappingDraft>({ item: null, code: '', unitCode: '' });
   const [pending, start] = useTransition();
   const set = <K extends keyof SaveProductRequest>(k: K, v: SaveProductRequest[K]) => setF((s) => ({ ...s, [k]: v }));
+  const hasExpirationDate = f.specification_definitions.some(isExpirationSpecification);
+  const setHasExpirationDate = (enabled: boolean) => setF((current) => {
+    const definitions = current.specification_definitions.filter((definition) => !isExpirationSpecification(definition));
+    if (enabled) {
+      definitions.push({
+        id: EXPIRATION_SPECIFICATION_ID,
+        label: 'تاریخ مصرف',
+        kind: 'date',
+        scope: 'receipt',
+        unit: '',
+        required: false,
+        options: [],
+      });
+    }
+    const values = { ...current.specification_values };
+    for (const definition of current.specification_definitions.filter(isExpirationSpecification)) delete values[definition.id];
+    return { ...current, specification_definitions: definitions, specification_values: values };
+  });
 
   const unitName = (id: string | null) => units.find((u) => u.id === (id ?? f.base_unit_id))?.name ?? '';
   const productUnits = [f.base_unit_id, ...f.units.map((u) => u.unit_id)].filter(Boolean);
@@ -314,6 +337,15 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
                   : 'شماره سریال هر واحد در رسید انبار ثبت می‌شود و در خروج، تعداد سریال‌ها باید با مقدار برابر باشد.'}
               </p>
             )}
+            <label className="flex items-start gap-2 rounded-md border border-[var(--border-primary)] px-3 py-2.5 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={hasExpirationDate} onChange={(e) => setHasExpirationDate(e.target.checked)} />
+              <span>
+                <span className="block font-medium">ثبت تاریخ مصرف در فاکتور خرید</span>
+                <span className="mt-0.5 block text-xs text-[var(--text-tertiary)]">
+                  مشخصهٔ «تاریخ مصرف» با نوع تاریخ و محل مقداردهی هنگام ورود انبار برای این کالا ساخته می‌شود.
+                </span>
+              </span>
+            </label>
           </Section>
 
           <SpecificationsSection definitions={f.specification_definitions} values={f.specification_values}

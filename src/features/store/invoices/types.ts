@@ -1,4 +1,5 @@
 import type { VariantAttributeValue } from '@/features/printtemplates/types';
+import type { SpecificationDefinition, SpecificationValues } from '@/features/inventory/catalog/types';
 /** فاکتورهای فروشگاه (خرید، فروش) — انواع مشترک مطابق API backend (هسته‌ی invoicing) */
 
 export type InvoiceKind = 'purchase' | 'sale' | 'proforma';
@@ -29,6 +30,8 @@ export type InvoiceLine = {
   item_code: string; item_name: string; unit_name: string;
   quantity: string; unit_price: string; discount_percent: string; discount_amount: string;
   gross_amount: string; net_amount: string; allocated_charges: string; vat_rate: string; vat_amount: string; description: string;
+  receipt_specification_definitions?: SpecificationDefinition[];
+  receipt_specification_values?: SpecificationValues;
   /** فقط ردیف خدمت فاکتور فروش: کارکن انجام‌دهنده و سهم ثبت‌شده */
   employee_share?: { performed_by_party_id: string; performed_by_code: string; performed_by_name: string; employee_share_type: '' | EmployeeShareType;
     employee_share_percent: string | null; employee_share_amount: string } | null;
@@ -63,6 +66,8 @@ export type Invoice = {
 export type LineInput = {
   line_type: LineType; variant_id: string | null; warehouse_id: string | null; unit_id: string | null; service_id: string | null;
   quantity: string; unit_price: string; discount_mode: DiscountMode; discount_percent: string; discount_amount: string; description: string;
+  receipt_specification_values?: SpecificationValues;
+  receipt_specification_definitions?: SpecificationDefinition[];
   /** فقط ردیف خدمت فاکتور فروش */
   performed_by_party_id?: string | null; employee_share_type?: '' | EmployeeShareType; employee_share_percent?: string; employee_share_amount?: string;
   /** فقط ردیف کالای فاکتور فروش با واحد سطحی */
@@ -87,6 +92,7 @@ export type GoodsItem = {
   units: { id: string; name: string; factor: string; group?: string }[]; vat_rate: string; default_price: string;
   /** موجودی انبار ردیف و همه‌ی انبارها (واحد اصلی) */
   stock: string; total_stock: string;
+  receipt_specification_definitions?: SpecificationDefinition[];
 };
 
 export type PartyInfo = { id: string; code: string; name: string; mobile: string; balance: string };

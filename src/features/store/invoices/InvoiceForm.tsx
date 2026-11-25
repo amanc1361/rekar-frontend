@@ -30,6 +30,7 @@ import { itemCodesAction } from '@/features/tax/moadian/actions';
 import { ChargesEditor } from './ChargesEditor';
 import type { ChargeInput, GoodsItem, Invoice, InvoiceInput, InvoiceKind, LineInput, LineType, PartyInfo, Settlement } from './types';
 import { KIND, SETTLEMENT_LABEL } from './types';
+import type { SpecificationDefinition } from '@/features/inventory/catalog/types';
 
 const showPurchaseDocumentImport = false;
 
@@ -48,12 +49,33 @@ let seq = 0;
 const key = () => `l${++seq}`;
 const num = (v: string) => Number(normalizeSurfaceNumber((v || '0').replace(/,/g, '')));
 
+function ReceiptSpecificationInput({ definition, value, onChange }: {
+  definition: SpecificationDefinition; value: string; onChange: (value: string) => void;
+}) {
+  if (definition.kind === 'date') {
+    return <JalaliDateInput aria-label={definition.label} value={value} onChange={onChange} required={definition.required} />;
+  }
+  if (definition.kind === 'select') {
+    return <select className={cellCls} aria-label={definition.label} value={value} onChange={(e) => onChange(e.target.value)} required={definition.required}>
+      <option value="">— انتخاب —</option>{definition.options.map((option) => <option key={option} value={option}>{option}</option>)}
+    </select>;
+  }
+  if (definition.kind === 'boolean') {
+    return <select className={cellCls} aria-label={definition.label} value={value} onChange={(e) => onChange(e.target.value)} required={definition.required}>
+      <option value="">— انتخاب —</option><option value="true">بله</option><option value="false">خیر</option>
+    </select>;
+  }
+  return <Input aria-label={definition.label} type={definition.kind === 'number' ? 'number' : 'text'} value={value}
+    onChange={(e) => onChange(e.target.value)} required={definition.required} />;
+}
+
 function emptyLine(type: LineType, warehouseId: string | null): FormLine {
   return {
     key: key(), line_type: type, variant_id: null, warehouse_id: type === 'goods' ? warehouseId : null, unit_id: null, service_id: null,
     length: null, width: null, piece_count: '', quantity: '', unit_price: '', discount_mode: 'amount', discount_percent: '', discount_amount: '', description: '',
     item_label: '', item_code: '', unit_name: '', units: [], vat_rate: '0',
     performed_by_party_id: null, employee_share_type: '', employee_share_percent: '', employee_share_amount: '', performer_label: '',
+    receipt_specification_definitions: [], receipt_specification_values: {},
   };
 }
 
@@ -67,6 +89,8 @@ function fromInvoice(inv: Invoice): FormLine[] {
     performed_by_party_id: l.employee_share?.performed_by_party_id ?? null, employee_share_type: l.employee_share?.employee_share_type ?? '',
     employee_share_percent: l.employee_share?.employee_share_percent ?? '', employee_share_amount: l.employee_share?.employee_share_type === 'fixed_amount' ? l.employee_share.employee_share_amount : '',
     performer_label: l.employee_share ? `${l.employee_share.performed_by_code} — ${l.employee_share.performed_by_name}` : '',
+    receipt_specification_definitions: l.receipt_specification_definitions ?? [],
+    receipt_specification_values: l.receipt_specification_values ?? {},
   }));
 }
 
@@ -75,6 +99,7 @@ function lineFromGoods(g: GoodsItem, warehouseId: string | null): FormLine {
     ...emptyLine('goods', warehouseId), variant_id: g.variant_id, item_label: g.name, item_code: g.code, units: g.units,
     unit_id: g.base_unit_id, unit_name: g.units.find((u) => u.id === g.base_unit_id)?.name ?? '', vat_rate: g.vat_rate,
     unit_price: Number(g.default_price) > 0 ? g.default_price : '',
+    receipt_specification_definitions: g.receipt_specification_definitions ?? [], receipt_specification_values: {},
   };
 }
 
@@ -311,6 +336,10 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       if (!l.variant_id && !l.service_id) continue;
       if (sourceRows[l.key] && !l.unit_price.trim()) return `فی ردیف ${i + 1} را از روی سند وارد کنید.`;
       if (warehoused && l.line_type === 'goods' && !l.warehouse_id) return `ردیف ${i + 1}: انبار الزامی است`;
+      if (kind === 'purchase') {
+        const missing = l.receipt_specification_definitions?.find((definition) => definition.required && !l.receipt_specification_values?.[definition.id]?.trim());
+        if (missing) return `ردیف ${i + 1}: مقدار «${missing.label}» را وارد کنید`;
+      }
       if (surface(l) && !surfaceQuantity(l.length ?? '', l.width ?? '', l.piece_count ?? '1')) return `ردیف ${i + 1}: طول و عرض مثبت و تعداد صحیح بزرگ‌تر از صفر را وارد کنید (واحد سطحی)`;
       if (!(num(l.quantity) > 0)) return `ردیف ${i + 1}: مقدار باید بیشتر از صفر باشد`;
     }
@@ -572,6 +601,21 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                     <td colSpan={warehoused ? 11 : 10} className="px-1 pb-2">
                       <SurfaceDimensions line={l} unitName={l.unit_name}
                         onChange={(length, width, piece_count) => setLine(l.key, { length, width, piece_count, quantity: surfaceQuantity(length, width, piece_count) })} />
+                    </td>
+                  </tr>
+                )}
+                {kind === 'purchase' && l.line_type === 'goods' && (l.receipt_specification_definitions?.length ?? 0) > 0 && (
+                  <tr className="bg-[var(--bg-secondary)]/40">
+                    <td />
+                    <td colSpan={11} className="px-2 pb-2 pt-1">
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {l.receipt_specification_definitions!.map((definition) => (
+                          <FormField key={definition.id} label={definition.label} required={definition.required}>
+                            <ReceiptSpecificationInput definition={definition} value={l.receipt_specification_values?.[definition.id] ?? ''}
+                              onChange={(value) => setLine(l.key, { receipt_specification_values: { ...l.receipt_specification_values, [definition.id]: value } })} />
+                          </FormField>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 )}
