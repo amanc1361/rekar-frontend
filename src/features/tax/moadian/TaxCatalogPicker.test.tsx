@@ -38,3 +38,25 @@ it('searches on Enter, shows 50 ranked results at a time and loads the next page
   expect(mocks.search).toHaveBeenNthCalledWith(2, 'tenant-a', 'شیر', 50, 50);
   expect(screen.queryByRole('button', { name: 'نمایش نتایج بیشتر' })).toBeNull();
 });
+
+it.each(['2720000002221', '۲۷۲۰۰۰۰۰۰۲۲۲۱'])('identifies the submitted code in an empty search for %s', async (code) => {
+  mocks.search.mockResolvedValueOnce({ status: 'success', data: { items: [], has_more: false, next_offset: 0 } });
+  render(<TaxCatalogPicker tenantId="tenant-a" productName="" unitName="" value={{ item: null, code: '', unitCode: '' }} onChange={vi.fn()} />);
+  await act(async () => { fireEvent.change(screen.getByLabelText('شناسه مالیاتی کالا'), { target: { value: code } }); });
+  expect(mocks.search).toHaveBeenCalledWith('tenant-a', '2720000002221', 50, 0);
+  expect(screen.getByRole('status').textContent).toContain(`برای شناسهٔ 2720000002221 در کاتالوگ فعلی رکار نتیجه‌ای پیدا نشد.`);
+});
+
+it('searches a pasted RTL identifier and lets the user choose the exact result', async () => {
+  const soda = item('2720000002221', 'نوشابه');
+  const onChange = vi.fn();
+  mocks.search.mockResolvedValueOnce({ status: 'success', data: { items: [soda], has_more: false, next_offset: 1 } });
+  render(<TaxCatalogPicker tenantId="tenant-a" productName="" unitName="" value={{ item: null, code: '', unitCode: '' }} onChange={onChange} />);
+  const field = screen.getByLabelText('شناسه مالیاتی کالا');
+  fireEvent.change(field, { target: { value: '۲۷۲۰۰۰' } });
+  expect(mocks.search).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.change(field, { target: { value: '\u200f۲۷۲۰۰۰۰۰۰۲۲۲۱\u200e' } }); });
+  expect(mocks.search).toHaveBeenCalledWith('tenant-a', soda.code, 50, 0);
+  fireEvent.click(screen.getByRole('button', { name: /نوشابه/ }));
+  expect(onChange).toHaveBeenCalledWith({ item: soda, code: soda.code, unitCode: '' });
+});

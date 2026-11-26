@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
+import { toEnglishDigits } from '@/lib/utils/jalali';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { officialTaxUnitsAction, searchOfficialCatalogAction } from './actions';
 import type { OfficialCatalogItem, OfficialTaxUnit } from './types';
@@ -13,6 +14,11 @@ export type TaxMappingDraft = {
 };
 
 const normalize = (s: string) => s.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s_-]+/g, '').trim().toLowerCase();
+function fullTaxCode(input: string) {
+  const digits = toEnglishDigits(input).replace(/[\s\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+  return /^\d{13}$/.test(digits) ? digits : '';
+}
+
 const dateLabel = (n: number | null) => n ? `${String(n).slice(0, 4)}/${String(n).slice(4, 6)}/${String(n).slice(6, 8)}` : 'بدون انقضا';
 
 export function TaxCatalogPicker({ tenantId, productName, unitName, value, onChange }: {
@@ -20,7 +26,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
 }) {
   const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const query = typedQuery ?? (value.code || productName);
-  const [emptyResult, setEmptyResult] = useState(false);
+  const [emptyQuery, setEmptyQuery] = useState<string | null>(null);
   const [results, setResults] = useState<OfficialCatalogItem[]>([]);
   const [units, setUnits] = useState<OfficialTaxUnit[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,28 +63,42 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
     return () => { current = false; };
   }, [tenantId, value, onChange]);
 
-  const search = () => {
+  const search = (input: string) => {
+    const term = fullTaxCode(input) || input.trim();
+    if (loading && submittedQuery.current === term) return;
     const sequence = ++searchSequence.current;
-    setEmptyResult(false);
+    setEmptyQuery(null);
     setResults([]); setHasMore(false); setNextOffset(0); setLoadingMore(false);
-    if (query.trim().length < 2) {
+    if (term.length < 2) {
       setLoading(false);
       setError('برای جست‌وجو حداقل دو حرف یا رقم وارد کنید');
       return;
     }
     setLoading(true); setError('');
-    submittedQuery.current = query.trim();
+    submittedQuery.current = term;
     void searchOfficialCatalogAction(tenantId, submittedQuery.current, 50, 0).then((r) => {
       if (sequence !== searchSequence.current) return;
       setLoading(false);
       if (r.status === 'error') { setError(r.message); setResults([]); }
       else {
         setResults(r.data.items);
-        setEmptyResult(r.data.items.length === 0);
+        setEmptyQuery(r.data.items.length === 0 ? submittedQuery.current : null);
         setHasMore(r.data.has_more);
         setNextOffset(r.data.next_offset);
       }
     });
+  };
+
+  const editQuery = (input: string) => {
+    setTypedQuery(input);
+    setEmptyQuery(null);
+    if (fullTaxCode(input)) {
+      search(input);
+    } else if (fullTaxCode(submittedQuery.current)) {
+      ++searchSequence.current;
+      submittedQuery.current = '';
+      setResults([]); setHasMore(false); setLoading(false); setLoadingMore(false); setError('');
+    }
   };
 
   const loadMore = () => {
@@ -105,10 +125,10 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
         <FormField label="شناسه مالیاتی کالا" htmlFor="tax_catalog_search">
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
-              <Input id="tax_catalog_search" value={query} placeholder="نام کالا یا شناسه ۱۳ رقمی" onChange={(e) => { setTypedQuery(e.target.value); setEmptyResult(false); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} className="pe-9" />
+              <Input id="tax_catalog_search" value={query} placeholder="نام کالا یا شناسه ۱۳ رقمی" onChange={(e) => editQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(query); } }} className="pe-9" />
             </div>
-            <Button type="button" loading={loading} onClick={search}>جست‌وجو</Button>
+            <Button type="button" loading={loading} onClick={() => search(query)}>جست‌وجو</Button>
           </div>
         </FormField>
         <FormField label="واحد رسمی سامانه مودیان" htmlFor="tax_official_unit" hint={`واحد داخلی فعلی: ${unitName || 'تعیین نشده'}`}>
@@ -119,7 +139,11 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
           </select>
         </FormField>
       </div>
-      {emptyResult && <p role="status" className="text-xs text-[var(--text-secondary)]">شناسه‌ای پیدا نشد. نام کوتاه‌تر یا شناسه ۱۳ رقمی را جست‌وجو کنید.</p>}
+      {emptyQuery && emptyQuery === (fullTaxCode(query) || query.trim()) && <p role="status" className="text-xs text-[var(--text-secondary)]">
+        {/^[0-9۰-۹٠-٩]{13}$/.test(emptyQuery)
+          ? <>برای شناسهٔ <bdi>{emptyQuery}</bdi> در کاتالوگ فعلی رکار نتیجه‌ای پیدا نشد.</>
+          : 'شناسه‌ای پیدا نشد. نام کوتاه‌تر یا شناسه ۱۳ رقمی را جست‌وجو کنید.'}
+      </p>}
       {loading && <p className="text-xs text-[var(--text-secondary)]">در حال جست‌وجو…</p>}
       {error && <Alert variant="danger">{error}</Alert>}
       {!!results.length && <div className="max-h-[min(16rem,40dvh)] space-y-1 overflow-auto rounded-lg border border-[var(--border-primary)] p-2">
