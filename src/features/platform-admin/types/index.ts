@@ -76,6 +76,7 @@ export type AdminTenantListItem = {
 
 export type AdminTenantDetail = {
   id: string;
+  owner_id: string;
   name: string;
   legal_name: string;
   national_id: string;

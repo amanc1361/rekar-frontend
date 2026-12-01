@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui';
 import { toFa } from '@/lib/utils';
 import { PurgeManager } from '@/features/platform-admin/components/PurgeManager';
 import { TenantAdminPanel } from '@/features/platform-admin/crm/TenantAdminPanel';
+import { TenantOwnershipManager } from '@/features/platform-admin/components/TenantOwnershipManager';
 
 export const metadata = { title: 'جزئیات شرکت' };
 
@@ -92,6 +93,8 @@ export default async function AdminTenantDetailPage({ params }: Props) {
           ))}
         </dl>
       </div>
+
+      <TenantOwnershipManager key={t.owner_id} tenantId={t.id} tenantName={t.name} ownerId={t.owner_id} ownerName={t.owner_name} />
 
       {/* اعطای ماژول — وقتی مشتری تماس می‌گیرد و واریز می‌کند */}
       <div id="modules" className="scroll-mt-4" />

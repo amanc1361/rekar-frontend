@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import {
   adminLoginApi, adminMeApi, adminDashboardApi, adminListUsersApi,
   adminListSubscriptionsApi, adminListContactsApi, adminUpdateContactStatusApi,
@@ -9,6 +10,7 @@ import {
   adminListModulesApi, adminListPlansApi, adminGetPlanApi,
   adminCreatePlanApi, adminUpdatePlanApi, adminDeletePlanApi,
   adminSetUserActiveApi,
+  adminTransferTenantOwnershipApi,
   adminListTenantsApi, adminGetTenantDetailApi, adminSetTenantActiveApi,
   adminManualSubscriptionApi, adminCancelSubscriptionApi,
   adminBillingCatalogApi, adminBillingQuoteApi, adminUpdateModulePriceApi, adminUpdatePeriodApi, adminUpdateBillingSettingsApi, adminGrantModulesApi, adminRevokeModuleApi, adminModuleStatsApi,
@@ -96,6 +98,20 @@ export async function listAdminUsersAction(q?: string, page = 1): Promise<R<List
     return { status: 'success', data: await adminListUsersApi(token, q, page) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
+  }
+}
+
+export async function transferAdminTenantOwnershipAction(tenantId: string, userId: string, expectedOwnerId: string): Promise<R<void>> {
+  const token = await getAdminToken();
+  if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
+  try {
+    await adminTransferTenantOwnershipApi(token, tenantId, userId, expectedOwnerId);
+    revalidatePath('/platform-admin/tenants');
+    revalidatePath(`/platform-admin/tenants/${tenantId}`);
+    revalidatePath('/platform-admin/users');
+    return { status: 'success', data: undefined };
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : 'خطا در انتقال مالکیت' };
   }
 }
 

@@ -87,6 +87,11 @@ export const adminListUsersApi = (token: string, q?: string, page = 1) =>
     query: { q, page: String(page), per_page: '20' },
   });
 
+export const adminTransferTenantOwnershipApi = (token: string, tenantId: string, userId: string, expectedOwnerId: string) =>
+  adminFetch<void>(`/platform-admin/tenants/${tenantId}/transfer-ownership`, token, {
+    method: 'POST', body: { user_id: userId, expected_owner_id: expectedOwnerId },
+  });
+
 export const adminListSubscriptionsApi = (token: string, status?: string, page = 1) =>
   adminFetch<ListResult<AdminSubscriptionItem>>('/platform-admin/subscriptions', token, {
     query: { status, page: String(page), per_page: '20' },
