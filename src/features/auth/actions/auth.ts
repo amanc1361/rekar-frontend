@@ -11,6 +11,8 @@
  *   4. redirect یا برگرداندن error/success
  */
 
+import { cookies } from 'next/headers';
+import { stopSupportAction } from '@/features/platform-admin/support/actions';
 import { redirect } from 'next/navigation';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { setAuthCookies, clearAuthCookies, getAccessToken } from '@/lib/auth/cookies';
@@ -182,6 +184,7 @@ export async function loginAction(
 // ── Logout ────────────────────────────────────────────────────────
 
 export async function logoutAction(): Promise<void> {
+  if((await cookies()).has('rekar_support')) return stopSupportAction();
   const accessToken = await getAccessToken();
   if (accessToken) {
     try {

@@ -1,3 +1,4 @@
+import { SupportBanner } from '@/features/platform-admin/support/SupportBanner';
 import { requireUser } from '@/lib/auth/session';
 import { DashboardShell } from '@/components/layout';
 import { redirect } from 'next/navigation';
@@ -16,5 +17,5 @@ export default async function DashboardLayout({
   if (!user.is_verified) {
     redirect(`/verify-otp?phone=${encodeURIComponent(user.phone)}&from=dashboard`);
   }
-  return <><AppInteractionProviders /><DashboardShell user={user}>{children}</DashboardShell></>;
+  return <><SupportBanner name={user.full_name} /><AppInteractionProviders /><DashboardShell user={user}>{children}</DashboardShell></>;
 }

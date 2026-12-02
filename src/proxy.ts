@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
 
   const hasAccess = request.cookies.has(ACCESS_COOKIE);
   const hasRefresh = request.cookies.has(REFRESH_COOKIE);
-  const hasSession = hasAccess || hasRefresh;
+  const hasSession = hasAccess || hasRefresh || request.cookies.has('rekar_support');
 
   // /dashboard، /tenants، /profile — نیاز به session
   if (PROTECTED_PATTERN.test(pathname)) {

@@ -6,6 +6,7 @@
  */
 
 import "server-only";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch, apiFetchWithMeta } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
@@ -66,6 +67,7 @@ export async function getCurrentUser(): Promise<User | null> {
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) {
+    if((await cookies()).has("rekar_support")) redirect("/support-session");
     redirect("/login");
   }
   return user;

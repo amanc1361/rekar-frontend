@@ -52,7 +52,7 @@ export async function setAuthCookies(tokens: Tokens): Promise<void> {
  */
 export async function getAccessToken(): Promise<string | null> {
   const cookieStore = await cookies();
-  return cookieStore.get(ACCESS_COOKIE)?.value ?? null;
+  return cookieStore.get('rekar_support')?.value ?? cookieStore.get(ACCESS_COOKIE)?.value ?? null;
 }
 
 /**
@@ -60,6 +60,7 @@ export async function getAccessToken(): Promise<string | null> {
  */
 export async function getRefreshToken(): Promise<string | null> {
   const cookieStore = await cookies();
+  if(cookieStore.has('rekar_support')) return null;
   return cookieStore.get(REFRESH_COOKIE)?.value ?? null;
 }
 

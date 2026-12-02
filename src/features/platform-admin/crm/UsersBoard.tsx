@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
+import { SupportButton } from '../support/SupportButton';
 import { Trash2 } from 'lucide-react';
 import { Alert, Avatar, Badge } from '@/components/ui';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
@@ -105,12 +106,12 @@ export function UsersBoard() {
       render: (u) => <span className="tabular-nums text-[var(--text-secondary)]">{formatDate(u.created_at)}</span>, value: (u) => formatDate(u.created_at),
     },
     {
-      key: 'actions', header: '', sortable: false, filterable: false, width: '2.5rem',
+      key: 'actions', header: '', sortable: false, filterable: false, width: '10rem',
       render: (u) => (
-        <button type="button" aria-label="حذف کاربر" title="حذف کاربر" disabled={pending} onClick={() => remove(u)}
+        <div className="flex items-center gap-3"><SupportButton id={u.id} name={u.full_name} disabled={!u.is_active} /><button type="button" aria-label="حذف کاربر" title="حذف کاربر" disabled={pending} onClick={() => remove(u)}
           className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] opacity-60 transition hover:bg-[var(--danger)]/10 hover:text-[var(--danger)] hover:opacity-100">
           <Trash2 size={14} />
-        </button>
+        </button></div>
       ),
       value: () => '',
     },
