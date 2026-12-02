@@ -1,3 +1,4 @@
+import type { DesignOptions, DesignSection } from "./design/DesignSystem";
 type CardStyle = "bordered" | "flat" | "elevated";
 const preset = (value: {
   key: string;
@@ -259,26 +260,15 @@ export type TemplateDesign = {
   card: CardStyle;
   image_ratio: "square" | "portrait" | "landscape";
   accent_color: string;
-};
+} & DesignOptions;
 export type TemplatePackage = {
-  schema_version: 1;
+  schema_version: 1 | 2;
   key: string;
   name: string;
   description: string;
   version: number;
   design: TemplateDesign;
-  sections: {
-    id: "hero" | "search" | "products" | "featured" | "content" | "banner";
-    enabled: boolean;
-    order: number;
-    settings?: {
-      title?: string;
-      subtitle?: string;
-      cta_label?: string;
-      cta_url?: string;
-      image_url?: string;
-    };
-  }[];
+  sections: DesignSection[];
 };
 export type StorefrontTemplateKey = keyof typeof STOREFRONT_TEMPLATES;
 export const STOREFRONT_TEMPLATE_OPTIONS = Object.values(STOREFRONT_TEMPLATES);

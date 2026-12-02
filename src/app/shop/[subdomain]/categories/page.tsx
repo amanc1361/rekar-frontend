@@ -1,3 +1,4 @@
+import { DesignCategories } from "@/features/shopfront/design/DesignSystem";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { shopBase, shopCanonical, shopHref } from "@/features/shopfront/base";
@@ -41,7 +42,7 @@ export default async function ShopCategoriesPage({
   const home = shopHref(base, "/");
   const storeName = info.status === "success" ? info.data.name : "فروشگاه";
   return (
-    <section className="space-y-6">
+    <section className="ds-section space-y-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storefrontBreadcrumbStructuredData([{ label: storeName, href: storeCanonical }, { label: "دسته‌بندی محصولات", href: canonical }])) }} />
       <div>
         <StorefrontBreadcrumbs items={[{ label: storeName, href: home }, { label: "دسته‌بندی محصولات" }]} />
@@ -50,7 +51,7 @@ export default async function ShopCategoriesPage({
           محصولات را بر اساس دسته موردنظر مرور کنید.
         </p>
       </div>
-      {result.status === "error" ? (
+      {result.status === "success" && info.status === "success" && info.data.template?.schema_version===2 ? <DesignCategories categories={result.data} base={base} categoryParam="category_id" variant={info.data.template.design.category_layout}/> : result.status === "error" ? (
         <p className="text-rose-600">{result.message}</p>
       ) : result.data.length === 0 ? (
         <p className="rounded-2xl border p-8 text-center opacity-70">

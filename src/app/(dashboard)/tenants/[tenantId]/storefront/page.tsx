@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   RouteBreadcrumbs,
   TenantModulePageContainer,
@@ -74,7 +75,8 @@ export default async function StorefrontSettingsPage({ params }: Props) {
 
   return (
     <TenantModulePageContainer>
-      <RouteBreadcrumbs tenantId={tenantId} />
+      <RouteBreadcrumbs tenantId={tenantId} /><Link href={`/tenants/${tenantId}/storefront/growth`} className="inline-flex rounded-lg border px-4 py-2 my-3">آمار، تخفیف‌ها و ارتباط با مشتریان</Link>
+      <Link href={`/tenants/${tenantId}/storefront/design`} className="inline-flex rounded-lg border px-4 py-2 my-3 ms-2">طراحی اختصاصی و پیش‌نمایش واقعی</Link>
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">
         فروشگاه آنلاین
       </h1>

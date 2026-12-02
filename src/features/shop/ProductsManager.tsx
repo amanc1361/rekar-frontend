@@ -9,7 +9,7 @@ import { bulkListAction, saveListingAction, shopProductsAction, type Listing, ty
 
 const fa = (v: string | number) => Math.round(Number(v || 0)).toLocaleString('fa-IR');
 const listingOf = (p: ShopProduct): Listing => ({ is_listed: p.is_listed, is_featured: p.is_featured, online_title: p.online_title,
-  online_short_desc: p.online_short_desc, online_description: p.online_description, sort_order: p.sort_order });
+  online_short_desc: p.online_short_desc, online_description: p.online_description, sort_order: p.sort_order, online_brand:p.online_brand || "" });
 
 export function ProductsManager({ tenantId, canEdit, warehouseSet }: { tenantId: string; canEdit: boolean; warehouseSet: boolean }) {
   const [tab, setTab] = useState('all');
@@ -118,7 +118,8 @@ function EditDialog({ p, onClose, onSave }: { p: ShopProduct; onClose: () => voi
         <div className="space-y-3 p-5 text-sm">
           <label className="block space-y-1"><span className="text-xs text-[var(--text-secondary)]">عنوان در فروشگاه (خالی = نام کالا)</span>
             <input value={v.online_title} onChange={(e) => setV({ ...v, online_title: e.target.value })} placeholder={p.name} className={`${inp} h-10`} /></label>
-          <label className="block space-y-1"><span className="text-xs text-[var(--text-secondary)]">توضیح کوتاه (زیر عنوان در فهرست)</span>
+          <label className="block space-y-1"><span>برند</span><input value={v.online_brand || ""} maxLength={100} onChange={(e)=>setV({...v,online_brand:e.target.value})} className={`${inp} h-10`} /></label>
+ <label className="block space-y-1"><span className="text-xs text-[var(--text-secondary)]">توضیح کوتاه (زیر عنوان در فهرست)</span>
             <input value={v.online_short_desc} onChange={(e) => setV({ ...v, online_short_desc: e.target.value })} className={`${inp} h-10`} /></label>
           <label className="block space-y-1"><span className="text-xs text-[var(--text-secondary)]">توضیحات کامل (صفحه‌ی کالا؛ خالی = توضیح کالا)</span>
             <textarea value={v.online_description} onChange={(e) => setV({ ...v, online_description: e.target.value })} rows={5} className={`${inp} py-2`} /></label>

@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import {CouponEntry,emitGrowthEvent,type Quote} from './GrowthUI';
+import {createGrowthAPI} from './growth-client';
+import { useEffect, useState,useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { placeOrder, requestOtp, startPayment, type CustomerProfile, type ShippingOption, type ShopInfo } from './api';
@@ -14,6 +16,8 @@ const cost = (m: ShippingOption | undefined, subtotal: number) => {
 
 export function Checkout({ sub, base, info, shipping }: { sub: string; base: string; info: ShopInfo; shipping: ShippingOption[] }) {
   const router = useRouter();
+ const api=useMemo(()=>createGrowthAPI(sub),[sub]);
+ const [couponCode,setCouponCode]=useState('');const [quote,setQuote]=useState<Quote|null>(null);
   const cart = useCart(sub);
   const [f, setF] = useState({ customer_name: '', mobile: '', email: '', province: '', city: '', address: '', postal_code: '', note: '' });
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
@@ -22,6 +26,9 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reqId] = useState(() => crypto.randomUUID());
+ const quoteSignature=JSON.stringify({lines:cart.lines.map(l=>({variant_id:l.variant_id,quantity:String(l.qty)})),shipping_method_id:ship || null});
+ useEffect(()=>{emitGrowthEvent("checkout")},[]);
+ useEffect(()=>{if(!couponCode)return;let active=true;void api<Quote>("quote",{method:"POST",body:{...JSON.parse(quoteSignature),coupon_code:couponCode}}).then(value=>{if(active)setQuote(value)}).catch(error=>{if(active){setQuote(null);setCouponCode("");setError(error.message)}});return()=>{active=false}},[api,couponCode,quoteSignature]);
   // پرداخت در محل: تأیید موبایل با کد پیامکی
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -61,7 +68,7 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null); setBusy(true);
-    const r = await placeOrder(sub, { ...f, client_request_id: reqId, shipping_method_id: ship || null, payment_method: pay, otp_code: pay === 'cod' ? otp.trim() : '',
+    const r = await placeOrder(sub, { ...f,coupon_code:couponCode, client_request_id: reqId, shipping_method_id: ship || null, payment_method: pay, otp_code: pay === 'cod' ? otp.trim() : '',
       lines: cart.lines.map((l) => ({ variant_id: l.variant_id, quantity: String(l.qty) })) });
     if (r.status === 'error') { setBusy(false); return setError(r.message); }
     try { sessionStorage.setItem(`rekar.order.${sub}.${r.data.order_number}`, r.data.mobile); } catch { /* */ }
@@ -120,10 +127,10 @@ export function Checkout({ sub, base, info, shipping }: { sub: string; base: str
         </fieldset>
       </div>
       <div className="h-fit space-y-3 rounded-2xl border border-neutral-200 bg-white p-5">
-        <h2 className="font-semibold">سفارش شما</h2>
+        <CouponEntry discount={quote?.discount_amount} onClear={()=>{setCouponCode("");setQuote(null)}} onApply={async(code)=>{const value=await api<Quote>("quote",{method:"POST",body:{...JSON.parse(quoteSignature),coupon_code:code}});setCouponCode(code);setQuote(value)}}/><h2 className="font-semibold">سفارش شما</h2>
         {cart.lines.map((l) => <div key={l.variant_id} className="flex justify-between text-sm"><span>{l.title}{l.variant && ` (${l.variant})`} × {l.qty.toLocaleString('fa-IR')}</span><span className="tabular-nums">{fa(l.qty * l.price)}</span></div>)}
         <div className="flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>ارسال</span><span className="tabular-nums">{shipCost ? fa(shipCost) : 'رایگان'}</span></div>
-        <div className="flex justify-between text-lg font-bold"><span>مبلغ قابل پرداخت</span><span className="tabular-nums">{fa(cart.subtotal + shipCost)} ریال</span></div>
+        <div className="flex justify-between text-lg font-bold"><span>مبلغ قابل پرداخت</span><span className="tabular-nums">{fa(quote?Number(quote.total):cart.subtotal + shipCost)} ریال</span></div>
         <button type="submit" disabled={busy || (pay === 'cod' && !profile && otp.trim().length !== 5)} className="h-12 w-full rounded-xl bg-neutral-900 font-semibold text-white disabled:opacity-60">{busy ? 'در حال ثبت…' : pay === 'online' ? 'پرداخت و ثبت سفارش' : 'ثبت سفارش'}</button>
       </div>
     </form>

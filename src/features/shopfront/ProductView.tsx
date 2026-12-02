@@ -1,13 +1,16 @@
 'use client';
 
+import {emitGrowthEvent} from './GrowthUI';
+import {useFavorites} from './favorites';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Minus, Plus } from 'lucide-react';
 import type { ProductDetail } from './api';
 import { fa, useCart } from './cart';
 
-export function ProductView({ sub, base, p }: { sub: string; base: string; p: ProductDetail }) {
+export function ProductView({ sub, base, p, designed=false, preview=false }: { sub: string; base: string; p: ProductDetail; designed?: boolean; preview?: boolean }) {
   const cart = useCart(sub);
+ const favorites=useFavorites(sub);
   // ویژگی‌ها: برای هر نام، مقادیر ممکن
   const attrs = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -24,13 +27,13 @@ export function ProductView({ sub, base, p }: { sub: string; base: string; p: Pr
   const price = variant?.price ? Number(variant.price) : 0;
   const images = variant?.image ? [variant.image, ...p.images.filter((x) => x !== variant.image)] : p.images;
   const add = () => {
-    if (!variant || !price || avail <= 0) return;
+    if (preview || !variant || !price || avail <= 0) return;
     cart.add({ variant_id: variant.id, product_id: p.id, title: p.title, variant: variant.attributes.map((a) => a.value).join(' / '), price, qty, max: avail, image: images[0] ?? '' });
-    setAdded(true); window.setTimeout(() => setAdded(false), 2500);
+    setAdded(true);emitGrowthEvent("add_cart",p.id); window.setTimeout(() => setAdded(false), 2500);
   };
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-      <div>
+    <div className={designed ? "ds-product-detail" : "grid grid-cols-1 gap-8 md:grid-cols-2"}>
+      <div className={designed ? "ds-detail-gallery" : ""}>
         <div className="aspect-square overflow-hidden rounded-2xl bg-neutral-100">
           {images[img] ? <img src={images[img]} alt={p.title} loading="eager" fetchPriority="high" decoding="async" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-neutral-400">بدون تصویر</div>}
         </div>
@@ -40,8 +43,8 @@ export function ProductView({ sub, base, p }: { sub: string; base: string; p: Pr
           </div>
         )}
       </div>
-      <div className="space-y-5">
-        <div>{p.category && <div className="text-sm text-neutral-500">{p.category}</div>}<h1 className="mt-1 text-2xl font-bold">{p.title}</h1></div>
+      <div className={`space-y-5 ${designed ? "ds-detail-copy" : ""}`}>
+        <div>{p.category && <div className="text-sm text-neutral-500">{p.category}</div>}<button type="button" className="rounded border p-2" disabled={preview} onClick={()=>favorites.toggle({id:p.id,code:p.code,title:p.title,short_desc:p.description.slice(0,140),category:p.category,image:p.images[0] || "",min_price:variant?.price || null,available:String(avail),is_featured:false,variants:p.variants.length})}>{favorites.products.some(item=>item.id===p.id)?"حذف از علاقه‌مندی‌ها":"افزودن به علاقه‌مندی‌ها"}</button><h1 className="mt-1 text-2xl font-bold">{p.title}</h1></div>
         <div className="text-2xl font-black">{price ? <>{fa(price)} <span className="text-sm font-normal text-neutral-500">ریال</span></> : <span className="text-base text-neutral-500">قیمت ندارد</span>}</div>
         {attrs.map(([name, values]) => (
           <div key={name}>
@@ -65,7 +68,7 @@ export function ProductView({ sub, base, p }: { sub: string; base: string; p: Pr
               <span className="w-10 text-center tabular-nums" aria-label="تعداد">{qty.toLocaleString('fa-IR')}</span>
               <button aria-label="کاهش" onClick={() => setQty(Math.max(1, qty - 1))} className="p-3"><Minus size={16} /></button>
             </div>
-            <button onClick={add} className="h-12 flex-1 rounded-xl bg-neutral-900 font-semibold text-white hover:bg-neutral-800">افزودن به سبد خرید</button>
+            <button disabled={preview} onClick={add} className="h-12 flex-1 rounded-xl bg-neutral-900 font-semibold text-white hover:bg-neutral-800">افزودن به سبد خرید</button>
           </div>
         )}
         {added && <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800"><Check size={16} /> به سبد اضافه شد — <Link href={`${base}/cart`} className="font-semibold underline">مشاهده‌ی سبد</Link></div>}

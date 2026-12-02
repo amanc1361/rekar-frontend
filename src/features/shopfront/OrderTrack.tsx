@@ -1,5 +1,6 @@
 'use client';
 
+import {ShipmentTracking} from "./GrowthUI";
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { trackOrder, type PublicOrder } from './api';
@@ -49,9 +50,9 @@ export function OrderTrack({ sub, number }: { sub: string; number: string }) {
           ))}</ul>
           <div className="space-y-1 border-t border-neutral-200 pt-3 text-sm">
             <div className="flex justify-between"><span>ارسال {o.shipping_name && `(${o.shipping_name})`}</span><span>{Number(o.shipping_cost) ? fa(o.shipping_cost) : 'رایگان'}</span></div>
-            <div className="flex justify-between text-base font-bold"><span>مبلغ کل</span><span>{fa(o.total)} ریال</span></div>
+            <div>{Number(o.discount_amount || 0)>0 && <p>تخفیف {o.coupon_code}: {fa(o.discount_amount || "0")} ریال</p>}</div><div className="flex justify-between text-base font-bold"><span>مبلغ کل</span><span>{fa(o.total)} ریال</span></div>
           </div>
-          <div className="text-sm text-neutral-600">{o.customer_name} — {o.city}، {o.address}</div>
+          <ShipmentTracking order={o}/><div className="text-sm text-neutral-600">{o.customer_name} — {o.city}، {o.address}</div>
         </div>
       )}
     </div>

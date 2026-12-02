@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReturnRequestsPanel } from "./ReturnRequestsPanel";
 import { returnRequestsAction } from "./actions";
 
 vi.mock("./actions", () => ({ returnRequestsAction: vi.fn(), reviewReturnRequestAction: vi.fn() }));
-afterEach(() => vi.clearAllMocks());
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("ReturnRequestsPanel", () => {
   it("loads status history and links each request to its existing order", async () => {

@@ -1,0 +1,32 @@
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import preset from "@/features/shopfront/design/ghaderzadeh.json";
+import type {TemplatePackage} from "@/features/shopfront/templates";
+import {DesignStudio} from "./DesignStudio";
+const calls=vi.hoisted(()=>({save:vi.fn(),publish:vi.fn(),preview:vi.fn()}));
+vi.mock("./actions",()=>({importStorefrontTemplateAction:calls.save,activateStorefrontTemplateAction:calls.publish,uploadStorefrontMediaAction:vi.fn()}));
+vi.mock("./design-actions",()=>({designPreviewAction:calls.preview}));
+vi.mock("@/features/shopfront/ProductView",()=>({ProductView:()=>null}));
+beforeEach(()=>{calls.save.mockReset().mockResolvedValue({status:"success",data:{id:"saved-design"}});calls.publish.mockReset().mockResolvedValue({status:"success"});calls.preview.mockReset().mockResolvedValue({status:"error",message:"preview unavailable"});});
+afterEach(cleanup);
+it("keeps save separate from publication and prevents publishing unpersisted edits",async()=>{
+ render(<DesignStudio tenantId="tenant" initial={structuredClone(preset) as TemplatePackage}/>);
+ const publish=screen.getByRole("button",{name:"انتشار طرح ذخیره‌شده"}) as HTMLButtonElement;
+ expect(publish.disabled).toBe(true);
+ fireEvent.click(screen.getByRole("button",{name:"ذخیره پیش‌نویس"}));
+ await screen.findByText(/پیش‌نویس ذخیره شد/);
+ expect(calls.publish).not.toHaveBeenCalled();expect(publish.disabled).toBe(false);
+ fireEvent.change(screen.getByLabelText("نام طرح"),{target:{value:"طرح تازه"}});
+ expect(publish.disabled).toBe(true);
+ fireEvent.click(screen.getByRole("button",{name:"ذخیره پیش‌نویس"}));
+ await waitFor(()=>expect(publish.disabled).toBe(false));
+ fireEvent.click(publish);
+ await waitFor(()=>expect(calls.publish).toHaveBeenCalledWith("tenant","saved-design"));
+});
+it("adds a second banner with independent identity instead of replacing the first",()=>{
+ render(<DesignStudio tenantId="tenant" initial={structuredClone(preset) as TemplatePackage}/>);
+ fireEvent.change(screen.getByLabelText("افزودن بخش"),{target:{value:"banner"}});
+ fireEvent.change(screen.getByLabelText("عنوان"),{target:{value:"بنر دوم مشتری"}});
+ expect(screen.getByRole("button",{name:"بنر دوم مشتری"})).toBeTruthy();
+ expect(screen.getByRole("button",{name:"با آگاهی خرید کنید"})).toBeTruthy();
+});

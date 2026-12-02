@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ChevronDown,
@@ -30,6 +31,8 @@ import {
   type StorefrontMedia,
   type TemplatePackage,
 } from "./actions";
+
+const sectionLabels: Record<string,string> = {hero:"بنر اصلی",search:"جست‌وجو",products:"محصولات",featured:"محصولات ویژه",content:"محتوای متنی",banner:"بنر تصویری"};
 
 const defaultPackage = (): TemplatePackage => ({
   schema_version: 1,
@@ -230,6 +233,7 @@ export function TemplateManager({
     });
   };
   const customize = (template?: StorefrontTemplate) => {
+    if(template?.package.schema_version===2){ window.location.href=`/tenants/${tenantId}/storefront/design?template=${encodeURIComponent(template.id)}`;return; }
     const source = template?.package ?? defaultPackage();
     setDraft({
       ...source,
@@ -343,6 +347,7 @@ export function TemplateManager({
             </div>
           </div>
           <div className="flex gap-2">
+            <Link href={`/tenants/${tenantId}/storefront/design`} className="rounded-lg border px-3 py-2 text-sm">استودیوی طراحی اختصاصی</Link>
             <input
               ref={fileRef}
               type="file"
@@ -745,14 +750,7 @@ export function TemplateManager({
                     />
                     <span className="flex-1 text-sm">
                       {
-                        {
-                          hero: "بنر اصلی",
-                          search: "جست‌وجو",
-                          products: "محصولات",
-                          featured: "محصولات ویژه",
-                          content: "محتوای متنی",
-                          banner: "بنر تصویری",
-                        }[section.id]
+                        sectionLabels[section.id] ?? section.id
                       }
                     </span>
                     <Button
@@ -850,14 +848,7 @@ function SectionContentEditor({
   ) => void;
 }) {
   const title =
-    {
-      hero: "بنر اصلی",
-      featured: "محصولات ویژه",
-      content: "محتوای متنی",
-      banner: "بنر تصویری",
-      search: "جست‌وجو",
-      products: "محصولات",
-    }[section.id] ?? section.id;
+    sectionLabels[section.id] ?? section.id;
   return (
     <div className="space-y-3 rounded-xl border border-[var(--border-secondary)] p-3">
       <strong className="text-sm">محتوای {title}</strong>
@@ -955,6 +946,7 @@ export function TemplatePreview({
   pkg: TemplatePackage;
   mode?: "desktop" | "mobile";
 }) {
+  if(pkg.schema_version===2) return <div className="rounded-xl border p-5" style={{borderColor:pkg.design.accent_color}}><strong>{pkg.name}</strong><p className="mt-2 text-sm">{pkg.sections.filter(s=>s.enabled).length.toLocaleString("fa-IR")} بخش قابل‌ترکیب</p><p className="mt-2 text-xs">پیش‌نمایش با کالاهای واقعی در استودیوی طراحی</p></div>;
   const template = resolveStorefrontTemplate(pkg.key, pkg);
   const style = { "--shop-accent": pkg.design.accent_color } as CSSProperties;
   return (

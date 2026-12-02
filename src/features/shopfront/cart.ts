@@ -12,9 +12,10 @@ function read(sub: string): CartLine[] {
 }
 
 export function useCart(sub: string) {
+  const [ready,setReady]=useState(false);
   const [lines, setLines] = useState<CartLine[]>([]);
   useEffect(() => {
-    setLines(read(sub));
+    setLines(read(sub));setReady(true);
     const on = (e: StorageEvent) => { if (e.key === key(sub)) setLines(read(sub)); };
     const local = () => setLines(read(sub));
     window.addEventListener('storage', on); window.addEventListener('rekar-cart', local);
@@ -36,7 +37,7 @@ export function useCart(sub: string) {
   const clear = useCallback(() => save([]), [save]);
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
-  return { lines, add, setQty, remove, clear, count, subtotal };
+  return { lines, ready, replace:save, add, setQty, remove, clear, count, subtotal };
 }
 
 export { fa } from './format';

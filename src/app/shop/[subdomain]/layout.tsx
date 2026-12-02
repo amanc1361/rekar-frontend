@@ -1,3 +1,8 @@
+import { DesignHeader, DesignFooter, DesignStyles, designTokens } from "@/features/shopfront/design/DesignSystem";
+import { CartBadge } from "@/features/shopfront/ui";
+import { StorefrontModules } from "@/features/shopfront/StorefrontModules";
+import {CustomerCloud} from "@/features/shopfront/CustomerCloud";
+import {StoreAnalytics} from "@/features/shopfront/GrowthDiscovery";
 import { shopBase, shopCanonical } from "@/features/shopfront/base";
 import { shopInfo } from "@/features/shopfront/api";
 import { resolveStorefrontTemplate } from "@/features/shopfront/templates";
@@ -92,6 +97,16 @@ export default async function ShopLayout({
         { label: "تماس", url: "/contact" },
       ];
   const structuredData = storefrontStructuredData(info.data, canonical);
+  if(info.data.template?.schema_version===2) return <div dir="rtl" className="rk-design" style={designTokens(info.data.template.design)} data-product-layout={info.data.template.design.product_layout || "balanced"}>
+    <DesignStyles/><a href="#storefront-content" className="sr-only focus:not-sr-only">پرش به محتوای اصلی</a>
+    <StorefrontModules modules={info.data.modules || []} slot="before_catalog"/>
+    <DesignHeader store={info.data} options={info.data.template.design} base={base} actions={<><a href={`${base}/account`}>حساب من</a><a href={`${base}/favorites`}>علاقه‌مندی‌ها</a><CartBadge sub={subdomain} base={base}/></>}/>
+    <main id="storefront-content" className="ds-main">{children}</main>
+    <StorefrontModules modules={info.data.modules || []} slot="after_catalog"/>
+    <DesignFooter store={info.data} options={info.data.template.design} base={base}><CustomerCloud sub={subdomain}/><StoreAnalytics sub={subdomain}/></DesignFooter>
+    <StorefrontModules modules={info.data.modules || []} slot="floating"/>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(structuredData)}}/>
+  </div>;
   return (
     <div
       dir="rtl"
@@ -150,7 +165,7 @@ export default async function ShopLayout({
             </address>
           )}
         </div>
-      </footer>
+      <CustomerCloud sub={subdomain}/><StoreAnalytics sub={subdomain}/></footer>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />
     </div>
   );

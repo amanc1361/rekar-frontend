@@ -6,6 +6,7 @@ export type StorefrontQuery = {
   q?: string;
   page?: string;
   category_id?: string;
+ min_price?:string;max_price?:string;brand?:string;sort?:string;in_stock?:string;attribute_values?:string;
 };
 
 export function storefrontHomeMetadata(
@@ -13,7 +14,7 @@ export function storefrontHomeMetadata(
   query: StorefrontQuery,
 ): Metadata {
   const filtered = Boolean(
-    query.q || query.category_id || (Number(query.page) || 1) > 1,
+    query.q || query.category_id || query.min_price || query.max_price || query.brand || query.sort || query.in_stock || query.attribute_values || (Number(query.page) || 1) > 1,
   );
   return {
     alternates: { canonical },

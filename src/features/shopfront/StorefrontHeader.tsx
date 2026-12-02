@@ -41,7 +41,7 @@ export function StorefrontHeader({
         </nav>
         <div className="ms-auto flex items-center gap-1">
           <Link href={shopHref(base, "/account")} aria-label="حساب من" className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5"><UserRound size={20} /></Link>
-          <CartBadge sub={subdomain} base={base} />
+          <Link href={shopHref(base,"/favorites")} aria-label="علاقه‌مندی‌ها" className="p-2">♡</Link><CartBadge sub={subdomain} base={base} />
           <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 lg:hidden" aria-label={open ? "بستن منو" : "نمایش منو"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>

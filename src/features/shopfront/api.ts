@@ -104,6 +104,7 @@ export type PublicOrder = {
   paid_at: string | null;
   created_at: string;
   expires_at: string | null;
+  shipping_carrier?:string;shipping_tracking_code?:string;shipping_tracking_url?:string;discount_amount?:string;coupon_code?:string;
   lines: {
     variant_id: string;
     item_name: string;
@@ -113,7 +114,7 @@ export type PublicOrder = {
   }[];
 };
 export type CustomerProfile = { mobile: string; customer_name: string; email: string; addresses: { province: string; city: string; address: string; postal_code: string }[] };
-export type CustomerReturnRequest = { id: string; order_id: string; order_number: number; reason: string; status: "pending" | "processing" | "approved" | "rejected"; admin_note: string; reviewed_at?: string; created_at: string };
+export type CustomerReturnRequest = { id: string; order_id: string; order_number: number; reason: string; status: "pending" | "processing" | "approved" | "rejected"; lines?:{variant_id:string;quantity:string}[];refund_amount?:string;refund_id?:string; admin_note: string; reviewed_at?: string; created_at: string };
 export type OrderInput = {
   client_request_id: string;
   customer_name: string;
@@ -129,6 +130,7 @@ export type OrderInput = {
   lines: { variant_id: string; quantity: string }[];
   /** کد تأیید پیامکی موبایل (الزامی برای پرداخت در محل) */
   otp_code?: string;
+ coupon_code?:string;
 };
 
 // کاتالوگ، کالا، اطلاعات فروشگاه و روش‌های ارسال ۳۰ ثانیه ذخیره می‌شوند (ثبت سفارش قیمت و موجودی واقعی را کنترل می‌کند)
@@ -140,10 +142,12 @@ export const shopCatalog = async (
   q = "",
   page = 1,
   categoryId = "",
+ filters: Record<string,string> = {},
 ) =>
   run(() =>
     apiFetch<{ items: ProductCard[]; total: number }>(`${base(sub)}/products`, {
       query: {
+        ...filters,
         q,
         page: String(page),
         limit: "24",
@@ -238,3 +242,5 @@ export const requestOtp = async (sub: string, mobile: string) =>
       body: { mobile },
     }),
   );
+
+export const shopFilters=async(sub:string)=>run(()=>apiFetch<import("./GrowthUI").FilterOptions>(`${base(sub)}/growth/filters`,{...cached}));

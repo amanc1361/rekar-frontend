@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
+import { ShipmentEditor,ShipmentTracking,GrowthStyles } from '@/features/shopfront/GrowthUI';
+import { shipmentAction } from './growth-actions';
 import { useRouter } from 'next/navigation';
 import { FileText, Receipt } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
@@ -61,13 +63,14 @@ export function OrderDetail({ tenantId, order: initial }: { tenantId: string; or
               ))}</tbody>
               <tfoot className="text-sm">
                 <tr className="border-t border-[var(--border-secondary)]"><td colSpan={3} className="p-3">جمع کالاها</td><td className="p-3 text-end tabular-nums">{fa(o.subtotal)}</td></tr>
+                {Number(o.discount_amount || 0)>0 && <tr><td colSpan={3} className="p-3">تخفیف ({o.coupon_code})</td><td className="p-3 text-end">{fa(o.discount_amount || '0')}</td></tr>}
                 {(o.shipping_name || Number(o.shipping_cost) > 0) && <tr><td colSpan={3} className="p-3">ارسال ({o.shipping_name || '—'})</td><td className="p-3 text-end tabular-nums">{fa(o.shipping_cost)}</td></tr>}
                 <tr className="font-bold"><td colSpan={3} className="p-3">مبلغ کل</td><td className="p-3 text-end tabular-nums">{fa(o.total)} ریال</td></tr>
               </tfoot>
             </table>
           </CardContent></Card>
           <Card><CardContent className="space-y-1 p-4 text-sm">
-            <h2 className="mb-2 font-semibold">مشتری و نشانی</h2>
+            <GrowthStyles/><ShipmentTracking order={o}/><h2 className="mb-2 font-semibold">مشتری و نشانی</h2>
             <div>{o.customer_name} — <span dir="ltr">{o.mobile}</span>{o.email && <> — {o.email}</>}</div>
             <div>{[o.province, o.city].filter(Boolean).join('، ')} — {o.address}{o.postal_code && <> — کد پستی {o.postal_code}</>}</div>
             {o.note && <div className="text-[var(--text-secondary)]">توضیح مشتری: {o.note}</div>}
@@ -75,7 +78,7 @@ export function OrderDetail({ tenantId, order: initial }: { tenantId: string; or
         </div>
         <div className="space-y-4">
           <Card><CardContent className="space-y-3 p-4">
-            <h2 className="font-semibold">مرحله‌ی بعد</h2>
+            <ShipmentEditor order={o} onSave={async(value)=>{const r=await shipmentAction(tenantId,o.id,value);if(r.status==="error")throw new Error(r.message);router.refresh();}}/><h2 className="font-semibold">مرحله‌ی بعد</h2>
             {(NEXT[o.status] ?? []).length === 0 && <p className="text-sm text-[var(--text-tertiary)]">اقدامی باقی نمانده است.</p>}
             <div className="flex flex-col gap-2">
               {(NEXT[o.status] ?? []).map((n) => (

@@ -1,3 +1,4 @@
+import {Community} from "@/features/shopfront/GrowthDiscovery";
 import { shopInfo, shopProduct } from "@/features/shopfront/api";
 import { ProductView } from "@/features/shopfront/ProductView";
 import { shopBase, shopCanonical } from "@/features/shopfront/base";
@@ -109,7 +110,7 @@ export default async function Page({ params }: ProductParams) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <StorefrontBreadcrumbs items={breadcrumbItems} />
-      <ProductView sub={subdomain} base={base} p={r.data} />
+      <ProductView sub={subdomain} base={base} p={r.data} designed={info.status==="success" && info.data.template?.schema_version===2} /><Community sub={subdomain} base={base} productId={id} available={r.data.variants.some(v=>Number(v.available)>0 && v.price!==null)} />
     </>
   );
 }

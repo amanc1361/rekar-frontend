@@ -1,6 +1,9 @@
+import { DesignProductCards } from "@/features/shopfront/design/DesignProductCards";
+import { DesignHome } from "@/features/shopfront/design/DesignSystem";
+import {StoreFilters} from "@/features/shopfront/GrowthDiscovery";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { shopCatalog, shopFeatured, shopInfo } from "@/features/shopfront/api";
+import { shopCatalog, shopFeatured, shopInfo,shopFilters,shopCategories } from "@/features/shopfront/api";
 import { fa } from "@/features/shopfront/format";
 import { shopBase, shopCanonical, shopHref } from "@/features/shopfront/base";
 import { resolveStorefrontTemplate } from "@/features/shopfront/templates";
@@ -24,9 +27,11 @@ export default async function ShopHome({
 }: HomeProps) {
   const { subdomain } = await params;
   const sp = await searchParams;
+  const filterValues:Record<string,string>={};for(const key of ["min_price","max_price","brand","sort","in_stock","attribute_values"] as const){if(sp[key])filterValues[key]=Array.isArray(sp[key])?(sp[key] as unknown as string[]).join(","):sp[key]!;}
+ const filters=await shopFilters(subdomain);
   const page = Math.max(1, Number(sp.page) || 1);
   const [r, featuredResult, base, info] = await Promise.all([
-    shopCatalog(subdomain, sp.q ?? "", page, sp.category_id ?? ""),
+    shopCatalog(subdomain, sp.q ?? "", page, sp.category_id ?? "",filterValues),
     shopFeatured(subdomain),
     shopBase(subdomain),
     shopInfo(subdomain),
@@ -38,7 +43,19 @@ export default async function ShopHome({
   const pages = r.status === "success" ? Math.ceil(r.data.total / 24) : 0;
   const modules = info.status === "success" ? (info.data.modules ?? []) : [];
   const link = (p: number) =>
-    `${base || ""}?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.category_id ? { category_id: sp.category_id } : {}), page: String(p) })}`;
+    `${base || ""}?${new URLSearchParams({ ...filterValues,...(sp.q ? { q: sp.q } : {}), ...(sp.category_id ? { category_id: sp.category_id } : {}), page: String(p) })}`;
+  if(info.status==="success" && info.data.template?.schema_version===2) {
+    if(r.status==="error") return <p role="alert">{r.message}</p>;
+    const categories=await shopCategories(subdomain);
+    const collections:Record<string,import("@/features/shopfront/api").ProductCard[]>={};
+    for(const section of info.data.template.sections){
+      const category=section.enabled && section.kind==="collection" ? section.settings?.category_id : undefined;
+      if(category && !collections[category]) { const result=await shopCatalog(subdomain,"",1,category);if(result.status==="success")collections[category]=result.data.items; }
+    }
+    return <DesignHome renderProducts={(items,variant)=><DesignProductCards sub={subdomain} base={base} products={items} variant={variant} card={info.data.template?.design.card}/>} manifest={info.data.template} store={info.data} products={r.data.items} featured={featuredResult.status==="success" ? featuredResult.data.items : []} categories={categories.status==="success" ? categories.data : []} collections={collections} base={base} categoryParam="category_id" catalogTotal={r.data.total}
+      catalogControls={<StoreFilters sub={subdomain} base={base} filters={filters.status==="success" ? filters.data : {brands:[],attributes:[]}} values={{...filterValues,q:sp.q || "",category_id:sp.category_id || ""}}/>}
+      catalogPagination={pages>1 && <nav aria-label="صفحه‌بندی محصولات" className="flex justify-center gap-6 py-8">{page>1 && <Link href={link(page-1)}>صفحه قبل</Link>}<span>صفحه {page.toLocaleString("fa-IR")}</span>{page<pages && <Link href={link(page+1)}>صفحه بعد</Link>}</nav>}/>;
+  }
   const sections = template.sections.map((section) => {
     const settings =
       info.status === "success"
@@ -222,7 +239,7 @@ export default async function ShopHome({
     return (
       <section key="products" id="catalog" className="space-y-6 scroll-mt-28">
         <div className="flex items-end justify-between gap-4"><div><span className="text-xs font-bold" style={{ color: "var(--shop-accent)" }}>انتخاب از فروشگاه</span><h2 className="mt-1 text-xl font-black sm:text-2xl">محصولات فروشگاه</h2></div>{r.status === "success" && <span className={`text-sm ${template.muted}`}>{r.data.total.toLocaleString("fa-IR")} کالا</span>}</div>
-        {r.status === "error" ? (
+        <StoreFilters sub={subdomain} base={base} filters={filters.status==="success"?filters.data:{brands:[],attributes:[]}} values={{...filterValues,q:sp.q || "",category_id:sp.category_id || ""}}/>{r.status === "error" ? (
           <p className="text-rose-600">{r.message}</p>
         ) : r.data.items.length === 0 ? (
           <p className="py-16 text-center text-neutral-500">محصولی یافت نشد</p>

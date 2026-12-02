@@ -289,6 +289,7 @@ export type ShopOrder = {
   refund_status: "none" | "pending" | "completed";
   refund_amount: string;
   refund_reference: string;
+ shipping_carrier?: string; shipping_tracking_code?: string; shipping_tracking_url?: string; coupon_code?: string; discount_amount?: string;
   expires_at: string | null;
   created_at: string;
   lines: OrderLine[];
@@ -307,6 +308,7 @@ export type StorefrontReturnRequest = {
   id: string; order_id: string; order_number: number; reason: string;
   status: "pending" | "processing" | "approved" | "rejected"; admin_note: string;
   reviewed_at: string | null; created_at: string;
+ lines?: {variant_id:string;quantity:string}[];return_id?:string;refund_id?:string;refund_amount?:string;
 };
 
 export const shopSettingsAction = async (tenantId: string) =>
@@ -755,6 +757,7 @@ export type ShopProduct = {
   online_short_desc: string;
   online_description: string;
   sort_order: number;
+ online_brand?:string;
 };
 export type Listing = Pick<
   ShopProduct,
@@ -764,6 +767,7 @@ export type Listing = Pick<
   | "online_short_desc"
   | "online_description"
   | "sort_order"
+ | "online_brand"
 >;
 export const shopProductsAction = async (
   tenantId: string,
