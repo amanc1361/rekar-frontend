@@ -60,3 +60,18 @@ it('searches a pasted RTL identifier and lets the user choose the exact result',
   fireEvent.click(screen.getByRole('button', { name: /نوشابه/ }));
   expect(onChange).toHaveBeenCalledWith({ item: soda, code: soda.code, unitCode: '' });
 });
+
+it('keeps a manually entered complete identifier available for saving after an empty lookup', async () => {
+ mocks.search.mockResolvedValue({status:'success',data:{items:[],has_more:false,next_offset:0}});
+ const onChange=vi.fn();
+ render(<TaxCatalogPicker tenantId="tenant-a" productName="" unitName="عدد" value={{item:null,code:'',unitCode:'1627'}} onChange={onChange}/>);
+ await act(async()=>{fireEvent.change(screen.getByLabelText('شناسه مالیاتی کالا'),{target:{value:'۲۷۲۰۰۰۰۰۰۲۲۲۱'}});});
+ expect(onChange).toHaveBeenCalledWith({item:null,code:'2720000002221',unitCode:'1627'});
+ expect(screen.getByRole('status').textContent).toContain('قابل ذخیره است');
+});
+it('does not retain an old mapping when the replacement identifier is incomplete', () => {
+ const onChange=vi.fn();
+ render(<TaxCatalogPicker tenantId="tenant-a" productName="" unitName="عدد" value={{item:item('2720000002221','قبلی'),code:'2720000002221',unitCode:'1627'}} onChange={onChange}/>);
+ fireEvent.change(screen.getByLabelText('شناسه مالیاتی کالا'),{target:{value:'123456789012'}});
+ expect(onChange).toHaveBeenCalledWith({item:null,code:'',unitCode:'1627'});
+});

@@ -50,6 +50,7 @@ export function ProductsClient({ tenantId, warehouses }: Props) {
         </Link>
       ),
     },
+    { key: 'tax_item_code', header: 'شناسه مالیاتی', width: '10rem', render: (r) => <span dir="ltr" className="font-mono text-xs">{r.tax_item_code || '—'}</span> },
     { key: 'unit', header: 'واحد', width: '5rem' },
     { key: 'category', header: 'دسته‌بندی', width: '9rem', render: (r) => <span className="text-[var(--text-secondary)]">{r.category}</span> },
     {

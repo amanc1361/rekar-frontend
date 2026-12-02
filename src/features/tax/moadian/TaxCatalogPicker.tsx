@@ -91,6 +91,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
 
   const editQuery = (input: string) => {
     setTypedQuery(input);
+    onChange({ ...value, code: fullTaxCode(input), item: null });
     setEmptyQuery(null);
     if (fullTaxCode(input)) {
       search(input);
@@ -141,7 +142,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
       </div>
       {emptyQuery && emptyQuery === (fullTaxCode(query) || query.trim()) && <p role="status" className="text-xs text-[var(--text-secondary)]">
         {/^[0-9۰-۹٠-٩]{13}$/.test(emptyQuery)
-          ? <>برای شناسهٔ <bdi>{emptyQuery}</bdi> در کاتالوگ فعلی رکار نتیجه‌ای پیدا نشد.</>
+          ? <>برای شناسهٔ <bdi>{emptyQuery}</bdi> در کاتالوگ فعلی رکار نتیجه‌ای پیدا نشد. شناسه واردشده با انتخاب واحد رسمی قابل ذخیره است.</>
           : 'شناسه‌ای پیدا نشد. نام کوتاه‌تر یا شناسه ۱۳ رقمی را جست‌وجو کنید.'}
       </p>}
       {loading && <p className="text-xs text-[var(--text-secondary)]">در حال جست‌وجو…</p>}
@@ -151,6 +152,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
           onClick={() => {
             ++searchSequence.current;
             setResults([]); setHasMore(false); setLoadingMore(false);
+            setTypedQuery(item.code);
             onChange({ ...value, code: item.code, item });
           }}
           className={`block w-full rounded-md border px-3 py-2 text-start text-xs ${value.code === item.code ? 'border-[var(--color-brand-500)] bg-[var(--color-brand-50)]' : 'border-transparent hover:bg-[var(--bg-secondary)]'}`}>
@@ -164,7 +166,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
       </Button>}
       {value.code && <div className="rounded-md bg-[var(--bg-secondary)] px-3 py-2 text-xs">
         {value.item && <div className="mb-1 leading-5">{value.item.description}</div>}
-        شناسه انتخاب‌شده: <b dir="ltr">{value.code}</b>{value.item && <> — نرخ رسمی {Number(value.item.vat_rate).toLocaleString('fa-IR')}٪</>}
+        شناسه قابل ذخیره: <b dir="ltr">{value.code}</b>{value.item && <> — نرخ رسمی {Number(value.item.vat_rate).toLocaleString('fa-IR')}٪</>}
       </div>}
 
     </div>

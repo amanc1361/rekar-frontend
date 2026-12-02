@@ -7,6 +7,7 @@ import type { ActionResult } from '@/features/auth/types';
 
 /** یک ردیف لیست کالاها: کالا × انبار */
 export type ProductStockRow = {
+  tax_item_code: string;
   variant_id: string;
   product_id: string;
   code: string;
