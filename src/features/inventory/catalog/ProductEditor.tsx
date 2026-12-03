@@ -10,7 +10,7 @@ import { INVENTORY_PRODUCT_TYPES, PRODUCT_TYPE_LABELS } from '@/features/invento
 import { ProductGalleryPanel } from '@/features/inventory/components/ProductGalleryPanel';
 import type { ProductCategory, ProductType } from '@/types/api';
 import {
-  createProductAction, createUnitAction, deleteProductAction, generateVariantsAction, saveAttributeAction, updateProductAction,
+  createProductAction, createUnitAction, deleteProductAction, generateVariantsAction, nextProductCodeAction, saveAttributeAction, saveTaxProfileAction, updateProductAction,
 } from './actions';
 import type {
   Attribute, BarcodeInput, CatalogUnit, PriceInput, PriceList, ProductDetail, SaveProductRequest, StructureType, TaxProfile,
@@ -121,11 +121,16 @@ function initial(p: ProductDetail | null | undefined, units: CatalogUnit[], taxe
   };
 }
 
-export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles, priceLists, attributes: attrsInit, nextCode, openTax = false, saveNotice }: Props) {
+export function ProductEditor({ tenantId, product, units: unitsInit, categories, taxProfiles: taxesInit, priceLists, attributes: attrsInit, nextCode, openTax = false, saveNotice }: Props) {
   const router = useRouter();
   const editing = !!product;
   const locked = !!product?.has_transactions;
   const [units, setUnits] = useState(unitsInit);
+  const [taxProfiles, setTaxProfiles] = useState(taxesInit);
+  const [addingTax, setAddingTax] = useState(false);
+  const [taxTitle, setTaxTitle] = useState('');
+  const [taxRate, setTaxRate] = useState('');
+  const [taxError, setTaxError] = useState('');
   const [attributes, setAttributes] = useState(attrsInit);
   const [f, setF] = useState<SaveProductRequest>(() => initial(product, unitsInit, taxProfiles, priceLists, nextCode));
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -190,7 +195,20 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
       })),
     };
   };
-  const save = () => start(async () => {
+  const addTax = () => start(async () => {
+    setTaxError('');
+    const rate = toLatin(taxRate).replace('٫', '.');
+    if (!taxTitle.trim()) return setTaxError('عنوان نرخ مالیات را وارد کنید');
+    if (!/^\d+(\.\d{1,2})?$/.test(rate) || Number(rate) > 100) return setTaxError('نرخ مالیات باید بین صفر تا صد و حداکثر دو رقم اعشار باشد');
+    const result = await saveTaxProfileAction(tenantId, null, { title: taxTitle.trim(), rate, is_default: false, is_active: true });
+    if (result.status === 'error') return setTaxError(result.message);
+    setTaxProfiles((old) => [...old, result.data]);
+    set('tax_profile_id', result.data.id);
+    setAddingTax(false);
+    setTaxTitle('');
+    setTaxRate('');
+  });
+  const save = (andNew = false) => start(async () => {
     setMsg(null);
     if (!f.code.trim() || !f.name.trim()) return setMsg({ kind: 'err', text: 'کد و نام کالا الزامی است' });
     if (f.specification_definitions.some((definition) => !definition.label.trim())) return setMsg({ kind: 'err', text: 'عنوان همه مشخصات اختصاصی را وارد کنید' });
@@ -212,6 +230,18 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         else setMsg({ kind: 'err', text: `کالا ذخیره شد، اما نگاشت مالیاتی ذخیره نشد: ${mapping.message}` });
         return;
       }
+    }
+    if (andNew && !editing) {
+      const code = await nextProductCodeAction(tenantId);
+      setF(initial(null, units, taxProfiles, priceLists, code));
+      setTaxMapping({ item: null, code: '', unitCode: '' });
+      setAddingTax(false);
+      setTaxTitle('');
+      setTaxRate('');
+      setTaxError('');
+      setMsg({ kind: 'ok', text: 'کالا ثبت شد؛ کالای جدید را وارد کنید.' });
+      document.getElementById('p_name')?.focus();
+      return;
     }
     if (!editing) {
       router.push(`/tenants/${tenantId}/inventory/products/${r.data.id}?created=1${taxMapping.code ? '' : '&tax=1#product-tax'}`);
@@ -274,8 +304,20 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
               <option value="">بدون مالیات</option>
               {taxProfiles.filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.title} — {fa(Number(t.rate))}٪</option>)}
             </select>
+            <Button type="button" variant="ghost" size="sm" iconStart={<Plus size={14} />} disabled={pending} onClick={() => { setAddingTax(!addingTax); setTaxError(''); }}>افزودن نرخ مالیات</Button>
           </FormField>
         </div>
+        {addingTax && <div className="space-y-2 rounded-lg border border-[var(--border-primary)] p-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="عنوان نرخ مالیات" htmlFor="p_tax_title"><Input id="p_tax_title" value={taxTitle} onChange={(e) => setTaxTitle(e.target.value)} disabled={pending} /></FormField>
+            <FormField label="نرخ مالیات (درصد)" htmlFor="p_tax_rate"><Input id="p_tax_rate" inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} disabled={pending} /></FormField>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" onClick={addTax} loading={pending}>ثبت نرخ مالیات</Button>
+            <Button type="button" variant="ghost" disabled={pending} onClick={() => setAddingTax(false)}>انصراف</Button>
+          </div>
+          {taxError && <Alert variant="danger">{taxError}</Alert>}
+        </div>}
       </Section>
 
       <section id="product-tax" aria-label="شناسه مالیاتی سامانه مودیان" className={`scroll-mt-16 ${card}`}>
@@ -360,9 +402,10 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
       </details>}
 
       <div className="flex flex-col items-stretch gap-2 pt-1 sm:flex-row sm:items-center">
-        <Button type="button" variant="primary" iconStart={<Save size={15} />} loading={pending} onClick={save}>
+        <Button type="button" variant="primary" iconStart={<Save size={15} />} loading={pending} onClick={() => save()}>
           {taxMapping.code ? (editing ? 'ذخیره تغییرات و شناسه' : 'ثبت کالا و شناسه') : (editing ? 'ذخیره‌ی تغییرات' : 'ثبت کالا')}
         </Button>
+        {!editing && <Button type="button" variant="secondary" iconStart={<Plus size={15} />} disabled={pending} onClick={() => save(true)}>ثبت و جدید</Button>}
         {notice && <Alert variant={notice.kind === 'ok' ? 'success' : 'danger'}>{notice.text}</Alert>}
         {editing && !locked && (
           <Button type="button" variant="ghost" className="self-end sm:ms-auto" iconStart={<Trash2 size={15} />} onClick={remove} disabled={pending}>حذف کالا</Button>
