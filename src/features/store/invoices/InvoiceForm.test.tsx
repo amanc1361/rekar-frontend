@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { FiscalYearAccounting } from '@/types/api';
 import type { Invoice, InvoiceKind } from './types';
-const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), create: vi.fn(), update: vi.fn(), upload: vi.fn(), serviceCreate: vi.fn(), serviceList: vi.fn(), parties: vi.fn(), goodsSearch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), create: vi.fn(), update: vi.fn(), upload: vi.fn(), serviceCreate: vi.fn(), serviceList: vi.fn(), parties: vi.fn(), goodsSearch: vi.fn(), retail: false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
-vi.mock('@/features/store/workspace', () => ({ useStorePath: () => (s: string) => `/store/${s}`, useRetailWorkspace: () => false }));
+vi.mock('@/features/store/workspace', () => ({ useStorePath: () => (s: string) => `/store/${s}`, useRetailWorkspace: () => mocks.retail }));
 vi.mock('@/features/customfields/components', () => ({ CustomFieldsInputs: () => null, useCustomFields: () => ({ defs: [], vals: {}, setVal: vi.fn(), save: async () => ({ status: 'success' }) }) }));
 vi.mock('@/features/accounting/components/JalaliCalender', () => ({ JalaliDateInput: ({ id, value, onChange, ...props }: { id?: string; value: string; onChange: (s: string) => void; 'aria-label'?: string }) => <input id={id} aria-label={props['aria-label']} value={value} onChange={(e) => onChange(e.target.value)} /> }));
 vi.mock('@/features/store/parties/actions', () => ({ listPartiesAction: mocks.parties }));
@@ -21,7 +21,7 @@ const serviceInvoice = { id: 'source', party_id: 'party', party_name: 'طرف ح
 function form(kind: InvoiceKind = 'purchase', copyFrom?: Invoice, warehouses: { id: string; name: string; is_default?: boolean }[] = []) {
   return render(<PermissionsProvider permissions={["store:service:create"]}><InvoiceForm kind={kind} tenantId="tenant" fiscalYear={fy} warehouses={warehouses} defaultVatRate="0" nextNumber={1} copyFrom={copyFrom} /></PermissionsProvider>);
 }
-beforeEach(() => { vi.clearAllMocks(); mocks.parties.mockResolvedValue({ status: 'success', data: { items: [{ id: 'party', name: 'مشتری آزمایشی', code: '1' }] } }); mocks.serviceList.mockResolvedValue({ items: [], total: 0 }); mocks.goodsSearch.mockResolvedValue({ status: 'success', data: [] }); mocks.create.mockResolvedValue({ status: 'success', data: { id: 'saved', invoice_number: 7, final_amount: '2000' } }); mocks.update.mockResolvedValue({ status: 'success', data: { id: 'saved', invoice_number: 7, final_amount: '2000' } }); });
+beforeEach(() => { vi.clearAllMocks(); mocks.retail = false; mocks.parties.mockResolvedValue({ status: 'success', data: { items: [{ id: 'party', name: 'مشتری آزمایشی', code: '1' }] } }); mocks.serviceList.mockResolvedValue({ items: [], total: 0 }); mocks.goodsSearch.mockResolvedValue({ status: 'success', data: [] }); mocks.create.mockResolvedValue({ status: 'success', data: { id: 'saved', invoice_number: 7, final_amount: '2000' } }); mocks.update.mockResolvedValue({ status: 'success', data: { id: 'saved', invoice_number: 7, final_amount: '2000' } }); });
 afterEach(cleanup);
 it('focuses party first and leaves new quantities empty', async () => {
   form();
@@ -41,7 +41,7 @@ it.each(['purchase', 'sale'] as const)('saves a %s invoice with services and no 
 it('shows the sale unit price in words only in the tooltip', () => {
   const { container } = form('sale', serviceInvoice);
   expect(screen.queryByText(/فی به حروف/)).toBeNull();
-  fireEvent.focus(container.querySelector('[data-grid-col="5"] input')!);
+  fireEvent.focus(container.querySelector('[data-grid-col="4"] input')!);
   expect(screen.getByRole('tooltip').textContent).toBe('یک هزار ریال');
 });
 it('shows the purchase unit price in Persian words directly below the price input', () => {
@@ -49,7 +49,7 @@ it('shows the purchase unit price in Persian words directly below the price inpu
   const words = screen.getByText(/یک هزار ریال/);
   expect(words.textContent).toContain('فی به حروف:');
   expect(words.className).toContain('whitespace-nowrap');
-  expect(words.closest('tr')?.previousElementSibling?.querySelector('[data-grid-col="5"] input')).toBeTruthy();
+  expect(words.closest('tr')?.previousElementSibling?.querySelector('[data-grid-col="4"] input')).toBeTruthy();
 });
 it('keeps attachment failure visible and retries the same invoice without creating a duplicate', async () => {
   mocks.upload.mockResolvedValueOnce({ status: 'error', message: 'خطای فضای فایل' }).mockResolvedValueOnce({ status: 'success', data: { attachment_name: 'invoice.pdf' } });
@@ -76,7 +76,7 @@ it.each(['purchase', 'sale'] as const)('creates and selects a new service from a
   fireEvent.click(screen.getByRole('button', { name: 'ثبت و انتخاب خدمت' }));
   await waitFor(() => expect((screen.getByRole('combobox', { name: 'خدمت' }) as HTMLInputElement).value).toBe('نصب آزمایشی'));
   fireEvent.change(screen.getByLabelText('مقدار'), { target: { value: '2' } });
-  const priceCell = screen.getByLabelText('مقدار').closest('tr')!.querySelector('[data-grid-col="5"] input')!;
+  const priceCell = screen.getByLabelText('مقدار').closest('tr')!.querySelector('[data-grid-col="4"] input')!;
   fireEvent.input(priceCell, { target: { value: '1000' } });
   fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
@@ -146,11 +146,42 @@ it('shows and saves the purchase receipt expiration date configured on the produ
     variant_id: 'variant', warehouse_id: 'wh', receipt_specification_values: { 'builtin-expiration-date': '2027-01-15' },
   });
 });
-it.each(['sale', 'purchase'] as const)('defaults a new %s invoice to cash settlement', (kind) => {
-  form(kind); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('cash');
+it.each(['sale', 'purchase', 'proforma'] as const)('simplifies the %s header and places the invoice number first', (kind) => {
+  const { container } = form(kind);
+  expect(screen.queryByLabelText(/نوع تسویه/)).toBeNull();
+  expect(screen.queryByLabelText(/تاریخ سررسید/)).toBeNull();
+  expect(container.querySelector('section input')?.id).toBe('iv_no');
+  const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+  expect(headers.at(-1)).toBe(kind === 'proforma' ? '' : 'انبار');
+  const quantityCell = screen.getByLabelText('مقدار').closest('td')!;
+  expect(quantityCell.className).toContain('min-w-40');
+  expect(quantityCell.getAttribute('data-grid-col')).toBe('2');
 });
-it('preserves the selected settlement when copying an existing invoice', () => {
-  form('sale', serviceInvoice); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('credit');
+it('preserves settlement and due date when editing an existing invoice with those fields hidden', async () => {
+  render(<PermissionsProvider permissions={[]}><InvoiceForm kind="sale" tenantId="tenant" fiscalYear={fy} warehouses={[]}
+    defaultVatRate="0" nextNumber={1} existing={{ ...serviceInvoice, invoice_number: 1, invoice_date: '2026-06-01', due_date: '2026-06-15' }} /></PermissionsProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+  expect(mocks.update.mock.calls[0][3]).toMatchObject({ settlement_type: 'credit', due_date: '2026-06-15' });
+});
+it.each([false, true])('shows the saved Moadian preference %s in the simple retail form and submits the next selection', async (preference) => {
+  mocks.retail = true;
+  render(<PermissionsProvider permissions={[]}><InvoiceForm kind="sale" tenantId="tenant" fiscalYear={fy} warehouses={[]}
+    defaultVatRate="0" nextNumber={1} copyFrom={serviceInvoice} sendToTaxpayerDefault={preference} /></PermissionsProvider>);
+  // New invoices without a copy use the simple retail layout as well.
+  const toggle = screen.getByRole('checkbox', { name: 'ارسال به سامانه مودیان' }) as HTMLInputElement;
+  expect(toggle.checked).toBe(preference);
+  expect(toggle.closest('.hidden')).toBeNull();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+  expect(mocks.create.mock.calls[0][2].send_to_taxpayer_system).toBe(!preference);
+});
+it('keeps the Moadian checkbox visible in the simple retail layout', () => {
+  mocks.retail = true;
+  form('sale');
+  expect((screen.getByRole('checkbox', { name: /جزئیات بیشتر/ }) as HTMLInputElement).checked).toBe(false);
+  expect(screen.getByRole('checkbox', { name: 'ارسال به سامانه مودیان' }).closest('.hidden')).toBeNull();
 });
 
 it('automatically calculates mixed sale VAT from item rates even when copied from a VAT-disabled invoice', async () => {
