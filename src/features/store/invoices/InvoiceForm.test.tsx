@@ -153,6 +153,31 @@ it('preserves the selected settlement when copying an existing invoice', () => {
   form('sale', serviceInvoice); expect((screen.getByLabelText(/نوع تسویه/) as HTMLSelectElement).value).toBe('credit');
 });
 
+it('automatically calculates mixed sale VAT from item rates even when copied from a VAT-disabled invoice', async () => {
+  const mixed = { ...serviceInvoice, lines: [
+    { ...serviceInvoice.lines![0], line_type: 'goods', service_id: null, variant_id: 'taxed', warehouse_id: 'wh', unit_id: 'unit', item_name: 'مشمول', vat_rate: '10', current_vat_rate: '7' },
+    { ...serviceInvoice.lines![0], line_type: 'goods', service_id: null, variant_id: 'exempt', warehouse_id: 'wh', unit_id: 'unit', item_name: 'بدون مالیات', vat_rate: '10', current_vat_rate: '0' },
+  ] } as Invoice;
+  form('sale', mixed, [{ id: 'wh', name: 'انبار' }]);
+  expect(screen.queryByRole('checkbox', { name: 'محاسبه مالیات بر ارزش افزوده' })).toBeNull();
+  expect(screen.getByText(/مالیات کالاها طبق تنظیمات هر کالا/)).toBeTruthy();
+  const totals = screen.getByRole('button', { name: 'ذخیره' }).closest('aside')!;
+  expect(totals.textContent).toContain('۴٬۱۴۰');
+  // Sending to Moadian remains an independent choice.
+  expect(screen.getByRole('checkbox', { name: 'ارسال به سامانه مودیان' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+  expect(mocks.create.mock.calls[0][2]).toMatchObject({ vat_enabled: true, send_to_taxpayer_system: false });
+});
+
+it('retains the independent VAT switch on purchase invoices', async () => {
+  form('purchase', serviceInvoice);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'محاسبه مالیات بر ارزش افزوده' }));
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+  expect(mocks.create.mock.calls[0][2].vat_enabled).toBe(true);
+});
+
 it('reviews an imported row, converts toman, and blocks posting until the source total matches', async () => {
   const extractor = await import('./purchaseDocument');
   const read = vi.spyOn(extractor, 'readPurchaseDocument').mockResolvedValue({

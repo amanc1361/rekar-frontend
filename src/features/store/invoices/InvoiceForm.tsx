@@ -84,12 +84,13 @@ function emptyLine(type: LineType, warehouseId: string | null): FormLine {
   };
 }
 
-function fromInvoice(inv: Invoice): FormLine[] {
+function fromInvoice(inv: Invoice, saleInvoice: boolean, defaultVatRate: string): FormLine[] {
   return (inv.lines ?? []).map((l) => ({
     key: key(), line_type: l.line_type, variant_id: l.variant_id, warehouse_id: l.warehouse_id, unit_id: l.unit_id, service_id: l.service_id,
     quantity: l.quantity, unit_price: l.unit_price, discount_mode: 'amount', discount_percent: l.discount_percent, discount_amount: l.discount_amount,
     description: l.description, item_label: l.item_name, item_code: l.item_code, unit_name: l.unit_name,
-    units: l.unit_id ? [{ id: l.unit_id, name: l.unit_name, factor: '1', group: l.unit_group }] : [], vat_rate: l.vat_rate,
+    units: l.unit_id ? [{ id: l.unit_id, name: l.unit_name, factor: '1', group: l.unit_group }] : [],
+    vat_rate: saleInvoice ? (l.line_type === 'goods' ? l.current_vat_rate ?? l.vat_rate : defaultVatRate) : l.vat_rate,
     length: l.length ?? null, width: l.width ?? null, piece_count: l.piece_count ?? '1',
     performed_by_party_id: l.employee_share?.performed_by_party_id ?? null, employee_share_type: l.employee_share?.employee_share_type ?? '',
     employee_share_percent: l.employee_share?.employee_share_percent ?? '', employee_share_amount: l.employee_share?.employee_share_type === 'fixed_amount' ? l.employee_share.employee_share_amount : '',
@@ -161,12 +162,13 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const [partyOptions, setPartyOptions] = useState<SearchableOption[]>([]);
   const [party, setParty] = useState<PartyInfo | null>(null);
   const [settlement, setSettlement] = useState<Settlement>(source?.settlement_type ?? 'cash');
-  const [vat, setVat] = useState(source?.vat_enabled ?? false);
+  const [optionalVat, setVat] = useState(source?.vat_enabled ?? false);
+  const vat = saleInvoice || optionalVat;
   const [description, setDescription] = useState(source?.description ?? '');
   // فیلدهای اختصاصی (در ویرایش و کپی: مقدارهای سند مبدأ)
   const cf = useCustomFields(tenantId, kind, source?.id);
   const [lines, setLines] = useState<FormLine[]>(() => (source?.lines?.length
-    ? fromInvoice(source).map((l) => (warehoused && l.line_type === 'goods' && !l.warehouse_id ? { ...l, warehouse_id: defaultWh } : !warehoused ? { ...l, warehouse_id: null } : l))
+    ? fromInvoice(source, saleInvoice, defaultVatRate).map((l) => (warehoused && l.line_type === 'goods' && !l.warehouse_id ? { ...l, warehouse_id: defaultWh } : !warehoused ? { ...l, warehouse_id: null } : l))
     : [emptyLine('goods', defaultWh)]));
   const [charges, setCharges] = useState<ChargeInput[]>(() => (source?.charges ?? []).map((c) => ({ ...c })));
   const [file, setFile] = useState<File | null>(null);
@@ -662,9 +664,9 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
           </div>
           <section className="grid gap-4 rounded-xl border border-[var(--border-primary)] p-4 md:grid-cols-2">
             <div className="space-y-3">
-              <label className="flex items-center gap-2 text-sm">
+              {saleInvoice ? <p className="text-sm text-[var(--text-secondary)]">مالیات کالاها طبق تنظیمات هر کالا محاسبه می‌شود؛ کالای بدون مالیات، مالیات ندارد.</p> : <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} /> محاسبه مالیات بر ارزش افزوده
-              </label>
+              </label>}
               {kind === 'sale' && taxEnabled && (
                 <label className="flex items-center gap-2 text-sm" title="فقط ورود به صف سامانه‌ی مودیان برای ارسال گروهی؛ ارسال فوری انجام نمی‌شود">
                   <input type="checkbox" checked={sendToTax} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان

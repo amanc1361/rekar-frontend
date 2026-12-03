@@ -30,6 +30,7 @@ export type InvoiceLine = {
   item_code: string; item_name: string; unit_name: string;
   quantity: string; unit_price: string; discount_percent: string; discount_amount: string;
   gross_amount: string; net_amount: string; allocated_charges: string; vat_rate: string; vat_amount: string; description: string;
+  current_vat_rate?: string;
   receipt_specification_definitions?: SpecificationDefinition[];
   receipt_specification_values?: SpecificationValues;
   /** فقط ردیف خدمت فاکتور فروش: کارکن انجام‌دهنده و سهم ثبت‌شده */
