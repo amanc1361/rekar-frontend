@@ -7,6 +7,7 @@ import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { ServerDataTable, type ServerColumn } from '@/components/ui/ServerDataTable';
 import type { ListParams } from '@/lib/list/params';
 import { formatDate, toEn } from '@/lib/utils/format';
+import { resolveTaxUnitCode } from './unitCodes';
 import { deleteItemCodeAction, getSubmissionAction, inquireSubmissionsAction, invoiceCatalogAction, itemCodesAction, listSubmissionsAction, moadianPaymentsAction, moadianReportAction, officialInquiriesAction, sendMoadianPaymentAction, sendSubmissionsAction, setLineCodesAction, taxpayerAction, unitCodesAction, workbenchStatusAction } from './actions';
 import type { BatchResult, InvoiceCatalog, MoadianPayment, MoadianReport, OfficialInquiry, Submission, SubmissionStatus, TaxpayerResult, WorkbenchStatus } from './types';
 import { SOURCE_LABEL, STATUS_LABEL } from './types';
@@ -161,7 +162,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     const r = await setLineCodesAction(tenantId, { item_type: lineType, item_id: itemId, item_code: toEn(itemCode).trim(), unit_name: unit, unit_code: toEn(unitCode).trim() });
     if (r.status === 'error') return setMappingMessage({ ok: false, text: `ذخیره نگاشت ردیف ناموفق بود: ${r.message}` });
     const itemKey = `${lineType}:${itemId}`;
-    if (!r.data.items[itemKey] || !r.data.units[unit]) return setMappingMessage({ ok: false, text: 'پاسخ ذخیره موفق بود، اما نگاشت در بازخوانی پایگاه داده دیده نشد.' });
+    if (!r.data.items[itemKey] || !resolveTaxUnitCode(r.data.units, lineType, itemId, unit)) return setMappingMessage({ ok: false, text: 'پاسخ ذخیره موفق بود، اما نگاشت در بازخوانی پایگاه داده دیده نشد.' });
     setCodes(r.data.items);
     setUnitCodes(r.data.units);
     setError(null);
@@ -380,7 +381,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
                     </td>
                     <td className="px-2 py-1">
                       <div className="flex gap-1" title={`کد واحد «${l.unit}» در سامانه (جدول پیوست ۸ دستورالعمل صدور صورتحساب الکترونیکی)`}>
-                        <Input form={mappingFormId} key={`${l.unit}:${unitCodes[l.unit] ?? ''}`} name="ucode" defaultValue={unitCodes[l.unit] ?? ''} inputMode="numeric" dir="ltr" maxLength={8} className="h-8 w-24" aria-label={`کد واحد ${l.unit}`} />
+                        <Input form={mappingFormId} key={`${l.unit}:${resolveTaxUnitCode(unitCodes, l.line_type, l.item_id, l.unit)}`} name="ucode" defaultValue={resolveTaxUnitCode(unitCodes, l.line_type, l.item_id, l.unit)} inputMode="numeric" dir="ltr" maxLength={8} className="h-8 w-24" aria-label={`کد واحد ${l.unit}`} />
                         <Button form={mappingFormId} type="submit" variant="ghost" size="sm" disabled={pending}>ذخیره هر دو</Button>
                       </div>
                     </td>

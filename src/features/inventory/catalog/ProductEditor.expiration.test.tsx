@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), push: vi.fn(), refresh: vi.fn(), nextCode: vi.fn(), saveTax: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), push: vi.fn(), refresh: vi.fn(), nextCode: vi.fn(), saveTax: vi.fn(), itemCodes: vi.fn(), unitCodes: vi.fn() }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh, replace: vi.fn() }) }));
 vi.mock('./actions', () => ({
@@ -14,11 +14,12 @@ vi.mock('./actions', () => ({
   generateVariantsAction: vi.fn(),
   saveAttributeAction: vi.fn(),
 }));
-vi.mock('@/features/tax/moadian/actions', () => ({ itemCodesAction: vi.fn(), unitCodesAction: vi.fn(), setProductTaxMappingAction: vi.fn() }));
-vi.mock('@/features/tax/moadian/TaxCatalogPicker', () => ({ TaxCatalogPicker: () => null }));
+vi.mock('@/features/tax/moadian/actions', () => ({ itemCodesAction: mocks.itemCodes, unitCodesAction: mocks.unitCodes, setProductTaxMappingAction: vi.fn() }));
+vi.mock('@/features/tax/moadian/TaxCatalogPicker', () => ({ TaxCatalogPicker: ({ value }: { value: { unitCode: string } }) => <output aria-label="کد واحد ذخیره‌شده">{value.unitCode}</output> }));
 vi.mock('@/features/inventory/components/ProductGalleryPanel', () => ({ ProductGalleryPanel: () => null }));
 
 import { ProductEditor } from './ProductEditor';
+import type { ProductDetail } from './types';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,4 +81,16 @@ it('creates and selects a custom Persian decimal VAT rate and submits its ID', a
   fireEvent.click(screen.getByRole('button', { name: 'ثبت کالا' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
   expect(mocks.create.mock.calls[0][1].tax_profile_id).toBe('tax-15');
+});
+
+it('loads only the edited product official unit override despite a shared internal unit name', async () => {
+  mocks.itemCodes.mockResolvedValue({ status: 'success', data: { 'goods:first': '2902437800063' } });
+  mocks.unitCodes.mockResolvedValue({ status: 'success', data: { 'عدد': '1627', 'goods:first:عدد': '1613', 'goods:second:عدد': '1612' } });
+  const product = { id: 'product', code: 'P1', name: 'اول', description: '', base_unit_id: 'unit', structure_type: 'simple', tracking_type: 'none',
+    product_type: 'goods', reorder_point: '0', tax_profile_id: null, is_active: true, category_id: null, units: [], attributes: [],
+    variants: [{ id: 'first', is_default: true, is_active: true, values: [], barcodes: [], prices: [] }], specification_definitions: [], specification_values: {},
+  } as unknown as ProductDetail;
+  render(<ProductEditor tenantId="tenant" product={product} units={[{ id: 'unit', name: 'عدد', group: 'count', is_active: true }]}
+    categories={[]} taxProfiles={[]} priceLists={[]} attributes={[]} />);
+  await waitFor(() => expect(screen.getByLabelText('کد واحد ذخیره‌شده').textContent).toBe('1613'));
 });

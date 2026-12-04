@@ -17,6 +17,7 @@ import type {
   TrackingType, UnitGroup, VariantInput, SpecificationDefinition, SpecificationValues,
 } from './types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { resolveTaxUnitCode } from '@/features/tax/moadian/unitCodes';
 import { itemCodesAction, setProductTaxMappingAction, unitCodesAction } from '@/features/tax/moadian/actions';
 import { TaxCatalogPicker, type TaxMappingDraft } from '@/features/tax/moadian/TaxCatalogPicker';
 
@@ -168,7 +169,9 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
         ? product.variants.map((v) => items.data[`goods:${v.id}`]).find(Boolean) ?? ''
         : '';
       const baseName = units.find((u) => u.id === f.base_unit_id)?.name ?? '';
-      const unitCode = mappedUnits.status === 'success' ? mappedUnits.data[baseName] ?? '' : '';
+      const mappedVariant = product.variants.find((v) => mappedUnits.status === 'success' && mappedUnits.data[`goods:${v.id}:${baseName}`]) ?? product.variants[0];
+      const unitCode = mappedUnits.status === 'success'
+        ? resolveTaxUnitCode(mappedUnits.data, 'goods', mappedVariant?.id ?? '', baseName) : '';
       setTaxMapping((old) => ({ ...old, code: old.item ? old.code : code, unitCode: unitCode || old.unitCode }));
     });
     return () => { current = false; };
