@@ -243,7 +243,8 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
       setUnits((old) => [...old, result.data]);
     }
     const baseUnitId = unit.id;
-    setF((old) => ({ ...old, code: item.code, name: item.description, tax_profile_id: profile.id,
+    const name = item.description.replace(/^([^,،]*[,،][^,،]*)[,،][\s\S]*$/, '$1').trim();
+    setF((old) => ({ ...old, code: item.code, name, tax_profile_id: profile.id,
       base_unit_id: baseUnitId, units: old.units.filter((u) => u.unit_id !== baseUnitId) }));
   });
   const save = (andNew = false) => start(async () => {
