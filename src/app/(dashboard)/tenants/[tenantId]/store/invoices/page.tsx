@@ -13,7 +13,7 @@ export default async function InvoicesPage({ params, searchParams }: {
 }) {
   const { tenantId } = await params;
   const { tab } = await searchParams;
-  const active = (INVOICE_TABS.find((t) => t.key === tab)?.key ?? 'purchase') as InvoiceTab;
+  const active = (INVOICE_TABS.find((t) => t.key === tab)?.key ?? 'sale') as InvoiceTab;
   const label = INVOICE_TABS.find((t) => t.key === active)!.label;
   return (
     <TenantModulePageContainer>

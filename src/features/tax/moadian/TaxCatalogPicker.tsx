@@ -21,8 +21,9 @@ function fullTaxCode(input: string) {
 
 const dateLabel = (n: number | null) => n ? `${String(n).slice(0, 4)}/${String(n).slice(4, 6)}/${String(n).slice(6, 8)}` : 'بدون انقضا';
 
-export function TaxCatalogPicker({ tenantId, productName, unitName, value, onChange }: {
+export function TaxCatalogPicker({ tenantId, productName, unitName, value, onChange, onCopy, copying = false }: {
   tenantId: string; productName: string; unitName: string; value: TaxMappingDraft; onChange: (next: TaxMappingDraft) => void;
+  onCopy?: (item: OfficialCatalogItem, unit: OfficialTaxUnit) => void; copying?: boolean;
 }) {
   const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const query = typedQuery ?? (value.code || productName);
@@ -36,6 +37,15 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
   const [error, setError] = useState('');
   const searchSequence = useRef(0);
   const submittedQuery = useRef('');
+
+  const previousName = useRef(productName);
+  useEffect(() => {
+    if (previousName.current === productName) return;
+    previousName.current = productName;
+    setTypedQuery(productName);
+    ++searchSequence.current;
+    setResults([]); setHasMore(false); setLoading(false); setLoadingMore(false); setEmptyQuery(null); setError('');
+  }, [productName]);
 
   useEffect(() => {
     let current = true;
@@ -122,7 +132,7 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
 
   return (
     <div className="space-y-3">
-      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
         <FormField label="شناسه مالیاتی کالا" htmlFor="tax_catalog_search">
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1"><Search size={15} className="absolute end-3 top-3 text-[var(--text-tertiary)]" />
@@ -139,6 +149,12 @@ export function TaxCatalogPicker({ tenantId, productName, unitName, value, onCha
             {units.map((u) => <option key={u.code} value={u.code}>{u.name} — {u.code}</option>)}
           </select>
         </FormField>
+        {onCopy && <Button type="button" className="sm:mt-6" loading={copying}
+          disabled={!value.item || !units.some((unit) => unit.code === value.unitCode) || copying}
+          onClick={() => {
+            const unit = units.find((unit) => unit.code === value.unitCode);
+            if (value.item && unit) onCopy(value.item, unit);
+          }}>کپی مشخصات</Button>}
       </div>
       {emptyQuery && emptyQuery === (fullTaxCode(query) || query.trim()) && <p role="status" className="text-xs text-[var(--text-secondary)]">
         {/^[0-9۰-۹٠-٩]{13}$/.test(emptyQuery)

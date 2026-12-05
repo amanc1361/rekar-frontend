@@ -19,6 +19,7 @@ import type {
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { resolveTaxUnitCode } from '@/features/tax/moadian/unitCodes';
 import { itemCodesAction, setProductTaxMappingAction, unitCodesAction } from '@/features/tax/moadian/actions';
+import type { OfficialCatalogItem, OfficialTaxUnit } from '@/features/tax/moadian/types';
 import { TaxCatalogPicker, type TaxMappingDraft } from '@/features/tax/moadian/TaxCatalogPicker';
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -211,6 +212,40 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
     setTaxTitle('');
     setTaxRate('');
   });
+  const copyTaxSpecifications = (item: OfficialCatalogItem, officialUnit: OfficialTaxUnit) => start(async () => {
+    setMsg(null);
+    const rate = Number(item.vat_rate);
+    if (!item.vat_rate.trim() || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+      return setMsg({ kind: 'err', text: 'نرخ مالیات شناسه انتخاب‌شده معتبر نیست' });
+    }
+    const normalizeName = (name: string) => name.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s_-]+/g, '').toLowerCase();
+    let unit = units.find((u) => u.is_active && normalizeName(u.name) === normalizeName(officialUnit.name));
+    if (locked && unit?.id !== f.base_unit_id) {
+      return setMsg({ kind: 'err', text: 'واحد اصلی کالای دارای گردش قابل تغییر نیست' });
+    }
+    let profile = taxProfiles.find((t) => t.is_active && Number(t.rate) === rate);
+    if (!profile) {
+      const baseTitle = 'مالیات بر ارزش افزوده';
+      let title = baseTitle;
+      if (taxProfiles.some((t) => t.title === title)) title = `${baseTitle} ${fa(rate)}٪`;
+      const rateTitle = title;
+      let suffix = 2;
+      while (taxProfiles.some((t) => t.title === title)) title = `${rateTitle} (${fa(suffix++)})`;
+      const result = await saveTaxProfileAction(tenantId, null, { title, rate: String(rate), is_default: false, is_active: true });
+      if (result.status === 'error') return setMsg({ kind: 'err', text: result.message });
+      profile = result.data;
+      setTaxProfiles((old) => [...old, result.data]);
+    }
+    if (!unit) {
+      const result = await createUnitAction(tenantId, officialUnit.name, 'other');
+      if (result.status === 'error') return setMsg({ kind: 'err', text: result.message });
+      unit = result.data;
+      setUnits((old) => [...old, result.data]);
+    }
+    const baseUnitId = unit.id;
+    setF((old) => ({ ...old, code: item.code, name: item.description, tax_profile_id: profile.id,
+      base_unit_id: baseUnitId, units: old.units.filter((u) => u.unit_id !== baseUnitId) }));
+  });
   const save = (andNew = false) => start(async () => {
     setMsg(null);
     if (!f.code.trim() || !f.name.trim()) return setMsg({ kind: 'err', text: 'کد و نام کالا الزامی است' });
@@ -298,6 +333,15 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
             </select>
           </FormField>
         </div>
+        <section id="product-tax" aria-label="شناسه مالیاتی سامانه مودیان" className={`scroll-mt-16 ${card}`}>
+          <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} onCopy={copyTaxSpecifications} copying={pending} />
+          {taxMapping.item && f.tax_profile_id && (() => {
+            const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
+            const officialRate = Number(taxMapping.item.vat_rate);
+            return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
+          })()}
+          {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
+        </section>
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-2 sm:gap-3 [&>*]:min-w-0">
           <FormField label="توضیحات کالا" htmlFor="p_desc">
             <Input id="p_desc" value={f.description} onChange={(e) => set('description', e.target.value)} />
@@ -322,16 +366,6 @@ export function ProductEditor({ tenantId, product, units: unitsInit, categories,
           {taxError && <Alert variant="danger">{taxError}</Alert>}
         </div>}
       </Section>
-
-      <section id="product-tax" aria-label="شناسه مالیاتی سامانه مودیان" className={`scroll-mt-16 ${card}`}>
-        <TaxCatalogPicker tenantId={tenantId} productName={f.name} unitName={unitName(null)} value={taxMapping} onChange={setTaxMapping} />
-        {taxMapping.item && f.tax_profile_id && (() => {
-          const localRate = Number(taxProfiles.find((t) => t.id === f.tax_profile_id)?.rate ?? 0);
-          const officialRate = Number(taxMapping.item.vat_rate);
-          return localRate !== officialRate ? <Alert variant="warning">نرخ پروفایل کالا {localRate.toLocaleString('fa-IR')}٪ است، اما نرخ رسمی شناسه انتخاب‌شده {officialRate.toLocaleString('fa-IR')}٪ است. قبل از صدور صورتحساب نرخ کالا را اصلاح کنید.</Alert> : null;
-        })()}
-        {f.structure_type === 'variable' && <p className="text-xs text-[var(--text-tertiary)]">این شناسه برای همه گونه‌های فعال کالا ذخیره می‌شود؛ نگاشت هر گونه بعداً از کارتابل مودیان قابل تغییر است.</p>}
-      </section>
 
       {f.structure_type === 'simple' && (
         <details className="rounded-xl border border-[var(--border-primary)]">
