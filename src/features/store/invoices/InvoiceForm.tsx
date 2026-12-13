@@ -161,7 +161,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
   const [partyLabel, setPartyLabel] = useState(source?.party_name ?? '');
   const [partyOptions, setPartyOptions] = useState<SearchableOption[]>([]);
   const [party, setParty] = useState<PartyInfo | null>(null);
-  const [settlement] = useState<Settlement>(source?.settlement_type ?? 'cash');
+  const [settlement, setSettlement] = useState<Settlement>(source?.settlement_type ?? 'cash');
   const [optionalVat, setVat] = useState(source?.vat_enabled ?? false);
   const vat = saleInvoice || optionalVat;
   const [description, setDescription] = useState(source?.description ?? '');
@@ -488,6 +488,14 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={taxEnabled && sendToTax} disabled={!taxEnabled || pending} onChange={(e) => setSendToTax(e.target.checked)} /> ارسال به سامانه مودیان
         </label>
+        <label className="flex items-center gap-3 text-sm">روش تسویه فاکتور
+          <select className="rounded-lg border border-[var(--border-primary)] p-2" disabled={pending} value={settlement} onChange={(e) => setSettlement(e.target.value as Settlement)}>
+            <option value="cash">نقدی</option>
+            <option value="credit">نسیه</option>
+            {settlement === 'mixed' && <option value="mixed">ترکیبی</option>}
+          </select>
+        </label>
+        {taxEnabled && sendToTax && settlement === 'credit' && <p className="text-xs">برای ارسال نسیه، مشخصات هویتی خریدار باید کامل باشد. صورتحساب نوع دوم فقط نقدی است.</p>}
         <p className="text-xs text-[var(--text-tertiary)]">{taxEnabled
           ? 'با ثبت فاکتور، به فهرست ارسال مودیان اضافه می‌شود. آخرین انتخاب شما برای فاکتور بعدی حفظ می‌شود.'
           : 'برای ارسال فاکتور، ماژول سامانه مودیان این شرکت باید فعال باشد.'}</p>

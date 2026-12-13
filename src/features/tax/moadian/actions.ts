@@ -28,6 +28,9 @@ export async function getSubmissionAction(tenantId: string, id: string) {
   return run(() => apiAuthed<Submission>(`${B}/submissions/${id}`, { tenantId }));
 }
 /** ارسال فقط موارد انتخاب‌شده (اعتبارسنجی و نتیجه برای هر سند) */
+export async function voidSubmissionAction(tenantId: string, id: string) {
+  return run(() => apiAuthed<BatchResult[]>(`${B}/submissions/${id}/void`, { tenantId, method: 'POST' }));
+}
 export async function sendSubmissionsAction(tenantId: string, ids: string[], sendRule: 'ordinary' | 'article9' = 'ordinary') {
   return run(() => apiAuthed<BatchResult[]>(`${B}/submissions/send`, { tenantId, method: 'POST', body: { ids, send_rule: sendRule } }));
 }
