@@ -19,7 +19,7 @@ export const KIND: Record<InvoiceKind, { title: string; plural: string; stockDoc
 
 /** وضعیت در صف سامانه‌ی مالیاتی */
 export const TAX_STATUS_LABEL: Record<string, string> = {
-  ready: 'آماده‌ی ارسال', sending: 'در حال ارسال', submitted: 'ارسال‌شده', accepted: 'پذیرفته‌شده',
+  voided: 'ابطال‌شده', ready: 'آماده‌ی ارسال', sending: 'در حال ارسال', submitted: 'ارسال‌شده', accepted: 'پذیرفته‌شده',
   rejected: 'رد شده', send_error: 'خطای ارسال', withdrawn: 'خارج از صف', none: '—',
 };
 

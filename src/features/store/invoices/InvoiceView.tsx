@@ -86,10 +86,11 @@ export function InvoiceView({ kind, tenantId, inv, company, party, currentBalanc
         {kind === 'proforma' && canConvert && (converted
           ? <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={() => router.push(`${base}/sale/${inv.converted_sale_id}`)}>مشاهده فاکتور فروش</Button>
           : <Button type="button" variant="primary" size="sm" iconStart={<FileOutput size={14} />} onClick={convert}>تبدیل به فاکتور فروش</Button>)}
-        {canDelete && <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || locked}
+        {canDelete && <Button type="button" variant="ghost" size="sm" iconStart={<Trash2 size={14} />} disabled={pending || locked || inv.tax_status === 'voided'}
           title={locked ? lockReason : undefined} onClick={remove}>حذف</Button>}
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
+      {!locked && inv.tax_status === 'voided' && <Alert variant="info">ابطال مالیاتی پذیرفته شد. برای ارسال مجدد، همین فاکتور را ویرایش و با گزینه «ارسال به سامانه مودیان» ذخیره کنید. صورتحساب جدید در صف ارسال قرار می‌گیرد.</Alert>}
       {locked && <Alert variant="info">{lockReason}؛ ویرایش و حذف عادی آن ممکن نیست.</Alert>}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[var(--border-primary)] px-4 py-3 text-sm">

@@ -312,7 +312,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">صورتحساب {detail.source_number} — {SOURCE_LABEL[detail.source_type] ?? detail.source_type}</h3>
             <div className="flex items-center gap-2">
-              {detail.status === 'accepted' && detail.official_tax_id && [1, 4].includes(detail.invoice_subject) &&
+              {['SALE_INVOICE', 'SALE_RETURN'].includes(detail.source_type) && detail.status === 'accepted' && detail.official_tax_id && [1, 4].includes(detail.invoice_subject) &&
                 <Button type="button" variant="secondary" size="sm" loading={pending} onClick={() => {
                   if (window.confirm(`ابطال مالیاتی صورتحساب ${detail.source_number} با شناسه ${detail.official_tax_id} ارسال شود؟ این کار سند حسابداری و موجودی انبار را تغییر نمی‌دهد.`)) {
                     run(() => voidSubmissionAction(tenantId, detail.id), [detail.id]);
@@ -345,7 +345,7 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
             <div>تاریخ ثبت ارسالی: <b>{detail.registered_at ? formatDate(detail.registered_at) : '—'}</b></div>
           </div>
           {detail.invoice_subject !== 3 && detail.document && <div>روش تسویه فاکتور {detail.document.settlement_type === 'credit' ? 'نسیه' : detail.document.settlement_type === 'cash' ? 'نقدی' : 'ترکیبی'}</div>}
-          {detail.invoice_subject !== 3 && (detail.document?.settlement_type === 'credit' || detail.document?.settlement_type === 'mixed') && detail.official_tax_id &&
+          {detail.source_type !== 'SALE_VOIDED' && detail.invoice_subject !== 3 && (detail.document?.settlement_type === 'credit' || detail.document?.settlement_type === 'mixed') && detail.official_tax_id &&
             <form className="grid gap-2 rounded-lg border border-[var(--border-primary)] p-3 md:grid-cols-6" onSubmit={sendPayment}>
               <div className="md:col-span-6 flex items-center gap-2 text-xs font-semibold"><WalletCards size={15} /> ثبت پرداخت صورتحساب نسیه/نقد-نسیه در سامانه مودیان</div>
               <Input required name="amount" inputMode="decimal" dir="ltr" placeholder="مبلغ پرداخت" aria-label="مبلغ پرداخت" />

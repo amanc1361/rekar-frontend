@@ -6,7 +6,7 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   ready: 'آماده‌ی ارسال', sending: 'در حال ارسال', submitted: 'ارسال‌شده', accepted: 'پذیرفته‌شده',
   rejected: 'رد شده', send_error: 'خطای ارسال', withdrawn: 'خارج از صف',
 };
-export const SOURCE_LABEL: Record<string, string> = { SALE_VOID: 'ابطال', SALE_INVOICE: 'فروش', SALE_RETURN: 'برگشت از فروش' };
+export const SOURCE_LABEL: Record<string, string> = { SALE_VOIDED: 'فروش ابطال‌شده', SALE_VOID_HISTORY: 'سابقه ابطال', SALE_VOID: 'ابطال', SALE_INVOICE: 'فروش', SALE_RETURN: 'برگشت از فروش' };
 
 export type DocLine = { line_type: string; item_id: string; code: string; name: string; unit: string; quantity: string; unit_price: string; net: string; vat_rate: string; vat_amount: string };
 
