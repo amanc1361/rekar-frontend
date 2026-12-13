@@ -9,6 +9,8 @@ import { PhoneInput } from './PhoneInput';
 import { PasswordInput } from './PasswordInput';
 import { registerAction, initialFormState } from '../actions';
 
+import { TERMS_SECTIONS, TERMS_VERSION } from '@/constants/terms';
+
 const REGISTER_DRAFT_KEY = 'rekar:register-draft';
 
 type RegisterValues = {
@@ -41,6 +43,7 @@ function getReturnedValues(data: Record<string, unknown> | undefined): RegisterV
 export function RegisterForm() {
   const [state, action, pending] = useActionState(registerAction, initialFormState);
   const [values, setValues] = useState<RegisterValues>(EMPTY_VALUES);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const redirectedRef = useRef(false);
   const router = useRouter();
 
@@ -153,11 +156,25 @@ export function RegisterForm() {
         />
       </FormField>
 
+      <section aria-labelledby="terms-heading" className="space-y-3 rounded-xl border border-[var(--border-primary)] p-4">
+        <h2 id="terms-heading" className="font-semibold">قرارداد و شرایط استفاده از ریکار</h2>
+        <p className="text-sm">لطفاً پیش از ادامه، شرایط را مطالعه کنید. نسخه {TERMS_VERSION}</p>
+        <div tabIndex={0} role="region" aria-label="متن قرارداد" className="max-h-64 space-y-4 overflow-y-auto text-sm leading-7">
+          {TERMS_SECTIONS.map(([title, body]) => <section key={title}><h3 className="font-semibold">{title}</h3><p>{body}</p></section>)}
+        </div>
+        <Link href="/terms" target="_blank" className="text-sm underline">مشاهده متن کامل در صفحه جداگانه</Link>
+        <label className="flex items-start gap-2 text-sm leading-7">
+          <input type="checkbox" name="accepted_terms" value={TERMS_VERSION} checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} required className="mt-2" />
+          <span>شرایط استفاده و حریم خصوصی ریکار را مطالعه کردم و می‌پذیرم.</span>
+        </label>
+        {state.fieldErrors?.accepted_terms && <p role="alert" className="text-sm text-red-600">{state.fieldErrors.accepted_terms}</p>}
+      </section>
+
       {state.message && !state.ok && (
         <Alert variant="danger">{state.message}</Alert>
       )}
 
-      <Button type="submit" variant="primary" size="lg" fullWidth loading={pending}>
+      <Button type="submit" variant="primary" size="lg" fullWidth loading={pending} disabled={!acceptedTerms || pending}>
         {pending ? 'در حال ثبت‌نام...' : 'ادامه'}
       </Button>
 

@@ -1,5 +1,7 @@
 'use server';
 
+import { TERMS_VERSION } from '@/constants/terms';
+
 /**
  * Auth Server Actions
  *
@@ -79,6 +81,9 @@ export async function registerAction(
     email: String(formData.get('email') ?? ''),
     password: String(formData.get('password') ?? ''),
   };
+  if (formData.get('accepted_terms') !== TERMS_VERSION) {
+    return { ok: false, message: 'برای ادامه، شرایط استفاده را بپذیرید.', fieldErrors: { accepted_terms: 'پذیرش شرایط استفاده الزامی است.' }, data: { values: rawValues } };
+  }
   const parsed = registerSchema.safeParse({
     full_name: rawValues.full_name,
     phone: rawValues.phone,
