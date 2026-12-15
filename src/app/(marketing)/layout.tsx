@@ -3,16 +3,13 @@ import Link from 'next/link';
 import { MARKETING_NAV_ITEMS, SHELL_COPY } from '@/constants/app';
 import type { Metadata } from 'next';
 import { MarketingAuthActions } from '@/components/marketing/MarketingAuthActions';
+import { EnamadSeal } from '@/components/marketing/EnamadSeal';
 import {
   organizationJsonLd,
   safeJsonLd,
   softwareApplicationJsonLd,
   websiteJsonLd,
 } from '@/lib/seo';
-
-const ENAMAD_IMG_OFFICIAL_ATTRIBUTES = {
-  code: 'CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq',
-};
 
 export const metadata: Metadata = {
   robots: {
@@ -87,27 +84,7 @@ export default async function MarketingLayout({
             ))}
           </div>
 
-          <a
-            referrerPolicy="origin"
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://trustseal.enamad.ir/?id=9285755&Code=CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq"
-            className="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]/40 lg:mx-0 lg:ms-auto"
-            aria-label="نماد اعتماد الکترونیکی ریکار"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              referrerPolicy="origin"
-              src="https://trustseal.enamad.ir/logo.aspx?id=9285755&Code=CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq"
-              alt="نماد اعتماد الکترونیکی ریکار"
-              width={64}
-              height={64}
-              loading="lazy"
-              style={{ cursor: 'pointer' }}
-              className="max-h-full max-w-full object-contain"
-              {...ENAMAD_IMG_OFFICIAL_ATTRIBUTES}
-            />
-          </a>
+          <EnamadSeal />
         </div>
       </footer>
     </div>
