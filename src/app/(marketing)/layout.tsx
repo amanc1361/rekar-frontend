@@ -11,7 +11,7 @@ import {
 } from '@/lib/seo';
 
 const ENAMAD_IMG_OFFICIAL_ATTRIBUTES = {
-  code: 'IT5TDxG74JdZgHV3UicOzY2gC8rDe6si',
+  code: 'CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq',
 };
 
 export const metadata: Metadata = {
@@ -91,14 +91,14 @@ export default async function MarketingLayout({
             referrerPolicy="origin"
             target="_blank"
             rel="noopener noreferrer"
-            href="https://trustseal.enamad.ir/?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
+            href="https://trustseal.enamad.ir/?id=9285755&Code=CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq"
             className="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-xl border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]/40 lg:mx-0 lg:ms-auto"
             aria-label="نماد اعتماد الکترونیکی ریکار"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               referrerPolicy="origin"
-              src="https://trustseal.enamad.ir/logo.aspx?id=6297172&Code=IT5TDxG74JdZgHV3UicOzY2gC8rDe6si"
+              src="https://trustseal.enamad.ir/logo.aspx?id=9285755&Code=CXmfNCzwmq4x69hGsQCUHfclBSkf2jdq"
               alt="نماد اعتماد الکترونیکی ریکار"
               width={64}
               height={64}
