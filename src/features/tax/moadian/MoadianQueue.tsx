@@ -18,6 +18,13 @@ const VARIANT: Record<SubmissionStatus, 'success' | 'warning' | 'danger' | 'defa
 };
 const OUTCOME: Record<BatchResult['outcome'], string> = { sent: 'ارسال شد', pending: 'در انتظار بازیابی', invalid: 'نامعتبر', failed: 'خطا', skipped: 'رد شد', inquired: 'استعلام شد' };
 const DAY = 24 * 60 * 60 * 1000;
+type QueueTab = 'unsent' | 'submitted' | 'accepted' | 'rejected';
+const QUEUE_TABS: { key: QueueTab; label: string; statuses: string }[] = [
+  { key: 'unsent', label: 'هنوز ارسال نشده', statuses: 'ready,sending,send_error' },
+  { key: 'submitted', label: 'ارسال‌شده', statuses: 'submitted' },
+  { key: 'accepted', label: 'پذیرفته‌شده', statuses: 'accepted' },
+  { key: 'rejected', label: 'ردشده', statuses: 'rejected' },
+];
 const issueTime = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00+03:30`).getTime();
 const daysSinceIssue = (date: string) => Math.max(0, Math.floor((Date.now() - issueTime(date)) / DAY));
 const isArticle9 = (s: Submission) => Date.now() - issueTime(s.source_date) > 12 * DAY;
@@ -29,6 +36,7 @@ const isArticle9 = (s: Submission) => Date.now() - issueTime(s.source_date) > 12
 export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pageItems, setPageItems] = useState<Submission[]>([]);
+  const [queueTab, setQueueTab] = useState<QueueTab>('unsent');
   const [results, setResults] = useState<BatchResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -47,6 +55,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
   const [reportError, setReportError] = useState('');
   const [moreActions, setMoreActions] = useState(false);
   const fetchPage = useCallback((p: ListParams) => listSubmissionsAction(tenantId, p), [tenantId]);
+  const activeQueueTab = QUEUE_TABS.find((tab) => tab.key === queueTab) ?? QUEUE_TABS[0];
+  const canSendFromTab = queueTab === 'unsent' || queueTab === 'rejected';
   useEffect(() => {
     let current = true;
     setReport(null); setReportError('');
@@ -118,6 +128,11 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
     const details = rows.map((s) => `صورتحساب ${s.source_number}: تاریخ صدور ${formatDate(s.source_date)}، ${daysSinceIssue(s.source_date).toLocaleString('fa-IR')} روز گذشته`).join('\n');
     const ok = await confirmAction(`${details}\n\nاین صورتحساب‌ها با قاعده ماده ۹ و تاریخ ثبت زمان فعلی ارسال می‌شوند و در بخش صورتحساب‌های موضوع ماده ۹ کارپوشه قرار می‌گیرند. این عملیات به‌معنای حذف خودکار جرایم نیست.`, { title: 'تأیید ارسال با قاعده ماده ۹', confirmLabel: 'تأیید و ارسال ماده ۹', danger: true });
     if (ok) run((ids) => sendSubmissionsAction(tenantId, ids, 'article9'), rows.map((s) => s.id));
+  };
+  const changeQueueTab = (tab: QueueTab) => {
+    setQueueTab(tab);
+    setSelected(new Set());
+    setPageItems([]);
   };
   const refreshWorkbench = () => start(async () => {
     if (!selected.size) return setError('صورتحسابی انتخاب نشده است');
@@ -278,11 +293,21 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           </div>
         </Alert>
       )}
+      <div role="tablist" aria-label="وضعیت صورتحساب‌های مودیان" className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-[var(--bg-secondary)] p-1">
+        {QUEUE_TABS.map((tab) => (
+          <button key={tab.key} type="button" role="tab" aria-selected={queueTab === tab.key}
+            onClick={() => changeQueueTab(tab.key)}
+            className={`h-8 shrink-0 rounded-md px-3 text-xs ${queueTab === tab.key ? 'bg-[var(--bg-primary)] font-semibold shadow-sm' : 'text-[var(--text-secondary)]'}`}>
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <ServerDataTable<Submission>
         refreshKey={refresh}
         title="صورتحساب‌های سامانه مودیان"
         columns={columns}
         fetchPage={fetchPage}
+        extra={{ 'f.status.in': activeQueueTab.statuses }}
         rowKey={(s) => s.id}
         filterLayout="collapsible"
         defaultSort="source_number"
@@ -293,8 +318,8 @@ export function MoadianQueue({ tenantId }: { tenantId: string }) {
           <div className="contents">
             <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={allOnPage} onChange={togglePage} /> انتخاب صفحه</label>
             {selected.size > 0 && <span className="text-xs text-[var(--text-tertiary)]">{selected.size.toLocaleString('fa-IR')} انتخاب</span>}
-            <Button className="h-8 px-2.5 text-xs" type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={sendOrdinary}>ارسال عادی</Button>
-            <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<AlertTriangle size={14} />} loading={pending} onClick={() => void sendArticle9()}>ارسال با قاعده ماده ۹</Button>
+            {canSendFromTab && <Button className="h-8 px-2.5 text-xs" type="button" variant="primary" size="sm" iconStart={<Send size={14} />} loading={pending} onClick={sendOrdinary}>ارسال عادی</Button>}
+            {canSendFromTab && <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<AlertTriangle size={14} />} loading={pending} onClick={() => void sendArticle9()}>ارسال با قاعده ماده ۹</Button>}
             <Button className="h-8 px-2.5 text-xs" type="button" variant="secondary" size="sm" iconStart={<Search size={14} />} disabled={pending} onClick={() => run((ids) => inquireSubmissionsAction(tenantId, ids), [...selected])}>استعلام وضعیت</Button>
             <Button className="h-8 px-2.5 text-xs" type="button" variant="ghost" size="sm" iconStart={<RefreshCw size={14} />} onClick={() => setRefresh((n) => n + 1)}>تازه‌سازی</Button>
             <Button className="h-8 px-2.5 text-xs" type="button" size="sm" variant="ghost" aria-expanded={moreActions} onClick={() => setMoreActions(!moreActions)}>عملیات بیشتر</Button>
