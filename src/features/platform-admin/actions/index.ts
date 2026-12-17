@@ -528,7 +528,7 @@ export async function getZarinpalSettingsAction(): Promise<R<ZarinpalSettings>> 
   }
 }
 
-export async function saveZarinpalSettingsAction(input: { merchant_id: string; is_sandbox: boolean }): Promise<R<ZarinpalSettings>> {
+export async function saveZarinpalSettingsAction(input: { provider: 'zarinpal' | 'parsian'; merchant_id: string; parsian_pin?: string; is_sandbox: boolean }): Promise<R<ZarinpalSettings>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {

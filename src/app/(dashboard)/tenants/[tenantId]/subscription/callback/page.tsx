@@ -14,6 +14,8 @@ type Search = {
   kind?: string;
   Authority?: string;
   authority?: string;
+  Token?: string;
+  token?: string;
   Status?: string;
   status?: string;
 };
@@ -28,14 +30,14 @@ export default async function CallbackPage({
   const sp = await searchParams;
 
   const paymentId = sp.payment_id;
-  const authority = sp.Authority || sp.authority || '';
+  const authority = sp.Authority || sp.authority || sp.Token || sp.token || '';
   const status = sp.Status || sp.status || '';
 
   if (!paymentId) {
     redirect(`/tenants/${tenantId}/subscription?error=missing_params`);
   }
 
-  // تأیید پرداخت با backend (سمت سرور به سرور با زرین‌پال صحبت می‌کنه).
+  // تأیید پرداخت با backend؛ درگاه با نوع ذخیره‌شده‌ی پرداخت انتخاب می‌شود.
   // kind=modules یعنی خرید ماژولی — مسیر تأییدش جداست چون سبد ماژول را
   // فعال می‌کند نه یک پلن.
   const result =
