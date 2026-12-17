@@ -69,7 +69,8 @@ export const PAYMENT_PROVIDER_LABELS: Record<string, { name: string; logo?: stri
   zarinpal: { name: 'زرین‌پال' },
   zibal:    { name: 'زیبال' },
   payping:  { name: 'پی‌پینگ' },
+  parsian:  { name: 'بانک پارسیان' },
   idpay:    { name: 'آیدی‌پی (غیرفعال)' },
 };
 
-export const SUPPORTED_PROVIDERS = ['zarinpal', 'zibal', 'payping'] as const;
+export const SUPPORTED_PROVIDERS = ['zarinpal', 'zibal', 'payping', 'parsian'] as const;

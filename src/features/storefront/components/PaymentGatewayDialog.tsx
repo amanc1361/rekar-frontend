@@ -22,6 +22,7 @@ const PROVIDERS = [
   { value: 'zarinpal', label: 'زرین‌پال', credLabel: 'Merchant ID', credHint: 'کد پذیرنده از پنل زرین‌پال (UUID ۳۶ کاراکتری)', credPlaceholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', note: 'نیازمند کد اقتصادی و سایت فعال؛ Sandbox دارد.' },
   { value: 'zibal',    label: 'زیبال',    credLabel: 'Merchant', credHint: 'کد مرچنت از پنل زیبال — برای تست، Sandbox را فعال کنید', credPlaceholder: 'مثلاً 5f3e...', note: 'اتصال ساده و سریع؛ مناسب فروشگاه‌های کوچک.' },
   { value: 'payping',  label: 'پی‌پینگ',  credLabel: 'Token', credHint: 'توکن API از پنل پی‌پینگ (توسعه‌دهندگان → ساخت توکن)', credPlaceholder: 'eyJhbGciOi...', note: 'اتصال بدون مدارک سنگین؛ مبالغ به تومان.' },
+  { value: 'parsian',  label: 'بانک پارسیان', credLabel: 'PIN پذیرنده', credHint: 'LoginAccount یا PIN صادرشده از تجارت الکترونیک پارسیان', credPlaceholder: 'PIN پذیرنده', note: 'پرداخت SOAP پارسیان؛ مبلغ به ریال و تأیید تراکنش سمت سرور.' },
 ];
 
 export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
@@ -48,7 +49,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
     onSubmit({
       provider,
       is_enabled: isEnabled,
-      is_sandbox: isSandbox,
+      is_sandbox: provider === 'parsian' ? false : isSandbox,
       is_default: isDefault,
       merchant_id: merchantId.trim(),
       api_key: apiKey.trim() || undefined,
@@ -127,11 +128,11 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
               />
             </FormField>
 
-            <FormField label="Callback URL" hint="اختیاری — آدرسی که درگاه کاربر را به آن برمی‌گرداند. اگر خالی، از تنظیمات سیستم استفاده می‌شود.">
+            <FormField label="Callback URL" hint={provider === 'parsian' ? 'آدرس عمومی API رکار + /public/shop/{زیردامنه‌فروشگاه}/payment/parsian/callback را در پنل پارسیان ثبت کنید. اگر اینجا خالی باشد، مقدار پیش‌فرض سرور استفاده می‌شود.' : 'اختیاری — آدرسی که درگاه کاربر را به آن برمی‌گرداند. اگر خالی، از تنظیمات سیستم استفاده می‌شود.'}>
               <Input
                 value={callbackUrl}
                 onChange={(e) => setCallbackUrl(e.target.value)}
-                placeholder="https://shop.example.com/payment/callback"
+                placeholder={provider === 'parsian' ? 'https://api.example.com/public/shop/store/payment/parsian/callback' : 'https://api.example.com/public/shop/store/payment/callback'}
                 dir="ltr"
               />
             </FormField>
@@ -142,12 +143,14 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
               checked={isEnabled}
               onChange={setIsEnabled}
             />
-            <ToggleRow
-              label="حالت آزمایشی (Sandbox)"
-              desc="برای تست بدون پرداخت واقعی — از sandbox درگاه استفاده می‌کند"
-              checked={isSandbox}
-              onChange={setIsSandbox}
-            />
+            {provider !== 'parsian' && (
+              <ToggleRow
+                label="حالت آزمایشی (Sandbox)"
+                desc="برای تست بدون پرداخت واقعی — از sandbox درگاه استفاده می‌کند"
+                checked={isSandbox}
+                onChange={setIsSandbox}
+              />
+            )}
             <ToggleRow
               label="درگاه پیش‌فرض"
               desc="در فروشگاه به‌عنوان درگاه پیش‌فرض نمایش داده می‌شود"

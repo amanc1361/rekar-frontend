@@ -1928,7 +1928,7 @@ export type CustomerOrderListFilter = {
 // Phase E — Payment Gateways
 // ════════════════════════════════════════════════════════════════════
 
-export type PaymentProvider = "zarinpal" | "idpay" | "nextpay" | "payping";
+export type PaymentProvider = "zarinpal" | "zibal" | "payping" | "parsian";
 
 export type PaymentGatewayResponse = {
   id: string;
