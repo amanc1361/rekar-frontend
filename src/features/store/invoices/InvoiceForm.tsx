@@ -297,7 +297,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
     return `موجودی این کالا در انبار انتخاب‌شده ${avail.toLocaleString('fa-IR')} ${base} است، در حالی که مقدار فروش ${(num(l.quantity) * factor).toLocaleString('fa-IR')} ${base} است. با ثبت فاکتور موجودی این کالا در این انبار منفی خواهد شد.`;
   };
 
-  const pv = useMemo(() => preview(lines, charges, vat), [lines, charges, vat]);
+  const pv = useMemo(() => preview(lines, charges, vat, saleInvoice), [lines, charges, vat, saleInvoice]);
+  const fmtMoney = (value: bigint) => fmt(value, saleInvoice);
   const goodsLines = lines.filter((l) => l.line_type === 'goods' && l.variant_id);
   const goodsUnits = new Set(goodsLines.map((l) => l.unit_name));
   const goodsQty = goodsLines.reduce((a, l) => a + num(l.quantity), 0);
@@ -439,8 +440,8 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
       {imported&&<div className="rounded-lg border p-3 text-sm">
         {imported.supplier && <p>فروشنده روی سند: {imported.supplier}</p>}
         <label>جمع اصل سند (ریال)<MoneyInput value={imported.total} onChange={total=>{if (/^\d{0,19}$/.test(total)) setImported({...imported,total});}}/></label>
-        جمع فرم: {fmt(pv.final)} ریال
-        {imported.total && BigInt(imported.total)!==pv.final&&<p role="status">اختلاف: {fmt(BigInt(imported.total)-pv.final)} ریال</p>}
+        جمع فرم: {fmtMoney(pv.final)} ریال
+        {imported.total && BigInt(imported.total)!==pv.final&&<p role="status">اختلاف: {fmtMoney(BigInt(imported.total)-pv.final)} ریال</p>}
       </div>}
 
       <section className="grid grid-cols-1 items-start gap-2 rounded-xl border border-[var(--border-primary)] p-3 [&_label]:h-5 [&_label]:leading-5 sm:grid-cols-2 xl:grid-cols-[minmax(8rem,0.6fr)_minmax(16rem,1.4fr)_minmax(10rem,0.8fr)_minmax(12rem,1fr)]">
@@ -585,7 +586,7 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
                   <td className={`w-64 min-w-48 px-1 py-1 ${!advanced ? "hidden" : ""}`} data-grid-row={i} data-grid-col={col(8)}>
                     <Input value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label="شرح ردیف" className="h-9" maxLength={300} />
                   </td>
-                  <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmt(pv.lines[i]?.net ?? 0n)}</td>
+                  <td className="w-32 px-2 py-1.5 text-end font-medium tabular-nums">{fmtMoney(pv.lines[i]?.net ?? 0n)}</td>
                   {kind === 'purchase' && (
                     <td className="w-44 min-w-44 px-1 py-1" data-grid-row={i} data-grid-col={col(9)}>
                       {l.line_type === 'goods' && expirationSpecification(l)
@@ -700,10 +701,10 @@ export function InvoiceForm({ kind, tenantId, fiscalYear, warehouses, defaultVat
             ['جمع کالا و خدمات', pv.gross], ['جمع تخفیف', pv.discount], ['جمع خالص ردیف‌ها', pv.linesNet],
             ['جمع اضافات', pv.additions], ['جمع کسورات', pv.deductions], ['مالیات بر ارزش افزوده', pv.vat],
           ].map(([t, v]) => (
-            <div key={t as string} className="flex justify-between"><span className="text-[var(--text-secondary)]">{t as string}</span><span className="tabular-nums">{fmt(v as bigint)}</span></div>
+            <div key={t as string} className="flex justify-between"><span className="text-[var(--text-secondary)]">{t as string}</span><span className="tabular-nums">{fmtMoney(v as bigint)}</span></div>
           ))}
           <div className="flex justify-between border-t border-[var(--border-primary)] pt-3 text-base font-bold">
-            <span>مبلغ نهایی {proforma ? 'پیش‌فاکتور' : 'فاکتور'}</span><span className="tabular-nums">{fmt(pv.final)}</span>
+            <span>مبلغ نهایی {proforma ? 'پیش‌فاکتور' : 'فاکتور'}</span><span className="tabular-nums">{fmtMoney(pv.final)}</span>
           </div>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
             <Badge variant="default" size="sm">{lines.filter((l) => l.variant_id || l.service_id).length.toLocaleString('fa-IR')} ردیف</Badge>
