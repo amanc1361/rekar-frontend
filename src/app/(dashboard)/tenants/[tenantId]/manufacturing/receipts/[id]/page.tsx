@@ -65,6 +65,7 @@ export default async function ReceiptDetailPage({ params }: Props) {
         </div>
       </div>
 
+      {r.output_kind === 'defective' && <Alert variant="warning">محصول معیوب · {r.defect_type === 'reworkable' ? 'قابل اصلاح' : 'غیرقابل اصلاح'} · {r.defect_reason}</Alert>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         <Card>
           <CardContent className="p-4">
@@ -75,7 +76,7 @@ export default async function ReceiptDetailPage({ params }: Props) {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[var(--text-tertiary)]">تعداد سالم</p>
+            <p className="text-xs text-[var(--text-tertiary)]">{r.output_kind === 'defective' ? 'تعداد معیوب' : 'تعداد سالم'}</p>
             <p className="text-lg font-bold tabular-nums mt-1 text-[var(--brand-success)]">
               {formatNumber(r.quantity)}
             </p>
@@ -89,14 +90,16 @@ export default async function ReceiptDetailPage({ params }: Props) {
             </p>
           </CardContent>
         </Card>
+        {r.unit_cost !== undefined && <>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[var(--text-tertiary)]">بهای واحد</p>
+            <p className="text-xs text-[var(--text-tertiary)]">فی</p>
             <p className="text-lg font-bold tabular-nums mt-1">
               {Number(r.unit_cost) > 0 ? formatNumber(r.unit_cost) : '—'}
             </p>
           </CardContent>
         </Card>
+        </>}
       </div>
 
       <Card>
@@ -114,10 +117,10 @@ export default async function ReceiptDetailPage({ params }: Props) {
               </div>
               <p>{r.warehouse_name || '—'}</p>
             </div>
-            <div>
+            {r.total_cost !== undefined &&             <div>
               <p className="text-xs text-[var(--text-tertiary)] mb-1">مبلغ کل</p>
               <p className="font-semibold tabular-nums">{formatNumber(r.total_cost)}</p>
-            </div>
+            </div>}
           </div>
         </CardContent>
       </Card>

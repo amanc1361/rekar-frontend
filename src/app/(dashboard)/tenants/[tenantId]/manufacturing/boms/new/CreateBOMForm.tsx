@@ -6,6 +6,8 @@ import { Plus, Trash2, Save } from 'lucide-react';
 import {
   Alert, Button, Card, CardContent, FormField, Input,
 } from '@/components/ui';
+import { VariantPicker } from '@/features/inventory/components/VariantPicker';
+import type { VariantInfo } from '@/features/inventory/catalog/types';
 import { ProductPicker } from '@/features/inventory/components/ProductPicker';
 import { createBOMAction } from '@/features/manufacturing/actions';
 import { getProductDetailAction } from '@/features/inventory/catalog/actions';
@@ -14,6 +16,7 @@ import type { Product } from '@/types/api';
 type ItemRow = {
   uid: string;
   component: Product | null;
+  variant: VariantInfo | null;
   quantity: string;
   unit: string;
   /** واحد از واحدهای تعریف‌شده‌ی خود کالا (به انبار وصل؛ حواله به همین واحد ثبت و انبار به واحد اصلی تبدیل می‌کند) */
@@ -26,7 +29,7 @@ type ItemRow = {
 function newRow(): ItemRow {
   return {
     uid: Math.random().toString(36).slice(2),
-    component: null,
+    component: null, variant: null,
     quantity: '',
     unit: '',
     unit_id: '',
@@ -40,7 +43,9 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
   const router = useRouter();
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [outputVariant, setOutputVariant] = useState<VariantInfo | null>(null);
   const [code, setCode] = useState('');
+  const [purpose, setPurpose] = useState<'production' | 'rework'>('production');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [version, setVersion] = useState('1.0');
@@ -91,6 +96,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
       .filter((r) => r.component && r.quantity.trim())
       .map((r) => ({
         component_product_id: r.component!.id,
+        component_variant_id: r.variant?.variant_id || undefined,
         quantity: r.quantity.trim(),
         unit: r.units.find((u) => u.unit_id === r.unit_id)?.unit_name ?? (r.unit.trim() || (r.component?.base_unit ?? 'عدد')),
         unit_id: r.unit_id || null,
@@ -98,7 +104,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
         notes: r.notes.trim(),
       }));
 
-    if (items.length === 0) {
+    if (items.length === 0 && purpose !== 'rework') {
       setError('حداقل یک ماده اولیه باید تعریف شود');
       return;
     }
@@ -110,7 +116,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
 
     startTransition(async () => {
       const r = await createBOMAction(tenantId, {
-        product_id: product.id,
+        purpose, product_id: product.id,output_variant_id:outputVariant?.variant_id || undefined,
         code: code.trim(),
         name: name.trim(),
         description: description.trim(),
@@ -140,11 +146,12 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
             <ProductPicker
               tenantId={tenantId}
               value={product}
-              onChange={setProduct}
+              onChange={(p) => { setProduct(p); setOutputVariant(null); }}
               placeholder="جستجوی محصول..."
             />
           </FormField>
 
+          {product && <details><summary className="text-sm cursor-pointer">گونه خروجی (اختیاری)</summary><div className="mt-2"><VariantPicker tenantId={tenantId} value={outputVariant} onChange={(v) => { if (v && v.product_id !== product.id) { setError('گونه خروجی باید متعلق به محصول هدف باشد'); return; } setOutputVariant(v); }} /></div></details>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="کد فرمول" required>
               <Input
@@ -221,6 +228,8 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">مواد اولیه</h2>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={purpose === 'rework'} onChange={e => setPurpose(e.target.checked ? 'rework' : 'production')} />فرمول مواد تکمیلی دوباره‌کاری</label>
+            {purpose === 'rework' && <p className="text-sm text-[var(--text-tertiary)]">فقط مواد اضافی تعمیر را وارد کنید؛ خالی بودن فهرست مجاز است. محصول معیوب از ارتباط دستور با رسید مبدأ به نیاز مواد اضافه می‌شود. بدون تعیین مبدأ، دستور تأیید نمی‌شود.</p>}
             <Button type="button" variant="outline" size="sm" onClick={addRow} iconStart={<Plus size={13} />}>
               افزودن ماده
             </Button>
@@ -238,7 +247,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                     tenantId={tenantId}
                     value={r.component}
                     onChange={(p) => {
-                      updateRow(r.uid, { component: p, unit: p?.base_unit ?? '', unit_id: '', units: [] });
+                      updateRow(r.uid, { component: p, variant: null, unit: p?.base_unit ?? '', unit_id: '', units: [] });
                       if (p) {
                         // واحدهای خود کالا؛ پیش‌فرض واحد اصلی
                         getProductDetailAction(tenantId, p.id).then((res) => {
@@ -252,6 +261,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                     }}
                     placeholder="جستجوی ماده..."
                   />
+                  {r.component && <details className="mt-2"><summary className="text-xs cursor-pointer">گونه ماده (اختیاری)</summary><VariantPicker tenantId={tenantId} value={r.variant} compact onChange={(v) => { if (v && v.product_id !== r.component!.id) { setError('گونه ماده باید متعلق به کالای انتخابی باشد'); return; } updateRow(r.uid, { variant: v }); }} /></details>}
                 </div>
                 <div className="col-span-4 md:col-span-2">
                   <label className="block text-xs text-[var(--text-tertiary)] mb-1">مقدار</label>

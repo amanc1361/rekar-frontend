@@ -14,6 +14,10 @@ export const metadata = { title: 'سفارش‌های تولید' };
 
 function StatusBadge({ status }: { status: ProductionOrderStatus }) {
   const labels: Record<ProductionOrderStatus, { label: string; variant: 'default' | 'success' | 'warning' | 'danger' | 'info' }> = {
+  approved: { label: 'تأییدشده', variant: 'info' },
+  released: { label: 'آزادشده', variant: 'info' },
+  on_hold: { label: 'متوقف', variant: 'warning' },
+  closed: { label: 'بسته‌شده', variant: 'success' },
     draft:       { label: 'پیش‌نویس',    variant: 'default' },
     in_progress: { label: 'در حال تولید', variant: 'info' },
     completed:   { label: 'تکمیل‌شده',    variant: 'success' },

@@ -242,10 +242,10 @@ export function listProductionCostsApi(accessToken: string, tenantId: string, or
 
 export function addProductionCostApi(
   accessToken: string, tenantId: string, orderId: string,
-  input: { cost_type: string; description?: string; amount: string; source_account_id?: string },
+  input: { cost_date?: string; calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string; cost_type: string; description?: string; amount: string; operation_id?: string; source_account_id?: string; source_journal_line_id?: string; request_key?: string },
 ) {
   return apiFetch<ProductionOrderCost>(`/manufacturing/orders/${orderId}/costs`, {
-    accessToken, tenantId, method: 'POST', body: input,
+    accessToken, tenantId, method: 'POST', body: { ...input, request_key: input.request_key ?? crypto.randomUUID() },
   });
 }
 
@@ -323,4 +323,22 @@ export function remainingMaterialsApi(accessToken: string, tenantId: string, ord
 }
 export function convertLegacyApi(accessToken: string, tenantId: string, orderId: string) {
   return apiFetch<LegacyConvertResult>(`/manufacturing/orders/${orderId}/legacy-convert`, { accessToken, tenantId, method: 'POST' });
+}
+
+export type OrderWorkflowAction = 'approve' | 'release' | 'start' | 'hold' | 'resume' | 'complete' | 'close' | 'cancel' | 'reopen';
+export function orderWorkflowApi(accessToken: string, tenantId: string, id: string, action: OrderWorkflowAction, reason = '') {
+  return apiFetch<{ status: string }>(`/manufacturing/orders/${id}/${action}`, { accessToken, tenantId, method: 'POST', body: { reason } });
+}
+export function orderHistoryApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<OrderHistoryEvent[]>(`/manufacturing/orders/${id}/history`, { accessToken, tenantId });
+}
+export type OrderHistoryEvent = { id: string; from_status: string; to_status: string; reason: string; user_id: string | null; created_at: string };
+export function orderBOMApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<{ bom: BillOfMaterials; frozen: boolean; snapshot_origin: string }>(`/manufacturing/orders/${id}/bom`, { accessToken, tenantId });
+}
+export function publishBOMApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<{ published: boolean }>(`/manufacturing/boms/${id}/publish`, { accessToken, tenantId, method: 'POST' });
+}
+export function reviseBOMApi(accessToken: string, tenantId: string, id: string, code: string, version: string) {
+  return apiFetch<{ id: string }>(`/manufacturing/boms/${id}/revisions`, { accessToken, tenantId, method: 'POST', body: { code, version } });
 }

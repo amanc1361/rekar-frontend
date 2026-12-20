@@ -1,4 +1,5 @@
 'use client';
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
 
 // برگشت مواد از تولید: هر ردیف به ردیف حواله‌ی اصلی؛ انبار همان بهای خروج اصلی را بازمی‌گرداند (تولید بها را حدس نمی‌زند)
 import { useCallback, useEffect, useState, useTransition } from 'react';
@@ -14,9 +15,12 @@ const STATUS: Record<MaterialReturn['status'], { label: string; variant: 'defaul
 };
 
 export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: { tenantId: string; orderId: string; canEdit: boolean; onChanged: () => void }) {
+  const { can } = usePermissions();
+  const canCost = can('prd:cost:read');
   const [returns, setReturns] = useState<MaterialReturn[]>([]);
   const [returnable, setReturnable] = useState<ReturnableItem[] | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
+  const [serials, setSerials] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const load = useCallback(() => {
@@ -30,7 +34,7 @@ export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: 
     const r = await returnableAction(tenantId, orderId);
     if (r.status === 'error') return setError(r.message);
     setReturnable(r.data);
-    setQty({});
+    setQty({}); setSerials({});
   });
   const submit = () => start(async () => {
     if (!returnable) return;
@@ -40,7 +44,7 @@ export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: 
     if (over) return setError(`مقدار برگشتی «${over.product_name}» از مانده‌ی قابل برگشت بیشتر است`);
     // انبار برگشت: انبار حواله‌ی نخستین ردیف (مواد به همان انباری برمی‌گردد که از آن خارج شده)
     const r = await createReturnAction(tenantId, { production_order_id: orderId, warehouse_id: picked[0].warehouse_id,
-      items: picked.map((it) => ({ issue_item_id: it.issue_item_id, quantity: qty[it.issue_item_id] })) });
+      items: picked.map((it) => ({ issue_item_id: it.issue_item_id, quantity: qty[it.issue_item_id], serials: serials[it.issue_item_id] })) });
     if (r.status === 'error') return setError(r.message);
     setReturnable(null);
     refresh();
@@ -73,7 +77,7 @@ export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: 
               <table className="w-full text-sm">
                 <thead className="text-xs text-[var(--text-tertiary)]">
                   <tr><th className="text-right font-medium pb-2">ماده</th><th className="text-right font-medium pb-2">حواله</th>
-                    <th className="text-end font-medium pb-2">مصرف / برگشته</th><th className="text-end font-medium pb-2">فی خروج</th>
+                    <th className="text-end font-medium pb-2">مصرف / برگشته</th>{canCost && <th className="text-end font-medium pb-2">فی خروج</th>}
                     <th className="text-end font-medium pb-2 w-32">مقدار برگشتی</th></tr>
                 </thead>
                 <tbody>
@@ -82,8 +86,8 @@ export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: 
                       <td className="py-2"><div className="font-medium">{it.product_name}</div><div className="text-xs text-[var(--text-tertiary)]">{it.product_code}</div></td>
                       <td className="py-2 font-mono text-xs">{it.issue_no}</td>
                       <td className="py-2 text-end tabular-nums">{formatNumber(it.issued)} / {formatNumber(it.returned)}</td>
-                      <td className="py-2 text-end tabular-nums">{formatNumber(it.unit_cost)}</td>
-                      <td className="py-2"><Input type="number" dir="ltr" min={0} max={Number(it.remaining)} step="0.0001" placeholder={toFa(it.remaining)}
+                      {canCost && <td className="py-2 text-end tabular-nums">{formatNumber(it.unit_cost)}</td>}
+                      <td className="py-2">{(it.serials || []).length > 0 && <div className="space-y-1 mb-2">{it.serials!.map((sn) => <label key={sn} className="flex gap-1 items-center text-xs"><input type="checkbox" checked={(serials[it.issue_item_id] || []).includes(sn)} onChange={(e) => setSerials((old) => ({ ...old, [it.issue_item_id]: e.target.checked ? [...(old[it.issue_item_id] || []), sn] : (old[it.issue_item_id] || []).filter((v) => v !== sn) }))} />{sn}</label>)}</div>}<Input type="number" dir="ltr" min={0} max={Number(it.remaining)} step="0.0001" placeholder={toFa(it.remaining)}
                         value={qty[it.issue_item_id] ?? ''} onChange={(e) => setQty((q) => ({ ...q, [it.issue_item_id]: e.target.value }))} /></td>
                     </tr>
                   ))}
@@ -110,12 +114,12 @@ export function MaterialReturnsPanel({ tenantId, orderId, canEdit, onChanged }: 
                     {m.inventory_number != null && <span className="text-xs text-[var(--text-tertiary)]">سند انبار {toFa(m.inventory_number)}</span>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm tabular-nums">{m.status === 'draft' ? 'بها پس از ثبت' : `${formatNumber(m.total_cost)} ریال`}</span>
+                    {canCost && <span className="text-sm tabular-nums">{m.status === 'draft' ? 'بها پس از ثبت' : `${formatNumber(m.total_cost)} ریال`}</span>}
                     {canEdit && m.status === 'draft' && <>
-                      <Button size="sm" onClick={() => op(m, 'post')} loading={pending}>ثبت</Button>
+                      <Button disabled={!can('prd:issue:post')} size="sm" onClick={() => op(m, 'post')} loading={pending}>ثبت</Button>
                       <Button size="sm" variant="ghost" onClick={() => op(m, 'delete')} loading={pending}>حذف</Button>
                     </>}
-                    {canEdit && m.status === 'posted' && <Button size="sm" variant="ghost" onClick={() => op(m, 'cancel')} loading={pending}>ابطال</Button>}
+                    {canEdit && can('prd:issue:post') && m.status === 'posted' && <Button size="sm" variant="ghost" onClick={() => op(m, 'cancel')} loading={pending}>ابطال</Button>}
                   </div>
                 </div>
                 <div className="mt-2 pt-2 border-t border-[var(--border-secondary)] text-xs text-[var(--text-tertiary)]">

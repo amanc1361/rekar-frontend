@@ -90,12 +90,14 @@ export default async function IssueDetailPage({ params }: Props) {
             <p className="font-semibold tabular-nums mt-1">{toFa(m.items.length)}</p>
           </CardContent>
         </Card>
+        {m.total_cost !== undefined && <>
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-[var(--text-tertiary)]">مبلغ کل</p>
             <p className="text-lg font-bold tabular-nums mt-1">{formatNumber(m.total_cost)}</p>
           </CardContent>
         </Card>
+        </>}
       </div>
 
       <Card>
@@ -109,8 +111,8 @@ export default async function IssueDetailPage({ params }: Props) {
                 <th className="text-right font-medium px-4 py-2 w-12">#</th>
                 <th className="text-right font-medium px-4 py-2">ماده</th>
                 <th className="text-end font-medium px-4 py-2">مقدار</th>
-                <th className="text-end font-medium px-4 py-2">بهای واحد</th>
-                <th className="text-end font-medium px-4 py-2">مبلغ کل</th>
+                {m.total_cost !== undefined && <th className="text-end font-medium px-4 py-2">فی</th>}
+                {m.total_cost !== undefined && <th className="text-end font-medium px-4 py-2">مبلغ کل</th>}
                 <th className="text-right font-medium px-4 py-2">یادداشت</th>
               </tr>
             </thead>
@@ -125,16 +127,16 @@ export default async function IssueDetailPage({ params }: Props) {
                   <td className="px-4 py-2.5 text-end tabular-nums">
                     {formatNumber(it.quantity)} {it.unit}
                   </td>
-                  <td className="px-4 py-2.5 text-end tabular-nums">{formatNumber(it.unit_cost)}</td>
-                  <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{formatNumber(it.total_cost)}</td>
+                  {m.total_cost !== undefined && <td className="px-4 py-2.5 text-end tabular-nums">{formatNumber(it.unit_cost)}</td>}
+                  {m.total_cost !== undefined && <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{formatNumber(it.total_cost)}</td>}
                   <td className="px-4 py-2.5 text-[var(--text-tertiary)]">{it.notes || '—'}</td>
                 </tr>
               ))}
-              <tr className="border-t-2 border-[var(--border-primary)] bg-[var(--bg-secondary)] font-bold">
+              {m.total_cost !== undefined &&               <tr className="border-t-2 border-[var(--border-primary)] bg-[var(--bg-secondary)] font-bold">
                 <td colSpan={4} className="px-4 py-3">جمع کل</td>
                 <td className="px-4 py-3 text-end tabular-nums">{formatNumber(m.total_cost)}</td>
                 <td></td>
-              </tr>
+              </tr>}
             </tbody>
           </table>
         </CardContent>

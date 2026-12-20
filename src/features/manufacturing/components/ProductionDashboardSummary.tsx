@@ -25,6 +25,10 @@ export async function ProductionDashboardSummary({ tenantId }: Props) {
 
   const statusCards = [
     { label: 'پیش‌نویس', value: d.draft_orders, icon: ClipboardList, color: 'var(--text-tertiary)' },
+    { label: 'تأییدشده', value: d.approved_orders, icon: ClipboardList, color: 'var(--accent)' },
+    { label: 'آزادشده', value: d.released_orders, icon: Loader2, color: 'var(--accent)' },
+    { label: 'متوقف', value: d.on_hold_orders, icon: XCircle, color: 'var(--danger)' },
+    { label: 'بسته‌شده', value: d.closed_orders, icon: CheckCircle2, color: 'var(--success)' },
     { label: 'در حال انجام', value: d.in_progress_orders, icon: Loader2, color: 'var(--accent)' },
     { label: 'تکمیل‌شده', value: d.completed_orders, icon: CheckCircle2, color: 'var(--success)' },
     { label: 'لغوشده', value: d.cancelled_orders, icon: XCircle, color: 'var(--danger)' },
@@ -33,7 +37,7 @@ export async function ProductionDashboardSummary({ tenantId }: Props) {
   const statCards = [
     { label: 'تکمیل این ماه', value: toFa(d.completed_this_month), icon: CheckCircle2, color: 'var(--success)' },
     { label: 'تولید این ماه', value: formatNumber(d.produced_this_month), icon: Package, color: 'var(--accent)' },
-    { label: 'هزینه این ماه (تومان)', value: toToman(d.cost_this_month), icon: Wallet, color: 'var(--accent)' },
+    ...(d.cost_this_month !== undefined ? [{ label: 'هزینه این ماه (تومان)', value: toToman(d.cost_this_month), icon: Wallet, color: 'var(--accent)' }] : []),
     { label: 'فرمول‌های ساخت', value: toFa(d.total_boms), icon: TrendingUp, color: 'var(--accent)' },
   ];
 

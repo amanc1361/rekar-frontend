@@ -29,7 +29,7 @@ export function MaterialIssuePrintView({ issue, tenant = null }: Props) {
   return (
     <PrintPreviewShell title={`حواله‌ی مواد به تولید ${toFa(issue.issue_no)}`} onPrint={() => setPrinting(true)}>
       {printing && (
-        <PrintSheet<MaterialIssueItem> title="حواله‌ی مواد اولیه به تولید" columns={columns} rows={issue.items} onDone={() => setPrinting(false)}
+        <PrintSheet<MaterialIssueItem> title="حواله‌ی مواد اولیه به تولید" columns={issue.total_cost !== undefined ? columns : columns.filter((c) => !['fi', 'amount'].includes(c.key))} rows={issue.items} onDone={() => setPrinting(false)}
           company={tenant ? { name: tenant.legal_name?.trim() || tenant.name, logo: tenant.logo_url } : undefined}
           meta={[<>شماره: <b>{toFa(issue.issue_no)}</b></>, <>تاریخ: <b>{formatIsoJalali(issue.issue_date)}</b></>, <>وضعیت: <b>{STATUS[issue.status] ?? issue.status}</b></>]}
           info={<SheetInfo cols={2} items={[{ k: 'انبار', v: issue.warehouse_name }, { k: 'سفارش تولید', v: issue.order_no ? toFa(issue.order_no) : '—' }]}

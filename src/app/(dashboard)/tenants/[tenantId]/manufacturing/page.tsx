@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Permitted } from '@/features/rbac/components/Permitted';
 import { Package, ClipboardList, ArrowLeftRight, PackageCheck, BarChart3 } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui';
@@ -75,6 +76,13 @@ export default async function ManufacturingHub({ params }: Props) {
       </p>
 
       <ProductionDashboardSummary tenantId={tenantId} />
+      <Permitted permission="prd:cost:read"><Link href={`/tenants/${tenantId}/manufacturing/overhead-rules`} className="block mb-4"><Card><CardContent className="p-5"><h2 className="font-semibold">قواعد سربار</h2><p className="text-sm text-[var(--text-tertiary)] mt-1">نسخه نرخ، مبنای واقعی و تقدم مرکز کاری</p></CardContent></Card></Link></Permitted>
+      <Permitted permission="prd:cost:read"><Link href={`/tenants/${tenantId}/manufacturing/standard-costs`} className="block mb-4"><Card><CardContent className="p-5"><h2 className="font-semibold">بهای استاندارد</h2><p className="text-sm text-[var(--text-tertiary)] mt-1">نسخه معتبر، بودجه و مقایسه با هزینه واقعی</p></CardContent></Card></Link></Permitted>
+      <Permitted permission="prd:trace:read"><Link href={`/tenants/${tenantId}/manufacturing/reports/genealogy`} className="block mb-4"><Card><CardContent className="p-5"><h2 className="font-semibold">ردیابی مواد و محصولات</h2><p className="text-sm text-[var(--text-tertiary)] mt-1">از بچ و سریال مواد به دستور و محصول و برعکس</p></CardContent></Card></Link></Permitted>
+      <Permitted permission="prd:quality:read"><Link href={`/tenants/${tenantId}/manufacturing/quality`} className="block mb-4"><Card><CardContent className="p-5"><h2 className="font-semibold">چک‌لیست‌های کیفیت</h2><p className="text-sm text-[var(--text-tertiary)] mt-1">نسخه معیارها، بازرسی و تأیید مستقل</p></CardContent></Card></Link></Permitted>
+      <Permitted anyOf={['prd:routing:read', 'prd:workcenter:read']}>
+        <Link href={`/tenants/${tenantId}/manufacturing/routings`} className="block mb-4"><Card><CardContent className="p-5"><h2 className="font-semibold">مسیرها و مراکز کاری</h2><p className="text-sm text-[var(--text-tertiary)] mt-1">نسخه مسیر، مراحل وابسته و مستقل، ماشین‌آلات و منابع</p></CardContent></Card></Link>
+      </Permitted>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {links.map((l) => {

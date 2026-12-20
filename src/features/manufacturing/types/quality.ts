@@ -1,0 +1,5 @@
+export type QualityCriterion = { key: string; name: string; type: 'number' | 'text' | 'choice' | 'boolean'; minimum: string | null; maximum: string | null; options: string[]; accepted_values: string[] };
+export type QualityTemplate = { id: string; code: string; name: string; version: string; criteria: QualityCriterion[] };
+export type QualityMeasurement = { key: string; value: string; accepted: boolean | null };
+export type QualityInput = { request_key: string; template_id: string; target_type: 'material' | 'operation' | 'receipt'; target_id: string; measurements: QualityMeasurement[]; disposition: 'accept' | 'review' | 'rework' | 'scrap'; notes: string; supersedes_id: string | null };
+export type QualityInspection = { id: string; production_order_id: string; template_snapshot: QualityTemplate; target_type: QualityInput['target_type']; target_id: string; measurements: QualityMeasurement[]; result: 'pass' | 'fail'; disposition: QualityInput['disposition']; notes: string; inspected_at: string; approved_at: string | null; supersedes_id: string | null; superseded: boolean };

@@ -1,6 +1,6 @@
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import {
-  getOrderAction, listIssuesByOrderAction, listReceiptsByOrderAction, getBOMAction,
+  getOrderAction, listIssuesByOrderAction, listReceiptsByOrderAction, orderBOMAction,
 } from '@/features/manufacturing/actions';
 import { Alert } from '@/components/ui';
 import { OrderDetailClient } from './OrderDetailClient';
@@ -32,8 +32,8 @@ export default async function OrderDetailPage({ params }: Props) {
   }
 
   // برای نمایش مواد لازم، BOM را هم می‌گیریم
-  const bomR = await getBOMAction(tenantId, orderR.data.bom_id);
-  const bom = bomR.status === 'success' ? bomR.data : null;
+  const bomR = await orderBOMAction(tenantId, id);
+  const bom = bomR.status === 'success' ? bomR.data.bom : null;
 
   return (
     <TenantModulePageContainer>

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePermissions } from '@/features/rbac/hooks/PermissionsContext';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 
 
@@ -11,6 +12,7 @@ import { deleteBOMAction } from '@/features/manufacturing/actions';
 
 export function DeleteBOMButton({ tenantId, id }: { tenantId: string; id: string }) {
   const router = useRouter();
+  const { can } = usePermissions();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -25,6 +27,8 @@ export function DeleteBOMButton({ tenantId, id }: { tenantId: string; id: string
       router.push(`/tenants/${tenantId}/manufacturing/boms`);
     });
   }
+
+  if (!can('prd:bom:delete')) return null;
 
   return (
     <span className="inline-flex flex-col items-end gap-1">

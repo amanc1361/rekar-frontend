@@ -1,6 +1,7 @@
-export type ProductionOrderStatus = 'draft' | 'in_progress' | 'completed' | 'cancelled';
+export type ProductionOrderStatus = 'draft' | 'approved' | 'released' | 'in_progress' | 'on_hold' | 'completed' | 'closed' | 'cancelled';
 
 export type BOMItem = {
+  component_variant_id?: string | null;
   id: string;
   component_product_id: string;
   component_code: string;
@@ -18,6 +19,10 @@ export type BOMItem = {
 };
 
 export type BillOfMaterials = {
+ purpose?: "production" | "rework";
+  output_variant_id?: string | null;
+  published_at?: string | null;
+  revision_of_id?: string | null;
   id: string;
   product_id: string;
   product_code: string;
@@ -36,6 +41,7 @@ export type BillOfMaterials = {
 };
 
 export type CreateBOMItemInput = {
+  component_variant_id?: string | null;
   component_product_id: string;
   quantity: string;
   unit: string;
@@ -46,6 +52,8 @@ export type CreateBOMItemInput = {
 };
 
 export type CreateBOMInput = {
+ purpose?: "production" | "rework";
+  output_variant_id?: string | null;
   product_id: string;
   code: string;
   name: string;
@@ -66,6 +74,9 @@ export type ScrapCostMethod = 'absorb' | 'separate';
 export type ProdCostType = 'overhead' | 'labor';
 
 export type ProductionOrderCost = {
+ source_journal_line_id?: string | null; cost_date?: string;
+ calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string;
+  operation_id?: string | null;
   id: string;
   production_order_id: string;
   cost_type: ProdCostType;
@@ -147,6 +158,11 @@ export type ProductionVariance = {
 };
 
 export type ProductionOrder = {
+  routing_id?: string | null;
+  routing_frozen?: boolean;
+  bom_frozen?: boolean;
+  snapshot_origin?: string;
+  cost_status?: string;
   id: string;
   order_no: string;
   product_id: string;
@@ -198,6 +214,7 @@ export type MaterialIssueItem = {
 };
 
 export type MaterialIssue = {
+  operation_id?: string | null;
   id: string;
   production_order_id: string;
   order_no: string;
@@ -219,6 +236,9 @@ export type MaterialIssue = {
 };
 
 export type CreateIssueItemInput = {
+  variant_id?: string | null;
+  batch_id?: string | null;
+  serials?: string[];
   product_id: string;
   quantity: string;
   unit: string;
@@ -229,6 +249,7 @@ export type CreateIssueItemInput = {
 };
 
 export type CreateIssueInput = {
+  operation_id?: string | null;
   production_order_id: string;
   issue_no?: string;
   issue_date?: string;
@@ -242,6 +263,14 @@ export type CreateIssueInput = {
 export type ProductionReceiptStatus = 'draft' | 'posted' | 'cancelled';
 
 export type ProductionReceipt = {
+ order_output_id?: string | null; cost_allocation_snapshot?: unknown;
+ output_kind?: "healthy" | "defective"; defect_type?: "" | "reworkable" | "irreparable"; defect_reason?: string;
+  variant_id?: string | null;
+  batch_number?: string;
+  serials?: string[];
+  production_date?: string | null;
+  expiration_date?: string | null;
+  overproduction_reason?: string;
   id: string;
   production_order_id: string;
   order_no: string;
@@ -267,6 +296,14 @@ export type ProductionReceipt = {
 };
 
 export type CreateReceiptInput = {
+ order_output_id?: string;
+ output_kind?: "healthy" | "defective"; defect_type?: "" | "reworkable" | "irreparable"; defect_reason?: string;
+  variant_id?: string | null;
+  batch_number?: string;
+  serials?: string[];
+  production_date?: string | null;
+  expiration_date?: string | null;
+  overproduction_reason?: string;
   production_order_id: string;
   receipt_no?: string;
   receipt_date?: string;
@@ -358,6 +395,10 @@ export type DashboardOrderRow = {
 };
 
 export type ProductionDashboard = {
+  approved_orders: number;
+  released_orders: number;
+  on_hold_orders: number;
+  closed_orders: number;
   draft_orders: number;
   in_progress_orders: number;
   completed_orders: number;
@@ -384,12 +425,13 @@ export type MaterialReturn = {
   items: MaterialReturnItem[];
 };
 export type ReturnableItem = {
+  serials?: string[];
   issue_item_id: string; issue_no: string; warehouse_id: string; product_code: string; product_name: string;
   issued: string; returned: string; remaining: string; unit_cost: string;
 };
 export type CreateReturnInput = {
   production_order_id: string; return_date?: string; warehouse_id: string; notes?: string;
-  items: { issue_item_id: string; quantity: string; notes?: string }[];
+  items: { issue_item_id: string; quantity: string; serials?: string[]; notes?: string }[];
 };
 export type CostTraceLine = {
   kind: 'issue' | 'return'; document_no: string; date: string; product_code: string; product_name: string;
@@ -402,6 +444,7 @@ export type CostTrace = {
 
 // باقی‌مانده‌ی نیاز مواد یک سفارش (پرکردن فرم حواله)
 export type RemainingMaterial = {
+  variant_id: string;
   product_id: string; product_code: string; product_name: string; unit_id: string | null; unit: string;
   required: string; issued: string; remaining: string;
 };

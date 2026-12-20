@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BOMPublicationPanel } from '@/features/manufacturing/components/BOMPublicationPanel';
 import { Package, ArrowRight, Trash2 } from 'lucide-react';
 import { RouteBreadcrumbs, TenantModulePageContainer } from '@/components/layout';
 import { getBOMAction } from '@/features/manufacturing/actions';
@@ -51,8 +52,10 @@ export default async function BOMDetailPage({ params }: Props) {
             {b.description && ` • ${b.description}`}
           </p>
         </div>
-        <DeleteBOMButton tenantId={tenantId} id={b.id} />
+        {!b.published_at && <DeleteBOMButton tenantId={tenantId} id={b.id} />}
       </div>
+
+      <BOMPublicationPanel tenantId={tenantId} bom={b} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
         <Card>
