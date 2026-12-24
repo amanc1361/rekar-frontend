@@ -35,7 +35,7 @@ export default async function PaymentDetailPage({ params }: { params: Promise<Pa
         <CardContent className="p-5 space-y-3">
           <Field label="مبلغ" value={formatPriceTomanFromIRR(p.amount_irr)} />
           <Field label="درگاه" value={p.gateway} />
-          <Field label="شناسه ارجاع زرین‌پال" value={p.gateway_authority || '—'} mono />
+          <Field label="شناسه پرداخت درگاه" value={p.gateway_authority || '—'} mono />
           <Field label="شماره پیگیری" value={p.gateway_ref_id || '—'} mono />
           <Field label="شماره کارت" value={p.gateway_card_pan || '—'} mono />
         </CardContent>

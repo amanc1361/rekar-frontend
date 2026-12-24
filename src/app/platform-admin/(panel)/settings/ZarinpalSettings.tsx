@@ -12,12 +12,13 @@ const MERCHANT_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
 export function ZarinpalSettings({ initial }: { initial: Settings | null }) {
   const [saved, setSaved] = useState<Settings | null>(initial);
   const [merchant, setMerchant] = useState(initial?.merchant_id ?? '');
-  const [provider, setProvider] = useState<'zarinpal' | 'parsian'>(initial?.provider ?? 'zarinpal');
+  const [provider, setProvider] = useState<'zarinpal' | 'parsian' | 'zibal'>(initial?.provider ?? 'zarinpal');
   const [parsianPin, setParsianPin] = useState('');
+  const [zibalMerchant, setZibalMerchant] = useState('');
   const [sandbox, setSandbox] = useState(initial?.is_sandbox ?? false);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const configured = provider === 'parsian' ? !!saved?.has_parsian_pin : !!saved?.merchant_id;
+  const configured = provider === 'parsian' ? !!saved?.has_parsian_pin : provider === 'zibal' ? !!saved?.has_zibal_merchant || (saved?.provider === 'zibal' && saved.is_sandbox) : !!saved?.merchant_id;
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,12 +28,17 @@ export function ZarinpalSettings({ initial }: { initial: Settings | null }) {
       setMsg({ type: 'error', text: 'شناسه‌ی پذیرنده‌ی زرین‌پال ۳۶ نویسه است (مثل xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)' });
       return;
     }
+    if (provider === 'zibal' && !sandbox && !zibalMerchant.trim() && !saved?.has_zibal_merchant) {
+      setMsg({ type: 'error', text: 'مرچنت زیبال را وارد کنید یا حالت آزمایشی را فعال کنید.' });
+      return;
+    }
     start(async () => {
-      const r = await saveZarinpalSettingsAction({ provider, merchant_id: m, parsian_pin: parsianPin.trim() || undefined, is_sandbox: provider === 'zarinpal' && sandbox });
+      const r = await saveZarinpalSettingsAction({ provider, merchant_id: m, parsian_pin: parsianPin.trim() || undefined, zibal_merchant: zibalMerchant.trim() || undefined, is_sandbox: provider !== 'parsian' && sandbox });
       if (r.status === 'error') return setMsg({ type: 'error', text: r.message });
       setSaved(r.data);
       setProvider(r.data.provider);
       setParsianPin('');
+      setZibalMerchant('');
       setMsg({ type: 'success', text: 'تنظیمات درگاه ذخیره شد' });
     });
   }
@@ -48,16 +54,23 @@ export function ZarinpalSettings({ initial }: { initial: Settings | null }) {
       )}
       {msg && <Alert variant={msg.type === 'success' ? 'success' : 'danger'}>{msg.text}</Alert>}
       <FormField label="درگاه بانکی" htmlFor="subscription_provider">
-        <select id="subscription_provider" value={provider} onChange={(e) => setProvider(e.target.value as 'zarinpal' | 'parsian')} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-3 text-sm">
+        <select id="subscription_provider" value={provider} onChange={(e) => setProvider(e.target.value as 'zarinpal' | 'parsian' | 'zibal')} className="h-10 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-3 text-sm">
           <option value="zarinpal">زرین‌پال</option>
           <option value="parsian">بانک پارسیان</option>
+          <option value="zibal">زیبال</option>
         </select>
       </FormField>
-      {provider === 'zarinpal' ? (
+      {provider !== 'parsian' ? (
         <>
-          <FormField label="شناسه‌ی پذیرنده (Merchant ID)" htmlFor="zp_merchant">
-            <Input id="zp_merchant" dir="ltr" value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxLength={36} />
-          </FormField>
+          {provider === 'zibal' ? (
+            <FormField label="مرچنت زیبال" htmlFor="zibal_merchant" hint={saved?.has_zibal_merchant ? 'مرچنت ذخیره شده است؛ برای حفظ آن این فیلد را خالی بگذارید.' : 'کد مرچنت را از پنل زیبال دریافت کنید؛ در حالت آزمایشی نیازی به وارد کردن آن نیست.'}>
+              <Input id="zibal_merchant" type="password" autoComplete="new-password" dir="ltr" value={zibalMerchant} onChange={(e) => setZibalMerchant(e.target.value)} placeholder={saved?.has_zibal_merchant ? '••••••••••••' : 'کد مرچنت زیبال'} />
+            </FormField>
+          ) : (
+            <FormField label="شناسه‌ی پذیرنده (Merchant ID)" htmlFor="zp_merchant">
+              <Input id="zp_merchant" dir="ltr" value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxLength={36} />
+            </FormField>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="h-4 w-4 accent-[var(--brand-primary)]" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} />
             حالت آزمایشی (sandbox) — پرداخت واقعی انجام نمی‌شود

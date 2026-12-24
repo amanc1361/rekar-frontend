@@ -289,9 +289,9 @@ export const adminModuleStatsApi = (token: string) =>
   adminFetch<ModuleStatsData>('/platform-admin/billing/stats', token);
 
 // ── درگاه پرداخت خرید اشتراک (زرین‌پال) ─────────────────────────
-export type ZarinpalSettings = { provider: 'zarinpal' | 'parsian'; merchant_id: string; has_parsian_pin: boolean; is_sandbox: boolean; callback_url: string; updated_at: string };
+export type ZarinpalSettings = { provider: 'zarinpal' | 'parsian' | 'zibal'; merchant_id: string; has_parsian_pin: boolean; has_zibal_merchant: boolean; is_sandbox: boolean; callback_url: string; updated_at: string };
 export const adminZarinpalApi = (token: string) => adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token);
-export const adminSaveZarinpalApi = (token: string, input: { provider: 'zarinpal' | 'parsian'; merchant_id: string; parsian_pin?: string; is_sandbox: boolean }) =>
+export const adminSaveZarinpalApi = (token: string, input: { provider: 'zarinpal' | 'parsian' | 'zibal'; merchant_id: string; parsian_pin?: string; zibal_merchant?: string; is_sandbox: boolean }) =>
   adminFetch<ZarinpalSettings>('/platform-admin/zarinpal', token, { method: 'PUT', body: input });
 
 export type StorefrontDomainRoutingSettings = { platform_hosts: string[]; storefront_base_domain: string; cname_target: string };

@@ -11,6 +11,8 @@ import { formatIsoJalali, formatIsoDateTimeJalali } from '@/lib/utils/jalali';
 type Params = { tenantId: string };
 type Search = {
   payment_id?: string;
+ trackId?: string;
+ success?: string;
   kind?: string;
   Authority?: string;
   authority?: string;
@@ -30,8 +32,8 @@ export default async function CallbackPage({
   const sp = await searchParams;
 
   const paymentId = sp.payment_id;
-  const authority = sp.Authority || sp.authority || sp.Token || sp.token || '';
-  const status = sp.Status || sp.status || '';
+  const authority = sp.Authority || sp.authority || sp.Token || sp.token || sp.trackId || '';
+  const status = sp.trackId ? (sp.success ?? '') : (sp.Status || sp.status || '');
 
   if (!paymentId) {
     redirect(`/tenants/${tenantId}/subscription?error=missing_params`);

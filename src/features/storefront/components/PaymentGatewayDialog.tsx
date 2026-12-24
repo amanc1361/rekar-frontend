@@ -41,7 +41,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
     e.preventDefault();
     setError(null);
 
-    if (!merchantId.trim()) {
+    if (!merchantId.trim() && !isEdit && !(provider === 'zibal' && isSandbox)) {
       setError('Merchant ID لازم است');
       return;
     }
@@ -51,7 +51,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
       is_enabled: isEnabled,
       is_sandbox: provider === 'parsian' ? false : isSandbox,
       is_default: isDefault,
-      merchant_id: merchantId.trim(),
+      merchant_id: merchantId.trim() || (provider === 'zibal' && isSandbox && !isEdit ? 'zibal' : ''),
       api_key: apiKey.trim() || undefined,
       callback_url: callbackUrl.trim() || undefined,
     });
@@ -111,7 +111,7 @@ export function PaymentGatewayDialog({ existing, onClose, onSubmit }: Props) {
               required
               hint={
                 isEdit
-                  ? 'برای حفظ مقدار فعلی، خالی نگذارید. اگر تغییر می‌دهید، مقدار جدید را وارد کنید.'
+                  ? 'برای حفظ مقدار فعلی، خالی بگذارید؛ فقط برای تغییر مرچنت، مقدار جدید را وارد کنید.'
                   : `${PROVIDERS.find((p) => p.value === provider)?.credHint ?? ''} — ${PROVIDERS.find((p) => p.value === provider)?.note ?? ''}`
               }
             >
