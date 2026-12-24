@@ -193,9 +193,9 @@ export const adminDeleteTenantOverrideApi = (
   });
 
 // ── Tenant management ──
-export const adminListTenantsApi = (token: string, search?: string, page = 1) =>
+export const adminListTenantsApi = (token: string, search?: string, page = 1, perPage = 20, status = '', sort = 'newest') =>
   adminFetch<ListResult<AdminTenantListItem>>('/platform-admin/tenants', token, {
-    query: { search, page: String(page) },
+    query: { search, page: String(page), per_page: String(perPage), status, sort },
   });
 
 export const adminGetTenantDetailApi = (token: string, tenantId: string) =>

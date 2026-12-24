@@ -333,11 +333,11 @@ export async function setFeatureActiveAction(id: string, isActive: boolean): Pro
 }
 
 // ── Tenant management ──
-export async function listAdminTenantsAction(search?: string, page = 1): Promise<R<ListResult<AdminTenantListItem>>> {
+export async function listAdminTenantsAction(search?: string, page = 1, perPage = 20, status = '', sort = 'newest'): Promise<R<ListResult<AdminTenantListItem>>> {
   const token = await getAdminToken();
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
-    return { status: 'success', data: await adminListTenantsApi(token, search, page) };
+    return { status: 'success', data: await adminListTenantsApi(token, search, page, perPage, status, sort) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };
   }
