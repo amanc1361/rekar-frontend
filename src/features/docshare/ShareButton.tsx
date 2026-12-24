@@ -1,9 +1,9 @@
 'use client';
 
-// اشتراک‌گذاری سند با مشتری: ساخت لینک امن، کپی، پیامک، واتس‌اپ، اشتراک گوشی، شمار بازدید و ابطال
+// اشتراک‌گذاری سند با مشتری: ساخت لینک امن، کپی، پیامک، اشتراک گوشی، شمار بازدید و ابطال
 
 import { useEffect, useState, useTransition } from 'react';
-import { Check, Copy, Download, Link2, MessageSquare, Send, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Link2, MessageSquare, Share2, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import type { DocType } from '@/features/printtemplates/types';
@@ -73,7 +73,6 @@ function ShareDialog({ tenantId, docType, docId, title, phone, onClose }: { tena
               <div className="flex flex-wrap gap-2">
                 <a href={`sms:${mobile}?body=${encodeURIComponent(text)}`}><Button size="sm" variant="secondary" iconStart={<MessageSquare size={14} />}>پیامک{mobile ? ' به مشتری' : ''}</Button></a>
                 {pdf && <a href={pdf} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="secondary" iconStart={<Download size={14} />}>دانلود PDF</Button></a>}
-                <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="secondary" iconStart={<Send size={14} />}>واتس‌اپ</Button></a>
                 {typeof navigator !== 'undefined' && 'share' in navigator && (
                   <Button size="sm" variant="secondary" iconStart={<Share2 size={14} />} onClick={() => navigator.share({ title, text: title, url }).catch(() => undefined)}>اشتراک…</Button>
                 )}

@@ -7,9 +7,9 @@ import { Alert, Badge, Button, FormField, Input } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { deleteAccountAction, listAccountsAction, saveAccountAction } from '../core/actions';
 import { KIND_LABEL, type AccountInput, type AccountKind, type CashAccount } from '../core/types';
-import { BalanceText, Dialog, PartyPicker } from '../core/ui';
+import { AmountInput, BalanceText, Dialog, PartyPicker } from '../core/ui';
 
-const EMPTY: AccountInput = { kind: 'bank', title: '', code: '', bank_name: '', branch_name: '', branch_code: '', account_number: '', card_number: '', iban: '', owner_name: '', custodian_party_id: null, description: '', is_active: true };
+const EMPTY: AccountInput = { kind: 'bank', title: '', code: '', bank_name: '', branch_name: '', branch_code: '', account_number: '', card_number: '', iban: '', owner_name: '', custodian_party_id: null, description: '', opening_balance: '0', is_active: true };
 
 export function AccountsManager({ tenantId, kind, canManage }: { tenantId: string; kind: AccountKind | 'all'; canManage: boolean }) {
   const [list, setList] = useState<CashAccount[] | null>(null);
@@ -110,6 +110,11 @@ export function AccountsManager({ tenantId, kind, canManage }: { tenantId: strin
             )}
             {field('title', 'عنوان')}
             {field('code', 'کد (خالی = شماره‌ی بعدی)', true)}
+            <FormField label="موجودی ابتدای دوره" htmlFor="ac_opening_balance">
+              <AmountInput id="ac_opening_balance" value={edit.input.opening_balance ?? '0'}
+                onChange={(value) => set({ opening_balance: value || '0' })} disabled={!!edit.id} />
+              <p className="mt-1 text-xs text-[var(--text-tertiary)]">موجودی حساب هنگام تعریف، به ریال؛ پس از ثبت قابل تغییر نیست.</p>
+            </FormField>
             {k === 'bank' && (<>
               {field('bank_name', 'بانک')}
               {field('branch_name', 'شعبه')}

@@ -7,9 +7,9 @@ export type CashAccount = {
   id: string; kind: AccountKind; code: string; title: string;
   bank_name: string; branch_name: string; branch_code: string; account_number: string; card_number: string; iban: string; owner_name: string;
   custodian_party_id: string | null; custodian_name: string; description: string;
-  accounting_detail_id: string; detail_code: string; is_active: boolean; balance: string; created_at: string;
+  accounting_detail_id: string; detail_code: string; is_active: boolean; balance: string; opening_balance: string; opening_voucher_id: string | null; created_at: string;
 };
-export type AccountInput = Partial<Omit<CashAccount, 'id' | 'balance' | 'accounting_detail_id' | 'detail_code' | 'created_at' | 'custodian_name'>> & { kind: AccountKind; title: string };
+export type AccountInput = Partial<Omit<CashAccount, 'id' | 'balance' | 'accounting_detail_id' | 'detail_code' | 'created_at' | 'custodian_name' | 'opening_voucher_id'>> & { kind: AccountKind; title: string };
 
 export type VoucherKind = 'receipt' | 'payment';
 export const VOUCHER_LABEL: Record<VoucherKind, string> = { receipt: 'قبض دریافت', payment: 'قبض پرداخت' };
