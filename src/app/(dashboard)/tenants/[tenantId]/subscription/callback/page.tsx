@@ -57,11 +57,18 @@ export default async function CallbackPage({
             <h1 className="text-xl font-bold">خطا در تأیید پرداخت</h1>
             <Alert variant="danger">{result.message}</Alert>
             <p className="text-sm text-[var(--text-secondary)]">
-              اگر مبلغ از حساب شما کسر شده باشد، طی ۷۲ ساعت آینده به‌صورت خودکار بازگشت داده می‌شود.
+              اگر مبلغ از حساب شما کسر شده است، پیش از پرداخت دوباره وضعیت را بررسی کنید. اگر اشتراک فعال نشد، شماره پیگیری را به پشتیبانی بدهید.
             </p>
-            <div className="pt-4">
+            <div className="pt-4 flex flex-wrap justify-center gap-2">
+              <form action={`/tenants/${tenantId}/subscription/callback`} method="get">
+                <input type="hidden" name="payment_id" value={paymentId} />
+                <input type="hidden" name="Authority" value={authority} />
+                <input type="hidden" name="Status" value={status} />
+                {sp.kind === 'modules' && <input type="hidden" name="kind" value="modules" />}
+                <Button type="submit" iconStart={<RefreshCw size={14} />}>بررسی دوباره پرداخت</Button>
+              </form>
               <Link href={`/tenants/${tenantId}/subscription`}>
-                <Button variant="outline" iconStart={<RefreshCw size={14} />}>بازگشت به اشتراک</Button>
+                <Button variant="outline">بازگشت به اشتراک</Button>
               </Link>
             </div>
           </CardContent>
