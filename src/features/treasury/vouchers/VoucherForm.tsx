@@ -6,8 +6,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { todayIsoDate } from '@/lib/utils/jalali';
-import { createVoucherAction, listChequesAction } from '../core/actions';
-import { METHOD_LABEL, METHODS, VOUCHER_LABEL, type Cheque, type ChequeInput, type Method, type PartyRef, type VoucherKind } from '../core/types';
+import { createVoucherAction, listChequesAction, updateVoucherAction } from '../core/actions';
+import { METHOD_LABEL, METHODS, VOUCHER_LABEL, type Cheque, type ChequeInput, type Method, type PartyRef, type Voucher, type VoucherKind } from '../core/types';
 import { AccountSelect, AmountInput, BalanceText, money, PartyPicker } from '../core/ui';
 
 type Line = { key: number; method: Method; cash_account_id: string | null; amount: string; reference: string; line_date: string; description: string;
@@ -18,16 +18,22 @@ let seq = 0;
 const newLine = (method: Method): Line => ({ key: ++seq, method, cash_account_id: null, amount: '', reference: '', line_date: '', description: '', cheque: emptyCheque(), cheque_id: null });
 
 /** فرم قبض دریافت/پرداخت چندروشی (اختیاری: طرف حساب و مبلغ پیش‌فرض، مثلاً از «ثبت و تسویه»ی فاکتور) */
-export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, note }: {
-  tenantId: string; kind: VoucherKind; initialPartyId?: string; initialAmount?: string; note?: string;
+export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, note, voucher }: {
+  tenantId: string; kind: VoucherKind; initialPartyId?: string; initialAmount?: string; note?: string; voucher?: Voucher;
 }) {
   const router = useRouter();
   const methods = Object.keys(METHODS[kind]) as Method[];
   const [party, setParty] = useState<PartyRef | null>(null);
-  const [partyId, setPartyId] = useState<string | null>(initialPartyId ?? null);
-  const [date, setDate] = useState(todayIsoDate());
-  const [description, setDescription] = useState(note ?? '');
-  const [lines, setLines] = useState<Line[]>(() => [{ ...newLine(methods[0]), amount: initialAmount ?? '' }]);
+  const [partyId, setPartyId] = useState<string | null>(voucher?.party_id ?? initialPartyId ?? null);
+  const [date, setDate] = useState(voucher?.voucher_date.slice(0, 10) ?? todayIsoDate());
+  const [description, setDescription] = useState(voucher?.description ?? note ?? '');
+  const [lines, setLines] = useState<Line[]>(() => voucher?.lines?.length ? voucher.lines.map((l) => ({
+    ...newLine(l.method), cash_account_id: l.cash_account_id, amount: l.amount, reference: l.reference,
+    line_date: l.line_date?.slice(0, 10) ?? '', description: l.description, cheque_id: l.cheque_id,
+    cheque: { cheque_number: l.cheque_number, sayad_id: l.sayad_id, issue_date: l.cheque_issue_date?.slice(0, 10) ?? '',
+      due_date: l.cheque_due_date?.slice(0, 10) ?? '', bank_name: l.cheque_bank, branch_name: l.cheque_branch_name,
+      account_number: l.cheque_account_number, drawer_name: l.cheque_drawer_name, phone: l.cheque_phone, description: l.cheque_description },
+  })) : [{ ...newLine(methods[0]), amount: initialAmount ?? '' }]);
   const [onHand, setOnHand] = useState<Cheque[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [requestId] = useState(() => crypto.randomUUID());
@@ -48,15 +54,17 @@ export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, not
   const submit = () => start(async () => {
     setError(null);
     if (!partyId) return setError('طرف حساب را انتخاب کنید');
-    const r = await createVoucherAction(kind, tenantId, {
-      client_request_id: requestId, voucher_date: date, party_id: partyId, description,
+    const input = {
+      client_request_id: voucher ? undefined : requestId, version: voucher?.version, voucher_date: date, party_id: partyId, description,
+      allocations: voucher?.allocations?.map((a) => ({ invoice_id: a.invoice_id, amount: a.amount })),
       lines: lines.map((l) => ({
         method: l.method, amount: l.amount || '0', reference: l.reference, line_date: l.line_date, description: l.description,
         cash_account_id: METHODS[kind][l.method] ? l.cash_account_id : null,
         cheque: l.method === 'cheque_in' || l.method === 'cheque_out' ? l.cheque : undefined,
         cheque_id: l.method === 'cheque_spend' ? l.cheque_id : null,
       })),
-    });
+    };
+    const r = voucher ? await updateVoucherAction(kind, tenantId, voucher.id, input) : await createVoucherAction(kind, tenantId, input);
     if (r.status === 'error') return setError(r.message);
     router.push(`/tenants/${tenantId}/treasury/vouchers/${kind}/${r.data.id}`);
   });
@@ -85,6 +93,8 @@ export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, not
         {lines.map((l, i) => {
           const accKind = METHODS[kind][l.method];
           const isCheque = l.method === 'cheque_in' || l.method === 'cheque_out';
+          const originalLine = voucher?.lines?.[i];
+          const originalSpent = originalLine?.method === 'cheque_spend' ? originalLine : null;
           return (
             <div key={l.key} className="rounded-lg border border-[var(--border-primary)] p-3">
               <div className="grid items-end gap-3 md:grid-cols-12">
@@ -102,9 +112,19 @@ export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, not
                 {l.method === 'cheque_spend' && (
                   <FormField label="چک دریافتیِ نزد صندوق" htmlFor={`c_${l.key}`} className="md:col-span-5">
                     <select id={`c_${l.key}`} value={l.cheque_id ?? ''}
-                      onChange={(e) => { const c = onHand.find((x) => x.id === e.target.value); set(l.key, { cheque_id: c?.id ?? null, amount: c ? String(Math.round(Number(c.amount))) : '' }); }}
+                      onChange={(e) => {
+                        const selected = e.target.value;
+                        if (originalSpent?.cheque_id === selected) {
+                          set(l.key, { cheque_id: selected, amount: originalSpent.amount });
+                          return;
+                        }
+                        const c = onHand.find((x) => x.id === selected);
+                        set(l.key, { cheque_id: c?.id ?? null, amount: c ? String(Math.round(Number(c.amount))) : '' });
+                      }}
                       className="h-9 w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 text-sm">
                       <option value="">{onHand.length ? 'انتخاب چک' : 'چکی نزد صندوق نیست'}</option>
+                      {originalSpent?.cheque_id && !onHand.some((c) => c.id === originalSpent.cheque_id) &&
+                        <option value={originalSpent.cheque_id}>{originalSpent.cheque_number} — چک این قبض — {money(originalSpent.amount)}</option>}
                       {onHand.filter((c) => c.party_id !== partyId && (c.id === l.cheque_id || !spentIds.has(c.id))).map((c) => (
                         <option key={c.id} value={c.id}>{c.cheque_number} — {c.party_name} — {money(c.amount)} — سررسید {new Date(c.due_date).toLocaleDateString('fa-IR')}</option>
                       ))}
@@ -160,7 +180,7 @@ export function VoucherForm({ tenantId, kind, initialPartyId, initialAmount, not
         <div className="text-sm">جمع {VOUCHER_LABEL[kind]}: <b className="text-lg">{money(total)}</b> ریال</div>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={() => router.back()} disabled={pending}>انصراف</Button>
-          <Button variant="primary" onClick={submit} loading={pending} disabled={!partyId || total <= 0}>ثبت {VOUCHER_LABEL[kind]}</Button>
+          <Button variant="primary" onClick={submit} loading={pending} disabled={!partyId || total <= 0}>{voucher ? 'ذخیره تغییرات' : `ثبت ${VOUCHER_LABEL[kind]}`}</Button>
         </div>
       </div>
     </div>

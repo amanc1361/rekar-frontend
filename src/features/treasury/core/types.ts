@@ -34,11 +34,13 @@ export type LineInput = {
   cheque?: ChequeInput; cheque_id?: string | null;
 };
 export type InvoiceAllocationInput = { invoice_id: string; amount: string };
-export type VoucherInput = { client_request_id?: string; voucher_date: string; party_id: string; description: string; lines: LineInput[]; allocations?: InvoiceAllocationInput[]; register_shift_id?: string };
+export type VoucherInput = { client_request_id?: string; version?: number; voucher_date: string; party_id: string; description: string; lines: LineInput[]; allocations?: InvoiceAllocationInput[]; register_shift_id?: string };
 
 export type VoucherLine = {
   line_no: number; method: Method; cash_account_id: string | null; account_title: string; cheque_id: string | null; cheque_number: string;
-  cheque_due_date: string | null; cheque_status: string; cheque_bank: string; sayad_id: string; amount: string; reference: string; line_date: string | null; description: string;
+  cheque_due_date: string | null; cheque_status: string; cheque_bank: string; sayad_id: string;
+  cheque_issue_date: string | null; cheque_branch_name: string; cheque_account_number: string; cheque_drawer_name: string; cheque_phone: string; cheque_description: string;
+  amount: string; reference: string; line_date: string | null; description: string;
 };
 export type Voucher = {
   id: string; kind: VoucherKind; voucher_number: number; voucher_date: string; party_id: string; party_code: string; party_name: string;

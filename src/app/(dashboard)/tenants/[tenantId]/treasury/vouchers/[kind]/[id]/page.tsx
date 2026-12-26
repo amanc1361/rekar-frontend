@@ -21,7 +21,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ tenant
       <h1 className="mb-4 mt-1 text-2xl font-bold text-[var(--text-primary)] print:hidden">{VOUCHER_LABEL[kind as VoucherKind]}</h1>
       {r.status === 'error'
         ? <Alert variant="danger">{r.message}</Alert>
-        : <VoucherView tenantId={tenantId} voucher={r.data} company={company} canCancel={hasPermission(ctx, 'treasury:voucher:cancel')} />}
+        : <VoucherView tenantId={tenantId} voucher={r.data} company={company} canCancel={hasPermission(ctx, 'treasury:voucher:cancel')} canEdit={hasPermission(ctx, 'treasury:voucher:update')} />}
     </TenantModulePageContainer>
   );
 }

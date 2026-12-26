@@ -70,6 +70,11 @@ export async function createVoucherAction(kind: VoucherKind, tenantId: string, i
   if (r.status === 'success') refresh(tenantId);
   return r;
 }
+export async function updateVoucherAction(kind: VoucherKind, tenantId: string, id: string, input: VoucherInput) {
+  const r = await run(() => apiAuthed<Voucher>(`${VOUCHER_BASE[kind]}/${id}`, { tenantId, method: 'PUT', body: input }));
+  if (r.status === 'success') refresh(tenantId);
+  return r;
+}
 export async function cancelVoucherAction(kind: VoucherKind, tenantId: string, id: string, reason: string) {
   const r = await run(() => post<Voucher>(tenantId, `${VOUCHER_BASE[kind]}/${id}/cancel`, { reason }));
   if (r.status === 'success') refresh(tenantId);

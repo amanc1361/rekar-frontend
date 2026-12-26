@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Ban, Printer } from 'lucide-react';
+import { Ban, Pencil, Printer } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
 import { formatDate } from '@/lib/utils/format';
 import { cancelVoucherAction } from '../core/actions';
@@ -12,7 +12,7 @@ import { money, ReasonDialog } from '../core/ui';
 import { VoucherPrint } from '../core/print';
 import { requestPrint } from '@/components/print/sheet/PrintSheet';
 
-export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tenantId: string; voucher: Voucher; canCancel: boolean; company: string }) {
+export function VoucherView({ tenantId, voucher: v, canCancel, canEdit, company }: { tenantId: string; voucher: Voucher; canCancel: boolean; canEdit: boolean; company: string }) {
   const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +38,8 @@ export function VoucherView({ tenantId, voucher: v, canCancel, company }: { tena
           )}
         </div>
         <div className="flex gap-2">
+          {canEdit && v.status === 'posted' && v.journal_status !== 'final' && !v.register_shift_id &&
+            <Link href={`/tenants/${tenantId}/treasury/vouchers/${v.kind}/${v.id}/edit`}><Button variant="outline" iconStart={<Pencil size={14} />}>ویرایش</Button></Link>}
           <Button variant="outline" iconStart={<Printer size={14} />} onClick={requestPrint}>چاپ</Button>
           {canCancel && v.status === 'posted' && <Button variant="danger" iconStart={<Ban size={14} />} onClick={() => setCancelling(true)}>ابطال</Button>}
         </div>
