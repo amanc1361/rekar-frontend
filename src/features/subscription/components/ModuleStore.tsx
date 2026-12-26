@@ -8,6 +8,8 @@ import { moduleQuoteAction, purchaseModulesAction } from '@/features/subscriptio
 import type { ModuleCatalogItem, ModuleQuoteResult } from '@/features/subscription/api';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import { cn, formatNumber, toFa } from '@/lib/utils';
+import { TERMS_VERSION } from '@/constants/terms';
+import { PurchaseAgreement } from './PurchaseAgreement';
 
 // قیمت‌ها در دیتابیس ریال‌اند؛ در رابط کاربری تومان نشان داده می‌شوند
 const toman = (rial: string | number) => formatNumber(String(Math.floor(Number(rial || 0) / 10)));
@@ -46,6 +48,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
   const [quote, setQuote] = useState<ModuleQuoteResult | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pending, start] = useTransition();
   const ownedBy = new Map(owned.map((o) => [o.code, o]));
 
@@ -74,7 +77,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
   const checkout = () =>
     start(async () => {
       setError(null);
-      const r = await purchaseModulesAction(tenantId, { module_codes: selected, period_code: periodCode });
+      const r = await purchaseModulesAction(tenantId, { module_codes: selected, period_code: periodCode }, acceptedTerms ? TERMS_VERSION : '');
       if (r.status === 'success') window.location.href = r.data.redirect_url;
       else setError(r.message);
     });
@@ -245,7 +248,8 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
                     {error}
                   </Alert>
                 )}
-                <Button onClick={checkout} loading={pending} className="mt-4 w-full">
+                <PurchaseAgreement accepted={acceptedTerms} onChange={setAcceptedTerms} />
+                <Button onClick={checkout} disabled={!acceptedTerms} loading={pending} className="mt-4 w-full">
                   <Lock size={14} />
                   <span className="ms-1">پرداخت و فعال‌سازی</span>
                 </Button>

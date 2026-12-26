@@ -7,6 +7,8 @@ import { Card, CardContent, Button, Badge, Alert } from '@/components/ui';
 import { initiatePaymentAction } from '@/features/subscription/actions';
 import { formatPriceTomanFromIRR } from '@/features/subscription/helpers';
 import type { Plan } from '@/types/api';
+import { TERMS_VERSION } from '@/constants/terms';
+import { PurchaseAgreement } from './PurchaseAgreement';
 
 type Props = {
   plan: Plan;
@@ -31,11 +33,12 @@ export function PlanCard({ plan, tenantId, isCurrent }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   function onBuy() {
     setError(null);
     startTransition(async () => {
-      const r = await initiatePaymentAction(tenantId, { plan_id: plan.id });
+      const r = await initiatePaymentAction(tenantId, { plan_id: plan.id }, acceptedTerms ? TERMS_VERSION : '');
       if (r.status === 'error') {
         setError(r.message);
         return;
@@ -97,6 +100,7 @@ export function PlanCard({ plan, tenantId, isCurrent }: Props) {
 
         {error && <Alert variant="danger">{error}</Alert>}
 
+        {!isCurrent && <PurchaseAgreement accepted={acceptedTerms} onChange={setAcceptedTerms} />}
         {isCurrent ? (
           <Button variant="outline" disabled className="w-full">
             پلن فعلی شما
@@ -105,6 +109,7 @@ export function PlanCard({ plan, tenantId, isCurrent }: Props) {
           <Button
             variant={isPopular ? 'primary' : 'outline'}
             onClick={onBuy}
+            disabled={!acceptedTerms}
             loading={pending}
             className="w-full"
             iconEnd={<ArrowLeft size={14} />}

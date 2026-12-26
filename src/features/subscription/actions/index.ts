@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { TERMS_VERSION } from '@/constants/terms';
 import { getAccessToken } from '@/lib/auth/cookies';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -54,8 +55,9 @@ export async function cancelSubscriptionAction(
 
 export async function initiatePaymentAction(
   tenantId: string,
-  input: { plan_id: string; mobile?: string; email?: string }
+  input: { plan_id: string; mobile?: string; email?: string }, acceptedTermsVersion: string,
 ): Promise<ActionResult<InitiatePaymentResult>> {
+  if (acceptedTermsVersion !== TERMS_VERSION) return { status: 'error', message: 'برای ادامه، قرارداد خرید را مطالعه و تأیید کنید.' };
   return withAuth((token) => initiatePaymentApi({ accessToken: token, tenantId }, input));
 }
 
@@ -106,8 +108,9 @@ export async function moduleQuoteAction(
 }
 
 export async function purchaseModulesAction(
-  tenantId: string, body: ModuleQuoteBody & { mobile?: string; email?: string },
+  tenantId: string, body: ModuleQuoteBody & { mobile?: string; email?: string }, acceptedTermsVersion: string,
 ): Promise<ActionResult<{ payment_id: string; amount_irr: number; redirect_url: string }>> {
+  if (acceptedTermsVersion !== TERMS_VERSION) return { status: 'error', message: 'برای ادامه، قرارداد خرید را مطالعه و تأیید کنید.' };
   return withAuth((token) => purchaseModulesApi({ accessToken: token, tenantId }, body));
 }
 

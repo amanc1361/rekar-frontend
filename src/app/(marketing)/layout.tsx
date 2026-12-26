@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { MarketingAuthActions } from '@/components/marketing/MarketingAuthActions';
 import { EnamadSeal } from '@/components/marketing/EnamadSeal';
 import { marketingPages } from '@/lib/marketing-pages';
+import packageJson from '../../../package.json';
 
 export const metadata: Metadata = {
   robots: {
@@ -59,6 +60,7 @@ export default async function MarketingLayout({
           <div className="flex flex-col items-center gap-3 sm:items-start">
             <Logo size="sm" />
             <p>{SHELL_COPY.marketingCopyright}</p>
+            <p className="text-xs">نسخه {packageJson.version} · ساخت {process.env.NEXT_PUBLIC_APP_BUILD?.slice(0, 7)}</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">

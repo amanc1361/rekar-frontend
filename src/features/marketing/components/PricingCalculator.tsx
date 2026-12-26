@@ -29,7 +29,7 @@ export function PricingCalculator({ modules, periods, vat }: Props) {
 
   const [picked, setPicked] = useState<string[]>([]);
   const [periodCode, setPeriodCode] = useState(
-    periods.find((p) => p.code === 'annual')?.code ?? periods[0]?.code ?? 'monthly',
+    periods.find((p) => p.code === 'monthly')?.code ?? periods[0]?.code ?? 'monthly',
   );
 
   // بستن بازگشتی پیش‌نیازها — همان کاری که سرور می‌کند

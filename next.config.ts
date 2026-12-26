@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_APP_BUILD: process.env.BUILD_ID ?? 'local' },
 
   // Client navigations and Server Actions carry this version. After a deploy,
   // Next can detect an old browser bundle instead of sending an obsolete action
