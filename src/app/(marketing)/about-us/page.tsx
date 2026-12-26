@@ -10,9 +10,11 @@ export const metadata: Metadata = {
   description: ABOUT_PAGE_COPY.description,
   alternates: { canonical: '/about-us' },
   openGraph: {
+    type: 'website', locale: 'fa_IR',
     url: `${SITE_URL}/about-us`,
     title: 'درباره ریکار',
     description: ABOUT_PAGE_COPY.description,
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'ریکار' }],
   },
 };
 

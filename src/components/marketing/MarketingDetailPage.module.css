@@ -1,0 +1,24 @@
+.page { min-height: 70vh; background: var(--bg-primary); color: var(--text-primary); }
+.shell { width: min(100% - 48px, 1192px); margin-inline: auto; padding-block: 26px 88px; }
+.breadcrumb { display: flex; gap: 10px; color: var(--text-secondary); font-size: 13px; }
+.breadcrumb a:hover, .related a:hover { color: var(--color-brand-600); }
+.hero { padding-block: 72px; border-bottom: 1px solid var(--border-primary); }
+.eyebrow { color: var(--color-brand-600); font-size: 13px; font-weight: 700; }
+.hero h1 { max-width: 900px; margin-block: 18px; font-size: clamp(30px, 4vw, 48px); line-height: 1.5; font-weight: 700; }
+.hero > p:not(.eyebrow) { max-width: 780px; color: var(--text-secondary); font-size: 16px; line-height: 2.1; }
+.actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+.primary, .secondary { display: inline-flex; align-items: center; min-height: 46px; border-radius: 7px; padding-inline: 22px; font-size: 14px; font-weight: 600; }
+.primary { background: var(--color-brand-600); color: white; }
+.primary:hover { background: var(--color-brand-700); }
+.secondary { border: 1px solid var(--border-primary); }
+.section { padding-top: 64px; }
+.section h2 { margin-bottom: 24px; font-size: clamp(23px, 2.5vw, 32px); font-weight: 700; line-height: 1.7; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { padding: 24px; border: 1px solid var(--border-primary); border-radius: 9px; background: var(--bg-elevated); }
+.card h3, .faq dt { font-size: 16px; font-weight: 700; line-height: 1.8; }
+.card p, .faq dd { margin-top: 8px; color: var(--text-secondary); font-size: 14px; line-height: 2; }
+.faq { display: grid; gap: 0; border-top: 1px solid var(--border-primary); }
+.faq > div { padding-block: 20px; border-bottom: 1px solid var(--border-primary); }
+.related { display: flex; flex-wrap: wrap; gap: 12px; }
+.related a { padding: 10px 16px; border: 1px solid var(--border-primary); border-radius: 7px; font-size: 14px; }
+@media (max-width: 700px) { .shell { width: min(100% - 32px, 1192px); } .hero { padding-block: 50px; } .cards { grid-template-columns: 1fr; } }

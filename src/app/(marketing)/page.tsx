@@ -13,7 +13,7 @@ import { LandingModuleShowcase } from '@/components/marketing/LandingModuleShowc
 import { LandingProductPreview } from '@/components/marketing/LandingProductPreview';
 import { LandingSectionHeading } from '@/components/marketing/LandingSectionHeading';
 import { Button } from '@/components/ui';
-import { LANDING_FEATURES, LANDING_PAGE_COPY, LANDING_PRICING_PLANS } from '@/constants/app';
+import { LANDING_FEATURES, LANDING_PAGE_COPY } from '@/constants/app';
 import {
   fetchPublicCatalog,
   type PublicCatalogModule,
@@ -22,16 +22,19 @@ import { PricingCalculator } from '@/features/marketing/components/PricingCalcul
 import { cn } from '@/lib/utils';
 import { toPersianDigits } from '@/lib/utils/jalali';
 import styles from '@/components/marketing/PublicExperience.module.css';
-import { DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/seo';
+import { DEFAULT_DESCRIPTION, SITE_URL, organizationJsonLd, safeJsonLd, websiteJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'نرم‌افزار حسابداری ابری و آنلاین',
   description: DEFAULT_DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/` },
   openGraph: {
+    type: 'website',
+    locale: 'fa_IR',
     url: `${SITE_URL}/`,
     title: 'نرم‌افزار حسابداری ابری ریکار',
     description: DEFAULT_DESCRIPTION,
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'ریکار، نرم‌افزار حسابداری ابری' }],
   },
 };
 
@@ -60,6 +63,7 @@ export default async function LandingPage() {
 
   return (
     <div className={styles.experience}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd([organizationJsonLd, websiteJsonLd]) }} />
       <HeroSection />
       <TrustStrip />
       <FeaturesSection />
@@ -261,9 +265,7 @@ function PricingSection({
   vat: { enabled: boolean; rate_percent: string };
 }) {
   const mapped = mapCatalogPlans(plans, modules);
-  // در صورت خالی بودن کاتالوگ (بک‌اند خاموش یا بدون پلن) به محتوای ثابت برگرد.
-  const displayPlans: readonly LandingPricingPlan[] =
-    mapped.length > 0 ? mapped : LANDING_PRICING_PLANS;
+  const displayPlans: readonly LandingPricingPlan[] = mapped;
 
   return (
     <section
@@ -278,11 +280,10 @@ function PricingSection({
           className="mb-10"
         />
 
-        {/* قیمت ماژولی: کاربر تیک می‌زند و قیمت واقعی را می‌بیند.
-            اگر کاتالوگ قیمت نیامده باشد، به کارت‌های ثابت برمی‌گردیم. */}
+        {/* قیمت‌ها فقط از کاتالوگ عمومی خوانده می‌شوند. */}
         {pricing.length > 0 ? (
           <PricingCalculator modules={pricing} periods={periods} vat={vat} />
-        ) : (
+        ) : displayPlans.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-5">
             {displayPlans.map((plan) => (
               <div
@@ -293,7 +294,7 @@ function PricingSection({
               </div>
             ))}
           </div>
-        )}
+        ) : <p className="text-center text-sm text-[var(--text-secondary)]">اطلاعات تعرفه فعلاً در دسترس نیست. برای دریافت تعرفه فعلی با ما تماس بگیرید.</p>}
 
         <p className="mt-8 text-center text-xs text-[var(--text-secondary)]">
           {LANDING_PAGE_COPY.pricingNote}

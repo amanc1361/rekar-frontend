@@ -10,9 +10,11 @@ export const metadata: Metadata = {
   description: CONTACT_PAGE_COPY.description,
   alternates: { canonical: '/contact-us' },
   openGraph: {
+    type: 'website', locale: 'fa_IR',
     url: `${SITE_URL}/contact-us`,
     title: 'تماس با ریکار',
     description: CONTACT_PAGE_COPY.description,
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'ریکار' }],
   },
 };
 const METHOD_ICONS = [MessageSquare, Headphones, Building2] as const;

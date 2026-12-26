@@ -4,12 +4,7 @@ import { MARKETING_NAV_ITEMS, SHELL_COPY } from '@/constants/app';
 import type { Metadata } from 'next';
 import { MarketingAuthActions } from '@/components/marketing/MarketingAuthActions';
 import { EnamadSeal } from '@/components/marketing/EnamadSeal';
-import {
-  organizationJsonLd,
-  safeJsonLd,
-  softwareApplicationJsonLd,
-  websiteJsonLd,
-} from '@/lib/seo';
+import { marketingPages } from '@/lib/marketing-pages';
 
 export const metadata: Metadata = {
   robots: {
@@ -32,12 +27,6 @@ export default async function MarketingLayout({
 }) {
   return (
     <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[var(--bg-primary)]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd([organizationJsonLd, websiteJsonLd, softwareApplicationJsonLd]),
-        }}
-      />
       <header className="sticky top-0 z-40 border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/88 shadow-sm backdrop-blur-xl">
         <nav className="mx-auto flex h-[4.5rem] max-w-[1240px] items-center justify-between px-4 sm:px-6">
           <Logo size="md" />
@@ -73,6 +62,10 @@ export default async function MarketingLayout({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
+            <Link href="/pricing" className="rounded-lg px-3 py-2 transition-colors hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]">تعرفه‌ها</Link>
+            {Object.values(marketingPages).map((item) => (
+              <Link key={item.path} href={item.path} className="rounded-lg px-3 py-2 transition-colors hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]">{item.label}</Link>
+            ))}
             {MARKETING_NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
@@ -82,6 +75,7 @@ export default async function MarketingLayout({
                 {item.label}
               </Link>
             ))}
+            <Link href="/terms" className="rounded-lg px-3 py-2 transition-colors hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]">شرایط استفاده</Link>
           </div>
 
           <EnamadSeal />
