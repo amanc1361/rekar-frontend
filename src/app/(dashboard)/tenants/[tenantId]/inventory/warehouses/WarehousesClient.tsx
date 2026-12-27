@@ -124,6 +124,7 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
   const [keeperName, setKeeperName] = useState('');
   const [phone, setPhone] = useState('');
   const [isDefault, setIsDefault] = useState(isFirst);
+  const [saleBlocked, setSaleBlocked] = useState(false);
 
   // کد خودکار قابل تغییر: پیشنهاد سرور (بزرگ‌ترین کد عددی + ۱)
   useEffect(() => {
@@ -135,7 +136,7 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
     setError(null);
     startTransition(async () => {
       const result = await createWarehouseAction(tenantId, {
-        code: code.trim(), name, description, address, keeper_name: keeperName, phone, is_default: isDefault,
+        code: code.trim(), name, description, address, keeper_name: keeperName, phone, is_default: isDefault, sale_blocked: saleBlocked,
       });
       if (result.status === 'success') {
         onCreated();
@@ -184,6 +185,7 @@ function CreateWarehouseForm({ tenantId, isFirst, onCancel, onCreated }: {
             <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="w-4 h-4" />
             انبار پیش‌فرض (در فرم‌ها به‌صورت خودکار انتخاب می‌شود)
           </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer"><input type="checkbox" checked={saleBlocked} onChange={(e) => setSaleBlocked(e.target.checked)} />جلوگیری از فروش از این انبار (معیوب/قرنطینه)</label>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-primary)]">
             <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>انصراف</Button>
@@ -230,6 +232,7 @@ function ReadWarehouseRow({ wh, tenantId, onEdit, onError }: {
             <Star size={10} className="me-1" />پیش‌فرض
           </Badge>
         )}
+        {wh.sale_blocked && <Badge variant="warning" className="ms-2 text-xs">فروش مسدود</Badge>}
       </td>
       <td className="px-3 py-2 text-[var(--text-secondary)]">{wh.keeper_name || '—'}</td>
       <td className="px-3 py-2 text-[var(--text-secondary)]" dir="ltr">{wh.phone || '—'}</td>
@@ -278,6 +281,7 @@ function EditWarehouseRow({ wh, tenantId, onCancel, onSaved }: {
   const [description, setDescription] = useState(wh.description);
   const [address, setAddress] = useState(wh.address);
   const [isActive, setIsActive] = useState(wh.is_active);
+  const [saleBlocked, setSaleBlocked] = useState(wh.sale_blocked);
 
   const handleSave = () => {
     setError(null);
@@ -287,7 +291,7 @@ function EditWarehouseRow({ wh, tenantId, onCancel, onSaved }: {
     }
     startTransition(async () => {
       const result = await updateWarehouseAction(tenantId, wh.id, {
-        code: code.trim(), name: name.trim(), description, address, keeper_name: keeperName, phone, is_active: isActive,
+        code: code.trim(), name: name.trim(), description, address, keeper_name: keeperName, phone, is_active: isActive, sale_blocked: saleBlocked,
       });
       if (result.status === 'success') onSaved();
       else setError(result.message ?? 'خطا');
@@ -317,6 +321,7 @@ function EditWarehouseRow({ wh, tenantId, onCancel, onSaved }: {
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
           فعال
         </label>
+        <label className="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" checked={saleBlocked} onChange={(e) => setSaleBlocked(e.target.checked)} />فروش مسدود</label>
       </td>
       <td className="px-3 py-2">
         <div className="flex items-center justify-end gap-1">

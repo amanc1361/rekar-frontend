@@ -29,21 +29,24 @@ import {
 import { formatNumber, formatDate, toFa } from '@/lib/utils';
 import {
   createIssueAction, postIssueAction, cancelIssueAction, deleteIssueAction,
-  createReceiptAction, postReceiptAction, cancelReceiptAction,
+  createReceiptAction, postReceiptAction, postReceiptWithIssuesAction, receiptCostBreakdownAction, cancelReceiptAction, listProductionCostsAction, addProductionCostAction,
   remainingMaterialsAction, convertLegacyAction, listOperationsAction,
 } from '@/features/manufacturing/actions';
 import type {
-  ProductionOrder, MaterialIssue, ProductionReceipt,
+  ProductionOrder, MaterialIssue, ProductionReceipt, ProductionOrderCost,
   BillOfMaterials, ProductionOrderStatus, MaterialIssueStatus, ProductionReceiptStatus,
 } from '@/features/manufacturing/types';
+import type { ReceiptCostBreakdown } from '@/features/manufacturing/api';
 import { CostTracePanel } from '@/features/manufacturing/components/CostTracePanel';
 import { MaterialReturnsPanel } from '@/features/manufacturing/components/MaterialReturnsPanel';
+import { VariantPicker } from '@/features/inventory/components/VariantPicker';
+import type { VariantInfo } from '@/features/inventory/catalog/types';
 import { OrderCostingPanel } from '@/features/manufacturing/components/OrderCostingPanel';
 import { OrderVariancePanel } from '@/features/manufacturing/components/OrderVariancePanel';
 import { OrderMaterialAvailabilityPanel } from '@/features/manufacturing/components/OrderMaterialAvailabilityPanel';
 import { ManufacturingTrackingFields, type TrackingValues } from '@/features/manufacturing/components/ManufacturingTrackingFields';
 
-type WarehouseOpt = { id: string; name: string };
+type WarehouseOpt = { id: string; name: string; sale_blocked?: boolean };
 
 type Props = {
   tenantId: string;
@@ -128,6 +131,7 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
           <CardContent className="p-4">
             <p className="text-xs text-[var(--text-tertiary)]">برنامه‌ریزی</p>
             <p className="text-lg font-bold tabular-nums mt-1">{formatNumber(order.planned_quantity)}</p>
+            {Number(order.estimated_minutes || 0) > 0 && <p className="text-xs mt-1">زمان تخمینی: {formatNumber(order.estimated_minutes || '0')} دقیقه</p>}
           </CardContent>
         </Card>
         <Card>
@@ -294,6 +298,7 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
               warehouses={warehouses}
               defaultWarehouseId={order.destination_warehouse_id}
               defaultVariantId={bom?.output_variant_id || undefined}
+              batchModeAvailable={!receipts.some((item) => item.status === 'posted' && item.pricing_mode !== 'receipt') && order.scrap_method !== 'separate'}
               onCreated={(r) => {
                 setReceipts((prev) => [r, ...prev]);
                 setShowReceiptForm(false);
@@ -313,6 +318,11 @@ export function OrderDetailClient({ tenantId, order, bom, initialIssues, initial
                   key={r.id}
                   tenantId={tenantId}
                   receipt={r}
+                  issues={issues.filter((item) => item.status === 'draft')}
+                  plannedQuantity={order.planned_quantity}
+                  sourceWarehouseId={order.source_warehouse_id}
+                  warehouses={warehouses}
+                  batchModeAvailable={!receipts.some((item) => item.status === 'posted' && item.pricing_mode !== 'receipt') && order.scrap_method !== 'separate'}
                   canPost={canOperate && can('prd:receipt:post')}
                   canCancel={order.cost_status !== 'final' && can('prd:receipt:post')}
                   onChanged={() => router.refresh()}
@@ -350,12 +360,14 @@ function WarehouseSelect({ value, onChange, warehouses, label }: { value: string
 }
 
 function NewIssueForm({
-  tenantId, orderId, warehouses, defaultWarehouseId, onCreated,
+  tenantId, orderId, warehouses, defaultWarehouseId, suggestedUnits, plannedQuantity, onCreated,
 }: {
   tenantId: string;
   orderId: string;
   warehouses: WarehouseOpt[];
   defaultWarehouseId: string | null;
+  suggestedUnits?: number;
+  plannedQuantity?: string;
   onCreated: (m: MaterialIssue) => void;
 }) {
   const { can } = usePermissions();
@@ -366,7 +378,7 @@ function NewIssueForm({
   const [items, setItems] = useState<{
     variant_id: string; batch_id?: string | null; serials?: string[];
     product_id: string; product_code: string; product_name: string; unit: string; unit_id: string | null;
-    required: string; issued: string; quantity: string; include: boolean;
+    required: string; issued: string; suggested: string; quantity: string; include: boolean;
   }[] | null>(null);
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId ?? '');
   const [notes, setNotes] = useState('');
@@ -378,10 +390,13 @@ function NewIssueForm({
       if (r.status === 'error') return setError(r.message);
       setItems(r.data.map((m) => ({
         variant_id: m.variant_id, product_id: m.product_id, product_code: m.product_code, product_name: m.product_name, unit: m.unit, unit_id: m.unit_id,
-        required: m.required, issued: m.issued, quantity: m.remaining, include: Number(m.remaining) > 0,
+        required: m.required, issued: m.issued,
+        suggested: suggestedUnits !== undefined && Number(plannedQuantity) > 0 ? String(Math.round(Number(m.required) * suggestedUnits / Number(plannedQuantity) * 10000) / 10000) : m.remaining,
+        quantity: suggestedUnits !== undefined && Number(plannedQuantity) > 0 ? String(Math.round(Number(m.required) * suggestedUnits / Number(plannedQuantity) * 10000) / 10000) : m.remaining,
+        include: suggestedUnits !== undefined ? Number(m.required) > 0 : Number(m.remaining) > 0,
       })));
     });
-  }, [tenantId, orderId]);
+  }, [tenantId, orderId, suggestedUnits, plannedQuantity]);
 
   function update(idx: number, patch: Partial<NonNullable<typeof items>[0]>) {
     setItems((prev) => prev && prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -414,7 +429,7 @@ function NewIssueForm({
   return (
     <div className="mt-3 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-4 space-y-3">
       <p className="text-xs text-[var(--text-tertiary)]">
-        مقدار پیش‌فرض هر ماده = باقی‌مانده‌ی نیاز این سفارش (نیاز فرمول منهای حواله‌های قبلی به‌علاوه‌ی برگشتی). می‌توانید ویرایش کنید.
+        {suggestedUnits === undefined ? 'مقدار پیش‌فرض هر ماده = باقی‌مانده‌ی نیاز این سفارش.' : 'مقدار پیشنهادی بر اساس مجموع خروجی همین رسید و فرمول دستور است. مقدار واقعی را پیش از ثبت اصلاح کنید.'}
         بهای مواد هنگام ثبت دائم حواله از انبار تعیین می‌شود (بهای واقعی گردش موجودی؛ ورود دستی ندارد).
       </p>
       {operations.length > 0 && <FormField label="انتساب مصرف"><select aria-label="انتساب مصرف" className="w-full h-10 border border-[var(--border-primary)] bg-[var(--bg-primary)] rounded-md px-2 text-sm" value={operationId} onChange={(e) => setOperationId(e.target.value)}><option value="">کل دستور تولید</option>{operations.filter((op) => op.status === 'in_progress' && op.step.consumption_scope === 'operation').map((op) => <option key={op.id} value={op.id}>{op.step.name}</option>)}</select></FormField>}
@@ -429,8 +444,8 @@ function NewIssueForm({
             <tr>
               <th className="text-right font-medium pb-2 w-10"></th>
               <th className="text-right font-medium pb-2">ماده</th>
-              <th className="text-end font-medium pb-2">نیاز سفارش</th>
-              <th className="text-end font-medium pb-2">حواله‌شده</th>
+              <th className="text-end font-medium pb-2">{suggestedUnits === undefined ? 'نیاز سفارش' : 'پیشنهاد رسید'}</th>
+              <th className="text-end font-medium pb-2">{suggestedUnits === undefined ? 'حواله‌شده' : 'اختلاف'}</th>
               <th className="text-end font-medium pb-2 w-32">مقدار این حواله</th>
               <th className="text-right font-medium pb-2 ps-2">واحد</th>
             </tr>
@@ -446,8 +461,8 @@ function NewIssueForm({
                   <div className="text-sm font-medium">{it.product_name}</div>
                   <div className="text-xs text-[var(--text-tertiary)] tabular-nums">{it.product_code}</div>
                 </td>
-                <td className="py-2 text-end tabular-nums">{formatNumber(it.required)}</td>
-                <td className="py-2 text-end tabular-nums">{formatNumber(it.issued)}</td>
+                <td className="py-2 text-end tabular-nums">{formatNumber(suggestedUnits === undefined ? it.required : it.suggested)}</td>
+                <td className="py-2 text-end tabular-nums">{formatNumber(suggestedUnits === undefined ? it.issued : String(Number(it.quantity || 0) - Number(it.suggested)))}</td>
                 <td className="py-2">
                   <Input type="number" value={it.quantity} onChange={(e) => update(idx, { quantity: e.target.value })}
                     dir="ltr" min={0} step="0.0001" disabled={!it.include} aria-label={`مقدار ${it.product_name}`} />
@@ -575,19 +590,25 @@ function IssueRow({
 // ─────────────────────────────────────────────────────────────────
 
 function NewReceiptForm({
-  tenantId, orderId, warehouses, defaultWarehouseId, defaultVariantId, onCreated,
+  tenantId, orderId, warehouses, defaultWarehouseId, defaultVariantId, batchModeAvailable, onCreated,
 }: {
   tenantId: string;
   orderId: string;
   warehouses: WarehouseOpt[];
   defaultWarehouseId: string | null;
   defaultVariantId?: string;
+  batchModeAvailable: boolean;
   onCreated: (r: ProductionReceipt) => void;
 }) {
   const { can } = usePermissions();
   const [outputKind, setOutputKind] = useState<'healthy' | 'defective'>('healthy');
   const [defectType, setDefectType] = useState<'reworkable' | 'irreparable'>('reworkable');
   const [defectReason, setDefectReason] = useState('');
+  const [defectiveQuantity, setDefectiveQuantity] = useState('0');
+  const [defectiveWarehouse, setDefectiveWarehouse] = useState('');
+  const [actualMinutes, setActualMinutes] = useState('');
+  const [defectValuation, setDefectValuation] = useState<'full' | 'recoverable'>('full');
+  const [defectRecoveryValue, setDefectRecoveryValue] = useState('');
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId ?? '');
   const [outputs, setOutputs] = useState<OrderOutput[]>([]);
   const [outputId, setOutputId] = useState('');
@@ -595,8 +616,13 @@ function NewReceiptForm({
   useEffect(() => { let active = true; outputPlanAction(tenantId, orderId).then(r => { if (!active) return; if (r.status === 'error') setError(r.message); else { setOutputs(r.data.rows); setOutputId(r.data.rows.find(x => x.role === 'main')?.id || ''); setOutputsReady(true); } }); return () => { active = false; }; }, [tenantId, orderId]);
   const receiptVariant = outputs.find(x => x.id === outputId)?.variant_id || defaultVariantId;
   const [tracking, setTracking] = useState<TrackingValues>({});
+  const [defectTracking, setDefectTracking] = useState<TrackingValues>({});
   const [quantity, setQuantity] = useState('');
   const [wasted, setWasted] = useState('0');
+  const [scrapValuation, setScrapValuation] = useState<'absorb' | 'recoverable'>('absorb');
+  const [scrapVariant, setScrapVariant] = useState<VariantInfo | null>(null);
+  const [scrapWarehouse, setScrapWarehouse] = useState('');
+  const [scrapRecoveryValue, setScrapRecoveryValue] = useState('');
   const [notes, setNotes] = useState('');
   const [overproductionReason, setOverproductionReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -612,10 +638,34 @@ function NewReceiptForm({
       setError('انبار مقصد محصول را انتخاب کنید');
       return;
     }
+    const hasDefect = outputKind === 'defective' || Number(defectiveQuantity) > 0;
+    if (!batchModeAvailable && (Number(defectiveQuantity) > 0 || scrapValuation === 'recoverable' || defectValuation === 'recoverable')) { setError('این دستور با بهای تجمیعی یا روش جداگانه ضایعات ساخته شده و خروجی ترکیبی/بازیافتنی به بهای مستقل رسید نیاز دارد'); return; }
+    const targetDefectWarehouse = outputKind === 'defective' ? warehouseId : defectiveWarehouse;
+    if (hasDefect && (!targetDefectWarehouse || !warehouses.find((item) => item.id === targetDefectWarehouse)?.sale_blocked || !defectReason.trim())) {
+      setError('برای معیوب، علت و انبار فعال با فروش مسدود را انتخاب کنید'); return;
+    }
+    if (Number(defectiveQuantity) > 0 && (outputKind !== 'healthy' || warehouseId === defectiveWarehouse)) {
+      setError('انبار سالم و معیوب باید متفاوت باشند'); return;
+    }
+    if (actualMinutes.trim() && (Number(actualMinutes) < 0 || !Number.isFinite(Number(actualMinutes)))) { setError('زمان واقعی نامعتبر است'); return; }
+    if (scrapValuation === 'recoverable' && (Number(wasted) <= 0 || !scrapVariant || scrapVariant.tracking_type !== 'none' || !scrapWarehouse || Number(scrapRecoveryValue) <= 0)) {
+      setError('برای بازیافت ضایعات، مقدار، کالای بدون بچ/سریال، انبار و ارزش بازیافت را وارد کنید');
+      return;
+    }
+    if (hasDefect && defectValuation === 'recoverable' && (!Number.isFinite(Number(defectRecoveryValue)) || Number(defectRecoveryValue) <= 0)) {
+      setError('ارزش کل قابل‌بازیافت محصول معیوب را وارد کنید');
+      return;
+    }
     startTransition(async () => {
       const r = await createReceiptAction(tenantId, {
+        scrap_valuation_method: scrapValuation, scrap_variant_id: scrapValuation === 'recoverable' ? scrapVariant?.variant_id : undefined,
+        scrap_warehouse_id: scrapValuation === 'recoverable' ? scrapWarehouse : undefined,
+        scrap_recovery_value: scrapValuation === 'recoverable' ? scrapRecoveryValue : '0',
         production_order_id: orderId,
-        output_kind: outputKind, defect_type: outputKind === 'defective' ? defectType : '', defect_reason: outputKind === 'defective' ? defectReason.trim() : '',
+        output_kind: outputKind, defect_type: hasDefect ? defectType : '', defect_reason: hasDefect ? defectReason.trim() : '',
+        defect_recovery_value: hasDefect && defectValuation === 'recoverable' ? defectRecoveryValue : undefined,
+        defective_quantity: outputKind === 'healthy' ? defectiveQuantity : '0', defective_warehouse_id: outputKind === 'healthy' && Number(defectiveQuantity) > 0 ? defectiveWarehouse : undefined, actual_minutes: actualMinutes.trim() || undefined,
+        defective_batch_number: outputKind === 'healthy' && Number(defectiveQuantity) > 0 ? defectTracking.batch_number : undefined, defective_serials: outputKind === 'healthy' && Number(defectiveQuantity) > 0 ? (defectTracking.serials || []).map(s => s.trim()).filter(Boolean) : undefined, defective_production_date: outputKind === 'healthy' && Number(defectiveQuantity) > 0 ? defectTracking.production_date : undefined, defective_expiration_date: outputKind === 'healthy' && Number(defectiveQuantity) > 0 ? defectTracking.expiration_date : undefined,
         ...tracking, order_output_id: outputId || undefined, variant_id: receiptVariant, serials: (tracking.serials || []).map((s) => s.trim()).filter(Boolean),
         warehouse_id: warehouseId,
         quantity: quantity.trim(),
@@ -635,10 +685,14 @@ function NewReceiptForm({
     <div className="mt-3 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-4 space-y-3">
       {outputs.length > 0 && <FormField label="محصول خروجی"><select className="w-full rounded border p-2" value={outputId} onChange={e => { setOutputId(e.target.value); setTracking({}); }}>{outputs.map(x => <option key={x.id} value={x.id}>{x.name} · {x.role === 'main' ? 'اصلی' : x.role === 'joint' ? 'مشترک' : 'فرعی'}</option>)}</select></FormField>}
       {can('prd:defect:record') && <FormField label="نوع محصول دریافتی"><select className="w-full rounded border p-2" value={outputKind} onChange={e => setOutputKind(e.target.value as 'healthy' | 'defective')}><option value="healthy">سالم</option><option value="defective">معیوب</option></select></FormField>}
-      {outputKind === 'defective' && <><p className="text-sm text-[var(--text-tertiary)]">انبار معیوب یا قرنطینه را آگاهانه انتخاب کنید. این رسید موجودی رسمی ایجاد می‌کند؛ وضعیت QC جداگانه ثبت می‌شود.</p><FormField label="نوع معیوب"><select className="w-full rounded border p-2" value={defectType} onChange={e => setDefectType(e.target.value as 'reworkable' | 'irreparable')}><option value="reworkable">قابل اصلاح</option><option value="irreparable">غیرقابل اصلاح</option></select></FormField><FormField label="علت معیوب"><Input value={defectReason} onChange={e => setDefectReason(e.target.value)} /></FormField></>}
+      {outputKind === 'healthy' && can('prd:defect:record') && <FormField label="تعداد معیوب همین رسید"><Input type="number" min={0} step="0.0001" value={defectiveQuantity} onChange={e => setDefectiveQuantity(e.target.value)} /></FormField>}
+      {(outputKind === 'defective' || Number(defectiveQuantity) > 0) && <><p className="text-sm text-[var(--text-tertiary)]">برای معیوب انباری را انتخاب کنید که فروش از آن در تنظیمات انبار مسدود شده باشد. برای خروجی ترکیبی، اطلاعات بچ یا سریال سالم و معیوب را جدا وارد کنید.</p><FormField label="نوع معیوب"><select className="w-full rounded border p-2" value={defectType} onChange={e => setDefectType(e.target.value as 'reworkable' | 'irreparable')}><option value="reworkable">قابل اصلاح</option><option value="irreparable">غیرقابل اصلاح</option></select></FormField><FormField label="علت معیوب"><Input value={defectReason} onChange={e => setDefectReason(e.target.value)} /></FormField><FormField label="ارزش‌گذاری محصول معیوب"><select className="w-full rounded border p-2" value={defectValuation} onChange={e => setDefectValuation(e.target.value as 'full' | 'recoverable')}><option value="full">سهم کامل بهای تولید</option><option value="recoverable">ارزش قابل‌بازیافت؛ مابه‌التفاوت به زیان تولید</option></select></FormField>{defectValuation === 'recoverable' && <FormField label="ارزش کل قابل‌بازیافت معیوب"><Input type="number" min="0" value={defectRecoveryValue} onChange={e => setDefectRecoveryValue(e.target.value)} /></FormField>}</>}
       <div className="max-w-xs">
         <WarehouseSelect label="انبار مقصد محصول" value={warehouseId} onChange={setWarehouseId} warehouses={warehouses} />
       </div>
+      {outputKind === 'healthy' && Number(defectiveQuantity) > 0 && <WarehouseSelect label="انبار معیوب با فروش مسدود" value={defectiveWarehouse} onChange={setDefectiveWarehouse} warehouses={warehouses.filter(w => w.sale_blocked)} />}
+      {outputKind === 'healthy' && Number(defectiveQuantity) > 0 && <div><p className="text-sm font-medium mb-2">ردیابی بخش معیوب</p><ManufacturingTrackingFields tenantId={tenantId} variantId={receiptVariant} warehouseId={defectiveWarehouse || undefined} receipt value={defectTracking} onChange={patch => setDefectTracking(old => ({...old,...patch}))} /></div>}
+      <FormField label="زمان واقعی تولید (دقیقه، اختیاری)"><Input type="number" min={0} step="0.0001" value={actualMinutes} onChange={e => setActualMinutes(e.target.value)} /></FormField>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <FormField label="مقدار تولیدشده" required>
           <Input
@@ -663,6 +717,8 @@ function NewReceiptForm({
         </FormField>
       </div>
       <ManufacturingTrackingFields tenantId={tenantId} variantId={receiptVariant} warehouseId={warehouseId || undefined} receipt value={tracking} onChange={(patch) => setTracking((old) => ({ ...old, ...patch }))} />
+      {Number(wasted) > 0 && <FormField label="ارزش‌گذاری ضایعات"><select className="w-full rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2" value={scrapValuation} onChange={(event) => setScrapValuation(event.target.value as 'absorb' | 'recoverable')}><option value="absorb">غیرقابل‌بازیافت؛ جذب در بهای محصول</option><option value="recoverable">بازیافتنی؛ ورود به انبار با ارزش مشخص</option></select></FormField>}
+      {Number(wasted) > 0 && scrapValuation === 'recoverable' && <div className="grid gap-3 sm:grid-cols-2"><FormField label="کالای بازیافتی"><VariantPicker tenantId={tenantId} value={scrapVariant} onChange={setScrapVariant} /></FormField><WarehouseSelect label="انبار ضایعات بازیافتنی" value={scrapWarehouse} onChange={setScrapWarehouse} warehouses={warehouses} /><FormField label="ارزش کل بازیافت"><Input type="number" min="0" value={scrapRecoveryValue} onChange={(event) => setScrapRecoveryValue(event.target.value)} /></FormField></div>}
       <FormField label="یادداشت">
         <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
       </FormField>
@@ -680,10 +736,15 @@ function NewReceiptForm({
 // ─────────────────────────────────────────────────────────────────
 
 function ReceiptRow({
-  tenantId, receipt, onChanged, canPost, canCancel,
+  tenantId, receipt, issues, plannedQuantity, sourceWarehouseId, warehouses, batchModeAvailable, onChanged, canPost, canCancel,
 }: {
   tenantId: string;
   receipt: ProductionReceipt;
+  issues: MaterialIssue[];
+  plannedQuantity: string;
+  sourceWarehouseId: string | null;
+  warehouses: WarehouseOpt[];
+  batchModeAvailable: boolean;
   onChanged: () => void;
   canPost: boolean;
   canCancel: boolean;
@@ -691,6 +752,59 @@ function ReceiptRow({
   const { can } = usePermissions();
   const [pending, startTransition] = useTransition();
   const [rowError, setRowError] = useState<string | null>(null);
+  const canReadCost = can('prd:cost:read');
+  const [showBatch, setShowBatch] = useState(false);
+  const [costRows, setCostRows] = useState<ProductionOrderCost[]>([]);
+  const [selectedIssues, setSelectedIssues] = useState<string[]>([]);
+  const [localIssues, setLocalIssues] = useState<MaterialIssue[]>([]);
+  const [showIssueForm, setShowIssueForm] = useState(false);
+  const [selectedCosts, setSelectedCosts] = useState<string[]>([]);
+  const [newCostType, setNewCostType] = useState<'labor' | 'overhead'>('labor');
+  const [newCostDescription, setNewCostDescription] = useState('');
+  const [newCostAmount, setNewCostAmount] = useState('');
+  const [breakdown, setBreakdown] = useState<ReceiptCostBreakdown | null>(null);
+  useEffect(() => {
+    if (receipt.status !== 'posted' || receipt.pricing_mode !== 'receipt' || !canReadCost) return;
+    let active = true;
+    receiptCostBreakdownAction(tenantId, receipt.id).then((result) => { if (active && result.status === 'success') setBreakdown(result.data); });
+    return () => { active = false; };
+  }, [tenantId, receipt.id, receipt.status, receipt.pricing_mode, canReadCost]);
+
+  async function addCostToReceipt() {
+    if (!newCostDescription.trim() || !Number.isFinite(Number(newCostAmount)) || Number(newCostAmount) <= 0) {
+      setRowError('شرح و مبلغ معتبر هزینه را وارد کنید');
+      return;
+    }
+    startTransition(async () => {
+      const result = await addProductionCostAction(tenantId, receipt.production_order_id, { receipt_id: receipt.id, cost_type: newCostType, description: newCostDescription.trim(), amount: newCostAmount });
+      if (result.status === 'error') { setRowError(result.message); return; }
+      setCostRows((prev) => [...prev, result.data]);
+      setSelectedCosts((prev) => [...prev, result.data.id]);
+      setNewCostDescription('');
+      setNewCostAmount('');
+      setRowError(null);
+    });
+  }
+
+  async function openBatch() {
+    if (showBatch) { setShowBatch(false); return; }
+    const result = await listProductionCostsAction(tenantId, receipt.production_order_id);
+    if (result.status === 'error') { setRowError(result.message); return; }
+    const available = result.data.filter((item) => !item.receipt_id || item.receipt_id === receipt.id);
+    setCostRows(available);
+    setSelectedCosts(available.map((item) => item.id));
+    setSelectedIssues(issues.map((item) => item.id));
+    setShowBatch(true);
+  }
+
+  async function doBatchPost() {
+    if (!await confirmAction(`حواله‌های انتخابی و رسید ${receipt.receipt_no} در یک عملیات ثبت شوند؟`)) return;
+    startTransition(async () => {
+      const result = await postReceiptWithIssuesAction(tenantId, receipt.id, selectedIssues, selectedCosts);
+      if (result.status === 'error') { setRowError(result.message); return; }
+      onChanged();
+    });
+  }
 
   async function doPost() {
     if (!await confirmAction(`رسید ${receipt.receipt_no} ثبت دائم شود؟`)) return;
@@ -729,25 +843,31 @@ function ReceiptRow({
           {receipt.inventory_transaction_id && (
             <Link className="text-xs hover:underline" href={`/tenants/${tenantId}/inventory/documents/${receipt.inventory_transaction_id}`}>سند انبار</Link>
           )}
+          {receipt.scrap_inventory_transaction_id && <Link className="text-xs hover:underline" href={`/tenants/${tenantId}/inventory/documents/${receipt.scrap_inventory_transaction_id}`}>سند بازیافت</Link>}
+          {receipt.defective_inventory_transaction_id && <Link className="text-xs hover:underline" href={`/tenants/${tenantId}/inventory/documents/${receipt.defective_inventory_transaction_id}`}>سند انبار معیوب</Link>}
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm tabular-nums">
             {formatNumber(receipt.quantity)}
             {receipt.output_kind === 'defective' && <Badge variant="danger">معیوب · {receipt.defect_type === 'reworkable' ? 'قابل اصلاح' : 'غیرقابل اصلاح'}</Badge>}
+            {Number(receipt.defective_quantity || 0) > 0 && <Badge variant="danger">{formatNumber(receipt.defective_quantity || '0')} معیوب</Badge>}
             {Number(receipt.wasted_quantity) > 0 && (
               <span className="text-xs text-[var(--brand-danger)] ms-1">
                 + {formatNumber(receipt.wasted_quantity)} ضایعات
               </span>
             )}
-            {can('prd:cost:read') && Number(receipt.unit_cost) > 0 && (
+            {can('prd:cost:read') && receipt.status === 'posted' && Number(receipt.unit_cost) > 0 && (
               <span className="text-xs text-[var(--text-tertiary)] ms-2">
                 فی: {formatNumber(receipt.unit_cost)}
               </span>
             )}
           </span>
-          {canPost && receipt.status === 'draft' && (
-            <Button size="sm" onClick={doPost} loading={pending} iconStart={<Send size={11} />}>
-              ثبت دائم
+          {canPost && receipt.status === 'draft' && batchModeAvailable && can('prd:issue:post') && can('prd:cost:create') && can('prd:cost:read') && (
+            <Button size="sm" variant="outline" onClick={openBatch} loading={pending}>ثبت با مصرف و هزینه همین رسید</Button>
+          )}
+          {canPost && receipt.status === 'draft' && receipt.scrap_valuation_method !== 'recoverable' && !receipt.defect_recovery_value && !Number(receipt.defective_quantity || 0) && (
+            <Button size="sm" variant="ghost" onClick={doPost} loading={pending} iconStart={<Send size={11} />}>
+              ثبت با بهای تجمیعی دستور
             </Button>
           )}
           {canCancel && receipt.status === 'posted' && !receipt.is_legacy && (
@@ -757,6 +877,24 @@ function ReceiptRow({
           )}
         </div>
       </div>
+      {showBatch && <div className="mt-3 space-y-2 rounded-md border border-[var(--border-secondary)] p-3 text-sm">
+        <p>حواله‌های پیش‌نویس و هزینه‌های این رسید را انتخاب کنید. بهای مواد از خروج واقعی انبار گرفته می‌شود.</p>
+        {[...issues, ...localIssues.filter((item) => !issues.some((existing) => existing.id === item.id))].map((item) => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked={selectedIssues.includes(item.id)} onChange={(event) => setSelectedIssues((prev) => event.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id))} />حواله {item.issue_no}</label>)}
+        {can('prd:issue:create') && <Button size="sm" variant="ghost" onClick={() => setShowIssueForm((value) => !value)}>{showIssueForm ? 'بستن فرم مواد' : 'افزودن مصرف مواد همین رسید'}</Button>}
+        {showIssueForm && <NewIssueForm tenantId={tenantId} orderId={receipt.production_order_id} warehouses={warehouses} defaultWarehouseId={sourceWarehouseId} suggestedUnits={Number(receipt.quantity) + Number(receipt.defective_quantity || 0) + Number(receipt.wasted_quantity)} plannedQuantity={plannedQuantity} onCreated={(item) => { setLocalIssues((prev) => [...prev, item]); setSelectedIssues((prev) => [...prev, item.id]); setShowIssueForm(false); }} />}
+        {costRows.map((item) => <label key={item.id} className="flex items-center gap-2"><input type="checkbox" checked={selectedCosts.includes(item.id)} onChange={(event) => setSelectedCosts((prev) => event.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id))} />{item.description || (item.cost_type === 'labor' ? 'دستمزد' : 'سربار')} · {formatNumber(item.amount)}</label>)}
+        <div className="grid gap-2 sm:grid-cols-[8rem_1fr_8rem_auto]">
+          <select aria-label="نوع هزینه" className="rounded border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2" value={newCostType} onChange={(event) => setNewCostType(event.target.value as 'labor' | 'overhead')}><option value="labor">دستمزد</option><option value="overhead">سربار و سایر</option></select>
+          <Input aria-label="شرح هزینه" placeholder="شرح هزینه، مثل برق یا بسته‌بندی" value={newCostDescription} onChange={(event) => setNewCostDescription(event.target.value)} />
+          <Input aria-label="مبلغ هزینه" type="number" min="0" placeholder="مبلغ" value={newCostAmount} onChange={(event) => setNewCostAmount(event.target.value)} />
+          <Button size="sm" variant="outline" onClick={addCostToReceipt} loading={pending}>افزودن هزینه</Button>
+        </div>
+        <Button size="sm" onClick={doBatchPost} loading={pending}>ثبت قطعی رسید، مصرف و اسناد</Button>
+      </div>}
+      {breakdown && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+        <span>مواد: {formatNumber(breakdown.material_cost)}</span><span>دستمزد: {formatNumber(breakdown.labor_cost)}</span><span>سربار و سایر: {formatNumber(breakdown.overhead_cost)}</span><span>ارزش بازیافت ضایعات: {formatNumber(breakdown.scrap_recovery_value)}</span><span>زیان معیوب: {formatNumber(breakdown.defect_loss)}</span><span>جمع هزینه: {formatNumber(breakdown.total_cost)}</span><span>ارزش موجودی سالم: {formatNumber(breakdown.inventory_value)}</span><span>ارزش موجودی معیوب: {formatNumber(breakdown.defective_inventory_value)}</span><span>زمان برآوردی: {formatNumber(breakdown.estimated_minutes)} دقیقه</span><span>زمان واقعی: {breakdown.actual_minutes === null ? 'ثبت‌نشده' : `${formatNumber(breakdown.actual_minutes)} دقیقه`}</span><span>فی سالم: {breakdown.unit_cost === null ? 'محاسبه‌نشده' : formatNumber(breakdown.unit_cost)}</span>
+      </div>}
+      {breakdown && breakdown.materials.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-start">ماده</th><th>پیشنهادی</th><th>واقعی</th><th>اختلاف</th><th>ارزش واقعی</th></tr></thead><tbody>{breakdown.materials.map(item => <tr key={item.variant_id}><td>{item.name}</td><td className="text-center">{formatNumber(item.suggested_quantity)} {item.unit}</td><td className="text-center">{formatNumber(item.actual_quantity)} {item.unit}</td><td className="text-center">{formatNumber(item.variance_quantity)}</td><td className="text-center">{formatNumber(item.actual_value)}</td></tr>)}</tbody></table></div>}
       {rowError && <Alert variant="danger" className="mt-2">{rowError}</Alert>}
     </div>
   );

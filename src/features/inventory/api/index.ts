@@ -133,7 +133,7 @@ export async function getWarehouseApi(args: AuthArgs, id: string): Promise<Wareh
 
 export async function createWarehouseApi(
   args: AuthArgs,
-  input: { code?: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_default: boolean }
+  input: { code?: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_default: boolean; sale_blocked?: boolean }
 ): Promise<Warehouse> {
   return apiFetch<Warehouse>('/inventory/warehouses', {
     method: 'POST', accessToken: args.accessToken, tenantId: args.tenantId, body: input,
@@ -142,7 +142,7 @@ export async function createWarehouseApi(
 
 export async function updateWarehouseApi(
   args: AuthArgs, id: string,
-  input: { code: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_active: boolean }
+  input: { code: string; keeper_name?: string; phone?: string; name: string; description?: string; address?: string; is_active: boolean; sale_blocked?: boolean }
 ): Promise<Warehouse> {
   return apiFetch<Warehouse>(`/inventory/warehouses/${id}`, {
     method: 'PUT', accessToken: args.accessToken, tenantId: args.tenantId, body: input,

@@ -5,6 +5,7 @@ import * as demandApi from '../api/demands';
 import * as outputsApi from '../api/outputs';
 import * as standardApi from '../api/standard';
 import * as qualityApi from '../api/quality';
+import { receiptCostBreakdownApi, type ReceiptCostBreakdown } from '../api';
 import type { QualityTemplate, QualityInput } from '../types/quality';
 
 import * as routingApi from '../api/routing';
@@ -29,7 +30,7 @@ import {
   listIssuesByOrderApi, listIssuesApi, getIssueApi, createIssueApi,
   postIssueApi, cancelIssueApi, deleteIssueApi,
   listReceiptsByOrderApi, listReceiptsApi, getReceiptApi, createReceiptApi,
-  postReceiptApi, cancelReceiptApi,
+  postReceiptApi, postReceiptWithIssuesApi, cancelReceiptApi,
   completeOrderApi,
   listProductionCostsApi, addProductionCostApi, deleteProductionCostApi,
   applyDefaultRatesApi, getManufacturingSettingsApi, updateManufacturingSettingsApi,
@@ -177,6 +178,14 @@ export async function postReceiptAction(tenantId: string, id: string): Promise<R
   return withAuth((t) => postReceiptApi(t, tenantId, id));
 }
 
+export async function postReceiptWithIssuesAction(tenantId: string, id: string, issueIds: string[], costIds: string[]): Promise<R<{ status: string }>> {
+  return withAuth((t) => postReceiptWithIssuesApi(t, tenantId, id, issueIds, costIds));
+}
+
+export async function receiptCostBreakdownAction(tenantId: string, id: string): Promise<R<ReceiptCostBreakdown>> {
+  return withAuth((t) => receiptCostBreakdownApi(t, tenantId, id));
+}
+
 export async function cancelReceiptAction(tenantId: string, id: string): Promise<R<{ status: string }>> {
   return withAuth((t) => cancelReceiptApi(t, tenantId, id));
 }
@@ -223,7 +232,7 @@ export async function listProductionCostsAction(tenantId: string, orderId: strin
 
 export async function addProductionCostAction(
   tenantId: string, orderId: string,
-  input: { cost_date?: string; calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string; cost_type: string; description?: string; amount: string; operation_id?: string; source_account_id?: string; source_journal_line_id?: string; request_key?: string },
+  input: { receipt_id?: string; cost_date?: string; calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string; cost_type: string; description?: string; amount: string; operation_id?: string; source_account_id?: string; source_journal_line_id?: string; request_key?: string },
 ): Promise<R<ProductionOrderCost>> {
   return withAuth((t) => addProductionCostApi(t, tenantId, orderId, input));
 }

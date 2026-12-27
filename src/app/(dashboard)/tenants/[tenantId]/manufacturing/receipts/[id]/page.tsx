@@ -65,7 +65,7 @@ export default async function ReceiptDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {r.output_kind === 'defective' && <Alert variant="warning">محصول معیوب · {r.defect_type === 'reworkable' ? 'قابل اصلاح' : 'غیرقابل اصلاح'} · {r.defect_reason}</Alert>}
+      {(r.output_kind === 'defective' || Number(r.defective_quantity || 0) > 0) && <Alert variant="warning">محصول معیوب · {r.defect_type === 'reworkable' ? 'قابل اصلاح' : 'غیرقابل اصلاح'} · {r.defect_reason}</Alert>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         <Card>
           <CardContent className="p-4">
@@ -74,6 +74,7 @@ export default async function ReceiptDetailPage({ params }: Props) {
             <p className="text-xs text-[var(--text-tertiary)] tabular-nums mt-0.5">{r.product_code}</p>
           </CardContent>
         </Card>
+        {Number(r.defective_quantity || 0) > 0 && <Card><CardContent className="p-4"><p className="text-xs text-[var(--text-tertiary)]">تعداد معیوب</p><p className="text-lg font-bold tabular-nums mt-1">{formatNumber(r.defective_quantity || '0')}</p></CardContent></Card>}
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-[var(--text-tertiary)]">{r.output_kind === 'defective' ? 'تعداد معیوب' : 'تعداد سالم'}</p>
@@ -101,6 +102,7 @@ export default async function ReceiptDetailPage({ params }: Props) {
         </Card>
         </>}
       </div>
+      {r.actual_minutes != null && <p className="mb-4 text-sm">زمان واقعی تولید: {formatNumber(r.actual_minutes)} دقیقه</p>}
 
       <Card>
         <CardContent className="p-5">

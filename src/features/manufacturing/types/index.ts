@@ -32,6 +32,7 @@ export type BillOfMaterials = {
   description: string;
   version: string;
   output_quantity: string;
+  minutes_per_unit?: string;
   output_unit: string;
   is_default: boolean;
   is_active: boolean;
@@ -60,6 +61,7 @@ export type CreateBOMInput = {
   description?: string;
   version?: string;
   output_quantity: string;
+  minutes_per_unit?: string;
   output_unit: string;
   is_default: boolean;
   is_active: boolean;
@@ -74,6 +76,7 @@ export type ScrapCostMethod = 'absorb' | 'separate';
 export type ProdCostType = 'overhead' | 'labor';
 
 export type ProductionOrderCost = {
+ receipt_id?: string | null;
  source_journal_line_id?: string | null; cost_date?: string;
  calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string;
   operation_id?: string | null;
@@ -171,6 +174,7 @@ export type ProductionOrder = {
   bom_id: string;
   bom_code: string;
   planned_quantity: string;
+  estimated_minutes?: string;
   produced_quantity: string;
   wasted_quantity: string;
   source_warehouse_id: string | null;
@@ -263,6 +267,23 @@ export type CreateIssueInput = {
 export type ProductionReceiptStatus = 'draft' | 'posted' | 'cancelled';
 
 export type ProductionReceipt = {
+  defective_batch_number?: string;
+  defective_serials?: string[];
+  defective_production_date?: string | null;
+  defective_expiration_date?: string | null;
+  defective_quantity?: string;
+  defective_warehouse_id?: string | null;
+  defective_inventory_transaction_id?: string | null;
+  defective_inventory_value?: string;
+  actual_minutes?: string | null;
+  pricing_mode?: 'order' | 'receipt';
+  scrap_valuation_method?: 'absorb' | 'recoverable';
+  scrap_variant_id?: string | null;
+  scrap_warehouse_id?: string | null;
+  scrap_recovery_value?: string;
+  scrap_inventory_transaction_id?: string | null;
+  defect_recovery_value?: string | null;
+  defect_loss?: string;
  order_output_id?: string | null; cost_allocation_snapshot?: unknown;
  output_kind?: "healthy" | "defective"; defect_type?: "" | "reworkable" | "irreparable"; defect_reason?: string;
   variant_id?: string | null;
@@ -296,6 +317,18 @@ export type ProductionReceipt = {
 };
 
 export type CreateReceiptInput = {
+  defective_batch_number?: string;
+  defective_serials?: string[];
+  defective_production_date?: string | null;
+  defective_expiration_date?: string | null;
+  defective_quantity?: string;
+  defective_warehouse_id?: string;
+  actual_minutes?: string;
+  scrap_valuation_method?: 'absorb' | 'recoverable';
+  scrap_variant_id?: string | null;
+  scrap_warehouse_id?: string | null;
+  scrap_recovery_value?: string;
+  defect_recovery_value?: string;
  order_output_id?: string;
  output_kind?: "healthy" | "defective"; defect_type?: "" | "reworkable" | "irreparable"; defect_reason?: string;
   variant_id?: string | null;

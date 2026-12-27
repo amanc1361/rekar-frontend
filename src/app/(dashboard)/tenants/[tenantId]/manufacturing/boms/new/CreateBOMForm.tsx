@@ -50,6 +50,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
   const [description, setDescription] = useState('');
   const [version, setVersion] = useState('1.0');
   const [outputQuantity, setOutputQuantity] = useState('1');
+  const [minutesPerUnit, setMinutesPerUnit] = useState('0');
   const [outputUnit, setOutputUnit] = useState('');
   const [isDefault, setIsDefault] = useState(true);
   const [isActive, setIsActive] = useState(true);
@@ -122,6 +123,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
         description: description.trim(),
         version: version.trim() || '1.0',
         output_quantity: outputQuantity.trim() || '1',
+        minutes_per_unit: minutesPerUnit.trim() || '0',
         output_unit: outputUnit.trim(),
         is_default: isDefault,
         is_active: isActive,
@@ -191,6 +193,7 @@ export function CreateBOMForm({ tenantId }: { tenantId: string }) {
                 required
               />
             </FormField>
+            <FormField label="زمان تولید هر واحد (دقیقه)"><Input type="number" min={0} step="0.0001" value={minutesPerUnit} onChange={(e) => setMinutesPerUnit(e.target.value)} /></FormField>
             <FormField label="واحد خروجی" required>
               <Input
                 value={outputUnit}

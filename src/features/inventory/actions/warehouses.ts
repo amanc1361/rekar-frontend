@@ -30,7 +30,7 @@ export async function getWarehouseAction(tenantId: string, id: string): Promise<
 export async function createWarehouseAction(
   tenantId: string,
   /** code خالی = کد خودکار */
-  input: { code?: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_default: boolean }
+  input: { code?: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_default: boolean; sale_blocked?: boolean }
 ): Promise<ActionResult<Warehouse>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
@@ -44,7 +44,7 @@ export async function createWarehouseAction(
 
 export async function updateWarehouseAction(
   tenantId: string, id: string,
-  input: { code: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_active: boolean }
+  input: { code: string; name: string; description?: string; address?: string; keeper_name?: string; phone?: string; is_active: boolean; sale_blocked?: boolean }
 ): Promise<ActionResult<Warehouse>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };

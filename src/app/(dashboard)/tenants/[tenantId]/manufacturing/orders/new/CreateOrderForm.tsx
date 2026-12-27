@@ -13,6 +13,7 @@ import { listCostCentersAction } from '@/features/accounting/actions/cost_center
 import type { Product } from '@/types/api';
 import type { BillOfMaterials } from '@/features/manufacturing/types';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
+import { formatNumber } from '@/lib/utils';
 
 export function CreateOrderForm({ tenantId }: { tenantId: string }) {
   const router = useRouter();
@@ -273,6 +274,7 @@ export function CreateOrderForm({ tenantId }: { tenantId: string }) {
             <h3 className="font-semibold mb-3">مواد لازم برای این سفارش</h3>
             <p className="text-xs text-[var(--text-tertiary)] mb-3">
               این فرمول هر اجرا {selectedBOM.output_quantity} {selectedBOM.output_unit} تولید می‌کند.
+              {Number(selectedBOM.minutes_per_unit || 0) > 0 && <> زمان تخمینی این دستور: {formatNumber(Number(selectedBOM.minutes_per_unit) * Number(plannedQuantity || 0))} دقیقه.</>}
               برای ساخت {plannedQuantity} عدد، مواد زیر لازم است:
             </p>
             <table className="w-full text-sm">

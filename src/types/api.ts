@@ -698,6 +698,7 @@ export type ProductUnit = {
 };
 
 export type Warehouse = {
+  sale_blocked?: boolean;
   id: string;
   code: string;
   name: string;

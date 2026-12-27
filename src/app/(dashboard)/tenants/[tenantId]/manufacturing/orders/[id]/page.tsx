@@ -44,7 +44,7 @@ export default async function OrderDetailPage({ params }: Props) {
         bom={bom}
         initialIssues={issuesR.status === 'success' ? issuesR.data : []}
         initialReceipts={receiptsR.status === 'success' ? receiptsR.data : []}
-        warehouses={whR.status === 'success' ? whR.data.filter((w) => w.is_active).map((w) => ({ id: w.id, name: w.name })) : []}
+        warehouses={whR.status === 'success' ? whR.data.filter((w) => w.is_active).map((w) => ({ id: w.id, name: w.name, sale_blocked: w.sale_blocked })) : []}
       />
     </TenantModulePageContainer>
   );

@@ -177,6 +177,17 @@ export function postReceiptApi(accessToken: string, tenantId: string, id: string
   });
 }
 
+export function postReceiptWithIssuesApi(accessToken: string, tenantId: string, id: string, issueIds: string[], costIds: string[]) {
+  return apiFetch<{ status: string }>(`/manufacturing/receipts/${id}/post-with-issues`, {
+    accessToken, tenantId, method: 'POST', body: { issue_ids: issueIds, cost_ids: costIds },
+  });
+}
+
+export type ReceiptCostBreakdown = { receipt_id: string; material_cost: string; labor_cost: string; overhead_cost: string; total_cost: string; inventory_value: string; defective_quantity: string; defective_inventory_value: string; waste_cost: string; scrap_recovery_value: string; defect_loss: string; healthy_quantity: string; estimated_minutes: string; actual_minutes: string | null; materials: { variant_id: string; name: string; unit: string; suggested_quantity: string; actual_quantity: string; variance_quantity: string; actual_value: string }[]; unit_cost: string | null };
+export function receiptCostBreakdownApi(accessToken: string, tenantId: string, id: string) {
+  return apiFetch<ReceiptCostBreakdown>(`/manufacturing/receipts/${id}/cost-breakdown`, { accessToken, tenantId });
+}
+
 export function cancelReceiptApi(accessToken: string, tenantId: string, id: string) {
   return apiFetch<{ status: string }>(`/manufacturing/receipts/${id}/cancel`, {
     accessToken, tenantId, method: 'POST',
@@ -242,7 +253,7 @@ export function listProductionCostsApi(accessToken: string, tenantId: string, or
 
 export function addProductionCostApi(
   accessToken: string, tenantId: string, orderId: string,
-  input: { cost_date?: string; calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string; cost_type: string; description?: string; amount: string; operation_id?: string; source_account_id?: string; source_journal_line_id?: string; request_key?: string },
+  input: { receipt_id?: string; cost_date?: string; calculation_basis?: "amount" | "hours" | "units"; basis_quantity?: string; unit_rate?: string; work_label?: string; cost_type: string; description?: string; amount: string; operation_id?: string; source_account_id?: string; source_journal_line_id?: string; request_key?: string },
 ) {
   return apiFetch<ProductionOrderCost>(`/manufacturing/orders/${orderId}/costs`, {
     accessToken, tenantId, method: 'POST', body: { ...input, request_key: input.request_key ?? crypto.randomUUID() },
