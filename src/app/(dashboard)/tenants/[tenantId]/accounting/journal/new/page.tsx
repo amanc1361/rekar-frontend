@@ -22,7 +22,7 @@ export default async function NewJournalPage({ params }: Props) {
   ]);
   if (fyResult.status === "error") {
     return (
-      <AccountingPageContainer>
+      <AccountingPageContainer wide>
         {" "}
         <Alert variant="danger">{fyResult.message}</Alert>{" "}
       </AccountingPageContainer>
@@ -34,7 +34,7 @@ export default async function NewJournalPage({ params }: Props) {
   const openFYs = fyResult.data.filter((f) => f.status === "open");
   if (openFYs.length === 0) {
     return (
-      <AccountingPageContainer>
+      <AccountingPageContainer wide>
         {" "}
         <RouteBreadcrumbs tenantId={tenantId} />{" "}
         <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-6">
@@ -66,7 +66,7 @@ export default async function NewJournalPage({ params }: Props) {
     );
   }
   return (
-    <AccountingPageContainer>
+    <AccountingPageContainer wide>
       {" "}
       <RouteBreadcrumbs tenantId={tenantId} />{" "}
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1 mb-1">

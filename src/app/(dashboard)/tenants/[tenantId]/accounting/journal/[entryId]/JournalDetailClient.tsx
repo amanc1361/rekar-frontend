@@ -168,7 +168,7 @@ export function JournalDetailClient({
   return (
     <>
     {/* چاپ سند: قالب واحد (PrintSheet) — بدون CSS چاپ اختصاصی */}
-    <AccountingPageContainer>
+    <AccountingPageContainer wide>
       <RouteBreadcrumbs
         tenantId={tenantId}
         overridePathname={breadcrumbPath}

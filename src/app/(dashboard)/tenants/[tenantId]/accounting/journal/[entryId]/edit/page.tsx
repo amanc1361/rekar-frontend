@@ -33,7 +33,7 @@ export default async function EditJournalPage({ params, searchParams }: Props) {
   if (entryResult.status === "error") {
     if (entryResult.message?.includes("not found")) notFound();
     return (
-      <AccountingPageContainer>
+      <AccountingPageContainer wide>
         {" "}
         <Alert variant="danger">{entryResult.message}</Alert>{" "}
       </AccountingPageContainer>
@@ -41,7 +41,7 @@ export default async function EditJournalPage({ params, searchParams }: Props) {
   }
   if (entryResult.data.locked || entryResult.data.status === "voided") {
     return (
-      <AccountingPageContainer>
+      <AccountingPageContainer wide>
         {" "}
         <Alert variant="warning">
           {" "}
@@ -61,7 +61,7 @@ export default async function EditJournalPage({ params, searchParams }: Props) {
       ? `/tenants/${tenantId}/accounting/reports/account-browse/${entryId}/edit`
       : undefined;
   return (
-    <AccountingPageContainer>
+    <AccountingPageContainer wide>
       {" "}
       <RouteBreadcrumbs
         tenantId={tenantId}

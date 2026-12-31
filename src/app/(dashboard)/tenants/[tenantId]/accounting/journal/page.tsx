@@ -44,7 +44,7 @@ export default async function JournalListPage({ params, searchParams }: Props) {
     getTenantAction(tenantId),
   ]);
   return (
-    <AccountingPageContainer>
+    <AccountingPageContainer wide>
       {" "}
       <div className="flex items-center justify-between mb-6">
         {" "}

@@ -24,7 +24,7 @@ export default async function DeletedJournalsPage({ params, searchParams }: Prop
   });
 
   return (
-    <TenantModulePageContainer>
+    <TenantModulePageContainer wide>
       <RouteBreadcrumbs tenantId={tenantId} />
       {r.status === 'error' ? (
         <Alert variant="danger">{r.message}</Alert>

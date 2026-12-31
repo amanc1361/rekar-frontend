@@ -26,7 +26,7 @@ export default async function JournalDetailPage({ params, searchParams }: Props)
       notFound();
     }
     return (
-      <AccountingPageContainer>
+      <AccountingPageContainer wide>
         <Alert variant="danger">{result.message}</Alert>
       </AccountingPageContainer>
     );

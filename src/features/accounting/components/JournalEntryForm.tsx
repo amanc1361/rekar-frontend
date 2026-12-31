@@ -815,8 +815,8 @@ export function JournalEntryForm({
       )}
 
       {error && !isBannerDismissed && (
-        <div className="fixed bottom-24 left-0 right-64 z-50">
-          <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="journal-form-dock fixed bottom-24 left-0 z-50">
+          <div className="relative flex w-full flex-col gap-2 px-3 sm:px-4 lg:px-6">
             <button
               type="button"
               onClick={() => setIsBannerDismissed(true)}
@@ -836,8 +836,8 @@ export function JournalEntryForm({
         </div>
       )}
 
-      <div className="fixed bottom-0 left-0 right-64 z-40 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="journal-form-dock fixed bottom-0 left-0 z-40 border-t border-[var(--border-primary)] bg-[var(--bg-primary)]/95 backdrop-blur">
+        <div className="w-full px-3 sm:px-4 lg:px-6">
           {/* ردیف جمع و موازنه */}
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--border-primary)] py-2.5">
             <div className="flex items-center gap-5">

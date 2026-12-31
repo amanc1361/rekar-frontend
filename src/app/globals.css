@@ -701,3 +701,9 @@ input:-webkit-autofill:active {
   html[data-display-density="auto"] :is(#dashboard-main table, .display-preview) :is(td, th) { padding-block: var(--work-cell-y); }
   html[data-display-density="auto"] #dashboard-main :is(input, select).h-10 { height: var(--work-field-height); }
 }
+
+.journal-form-dock { right: 0; }
+@media (min-width: 1024px) {
+  .journal-form-dock { right: 16rem; }
+  body:has(aside[data-compact]) .journal-form-dock { right: 4rem; }
+}

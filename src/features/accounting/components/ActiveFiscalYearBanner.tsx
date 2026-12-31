@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Calendar, AlertTriangle } from 'lucide-react';
 import { useActiveFiscalYear } from '../hooks/active_fiscal_year';
 import { formatJalali, isoToJalali } from '@/lib/utils/jalali';
@@ -22,10 +23,12 @@ function formatJalaliDate(isoDate: string): string {
  */
 export function ActiveFiscalYearBanner({ tenantId }: Props) {
   const { fiscalYear } = useActiveFiscalYear();
+  const pathname = usePathname();
+  const journalPage = /\/accounting\/journal(?:\/|$)/.test(pathname);
 
   if (!fiscalYear) {
     return (
-      <div className="max-w-7xl mx-auto px-4 pt-3">
+      <div className={journalPage ? 'w-full px-3 pt-3 sm:px-4 lg:px-6' : 'max-w-7xl mx-auto px-4 pt-3'}>
         <div className="rounded-md border border-[var(--warning)] bg-[var(--warning-bg)] p-3 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <AlertTriangle size={16} className="text-[var(--warning)] shrink-0" />
@@ -48,7 +51,7 @@ export function ActiveFiscalYearBanner({ tenantId }: Props) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-12 pt-3">
+    <div className={journalPage ? 'w-full px-3 pt-3 sm:px-4 lg:px-6' : 'max-w-7xl mx-auto px-12 pt-3'}>
       <div className="rounded-md bg-[var(--bg-secondary)] border border-[var(--border-secondary)] shadow-sm px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--bg-tertiary)] border border-[var(--border-primary)] shrink-0">
