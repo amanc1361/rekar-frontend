@@ -59,6 +59,8 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
     }
     let alive = true;
     setQuoting(true);
+    setQuote(null);
+    setError(null);
     moduleQuoteAction(tenantId, { module_codes: selected, period_code: periodCode })
       .then((r) => {
         if (!alive) return;
@@ -208,12 +210,16 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
                       <div key={l.module_code} className="flex items-center justify-between gap-2 text-sm">
                         <span className={cn('min-w-0 truncate', l.auto_added ? 'text-[var(--color-brand-600)]' : 'text-[var(--text-primary)]')}>
                           {l.module_name}
-                          {own && (
+                          {own && !l.auto_added && (
                             <span className="ms-1 inline-flex items-center gap-0.5 text-[10px] text-[var(--text-tertiary)]">
                               <RefreshCw size={9} /> تمدید
                             </span>
                           )}
                           {l.auto_added && <span className="text-[10px]"> (پیش‌نیاز)</span>}
+                          {l.auto_added && l.covered && <span className="ms-1 text-[10px] text-[var(--success)]">پوشش کافی؛ بدون هزینه</span>}
+                          {l.auto_added && !l.covered && l.existing_until && l.grant_until && (
+                            <span className="ms-1 text-[10px] text-[var(--text-tertiary)]">تکمیل پوشش تا {day(l.grant_until)}؛ فقط بازهٔ باقی‌مانده</span>
+                          )}
                           {Number(l.module_discount) > 0 && (
                             <span className="ms-1 text-[10px] text-[var(--success)]">{toFa(l.module_discount)}٪−</span>
                           )}
@@ -249,7 +255,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
                   </Alert>
                 )}
                 <PurchaseAgreement accepted={acceptedTerms} onChange={setAcceptedTerms} />
-                <Button onClick={checkout} disabled={!acceptedTerms} loading={pending} className="mt-4 w-full">
+                <Button onClick={checkout} disabled={!acceptedTerms || quoting || Number(quote.total) <= 0} loading={pending} className="mt-4 w-full">
                   <Lock size={14} />
                   <span className="ms-1">پرداخت و فعال‌سازی</span>
                 </Button>
@@ -258,6 +264,7 @@ export function ModuleStore({ tenantId, catalog, periods, owned, canBuy, vat }: 
                 </p>
               </>
             ) : null}
+            {error && !quote && <Alert variant="danger" className="mt-3 text-xs">{error}</Alert>}
           </aside>
         )}
       </div>

@@ -105,6 +105,7 @@ export type QuoteLineItem = {
   module_code: string; module_name: string;
   unit_price: string; line_total: string; module_discount: string;
   is_core: boolean; auto_added: boolean;
+  covered: boolean; existing_until?: string; grant_until?: string;
 };
 
 export type ModuleQuoteResult = {
