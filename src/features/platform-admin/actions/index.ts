@@ -166,6 +166,10 @@ export async function adminChangePasswordAction(
   if (!token) return { status: 'error', message: 'وارد نشده‌اید' };
   try {
     await adminChangePasswordApi(token, oldPassword, newPassword);
+    // بک‌اند پس از تغییر رمز نشست‌های قبلی را باطل می‌کند؛ کوکی همین نشست
+    // هم پاک می‌شود تا کاربر به صفحه‌ی ورود برگردد و با رمز جدید وارد شود.
+    const c = await cookies();
+    c.delete(PA_COOKIE);
     return { status: 'success', data: undefined };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : 'خطا' };

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Barcode, CheckCircle2, Minus, PauseCircle, Plus, Printer, Search, Trash2, Undo2, User, X } from 'lucide-react';
 import { Alert, Button } from '@/components/ui';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 import { AmountInput } from '@/features/treasury/core/ui';
 import { getInvoiceAction } from '@/features/store/invoices/actions';
 import { getPartyAction, listPartiesAction } from '@/features/store/parties/actions';
@@ -124,6 +125,10 @@ export function PosTerminal({ tenantId, register, shift, company, userName, onCl
     if (r.status === 'error') return setError(r.message);
     clearSale(); void refreshHolds();
   }, [cart, customer, invDiscount, tenantId, register.id, clearSale, refreshHolds]);
+
+  // F2 جست‌وجو، F4 مشتری، F6 تخفیف و Esc پاک‌کردن سبد، میان‌بر محلی
+  // صندوق‌اند؛ میان‌بر سراسری (F4 = حذف و…) نباید روی آن‌ها عمل کند.
+  useClaimLocalShortcuts(['F2', 'F4', 'F6', 'Escape']);
 
   // میان‌برها
   useEffect(() => {

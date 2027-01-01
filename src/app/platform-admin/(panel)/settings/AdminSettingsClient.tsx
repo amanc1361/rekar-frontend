@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { adminChangePasswordAction } from '@/features/platform-admin/actions';
 
 export function AdminSettingsClient() {
+  const router = useRouter();
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
@@ -28,7 +30,9 @@ export function AdminSettingsClient() {
       if (r.status === 'error') {
         setMsg({ type: 'error', text: r.message });
       } else {
-        setMsg({ type: 'success', text: 'رمز عبور با موفقیت تغییر کرد' });
+        // نشست پس از تغییر رمز باطل شده است؛ بازگشت به صفحه‌ی ورود
+        router.replace('/platform-admin/login?password_changed=1');
+        router.refresh();
         setOldPw(''); setNewPw(''); setConfirmPw('');
       }
     });

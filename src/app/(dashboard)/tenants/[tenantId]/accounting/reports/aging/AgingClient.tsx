@@ -7,6 +7,7 @@ import {
   ReportFilterActions, ReportFilterCheck, ReportFilterField, ReportFilterShell, reportSelectClass,
 } from '@/features/accounting/components/ReportFilterBar';
 import { agingXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { JalaliDateInput } from '@/features/accounting/components/JalaliCalender';
 import { agingAction } from '@/features/accounting/actions';
@@ -52,7 +53,7 @@ export function AgingClient({ initialDirection, tenantId, fiscalYears, tafsiliTy
 
   const download = () => {
     if (!account) return;
-    window.open(agingXlsxUrl(fyId, account.id, typeParam(dimensionTypeId), asOfDate, direction), '_blank');
+    void downloadReportXlsx(agingXlsxUrl(fyId, account.id, typeParam(dimensionTypeId), asOfDate, direction), tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const amt = (v: string) => (Number(v) > 0 ? formatNumber(v) : '—');

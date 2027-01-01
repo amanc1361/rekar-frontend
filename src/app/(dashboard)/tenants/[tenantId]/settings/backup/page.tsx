@@ -23,11 +23,20 @@ export default async function BackupPage({ params }: P) {
           <div>
             <h1 className="text-2xl font-bold">پشتیبان‌گیری و بازیابی</h1>
             <p className="text-sm text-[var(--text-muted)] mt-1">
-              دریافت نسخه پشتیبان از داده‌های شرکت و بازیابی آن به یک شرکت جدید
+              نسخه‌های پشتیبان داخل برنامه و بازیابی آن‌ها به یک شرکت جدید
             </p>
           </div>
           <CreateBackupButton tenantId={tenantId} />
         </div>
+
+        <Alert variant="warning" title="این پشتیبان‌گیری فعلاً کامل و قابل اتکا نیست">
+          نسخه‌ای که اینجا ساخته می‌شود همه‌ی داده‌های شرکت را ندارد؛ بخشی از
+          اطلاعات — از جمله ردیف‌های اسناد حسابداری و داده‌ی بسیاری از
+          ماژول‌ها — در آن نیست و بازیابی‌اش هم ممکن است ناقص باشد.
+          زمان‌بندی خودکار پایین صفحه هم فعلاً اجرا نمی‌شود. برای بازیابی
+          اطلاعات در روز حادثه به این نسخه‌ها تکیه نکنید و تا اطلاع بعدی،
+          این قابلیت را نسخه‌ی پشتیبان واقعی شرکت حساب نکنید.
+        </Alert>
 
         {listResult.status === 'error' ? (
           <Alert variant="danger">{listResult.message}</Alert>
@@ -37,7 +46,7 @@ export default async function BackupPage({ params }: P) {
 
         <Card>
           <CardContent className="p-6">
-            <h2 className="font-semibold mb-4">زمان‌بندی خودکار</h2>
+            <h2 className="font-semibold mb-4">زمان‌بندی خودکار (فعلاً اجرا نمی‌شود)</h2>
             <ScheduleForm
               tenantId={tenantId}
               initial={scheduleResult.status === 'success' ? scheduleResult.data : null}

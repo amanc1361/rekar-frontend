@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isLocallyClaimed } from './localShortcuts';
 
 type ShortcutRule = {
   key: string;
@@ -137,8 +138,14 @@ export function GlobalButtonShortcuts() {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.altKey) return;
+      // کلیدی که فرم/صفحه‌ی فعلی برای خودش ادعا کرده (میان‌بر محلی روی
+      // window) نباید اینجا هم عمل کند: این هندلر روی document است و در
+      // مسیر حباب قبل از window اجرا می‌شود؛ بدون این چک، F4 در فرم سند و
+      // صندوق به‌جای تراز خودکار/مشتری، دکمه‌ی «حذف» را کلیک می‌کرد.
+      if (isLocallyClaimed(event.key)) return;
       // Ctrl+S (⌘S) ← همان دکمه‌ی «ذخیره» میان‌بر F3؛ با کلید فیزیکی (چیدمان فارسی هم)؛ ذخیره‌ی صفحه‌ی مرورگر مهار می‌شود
       if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS' && !event.shiftKey) {
+        if (isLocallyClaimed('Control+S')) return;
         const save = SHORTCUT_RULES.find((item) => item.key === 'F3');
         const candidate = save && findPageCandidate(event.target, save);
         if (candidate) {

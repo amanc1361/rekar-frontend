@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 
 import { useEffect, useState, useTransition, useMemo } from 'react';
@@ -48,6 +49,8 @@ export function CategoriesClient({ tenantId, initialList }: Props) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const tree = useMemo(() => buildTree(initialList), [initialList]);
+
+  useClaimLocalShortcuts(['F2']);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

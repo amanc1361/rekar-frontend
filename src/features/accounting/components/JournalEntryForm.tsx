@@ -11,6 +11,7 @@ import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
 import { useFormDraft } from '@/lib/drafts/useFormDraft';
 import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { KolPicker, MoenPicker, useChartIndex } from './ChartPickers';
 import { QuickAccountDialog } from './QuickAccountDialog';
@@ -265,6 +266,10 @@ export function JournalEntryForm({
   const handleAddRow = () => {
     setRows((prev) => [...prev, newRow()]);
   };
+
+  // F2 ردیف جدید و F4 تراز خودکار، میان‌بر محلی این فرم‌اند؛ میان‌بر
+  // سراسری (F4 = حذف) نباید روی آن‌ها عمل کند.
+  useClaimLocalShortcuts(['F2', 'F4']);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

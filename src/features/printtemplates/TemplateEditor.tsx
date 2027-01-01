@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, ImagePlus, RotateCcw, Save, Star, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button } from '@/components/ui';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 import { DocumentPreview, type PrintCompany, type PrintDoc } from '@/features/store/print/DocumentPrintSheets';
 import { invoicePrintDoc, returnPrintDoc } from '@/features/store/print/builders';
 import type { Invoice } from '@/features/store/invoices/types';
@@ -116,6 +117,8 @@ export function TemplateEditor({ tenantId, template, company, real, canEdit }: P
     setMsg({ ok: true, text: 'قالب ذخیره شد' });
     router.refresh();
   }, [canEdit, busy, tenantId, template, name, cfg, router]);
+
+  useClaimLocalShortcuts(['Control+S']);
 
   // Ctrl+S ذخیره؛ هشدار خروج با تغییرات ذخیره‌نشده
   useEffect(() => {

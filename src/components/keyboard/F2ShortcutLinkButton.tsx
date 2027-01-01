@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button, type ButtonSize } from '@/components/ui';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 type Props = {
   href: string;
@@ -14,6 +15,7 @@ type Props = {
 
 export function F2ShortcutLinkButton({ href, children, size }: Props) {
   const router = useRouter();
+  useClaimLocalShortcuts(['F2']);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

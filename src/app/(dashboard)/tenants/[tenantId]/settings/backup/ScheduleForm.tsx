@@ -46,7 +46,7 @@ export function ScheduleForm({ tenantId, initial }: Props) {
           فعال‌سازی پشتیبان‌گیری خودکار
         </label>
         {isActive && (
-          <Badge variant="success" size="sm">فعال — {freqLabel[frequency]}</Badge>
+          <Badge variant="warning" size="sm">تنظیم {freqLabel[frequency]} ذخیره می‌شود، ولی فعلاً اجرا نمی‌شود</Badge>
         )}
       </div>
 

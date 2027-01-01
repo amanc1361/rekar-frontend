@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Alert } from '@/components/ui';
 import { floatingTrialBalanceXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import { ReportFilterBar, ReportFilterField, reportSelectClass, type ReportFilterValue } from '@/features/accounting/components/ReportFilterBar';
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { floatingTrialBalanceAction } from '@/features/accounting/actions';
@@ -55,7 +56,7 @@ export function FloatingTrialBalanceClient({ tenantId, fiscalYears, tafsiliTypes
   };
 
   const download = () => {
-    window.open(floatingTrialBalanceXlsxUrl(toFilter(), typeParam(dimensionTypeId), account?.id ?? null), '_blank');
+    void downloadReportXlsx(floatingTrialBalanceXlsxUrl(toFilter(), typeParam(dimensionTypeId), account?.id ?? null), tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const amt = (v: string) => (Number(v) > 0 ? formatNumber(v) : '—');

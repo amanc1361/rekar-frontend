@@ -21,7 +21,9 @@ import {
   EVENT_LABELS, RELATED_TYPES, STATUS_TRANSITIONS, TICKET_STATUS_LABELS,
   TICKET_TYPE_LABELS, formatFileSize,
 } from '../helpers';
-import type { TicketDepartment, TicketStatus, TicketThread } from '../types';
+import type { TicketAttachment, TicketDepartment, TicketStatus, TicketThread } from '../types';
+import { AttachmentPreview } from '@/features/attachments/AttachmentPreview';
+import { downloadAttachment, isImageAttachment } from '@/features/attachments/downloadAttachment';
 import { PrivateBadge, TicketPriorityBadge, TicketScopeBadge, TicketSLABadge, TicketStatusBadge } from './TicketBadges';
 
 type Member = { user_id: string; full_name: string };
@@ -159,6 +161,26 @@ export function TicketThreadView({ mode, tenantId, thread, currentUserId, perms,
     }
   };
 
+  // ── دانلود/پیش‌نمایش پیوست (احرازشده، با blob) ──────────────────
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TicketAttachment | null>(null);
+  const attachmentOptions = { tenantId: tenantId ?? t.tenant_id, admin: mode === 'admin' };
+  const download = async (a: TicketAttachment) => {
+    setError(null);
+    setDownloadingId(a.id);
+    try {
+      await downloadAttachment(a.download_url ?? a.file_url, a.file_name, attachmentOptions);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'دریافت پیوست ناموفق بود');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+  const openAttachment = (a: TicketAttachment) => {
+    if (isImageAttachment(a.content_type, a.file_name)) setPreview(a);
+    else void download(a);
+  };
+
   const related = RELATED_TYPES.find((r) => r.value === t.related_type);
   const relatedHref = related?.href && t.related_id && tenantId ? related.href(tenantId, t.related_id) : null;
 
@@ -264,18 +286,24 @@ export function TicketThreadView({ mode, tenantId, thread, currentUserId, perms,
                     {attachments.map((a) => (
                       <li key={a.id} className="flex items-center gap-2 text-sm">
                         <FileText size={14} className="shrink-0 text-[var(--text-tertiary)]" />
-                        <a
-                          href={a.file_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="min-w-0 flex-1 truncate text-[var(--color-brand-600)] hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => openAttachment(a)}
+                          disabled={downloadingId === a.id}
+                          className="min-w-0 flex-1 truncate text-start text-[var(--color-brand-600)] hover:underline disabled:opacity-60"
                         >
                           {a.file_name}
-                        </a>
+                        </button>
                         <span className="shrink-0 text-xs text-[var(--text-tertiary)]">{formatFileSize(a.size_bytes)}</span>
-                        <a href={a.file_url} download className="shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" aria-label="دانلود">
-                          <Download size={14} />
-                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void download(a)}
+                          disabled={downloadingId === a.id}
+                          className="shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-60"
+                          aria-label={`دانلود ${a.file_name}`}
+                        >
+                          {downloadingId === a.id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                        </button>
                         {mode === 'tenant' && perms.reply && (
                           <button
                             type="button"
@@ -542,6 +570,16 @@ export function TicketThreadView({ mode, tenantId, thread, currentUserId, perms,
           </Card>
         </aside>
       </div>
+
+      {preview && (
+        <AttachmentPreview
+          downloadUrl={preview.download_url ?? preview.file_url}
+          fileName={preview.file_name}
+          tenantId={attachmentOptions.tenantId}
+          admin={attachmentOptions.admin}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   );
 }

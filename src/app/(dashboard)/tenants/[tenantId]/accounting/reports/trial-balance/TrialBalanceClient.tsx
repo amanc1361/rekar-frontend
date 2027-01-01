@@ -7,6 +7,7 @@ import {
 } from '@/features/accounting/components/ReportFilterBar';
 import { trialBalanceAction } from '@/features/accounting/actions';
 import { trialBalanceXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import { formatDateTime, formatNumber, toFa, cn } from '@/lib/utils';
 import type {
   FiscalYearAccounting, Tenant, TrialBalanceReport, User,
@@ -65,7 +66,7 @@ export function TrialBalanceClient({
       include_final: filter.includeFinal,
       level: level > 0 ? level : undefined,
     });
-    window.open(url, '_blank');
+    void downloadReportXlsx(url, tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const print = () => {

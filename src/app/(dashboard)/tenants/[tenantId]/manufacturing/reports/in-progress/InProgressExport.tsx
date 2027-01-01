@@ -4,7 +4,7 @@ import { inProgressXlsxUrl } from '@/features/reports/xlsxUrls';
 import { ReportToolbar } from "@/components/reports";
 import type { InProgressRow } from '@/features/manufacturing/types';
 
-export function InProgressExport({ rows }: { rows: InProgressRow[] }) {
+export function InProgressExport({ rows, tenantId }: { rows: InProgressRow[]; tenantId: string }) {
   return (
     <ReportToolbar
       paginatedPrint={{
@@ -13,6 +13,7 @@ export function InProgressExport({ rows }: { rows: InProgressRow[] }) {
         orientation: 'landscape',
       }}
       xlsxUrl={inProgressXlsxUrl()}
+      xlsxTenantId={tenantId}
       xlsxDisabled={rows.length === 0}
       printTitle="سفارش‌های در جریان"
       filename="in-progress-orders"

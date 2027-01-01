@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 type Props = {
   href: string;
@@ -11,6 +12,7 @@ type Props = {
 
 export function NewJournalButton({ href }: Props) {
   const router = useRouter();
+  useClaimLocalShortcuts(['F2']);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

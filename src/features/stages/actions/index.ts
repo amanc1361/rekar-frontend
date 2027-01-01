@@ -38,8 +38,10 @@ export async function changeOrderStageAction(tenantId: string, orderId: string, 
 }
 
 export async function changeDocStageAction(tenantId: string, docId: string, input: StageChangeInput): Promise<ActionResult<StageChangeResult>> {
-  try { return { status: 'success', data: await apiAuthed<StageChangeResult>(`/sales/documents/${docId}/stage`, { tenantId, method: 'POST', body: input }) }; }
-  catch (e) { return { status: 'error', message: getErrorMessage(e) }; }
+  void tenantId; void docId; void input;
+  // سند فروش قدیمی فقط خواندنی است؛ هیچ نوشتنی به مسیر قدیمی /sales فرستاده
+  // نمی‌شود. خواندن تاریخچه (docStageHistoryAction) برای اسناد تاریخی می‌ماند.
+  return { status: 'error', message: 'سند فروش قدیمی فقط خواندنی است و تغییر مرحله برای آن غیرفعال شده است' };
 }
 
 export async function orderStageHistoryAction(tenantId: string, orderId: string): Promise<ActionResult<StageHistoryEntry[]>> {

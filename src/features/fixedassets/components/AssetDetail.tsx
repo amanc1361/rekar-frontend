@@ -5,7 +5,9 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Paperclip, Pencil, Printer, Trash2, Upload } from 'lucide-react';
+import { Download, Loader2, Paperclip, Pencil, Printer, Trash2, Upload } from 'lucide-react';
+import { AttachmentPreview } from '@/features/attachments/AttachmentPreview';
+import { downloadAttachment, isImageAttachment } from '@/features/attachments/downloadAttachment';
 import { Alert, Badge, Button, Card, CardContent } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { openPrintSheet, SheetInfo } from '@/components/print/sheet/PrintSheet';
@@ -183,6 +185,23 @@ function Attachments({ tenantId, assetId, items, canEdit }: { tenantId: string; 
       router.refresh();
     });
   };
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Attachment | null>(null);
+  const download = async (a: Attachment) => {
+    setError(null);
+    setDownloadingId(a.id);
+    try {
+      await downloadAttachment(a.download_url ?? a.url, a.file_name, { tenantId });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'دریافت پیوست ناموفق بود');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+  const openAttachment = (a: Attachment) => {
+    if (isImageAttachment(a.content_type, a.file_name)) setPreview(a);
+    else void download(a);
+  };
   const remove = async (a: Attachment) => {
     if (!await confirmAction(`پیوست «${a.file_name}» حذف شود؟`)) return;
     start(async () => {
@@ -211,15 +230,26 @@ function Attachments({ tenantId, assetId, items, canEdit }: { tenantId: string; 
       {items.length === 0 ? <p className="text-sm text-[var(--text-tertiary)]">پیوستی ندارد (فاکتور، گارانتی، تصویر، سند مالکیت، بیمه…)</p> : (
         <ul className="divide-y divide-[var(--border-secondary)] text-sm">
           {items.map((a) => (
-            <li key={a.id} className="flex items-center justify-between py-2">
-              <a href={a.url} target="_blank" rel="noreferrer" className="hover:underline">{a.file_name}</a>
-              <span className="flex items-center gap-3 text-xs text-[var(--text-tertiary)]">
+            <li key={a.id} className="flex items-center justify-between gap-2 py-2">
+              <button type="button" onClick={() => openAttachment(a)} disabled={downloadingId === a.id} className="min-w-0 truncate text-start hover:underline disabled:opacity-60">{a.file_name}</button>
+              <span className="flex shrink-0 items-center gap-3 text-xs text-[var(--text-tertiary)]">
                 {ATTACHMENT_KIND[a.kind] ?? a.kind} • {formatDate(a.created_at)}
+                <button type="button" onClick={() => void download(a)} disabled={downloadingId === a.id} aria-label={`دانلود ${a.file_name}`} className="hover:text-[var(--text-primary)] disabled:opacity-60">
+                  {downloadingId === a.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                </button>
                 {canEdit && <button type="button" onClick={() => remove(a)} aria-label={`حذف ${a.file_name}`} className="hover:text-[var(--danger)]"><Trash2 size={13} /></button>}
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {preview && (
+        <AttachmentPreview
+          downloadUrl={preview.download_url ?? preview.url}
+          fileName={preview.file_name}
+          tenantId={tenantId}
+          onClose={() => setPreview(null)}
+        />
       )}
     </CardContent></Card>
   );

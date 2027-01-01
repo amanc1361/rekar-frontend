@@ -11,6 +11,7 @@ import {
 import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import { balanceSheetAction } from '@/features/accounting/actions';
 import { balanceSheetXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import type {
   FiscalYearAccounting, BalanceSheetReport, BSItem, Tenant, User,
 } from '@/types/api';
@@ -62,7 +63,7 @@ export function BalanceSheetClient({
   };
 
   const download = () => {
-    window.open(balanceSheetXlsxUrl(fyId, asOfDate, includeNonFinal, includeFinal), '_blank');
+    void downloadReportXlsx(balanceSheetXlsxUrl(fyId, asOfDate, includeNonFinal, includeFinal), tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const print = () => {

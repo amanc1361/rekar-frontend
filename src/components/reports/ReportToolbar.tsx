@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
+
 import { ExportButton, type CSVExportConfig } from './ExportButton';
 import { FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -21,6 +24,8 @@ type ReportToolbarProps = CSVExportConfig & {
    * تفاوت با CSV: راست‌به‌چپ، فرمت عددی، عنوان و بازه، فریز هدر.
    */
   xlsxUrl?: string;
+  /** شرکت جاری؛ برای دانلود احرازشده‌ی xlsx لازم است */
+  xlsxTenantId?: string;
   /** غیرفعال‌کردن دکمه‌ی Excel (مثلاً وقتی گزارشی نیست) */
   xlsxDisabled?: boolean;
   /**
@@ -52,8 +57,18 @@ type ReportToolbarProps = CSVExportConfig & {
 export function ReportToolbar({
   filename, headers, rows, totals,
   printTitle, printTenantName, printFiscalYearName, printPeriod,
-  xlsxUrl, xlsxDisabled, paginatedPrint,
+  xlsxUrl, xlsxTenantId, xlsxDisabled, paginatedPrint,
 }: ReportToolbarProps) {
+  const [xlsxPending, setXlsxPending] = useState(false);
+  const [xlsxError, setXlsxError] = useState<string | null>(null);
+  const downloadXlsx = () => {
+    if (!xlsxUrl || !xlsxTenantId) return;
+    setXlsxError(null);
+    setXlsxPending(true);
+    downloadReportXlsx(xlsxUrl, xlsxTenantId)
+      .catch((e) => setXlsxError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'))
+      .finally(() => setXlsxPending(false));
+  };
   const numeric = new Set(paginatedPrint?.numericColumns ?? []);
 
   return (
@@ -83,12 +98,16 @@ export function ReportToolbar({
           <Button
             variant="secondary"
             size="sm"
-            disabled={xlsxDisabled}
+            disabled={xlsxDisabled || !xlsxTenantId}
+            loading={xlsxPending}
             iconStart={<FileSpreadsheet size={14} />}
-            onClick={() => window.open(xlsxUrl, '_blank')}
+            onClick={downloadXlsx}
           >
             خروجی Excel
           </Button>
+        )}
+        {xlsxError && (
+          <span role="alert" className="text-xs text-[var(--danger)]">{xlsxError}</span>
         )}
         <ExportButton filename={filename} headers={headers} rows={rows} totals={totals} />
       </div>
