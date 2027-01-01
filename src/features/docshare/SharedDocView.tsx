@@ -57,6 +57,11 @@ export function SharedDocView({ data, pdfUrl }: { data: PublicShare; pdfUrl?: st
         <div className="min-w-0">
           <div className="truncate font-semibold">{name}</div>
           <div className="text-xs text-[var(--text-tertiary)]">{doc.title} شماره {doc.number.toLocaleString('fa-IR')}</div>
+          {data.expires_at && !Number.isNaN(Date.parse(data.expires_at)) && (
+            <div className="text-xs text-[var(--text-tertiary)]">
+              این لینک تا {new Date(data.expires_at).toLocaleString('fa-IR')} معتبر است.
+            </div>
+          )}
         </div>
         {pdfUrl && (
           <a href={pdfUrl} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--border-primary)] px-3 text-sm font-medium hover:bg-[var(--interactive-hover)]">

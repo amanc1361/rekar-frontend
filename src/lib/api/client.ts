@@ -111,23 +111,26 @@ export async function apiFetch<T>(
     //   - یا proxy/gateway در میانه intercept کرده
     const fallbackMsg = response.status === 404
       ? `مسیر یافت نشد — ${path}`
-      : response.status >= 500
-        ? `خطای سرور (${response.status})`
-        : `پاسخ نامعتبر از سرور (${response.status})`;
+      : response.status === 429
+        ? 'تلاش‌های شما بیش از حد مجاز شده است'
+        : response.status >= 500
+          ? `خطای سرور (${response.status})`
+          : `پاسخ نامعتبر از سرور (${response.status})`;
     throw new ApiError(
-      response.status === 404 ? 'NOT_FOUND' : 'INVALID_RESPONSE',
+      response.status === 404
+        ? 'NOT_FOUND'
+        : response.status === 429
+          ? 'RATE_LIMITED'
+          : 'INVALID_RESPONSE',
       fallbackMsg,
-      response.status
+      response.status,
+      undefined,
+      { retryAfterSeconds: retryAfterSeconds(response.headers.get('Retry-After')) },
     );
   }
 
   if (!payload.success) {
-    throw new ApiError(
-      payload.error.code,
-      payload.error.message,
-      response.status,
-      payload.error.details
-    );
+    throw apiErrorFromPayload(payload, response);
   }
 
   return payload.data;
@@ -168,12 +171,7 @@ export async function apiFetchWithMeta<T>(
   const payload = (await response.json()) as ApiResponse<T>;
 
   if (!payload.success) {
-    throw new ApiError(
-      payload.error.code,
-      payload.error.message,
-      response.status,
-      payload.error.details
-    );
+    throw apiErrorFromPayload(payload, response);
   }
 
   return { data: payload.data, meta: payload.meta };
@@ -191,4 +189,35 @@ function buildUrl(path: string, query?: Record<string, string | number | undefin
     }
   }
   return url.toString();
+}
+
+type FailurePayload = {
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, string>;
+    retry_after_seconds?: number;
+    locked_until?: string;
+    attempts_remaining?: number;
+  };
+};
+
+/** هدر Retry-After می‌تواند ثانیه یا تاریخ HTTP باشد. */
+function retryAfterSeconds(value: string | null): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const at = Date.parse(trimmed);
+  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
+function apiErrorFromPayload(payload: FailurePayload, response: Response): ApiError {
+  const { error } = payload;
+  return new ApiError(error.code, error.message, response.status, error.details, {
+    // فیلد بدنه بر هدر مقدم است؛ نبود هر دو یعنی پاسخ فعلی بدون تغییر رفتار
+    retryAfterSeconds:
+      error.retry_after_seconds ?? retryAfterSeconds(response.headers.get('Retry-After')),
+    lockedUntil: error.locked_until ?? null,
+    attemptsRemaining: error.attempts_remaining ?? null,
+  });
 }

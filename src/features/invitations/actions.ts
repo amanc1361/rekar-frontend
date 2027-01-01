@@ -1,6 +1,7 @@
 'use server';
 
 import { cookies } from 'next/headers';
+import { ERROR_MESSAGES_FA } from '@/lib/api/errors';
 
 /**
  * Invitation API
@@ -28,6 +29,11 @@ export type InvitationInfo =
       hasPhone: boolean;
       hasEmail: boolean;
       expiresAt: string;
+      /**
+       * اختیاری از بک‌اند: برای شماره/ایمیل دعوت حساب وجود دارد و پذیرش
+       * دعوت رمز همان حساب را می‌خواهد. نبودش یعنی فرم هر دو حالت را توضیح می‌دهد.
+       */
+      existingAccount?: boolean;
     }
   | { kind: 'expired' }
   | { kind: 'used' }
@@ -56,6 +62,8 @@ export async function getInvitationInfo(token: string): Promise<InvitationInfo> 
         has_phone?: boolean;
         has_email?: boolean;
         expires_at?: string;
+        existing_account?: boolean;
+        account_exists?: boolean;
       };
       error?: { code?: string; message?: string };
     } = {};
@@ -69,7 +77,7 @@ export async function getInvitationInfo(token: string): Promise<InvitationInfo> 
       if (code === 'INVITATION_EXPIRED') return { kind: 'expired' };
       if (code === 'INVITATION_USED') return { kind: 'used' };
       if (code === 'INVITATION_REVOKED') return { kind: 'revoked' };
-      return { kind: 'error', message: data.error?.message ?? 'دعوت‌نامه یافت نشد' };
+      return { kind: 'error', message: ERROR_MESSAGES_FA[code] ?? data.error?.message ?? 'دعوت‌نامه یافت نشد' };
     }
     return {
       kind: 'valid',
@@ -79,6 +87,7 @@ export async function getInvitationInfo(token: string): Promise<InvitationInfo> 
       hasPhone: data.data?.has_phone ?? false,
       hasEmail: data.data?.has_email ?? false,
       expiresAt: data.data?.expires_at ?? '',
+      existingAccount: data.data?.existing_account ?? data.data?.account_exists,
     };
   } catch (e) {
     return { kind: 'error', message: e instanceof Error ? e.message : 'خطای ارتباطی' };
@@ -114,7 +123,7 @@ export async function acceptInvitationAction(input: {
         tenant_id?: string;
         user_id?: string;
       };
-      error?: { message?: string };
+      error?: { code?: string; message?: string };
     } = {};
     try {
       data = JSON.parse(text);
@@ -122,9 +131,15 @@ export async function acceptInvitationAction(input: {
       return { status: 'error', message: 'پاسخ سرور نامعتبر بود' };
     }
     if (!res.ok || !data.success) {
+      const code = data.error?.code ?? '';
       return {
         status: 'error',
-        message: data.error?.message ?? `خطا در ساخت حساب (${res.status})`,
+        // حساب موجود با رمز اشتباه نباید پیام خام/انگلیسی بگیرد
+        message:
+          ERROR_MESSAGES_FA[code] ??
+          (code === 'INVALID_CREDENTIALS'
+            ? ERROR_MESSAGES_FA.INVITATION_PASSWORD_MISMATCH
+            : data.error?.message ?? `خطا در پذیرش دعوت (${res.status})`),
       };
     }
 

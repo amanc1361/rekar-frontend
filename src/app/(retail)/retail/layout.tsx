@@ -6,6 +6,6 @@ import { AppInteractionProviders } from '@/components/layout/AppInteractionProvi
 
 export const metadata: Metadata = { title: 'ریکار فروشگاهی', robots: PRIVATE_ROBOTS };
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  await requireVerifiedUser();
-  return <><SupportBanner /><AppInteractionProviders />{children}</>;
+  const user = await requireVerifiedUser();
+  return <><SupportBanner name={user.full_name} userId={user.id} /><AppInteractionProviders />{children}</>;
 }

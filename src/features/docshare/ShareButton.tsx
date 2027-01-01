@@ -8,6 +8,7 @@ import { Alert, Button } from '@/components/ui';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import type { DocType } from '@/features/printtemplates/types';
 import { createShareAction, getShareAction, revokeShareAction, sharePdfUrl, type DocShare } from './actions';
+import { isShareExpired, shareExpiryText } from './expiry';
 
 export function ShareButton({ tenantId, docType, docId, title, phone }: { tenantId: string; docType: DocType; docId: string; title: string; phone?: string }) {
   const [open, setOpen] = useState(false);
@@ -60,8 +61,16 @@ function ShareDialog({ tenantId, docType, docId, title, phone, onClose }: { tena
           {error && <Alert variant="danger">{error}</Alert>}
           {share === undefined ? <p className="text-[var(--text-tertiary)]">در حال بارگذاری…</p> : share === null ? (
             <div className="space-y-3">
-              <p>یک لینک امن بسازید تا مشتری بدون ورود به سیستم، سند را با قالب چاپ شما ببیند و آن را چاپ یا به‌صورت PDF ذخیره کند.</p>
+              <p>یک لینک امن بسازید تا مشتری بدون ورود به سیستم، سند را با قالب چاپ شما ببیند و آن را چاپ یا به‌صورت PDF ذخیره کند. تاریخ انقضای لینک پس از ساخت نمایش داده می‌شود.</p>
               <Button onClick={create} loading={pending} iconStart={<Link2 size={14} />}>ساخت لینک اشتراک</Button>
+            </div>
+          ) : isShareExpired(share) ? (
+            <div className="space-y-3">
+              <Alert variant="warning">{shareExpiryText(share)}</Alert>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={create} loading={pending} iconStart={<Link2 size={14} />}>ساخت لینک تازه</Button>
+                <Button size="sm" variant="ghost" onClick={revoke} disabled={pending}>حذف لینک منقضی</Button>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
@@ -81,6 +90,7 @@ function ShareDialog({ tenantId, docType, docId, title, phone, onClose }: { tena
                 بازدید: {share.view_count.toLocaleString('fa-IR')} بار{share.last_viewed_at ? ` — آخرین بازدید ${new Date(share.last_viewed_at).toLocaleString('fa-IR')}` : ''}.
                 مانده‌ی حساب مشتری در صفحه‌ی عمومی نمایش داده نمی‌شود.
               </p>
+              <p className="text-xs font-medium text-[var(--text-secondary)]">{shareExpiryText(share)}</p>
               <Button size="sm" variant="ghost" onClick={revoke} disabled={pending}>باطل کردن لینک</Button>
             </div>
           )}

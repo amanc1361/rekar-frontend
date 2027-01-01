@@ -18,6 +18,8 @@ import { NotificationBell } from '@/features/notification/components/Notificatio
 import { useTenantShell } from './TenantShellContext';
 import { TopbarFiscalYearSwitcher } from './TopbarFiscalYearSwitcher';
 import { logoutAction } from '@/features/auth/actions';
+import { clearDraftsForUser } from '@/lib/drafts/useFormDraft';
+import { clearWorkspaceTabs } from './WorkspaceTabs';
 import type { User } from '@/types/api';
 
 type TopbarProps = {
@@ -171,7 +173,7 @@ export function Topbar({ user }: TopbarProps) {
               </div>
 
               <div className="p-1 border-t border-[var(--border-primary)]">
-                <form action={logoutAction}>
+                <form action={logoutAction} onSubmit={() => { clearDraftsForUser(user.id); clearWorkspaceTabs(); }}>
                   <button
                     type="submit"
                     role="menuitem"

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { listDrafts } from '@/lib/drafts/useFormDraft';
+import { useTenantShell } from './TenantShellContext';
 import { labelsBySection, rootLabels } from './RouteBreadcrumbs';
 
 /**
@@ -53,6 +54,20 @@ function tabColor(href: string): string {
 
 const storageKey = (tenantId: string) => `rekar:tabs:v1:${tenantId}`;
 
+/** خروج کاربر: تب‌های کاری (آدرس سندهای باز) روی دستگاه مشترک نماند. */
+export function clearWorkspaceTabs() {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i += 1) {
+      const key = window.sessionStorage.key(i);
+      if (key?.startsWith('rekar:tabs:v1:')) keys.push(key);
+    }
+    keys.forEach((key) => window.sessionStorage.removeItem(key));
+  } catch {
+    /* */
+  }
+}
+
 function loadTabs(tenantId: string): Tab[] {
   try {
     const raw = window.sessionStorage.getItem(storageKey(tenantId));
@@ -96,6 +111,7 @@ export function WorkspaceTabs() {
   const pathname = usePathname() ?? '';
   const search = useSearchParams();
   const router = useRouter();
+  const { userId } = useTenantShell();
 
   const tenantMatch = pathname.match(/^\/tenants\/([^/]+)/);
   const tenantId = tenantMatch && tenantMatch[1] !== 'new' ? tenantMatch[1] : null;
@@ -123,14 +139,14 @@ export function WorkspaceTabs() {
       let list = [...prev, next];
       // سقف تب‌ها: قدیمی‌ترینِ بدون پیش‌نویس بسته می‌شود
       while (list.length > MAX_TABS) {
-        const drafts = new Set(listDrafts(tenantId).map((d) => d.href));
+        const drafts = new Set(listDrafts(tenantId, userId).map((d) => d.href));
         const victim = list.find((t) => t.href !== currentHref && !drafts.has(t.href)) ?? list[0];
         list = list.filter((t) => t !== victim);
       }
       saveTabs(tenantId, list);
       return list;
     });
-  }, [currentHref, pathname, tenantId]);
+  }, [currentHref, pathname, tenantId, userId]);
 
   // ── عنوان واقعی صفحه، وقتی Next آن را تنظیم کرد ────────────────
   useEffect(() => {
@@ -157,7 +173,7 @@ export function WorkspaceTabs() {
   // ── نشان «کار نیمه‌تمام» از روی پیش‌نویس‌ها ─────────────────────
   useEffect(() => {
     if (!tenantId) return;
-    const refresh = () => setDraftHrefs(new Set(listDrafts(tenantId).map((d) => d.href)));
+    const refresh = () => setDraftHrefs(new Set(listDrafts(tenantId, userId).map((d) => d.href)));
     refresh();
     window.addEventListener('rekar:drafts-changed', refresh);
     window.addEventListener('storage', refresh);
@@ -165,7 +181,7 @@ export function WorkspaceTabs() {
       window.removeEventListener('rekar:drafts-changed', refresh);
       window.removeEventListener('storage', refresh);
     };
-  }, [tenantId]);
+  }, [tenantId, userId]);
 
   const close = useCallback(
     (href: string) => {

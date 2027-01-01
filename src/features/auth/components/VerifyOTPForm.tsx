@@ -81,6 +81,10 @@ export function VerifyOTPForm({
         <span className="text-sm text-[var(--text-secondary)]">ارسال شد</span>
       </div>
 
+      <p className="text-center text-sm leading-7 text-[var(--text-secondary)]">
+        با واردکردن کد، مالکیت شماره تأیید و ثبت‌نام با رمز عبوری که در فرم ثبت‌نام انتخاب کرده‌اید کامل می‌شود. اگر این ثبت‌نام را شما شروع نکرده‌اید، کد را وارد نکنید و آن را با کسی به اشتراک نگذارید.
+      </p>
+
       <form
         action={formAction}
         onSubmit={handleSubmit}
