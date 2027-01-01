@@ -15,6 +15,10 @@ export type ApiFailure = {
     code: string;
     message: string;
     details?: Record<string, string>;
+    /** فاز ۲ — اختیاری؛ قفل/محدودیت تلاش */
+    retry_after_seconds?: number;
+    locked_until?: string;
+    attempts_remaining?: number;
   };
 };
 

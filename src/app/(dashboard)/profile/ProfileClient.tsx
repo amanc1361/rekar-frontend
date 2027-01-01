@@ -93,8 +93,18 @@ export function ProfileClient({ user }: { user: User }) {
       });
       if (r.status === 'error') setPwMsg({ type: 'error', text: r.message });
       else {
-        setPwMsg({ type: 'success', text: 'رمز عبور با موفقیت تغییر کرد' });
         setCurrentPw(''); setNewPw(''); setConfirmPw('');
+        if (r.data.requiresRelogin) {
+          setPwMsg({ type: 'success', text: 'رمز عبور تغییر کرد و همه‌ی نشست‌ها باطل شدند؛ دوباره وارد شوید' });
+          router.push('/login');
+        } else {
+          setPwMsg({
+            type: 'success',
+            text: r.data.sessionsRevoked !== null
+              ? 'رمز عبور با موفقیت تغییر کرد و نشست‌های دیگر باطل شدند'
+              : 'رمز عبور با موفقیت تغییر کرد',
+          });
+        }
       }
     });
   }

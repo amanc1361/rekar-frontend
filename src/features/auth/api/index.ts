@@ -28,6 +28,8 @@ export async function registerApi(input: {
 export async function verifyOTPApi(input: {
   phone: string;
   code: string;
+  /** رمز فقط هنگام تأیید شماره در بک‌اند ثبت می‌شود (ضد پیش‌تصاحب) */
+  password?: string;
 }): Promise<AuthResponse> {
   return apiFetch<AuthResponse>('/auth/verify-otp', {
     method: 'POST',
@@ -93,11 +95,18 @@ export async function resetPasswordApi(input: {
   });
 }
 
+export type ChangePasswordResponse = {
+  /** اختیاری از بک‌اند: نشست فعلی هم باطل شده و ورود دوباره لازم است */
+  requires_relogin?: boolean;
+  /** اختیاری از بک‌اند: تعداد نشست‌های دیگرِ باطل‌شده */
+  sessions_revoked?: number;
+};
+
 export async function changePasswordApi(
   accessToken: string,
   input: { old_password: string; new_password: string }
-): Promise<void> {
-  return apiFetch<void>('/auth/change-password', {
+): Promise<ChangePasswordResponse | undefined> {
+  return apiFetch<ChangePasswordResponse | undefined>('/auth/change-password', {
     method: 'PUT',
     accessToken,
     body: input,

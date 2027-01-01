@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button, FormField, Alert } from '@/components/ui';
@@ -12,6 +12,24 @@ import styles from '@/components/marketing/PublicExperience.module.css';
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, initialFormState);
   const router = useRouter();
+  // قفل موقت ورود: تا پایان مدت انتظار، ارسال دوباره ممکن نیست
+  const lockDeadline = useMemo(() => {
+    const retry = Number(state.data?.retryAfterSeconds ?? 0);
+    const lockedUntil =
+      typeof state.data?.lockedUntil === 'string' ? Date.parse(state.data.lockedUntil) : NaN;
+    return Math.max(
+      retry > 0 ? Date.now() + retry * 1000 : 0,
+      Number.isNaN(lockedUntil) ? 0 : lockedUntil,
+    );
+  }, [state.data]);
+  const [now, setNow] = useState(() => Date.now());
+  const lockSeconds = Math.max(0, Math.ceil((lockDeadline - now) / 1000));
+
+  useEffect(() => {
+    if (lockDeadline <= Date.now()) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [lockDeadline]);
 
   useEffect(() => {
     if (state.data?.redirectTo) {
@@ -67,8 +85,14 @@ export function LoginForm() {
         <Alert variant="danger">{state.message}</Alert>
       )}
 
-      <Button type="submit" variant="primary" size="lg" fullWidth loading={pending}>
-        {pending ? 'در حال ورود...' : 'ورود'}
+      {lockSeconds > 0 && (
+        <p role="status" className="text-center text-sm text-[var(--text-secondary)]">
+          ورود موقتاً قفل است؛ {Math.ceil(lockSeconds / 60).toLocaleString('fa-IR')} دقیقه دیگر دوباره تلاش کنید
+        </p>
+      )}
+
+      <Button type="submit" variant="primary" size="lg" fullWidth loading={pending} disabled={pending || lockSeconds > 0}>
+        {pending ? 'در حال ورود...' : lockSeconds > 0 ? 'ورود موقتاً قفل است' : 'ورود'}
       </Button>
 
       <p className={styles.registerPrompt}>

@@ -93,7 +93,7 @@ export function AcceptInvitationClient({ token, initialInfo }: Props) {
           <div className="w-16 h-16 mx-auto rounded-full bg-[var(--success-bg,#dcfce7)] flex items-center justify-center mb-4">
             <CheckCircle2 size={32} className="text-[var(--success,#15803d)]" />
           </div>
-          <h1 className="text-xl font-bold mb-2">حساب شما ساخته شد</h1>
+          <h1 className="text-xl font-bold mb-2">دعوت پذیرفته شد</h1>
           <p className="text-sm text-[var(--text-tertiary)] mb-2">
             در حال انتقال به پیشخوان...
           </p>
@@ -112,7 +112,7 @@ export function AcceptInvitationClient({ token, initialInfo }: Props) {
           </div>
           <h1 className="text-xl font-bold mb-1">دعوت به ریکار</h1>
           <p className="text-sm text-[var(--text-tertiary)]">
-            برای پذیرش دعوت، حساب کاربری خود را تکمیل کنید
+            {initialInfo.existingAccount ? 'برای این شماره یا ایمیل حسابی وجود دارد؛ با رمز همان حساب دعوت را بپذیرید' : 'برای پذیرش دعوت، مشخصات خود را تکمیل کنید'}
           </p>
         </div>
 
@@ -154,8 +154,13 @@ export function AcceptInvitationClient({ token, initialInfo }: Props) {
           {/* رمز عبور */}
           <div>
             <label className="block text-sm font-medium mb-1.5">
-              رمز عبور <span className="text-[var(--danger,#b91c1c)]">*</span>
+              {initialInfo.existingAccount ? 'رمز عبور حساب فعلی شما' : 'رمز عبور'} <span className="text-[var(--danger,#b91c1c)]">*</span>
             </label>
+            <p className="mb-1.5 text-xs leading-6 text-[var(--text-tertiary)]">
+              {initialInfo.existingAccount
+                ? 'رمز فعلی همان حساب را وارد کنید؛ رمز تازه‌ای ساخته نمی‌شود.'
+                : 'اگر قبلاً با این شماره یا ایمیل حساب ساخته‌اید، رمز فعلی همان حساب را وارد کنید؛ در غیر این صورت رمز تازه‌ای برای حساب جدید انتخاب کنید.'}
+            </p>
             <div className="relative">
               <KeyRound
                 size={16}
@@ -202,12 +207,12 @@ export function AcceptInvitationClient({ token, initialInfo }: Props) {
             className="w-full h-12 rounded-lg bg-[var(--primary)] text-white font-medium flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition"
           >
             {pending && <Loader2 size={16} className="animate-spin" />}
-            {pending ? 'در حال ثبت...' : 'تأیید و ساخت حساب'}
+            {pending ? 'در حال ثبت...' : 'پذیرش دعوت'}
           </button>
         </form>
 
         <p className="text-xs text-[var(--text-tertiary)] text-center mt-5">
-          با تأیید این فرم، حساب کاربری شما در ریکار ساخته می‌شود و عضو این شرکت می‌شوید.
+          با تأیید این فرم، عضو این شرکت می‌شوید. اگر حسابی با این شماره یا ایمیل وجود داشته باشد، فقط با رمز درست همان حساب وارد می‌شوید.
         </p>
       </div>
     </div>

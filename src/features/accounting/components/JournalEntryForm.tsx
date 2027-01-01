@@ -9,6 +9,7 @@ import {
 } from '@/components/ui';
 import { amountToPersianWords, cn, formatNumber, toFa } from '@/lib/utils';
 import { useFormDraft } from '@/lib/drafts/useFormDraft';
+import { useTenantShell } from '@/components/layout/TenantShellContext';
 import { DraftRestoredBanner, DraftSavedIndicator } from '@/lib/drafts/DraftStatus';
 import { useGridKeyboardNav } from '@/components/keyboard/useGridKeyboardNav';
 import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
@@ -77,6 +78,7 @@ export function JournalEntryForm({
   tenantId, fiscalYears, tenant = null, initialEntry, initialAccountsByID,
 }: Props) {
   const router = useRouter();
+  const { userId } = useTenantShell();
   const isEdit = !!initialEntry;
   const { fiscalYear: activeFiscalYear } = useActiveFiscalYear();
   const defaultFiscalYear =
@@ -443,6 +445,7 @@ export function JournalEntryForm({
   // به‌خاطر رفتن به صفحه‌ی دیگر، بدترین تجربه‌ی ممکن است.
   const journalDraftEnabled = !isEdit || initialEntry?.status === 'draft';
   const journalDraft = useFormDraft({
+    userId,
     tenantId,
     kind: 'journal-entry',
     docId: initialEntry?.id ?? null,

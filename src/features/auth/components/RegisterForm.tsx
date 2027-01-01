@@ -49,18 +49,28 @@ export function RegisterForm() {
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('changePhone') !== '1') return;
-
     try {
       const rawDraft = sessionStorage.getItem(REGISTER_DRAFT_KEY);
       if (!rawDraft) return;
+      if (searchParams.get('changePhone') !== '1') {
+        // پیش‌نویس قدیمی ممکن است رمز عبور داشته باشد؛ همان لحظه پاکش کن
+        const draft = JSON.parse(rawDraft) as Partial<RegisterValues>;
+        if (draft.password) {
+          sessionStorage.setItem(
+            REGISTER_DRAFT_KEY,
+            JSON.stringify({ full_name: draft.full_name ?? '', email: draft.email ?? '' }),
+          );
+        }
+        return;
+      }
 
       const draft = JSON.parse(rawDraft) as Partial<RegisterValues>;
       setValues({
         full_name: String(draft.full_name ?? ''),
         phone: '',
         email: String(draft.email ?? ''),
-        password: String(draft.password ?? ''),
+        // رمز عبور هرگز از ذخیره‌ی مرورگر برگردانده نمی‌شود
+        password: '',
       });
       sessionStorage.removeItem(REGISTER_DRAFT_KEY);
     } catch {
@@ -78,7 +88,11 @@ export function RegisterForm() {
     if (!redirectedRef.current && state.ok && state.data?.phone) {
       redirectedRef.current = true;
       const phone = String(state.data.phone);
-      sessionStorage.setItem(REGISTER_DRAFT_KEY, JSON.stringify(values));
+      sessionStorage.setItem(
+        REGISTER_DRAFT_KEY,
+        // فقط برای «تغییر شماره»؛ رمز عبور در مرورگر ذخیره نمی‌شود
+        JSON.stringify({ full_name: values.full_name, email: values.email }),
+      );
       router.push(`/verify-otp?phone=${encodeURIComponent(phone)}`);
     }
   }, [state, router, values]);
@@ -173,6 +187,10 @@ export function RegisterForm() {
       {state.message && !state.ok && (
         <Alert variant="danger">{state.message}</Alert>
       )}
+
+      <p className="text-sm leading-7 text-[var(--text-secondary)]">
+        ثبت‌نام فقط پس از واردکردن کد تأییدی که به همین شماره پیامک می‌شود کامل می‌شود و رمز عبورِ همین فرم برای حساب شما ثبت خواهد شد. اگر برای این شماره قبلاً حساب ساخته‌اید، از صفحه‌ی ورود وارد شوید.
+      </p>
 
       <Button type="submit" variant="primary" size="lg" fullWidth loading={pending} disabled={!acceptedTerms || pending}>
         {pending ? 'در حال ثبت‌نام...' : 'ادامه'}

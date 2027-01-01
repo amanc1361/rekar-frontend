@@ -34,16 +34,31 @@ import type { FormState } from "./types";
 
 /** کمکی — تبدیل خطا به FormState */
 function errorToFormState(e: unknown, values?: Record<string, string>): FormState {
+  // قفل موقت/محدودیت تلاش: مدت انتظار به فرم می‌رسد تا شمارش معکوس نشان دهد؛
+  // اگر بک‌اند این فیلدها را ندهد، فقط پیام فارسی نمایش داده می‌شود.
+  const rateLimit =
+    e instanceof ApiError && e.isRateLimited
+      ? {
+          code: e.code,
+          retryAfterSeconds: e.retryAfterSeconds,
+          lockedUntil: e.lockedUntil,
+          attemptsRemaining: e.attemptsRemaining,
+        }
+      : {};
   if (e instanceof ApiError && e.isValidation) {
     const fieldErrors = e.details ?? {};
     return {
       ok: false,
       message: getErrorMessage(e),
       fieldErrors,
-      data: values ? { values: keepValidValues(values, fieldErrors) } : undefined,
+      data: { ...rateLimit, ...(values ? { values: keepValidValues(values, fieldErrors) } : {}) },
     };
   }
-  return { ok: false, message: getErrorMessage(e), data: values ? { values } : undefined };
+  return {
+    ok: false,
+    message: getErrorMessage(e),
+    data: { ...rateLimit, ...(values ? { values: withoutPassword(values) } : {}) },
+  };
 }
 
 /** کمکی — تبدیل خطای Zod به FormState */
@@ -65,8 +80,16 @@ function zodErrorToFormState(error: import('zod').ZodError, values?: Record<stri
 
 function keepValidValues(values: Record<string, string>, fieldErrors: Record<string, string>) {
   return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [key, fieldErrors[key] ? '' : value])
+    Object.entries(values).map(([key, value]) => [
+      key,
+      // رمز عبور هرگز در پاسخ اکشن به کلاینت برگردانده نمی‌شود
+      key === 'password' || fieldErrors[key] ? '' : value,
+    ])
   );
+}
+
+function withoutPassword(values?: Record<string, string>) {
+  return values ? keepValidValues(values, {}) : undefined;
 }
 
 // ── Register ───────────────────────────────────────────────────────
@@ -82,7 +105,7 @@ export async function registerAction(
     password: String(formData.get('password') ?? ''),
   };
   if (formData.get('accepted_terms') !== TERMS_VERSION) {
-    return { ok: false, message: 'برای ادامه، شرایط استفاده را بپذیرید.', fieldErrors: { accepted_terms: 'پذیرش شرایط استفاده الزامی است.' }, data: { values: rawValues } };
+    return { ok: false, message: 'برای ادامه، شرایط استفاده را بپذیرید.', fieldErrors: { accepted_terms: 'پذیرش شرایط استفاده الزامی است.' }, data: { values: withoutPassword(rawValues) } };
   }
   const parsed = registerSchema.safeParse({
     full_name: rawValues.full_name,
@@ -95,9 +118,22 @@ export async function registerAction(
 
   try {
     const out = await registerApi(parsed.data);
+    // رمز ثبت‌نام در بک‌اند ذخیره نمی‌شود؛ فقط پس از تأیید شماره ثبت می‌شود.
+    // تا مرحله تأیید در کوکی httpOnly کوتاه‌عمر می‌ماند و بعد پاک می‌شود.
+    (await cookies()).set(
+      'rekar_pending_registration',
+      JSON.stringify({ phone: out.phone, password: parsed.data.password }),
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 15 * 60,
+      },
+    );
     return {
       ok: true,
-      message: 'کد تایید به شماره موبایل شما ارسال شد',
+      message: 'کد تایید به شماره موبایل شما ارسال شد؛ ثبت‌نام فقط پس از تأیید شماره کامل می‌شود',
       data: { phone: out.phone, expiresIn: out.expires_in },
     };
   } catch (e) {
@@ -118,12 +154,28 @@ export async function verifyOTPAction(
 
   if (!parsed.success) return zodErrorToFormState(parsed.error);
 
+  // رمز انتخاب‌شده در فرم ثبت‌نام از کوکی httpOnly خوانده و همراه تأیید
+  // شماره فرستاده می‌شود تا بک‌اند آن را فقط برای مالک شماره ثبت کند.
+  const cookieStore = await cookies();
+  let pendingPassword: string | undefined;
+  try {
+    const pending = JSON.parse(cookieStore.get('rekar_pending_registration')?.value ?? 'null') as
+      | { phone?: string; password?: string }
+      | null;
+    if (pending && pending.phone === parsed.data.phone && pending.password) {
+      pendingPassword = pending.password;
+    }
+  } catch {
+    pendingPassword = undefined;
+  }
+
   let result: AuthResponse;
   try {
-    result = await verifyOTPApi(parsed.data);
+    result = await verifyOTPApi({ ...parsed.data, password: pendingPassword });
   } catch (e) {
     return errorToFormState(e);
   }
+  cookieStore.delete('rekar_pending_registration');
 
   // ست کوکی httpOnly
   await setAuthCookies({
@@ -312,15 +364,27 @@ export async function uploadAvatarAction(
 
 export async function changePasswordAction(
   input: { current_password: string; new_password: string }
-): Promise<ActionResult<void>> {
+): Promise<ActionResult<{ requiresRelogin: boolean; sessionsRevoked: number | null }>> {
   const accessToken = await getAccessToken();
   if (!accessToken) return { status: 'error', message: 'لطفاً مجدداً وارد شوید' };
   try {
-    await changePasswordApi(accessToken, {
+    const out = await changePasswordApi(accessToken, {
       old_password: input.current_password,
       new_password: input.new_password,
     });
-    return { status: 'success', data: undefined };
+    // قرارداد اختیاری فاز ۲: بک‌اند نشست‌های دیگر را باطل می‌کند و اگر نشست
+    // فعلی هم باطل شده باشد requires_relogin می‌فرستد. پاسخ فعلی بدون این
+    // فیلدها یعنی رفتار قبلی و کاربر در همین نشست می‌ماند.
+    const requiresRelogin = out?.requires_relogin === true;
+    if (requiresRelogin) await clearAuthCookies();
+    return {
+      status: 'success',
+      data: {
+        requiresRelogin,
+        sessionsRevoked:
+          typeof out?.sessions_revoked === 'number' ? out.sessions_revoked : null,
+      },
+    };
   } catch (e) {
     return { status: 'error', message: getErrorMessage(e) };
   }

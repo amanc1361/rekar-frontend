@@ -17,5 +17,5 @@ export default async function DashboardLayout({
   if (!user.is_verified) {
     redirect(`/verify-otp?phone=${encodeURIComponent(user.phone)}&from=dashboard`);
   }
-  return <><SupportBanner name={user.full_name} /><AppInteractionProviders /><DashboardShell user={user}>{children}</DashboardShell></>;
+  return <><SupportBanner name={user.full_name} userId={user.id} /><AppInteractionProviders /><DashboardShell user={user}>{children}</DashboardShell></>;
 }
