@@ -10,6 +10,7 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 const DISMISS_KEY = 'rekar:install-dismissed';
+const INSTALLED_KEY = 'rekar:installed';
 
 // پرامپت نصب PWA — وقتی مرورگر امکان نصب دارد، یک کارت کوچک پایین صفحه نشان می‌دهد.
 // طراحی محافظه‌کارانه: اگر کاربر ببندد، تا ۳۰ روز دیگر نمایش داده نمی‌شود.
@@ -18,11 +19,12 @@ export function InstallPrompt() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // اگر قبلاً نصب شده (standalone)، چیزی نشان نده
+    // نصب در مرورگر فعلی یا اجرای برنامه در حالت مستقل
     if (window.matchMedia('(display-mode: standalone)').matches) return;
 
     // اگر اخیراً بسته شده، نشان نده
     try {
+      if (localStorage.getItem(INSTALLED_KEY) === 'true') return;
       const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
       if (dismissedAt && Date.now() - dismissedAt < 30 * 24 * 60 * 60 * 1000) return;
     } catch {
@@ -31,11 +33,29 @@ export function InstallPrompt() {
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
+      try {
+        if (localStorage.getItem(INSTALLED_KEY) === 'true') return;
+      } catch {
+        // ذخیره‌سازی ممکن است در مرورگر غیرفعال باشد
+      }
       setDeferred(e as BeforeInstallPromptEvent);
       setVisible(true);
     };
+    const onInstalled = () => {
+      try {
+        localStorage.setItem(INSTALLED_KEY, 'true');
+      } catch {
+        // ذخیره‌سازی ممکن است در مرورگر غیرفعال باشد
+      }
+      setDeferred(null);
+      setVisible(false);
+    };
     window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   const dismiss = () => {
@@ -50,7 +70,14 @@ export function InstallPrompt() {
   const install = async () => {
     if (!deferred) return;
     await deferred.prompt();
-    await deferred.userChoice;
+    const choice = await deferred.userChoice;
+    if (choice.outcome === 'accepted') {
+      try {
+        localStorage.setItem(INSTALLED_KEY, 'true');
+      } catch {
+        // ذخیره‌سازی ممکن است در مرورگر غیرفعال باشد
+      }
+    }
     setDeferred(null);
     setVisible(false);
   };
