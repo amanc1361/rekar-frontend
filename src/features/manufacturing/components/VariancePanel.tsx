@@ -139,7 +139,7 @@ export function VariancePanel({ tenantId, orderId, hasProduction }: Props) {
                     <span className="text-xs text-[var(--text-tertiary)]"> (شامل سربار {formatNumber(data.overhead_cost)})</span>
                   )}
                 </span>
-                <ExcelButton url={`/api/v1/manufacturing/orders/${orderId}/variance?format=xlsx`} />
+                <ExcelButton tenantId={tenantId} url={`/api/v1/manufacturing/orders/${orderId}/variance?format=xlsx`} />
               </div>
 
               <p className="text-xs text-[var(--text-tertiary)]">

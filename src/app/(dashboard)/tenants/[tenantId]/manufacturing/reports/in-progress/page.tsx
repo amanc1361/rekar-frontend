@@ -35,7 +35,7 @@ export default async function Page({ params }: Props) {
             وضعیت پیشرفت سفارش‌های در حال تولید
           </p>
         </div>
-        {rows.length > 0 && <InProgressExport rows={rows} />}
+        {rows.length > 0 && <InProgressExport rows={rows} tenantId={tenantId} />}
       </div>
 
       {rows.length === 0 ? (

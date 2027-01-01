@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 
 import { useEffect, useState, useTransition } from 'react';
@@ -98,6 +99,8 @@ export function RecurringClient({ tenantId, initialRecurring, templates }: Props
     setError(null);
     setShowForm(true);
   };
+
+  useClaimLocalShortcuts(templates.length > 0 ? ['F2'] : []);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

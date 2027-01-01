@@ -6,6 +6,7 @@ import { defaultReportFilter, ReportFilterBar, ReportFilterField, type ReportFil
 import { AccountPicker } from '@/features/accounting/components/AccountPicker';
 import { generalLedgerAction, getAccountAction } from '@/features/accounting/actions';
 import { generalLedgerXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import { formatDateTime, formatNumber, toFa, cn, formatBalance } from '@/lib/utils';
 import { formatIsoJalali } from '@/lib/utils/jalali';
 import type { FiscalYearAccounting, GLReport, LedgerAccount, Tenant, User } from '@/types/api';
@@ -84,11 +85,11 @@ export function GeneralLedgerClient({
 
   const download = () => {
     if (!account) return;
-    window.open(generalLedgerXlsxUrl(account.id, {
+    void downloadReportXlsx(generalLedgerXlsxUrl(account.id, {
       fiscal_year_id: filter.fiscalYearId,
       from_date: filter.fromDate || undefined,
       to_date: filter.toDate || undefined,
-    }), '_blank');
+    }), tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const print = () => {

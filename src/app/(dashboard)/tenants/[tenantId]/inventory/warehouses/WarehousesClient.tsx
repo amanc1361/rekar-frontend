@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 
 import { useEffect, useState, useTransition } from 'react';
@@ -29,6 +30,8 @@ export function WarehousesClient({ tenantId, initialList }: Props) {
   const [showForm, setShowForm] = useState(initialList.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useClaimLocalShortcuts(['F2']);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

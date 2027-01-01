@@ -428,7 +428,7 @@ export type ProductImage = {
   width: number; height: number; alt_text: string; sort_order: number; is_primary: boolean;
 };
 export type LineAttachment = {
-  id: string; line_id: string; file_name: string; file_url: string;
+  id: string; line_id: string; file_name: string; file_url: string; download_url?: string;
   content_type: string; size_bytes: number; note: string; created_at: string;
 };
 export async function uploadGalleryImageApi(args: AuthArgs, productId: string, file: File): Promise<ProductImage> {

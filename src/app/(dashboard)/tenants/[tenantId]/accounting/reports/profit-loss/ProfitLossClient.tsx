@@ -11,6 +11,7 @@ import {
 import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import { profitLossAction } from '@/features/accounting/actions';
 import { profitLossXlsxUrl } from '@/features/accounting/api';
+import { downloadReportXlsx } from '@/features/reports/downloadXlsx';
 import type {
   FiscalYearAccounting, PnLReport, PnLItem, Tenant, User,
 } from '@/types/api';
@@ -82,7 +83,7 @@ export function ProfitLossClient({
   };
 
   const download = () => {
-    window.open(profitLossXlsxUrl(fyId, fromDate, toDate, includeNonFinal, includeFinal), '_blank');
+    void downloadReportXlsx(profitLossXlsxUrl(fyId, fromDate, toDate, includeNonFinal, includeFinal), tenantId).catch((e) => setError(e instanceof Error ? e.message : 'دریافت خروجی اکسل ناموفق بود'));
   };
 
   const print = () => {

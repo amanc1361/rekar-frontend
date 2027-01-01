@@ -56,6 +56,7 @@ export function ProductionCostClient({ tenantId }: { tenantId: string }) {
     <div className="space-y-5">
       <div className="flex items-center justify-end" data-no-print>
         <ExcelButton
+          tenantId={tenantId}
           url={productionCostXlsxUrl({ from, to, periodLabel: from && to ? `${from} تا ${to}` : undefined })}
           disabled={!rows || rows.length === 0}
         />

@@ -72,7 +72,9 @@ export default async function SettingsPage({ params }: Props) {
                 <div>
                   <h3 className="font-semibold">پشتیبان‌گیری و بازیابی</h3>
                   <p className="text-sm text-[var(--text-muted)] mt-1">
-                    تهیه نسخه پشتیبان، زمان‌بندی خودکار، و بازیابی به شرکت جدید
+                    نسخه‌های پشتیبان داخل برنامه فعلاً ناقص و غیرقابل اتکا
+                    هستند؛ پیش از استفاده، هشدار صفحه‌ی مدیریت پشتیبان‌ها را
+                    بخوانید.
                   </p>
                 </div>
               </div>

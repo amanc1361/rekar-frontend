@@ -99,6 +99,8 @@ export type TicketParticipant = {
 export type TicketAttachment = {
   id: string;
   ticket_id: string;
+  /** مسیر دانلود احرازشده از ریشه‌ی دامنه شامل /api/v1؛ file_url همان مقدار است */
+  download_url?: string;
   file_url: string;
   file_name: string;
   content_type: string;

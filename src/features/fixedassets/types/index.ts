@@ -47,7 +47,7 @@ export type AssetTransfer = {
   from_cost_center: string; to_cost_center: string; reason: string;
 };
 export type AssetHistory = { events: AssetEvent[]; transfers: AssetTransfer[] };
-export type Attachment = { id: string; kind: string; file_name: string; url: string; content_type: string; size_bytes: number; created_at: string };
+export type Attachment = { id: string; kind: string; file_name: string; url: string; download_url?: string; content_type: string; size_bytes: number; created_at: string };
 
 export type DepreciationLine = {
   asset_id: string; asset_code: string; title: string; category_name: string; cost_center_name: string;

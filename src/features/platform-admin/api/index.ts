@@ -9,6 +9,8 @@ import type {
   AdminTenantListItem, AdminTenantDetail,
   PurgeDomain, FiscalYearItem, PurgeResult, PurgeInput, BillingCatalog, BillingQuote } from '../types';
 
+import { adminLoginRateLimitMessage } from './loginRateLimit';
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://rekar.runflare.run/api/v1';
 
 type Envelope<T> = { success: boolean; data: T; error?: { code: string; message: string } };
@@ -64,6 +66,9 @@ export async function adminLoginApi(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
+  if (res.status === 429) {
+    throw new Error(adminLoginRateLimitMessage(res.headers.get('Retry-After')));
+  }
   let payload: Envelope<{ token: string; admin: AdminUser }>;
   try {
     payload = await res.json();

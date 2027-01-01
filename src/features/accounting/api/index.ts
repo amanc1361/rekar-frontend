@@ -895,7 +895,7 @@ export async function accountBrowseApi(
   });
 }
 
-// ── Excel URL builders — برای دانلود مستقیم ─────────────────────
+// ── Excel URL builders — ورودی downloadReportXlsx (دانلود احرازشده) ──
 
 export function trialBalanceXlsxUrl(filter: ReportFilter): string {
   const qs = new URLSearchParams({

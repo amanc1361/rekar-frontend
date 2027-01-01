@@ -2,6 +2,7 @@
 
 import { TypeToConfirmDialog } from '@/components/ui/TypeToConfirmDialog';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { useClaimLocalShortcuts } from '@/components/keyboard/localShortcuts';
 
 
 import { useState, useTransition, useActionState, useEffect, useRef } from 'react';
@@ -78,6 +79,8 @@ export function FiscalYearsClient({ tenantId, initialList, selectedFiscalYearId 
     router.refresh();
     void refreshActiveFY();
   }, [state, router, refreshActiveFY]);
+
+  useClaimLocalShortcuts(['F2']);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
